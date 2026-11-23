@@ -34,6 +34,9 @@ public class GedcomDocumentReaderTests
     [InlineData("7.0.18", GedcomSpecVersion.Gedcom70, false)]
     [InlineData("5.5.1", GedcomSpecVersion.Gedcom551, false)]
     [InlineData("5.5", GedcomSpecVersion.Gedcom551, false)]
+    [InlineData("7.1", GedcomSpecVersion.Gedcom70, false)]
+    [InlineData("5.5.5", GedcomSpecVersion.Gedcom551, false)]
+    [InlineData("", GedcomSpecVersion.Gedcom551, true)]
     [InlineData("4.0", GedcomSpecVersion.Gedcom551, true)]
     [InlineData(null, GedcomSpecVersion.Gedcom551, true)]
     public void DetectsVersionFromHead(string? version, GedcomSpecVersion expected, bool unknown)
@@ -146,6 +149,41 @@ public class GedcomDocumentReaderTests
     }
 
     [Fact]
+    public void AnselCombiningMarkBeforeContIsNotComposedAcrossTheBreak()
+    {
+        // 0xE2 (combining acute) ends the first line. Pinned current output: the mark is not composed with the letter on the CONT line; it lands after the line break.
+        var text = Head("5.5.1", "ANSEL") + "0 @N1@ NOTE cafâ\n1 CONT e\n0 TRLR\n";
+
+        var document = Read(text, Encoding.Latin1).Document;
+
+        Assert.Equal("caf\ńe", document.ExtensionRecords[1].Structure.Value);
+    }
+
+    [Fact]
+    public void FirstLineAtFollowedByConcAtKeepsBothAts()
+    {
+        var text = Head("5.5.1") + "0 @N1@ NOTE\n1 NOTE @\n2 CONC @x\n0 TRLR\n";
+
+        var note = Read(text).Document.ExtensionRecords[1].Structure.Children[0];
+
+        Assert.Equal("@@x", note.Value);
+        Assert.False(note.ValueIsPointer);
+    }
+
+    [Theory]
+    [InlineData("@@x")]
+    [InlineData("@I1@")]
+    public void UnplacedTextPlaceholderIsNotDecoded(string stray)
+    {
+        var document = Read(stray + "\n" + Head("5.5.1") + "0 TRLR\n").Document;
+
+        var placeholder = document.ExtensionRecords[0].Structure;
+        Assert.Equal("", placeholder.Tag);
+        Assert.Equal(stray, placeholder.Value);
+        Assert.False(placeholder.ValueIsPointer);
+    }
+
+    [Fact]
     public void DecodesEscapesAndFlagsPointers()
     {
         var text = Head("5.5.1")
@@ -212,7 +250,7 @@ public class GedcomDocumentReaderTests
     [InlineData("utf8-70.ged")]
     public void ReadsEverySmokeCorpusFile(string fileName)
     {
-        var path = CorpusPath(fileName);
+        var path = CorpusPaths.SmokeFile(fileName);
         int expectedRecords;
         using (var stream = File.OpenRead(path))
         {
@@ -282,18 +320,6 @@ public class GedcomDocumentReaderTests
         }
 
         return count;
-    }
-
-    private static string CorpusPath(string fileName)
-    {
-        var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "Gedcom.Vector.sln")))
-        {
-            dir = dir.Parent;
-        }
-
-        Assert.NotNull(dir);
-        return Path.Combine(dir.FullName, "tests", "corpus", "smoke", fileName);
     }
 
     private sealed class NonSeekableStream(byte[] bytes) : MemoryStream(bytes)

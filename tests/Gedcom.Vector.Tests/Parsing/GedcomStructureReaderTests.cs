@@ -136,7 +136,7 @@ public class GedcomStructureReaderTests
         Assert.Same(first.Tag, third.Tag);
         Assert.Same(pool.GetOrAdd("@F1@".AsSpan()), second.Xref);
         Assert.Equal("@I1@", second.Children[0].Value);
-        Assert.False(second.Children[0].ValueIsPointer);
+        Assert.True(second.Children[0].ValueIsPointer);
     }
 
     [Fact]
@@ -299,12 +299,12 @@ public class GedcomStructureReaderTests
         Assert.Equal(1, placeholder.SourceLine);
         Assert.Empty(placeholder.Children);
         Assert.Null(result.Records[1].Value);
-        var error = Assert.Single(result.Diagnostics);
-        Assert.Equal(GedcomDiagnosticCode.LineWithoutLevelUnplaced, error.Code);
-        Assert.Equal(GedcomDiagnosticSeverity.Error, error.Severity);
-        Assert.Equal(1, error.Line);
-        Assert.Null(error.RecordXref);
-        Assert.Null(error.TagPath);
+        var warning = Assert.Single(result.Diagnostics);
+        Assert.Equal(GedcomDiagnosticCode.LineWithoutLevelUnplaced, warning.Code);
+        Assert.Equal(GedcomDiagnosticSeverity.Warning, warning.Severity);
+        Assert.Equal(1, warning.Line);
+        Assert.Null(warning.RecordXref);
+        Assert.Null(warning.TagPath);
         Assert.Equal(new LineDisposition(LineDispositionKind.Structure, placeholder, null), result.Accounting[1]);
     }
 

@@ -22,7 +22,7 @@ public class SmokeCorpusTests
     [InlineData("utf8-70.ged", GedcomSpecVersion.Gedcom70, 3, 1)]
     public void ParseSmokeFileHasExpectedSummary(string fileName, GedcomSpecVersion spec, int persons, int families)
     {
-        using var stream = File.OpenRead(CorpusPath(fileName));
+        using var stream = File.OpenRead(CorpusPaths.SmokeFile(fileName));
 
         var result = new GedcomImportAdapter().Parse(stream);
 
@@ -35,7 +35,7 @@ public class SmokeCorpusTests
     [Fact]
     public void ParseSmokeGedzipHasExpectedSummary()
     {
-        using var stream = File.OpenRead(CorpusPath("sample-70.gdz"));
+        using var stream = File.OpenRead(CorpusPaths.SmokeFile("sample-70.gdz"));
 
         var result = GedzipAdapter.ParseGedzip(stream, new GedcomImportAdapter());
 
@@ -43,17 +43,5 @@ public class SmokeCorpusTests
         Assert.Equal(3, result.Persons.Count);
         Assert.Single(result.Families);
         Assert.Empty(result.Errors);
-    }
-
-    private static string CorpusPath(string fileName)
-    {
-        var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "Gedcom.Vector.sln")))
-        {
-            dir = dir.Parent;
-        }
-
-        Assert.NotNull(dir);
-        return Path.Combine(dir.FullName, "tests", "corpus", "smoke", fileName);
     }
 }

@@ -19,7 +19,11 @@ internal enum LineDispositionKind
 /// <summary>The disposition of one input line: the structure it became or fed, or the diagnostic that accounts for it.</summary>
 internal readonly record struct LineDisposition(LineDispositionKind Kind, GedcomStructure? Structure, GedcomDiagnostic? Diagnostic);
 
-/// <summary>Records exactly one disposition per input line. Grows as lines are recorded; the final count need not be known.</summary>
+/// <summary>
+/// Records exactly one disposition per input line. Grows as lines are recorded; the final count need not be known.
+/// Every <see cref="LineDispositionKind.Structure"/> and <see cref="LineDispositionKind.Folded"/> disposition points at
+/// a structure reachable from the document: a record, or a descendant of one, that the reader returned.
+/// </summary>
 internal sealed class LineAccounting
 {
     private LineDisposition?[] _dispositions = new LineDisposition?[256];

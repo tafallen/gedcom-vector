@@ -53,18 +53,20 @@ internal static class PrivateCorpus
         return null;
     }
 
-    /// <summary>Returns the <c>.ged</c> files of the committed smoke corpus.</summary>
-    internal static IReadOnlyList<string> SmokeFiles()
+    /// <summary>
+    /// Reads one corpus file. An IO error is reported as <c>file #N</c> (1-based <paramref name="index"/>), never with
+    /// the path or the exception text, which can carry the path.
+    /// </summary>
+    internal static byte[] ReadBytes(string path, int index)
     {
-        var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "Gedcom.Vector.sln")))
+        try
         {
-            dir = dir.Parent;
+            return File.ReadAllBytes(path);
         }
-
-        Assert.NotNull(dir);
-        var files = Directory.GetFiles(Path.Combine(dir.FullName, "tests", "corpus", "smoke"), "*.ged");
-        Array.Sort(files, StringComparer.OrdinalIgnoreCase);
-        return files;
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            Assert.Fail("file #" + (index + 1).ToString(System.Globalization.CultureInfo.InvariantCulture) + " could not be read (" + ex.GetType().Name + ").");
+            throw;
+        }
     }
 }

@@ -14,7 +14,7 @@ public class LineAccountingTests
     [Fact]
     public void AccountsForEverySmokeLine()
     {
-        var files = PrivateCorpus.SmokeFiles();
+        var files = CorpusPaths.SmokeFiles();
         Assert.NotEmpty(files);
         foreach (var file in files)
         {
@@ -31,7 +31,7 @@ public class LineAccountingTests
         for (var i = 0; i < files.Count; i++)
         {
             // Private files are named by index only: a file name can be personal.
-            var report = Check(FileLabel(i), File.ReadAllBytes(files[i]), failOnError: true);
+            var report = Check(FileLabel(i), PrivateCorpus.ReadBytes(files[i], i), failOnError: true);
             Assert.True(report.Problems.Count == 0, report.Describe());
             Assert.True(report.LineCount > 0, report.Label + " produced no accounted lines.");
         }

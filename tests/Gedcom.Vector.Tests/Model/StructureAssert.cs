@@ -19,7 +19,7 @@ internal static class StructureAssert
         string? difference = null;
         if (expected.Tag != actual.Tag)
         {
-            difference = "Tag differs";
+            difference = "Tag differs (expected " + expected.Tag + ", actual " + actual.Tag + ")";
         }
         else if (expected.Xref != actual.Xref)
         {

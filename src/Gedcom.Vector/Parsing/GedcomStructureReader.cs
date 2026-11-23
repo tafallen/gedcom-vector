@@ -7,9 +7,10 @@ namespace Gedcom.Vector.Parsing;
 /// <summary>
 /// Builds one level-0 record tree at a time from tokenized lines: keeps a level stack, folds <c>CONC</c> and
 /// <c>CONT</c> into their parent's value, repairs malformed lines leniently with diagnostics, and records what became
-/// of every line. Values stay raw except for one step: a <c>CONT</c> or <c>CONC</c> line value starting with
-/// <c>@@</c> loses its first <c>@</c> as it is folded (each line is escaped on its own); the value's first line, ANSEL
-/// and pointer flags are decoded later by the document reader.
+/// of every line. Each physical line value is unescaped exactly once, on its own, as it is read: a value starting with
+/// <c>@@</c> loses its first <c>@</c>, so folding never creates a new leading <c>@@</c>. The pointer flag is taken from
+/// the raw value of a structure's own line. Text of a placeholder structure (empty tag) stays verbatim and is never a
+/// pointer. ANSEL conversion is left to the document reader, which runs it on the folded value.
 /// </summary>
 internal sealed class GedcomStructureReader
 {
@@ -152,7 +153,7 @@ internal sealed class GedcomStructureReader
         if (isContinuation
             && level > 0
             && line.Xref.IsEmpty
-            && (_building[level - 1] || !GedcomValueCodec.IsPointer(_open[level - 1].Value)))
+            && (_building[level - 1] || !_open[level - 1].ValueIsPointer))
         {
             Fold(line, level, skipped, truncated);
             return;
@@ -164,11 +165,14 @@ internal sealed class GedcomStructureReader
         }
 
         CloseFrom(level);
+        var tagless = line.Kind == GedcomLineKind.NoTag;
+        var isPointer = line.HasValue && !tagless && GedcomValueCodec.IsPointer(line.Value);
         var structure = new GedcomStructure
         {
             Tag = _pool.GetOrAdd(tagSpan),
             Xref = line.Xref.IsEmpty ? null : _pool.GetOrAdd(line.Xref),
-            Value = line.HasValue ? line.Value.ToString() : null,
+            Value = !line.HasValue ? null : (isPointer || tagless ? line.Value : GedcomValueCodec.DecodeSegment(line.Value)).ToString(),
+            ValueIsPointer = isPointer,
             SourceLine = _lineNumber,
         };
 
@@ -184,7 +188,6 @@ internal sealed class GedcomStructureReader
         Push(structure);
         _receiverLevel = level;
 
-        var tagless = line.Kind == GedcomLineKind.NoTag;
         var xrefOnSubstructure = level > 0 && !line.Xref.IsEmpty;
         if (tagless || truncated || NeedsLeadingWhitespace(line) || line.ExtraDelimiter || skipped || line.XrefMalformed || line.TagInvalid || xrefOnSubstructure || isContinuation)
         {
@@ -210,9 +213,8 @@ internal sealed class GedcomStructureReader
         var isCont = line.Tag[3] == 'T';
         if (isCont || line.HasValue)
         {
-            // Each line value carries its own leading "@@" escape. A CONC segment that starts an empty value is left
-            // raw, because it becomes the value's first line and the document reader decodes that once.
-            var segment = isCont || ValueLength(targetLevel) > 0 ? GedcomValueCodec.DecodeSegment(line.Value) : line.Value;
+            // Each line value carries its own leading "@@" escape and is decoded here, once. Placeholder text is verbatim.
+            var segment = target.Tag.Length == 0 ? line.Value : GedcomValueCodec.DecodeSegment(line.Value);
             Append(targetLevel, newline: isCont, segment);
         }
 
@@ -293,8 +295,6 @@ internal sealed class GedcomStructureReader
         _open.Add(structure);
     }
 
-    private int ValueLength(int level) => _building[level] ? _builders[level]!.Length : _open[level].Value?.Length ?? 0;
-
     private void Append(int level, bool newline, ReadOnlySpan<char> text)
     {
         var builder = _builders[level];
@@ -304,6 +304,9 @@ internal sealed class GedcomStructureReader
             builder.Clear();
             builder.Append(_open[level].Value);
             _building[level] = true;
+
+            // Text appended to a pointer value makes it ordinary text.
+            _open[level].ValueIsPointer = false;
         }
 
         if (newline)
@@ -332,54 +335,5 @@ internal sealed class GedcomStructureReader
         }
 
         _open.RemoveRange(count, _open.Count - count);
-    }
-}
-
-/// <summary>
-/// Filters diagnostic arguments so they never carry payload text: only tags of 1 to 31 characters of
-/// <c>A-Z a-z 0-9 _</c> and well-formed xrefs of 3 to 22 characters pass.
-/// </summary>
-internal static class DiagnosticArguments
-{
-    private const int MaxTagLength = 31;
-    private const int MinXrefLength = 3;
-    private const int MaxXrefLength = 22;
-
-    /// <summary>Returns <paramref name="tag"/> when it is safe to show in a diagnostic, otherwise null.</summary>
-    public static string? SafeTag(string? tag)
-    {
-        if (tag is null || tag.Length is 0 or > MaxTagLength)
-        {
-            return null;
-        }
-
-        foreach (var c in tag)
-        {
-            if (!(char.IsAsciiLetterOrDigit(c) || c == '_'))
-            {
-                return null;
-            }
-        }
-
-        return tag;
-    }
-
-    /// <summary>Returns <paramref name="xref"/> when it is a well-formed xref safe to show in a diagnostic, otherwise null.</summary>
-    public static string? SafeXref(string? xref)
-    {
-        if (xref is null || xref.Length is < MinXrefLength or > MaxXrefLength || xref[0] != '@' || xref[^1] != '@')
-        {
-            return null;
-        }
-
-        foreach (var c in xref.AsSpan(1, xref.Length - 2))
-        {
-            if (c == '@' || char.IsWhiteSpace(c))
-            {
-                return null;
-            }
-        }
-
-        return xref;
     }
 }

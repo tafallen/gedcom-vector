@@ -17,18 +17,6 @@ public class GedcomStructureTextTests
         return GedcomDocumentReader.Read(stream).Document.ExtensionRecords.Select(r => r.Structure).ToList();
     }
 
-    private static string CorpusPath(string fileName)
-    {
-        var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "Gedcom.Vector.sln")))
-        {
-            dir = dir.Parent;
-        }
-
-        Assert.NotNull(dir);
-        return Path.Combine(dir.FullName, "tests", "corpus", "smoke", fileName);
-    }
-
     private static void AssertRoundTrips(GedcomStructure structure)
     {
         // ExtensionUri is not part of the text, so it is outside the contract.
@@ -70,7 +58,7 @@ public class GedcomStructureTextTests
     [InlineData("utf8-70.ged")]
     public void RoundTripsEverySmokeCorpusRecord(string fileName)
     {
-        using var stream = File.OpenRead(CorpusPath(fileName));
+        using var stream = File.OpenRead(CorpusPaths.SmokeFile(fileName));
         var document = GedcomDocumentReader.Read(stream).Document;
 
         Assert.NotEmpty(document.ExtensionRecords);

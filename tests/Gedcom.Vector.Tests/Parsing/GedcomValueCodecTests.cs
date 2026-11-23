@@ -70,6 +70,17 @@ public class GedcomValueCodecTests
         Assert.Equal(expected, GedcomValueCodec.Encode(value, isPointer: false, version));
     }
 
+    [Theory]
+    [InlineData(GedcomSpecVersion.Gedcom551)]
+    [InlineData(GedcomSpecVersion.Gedcom70)]
+    public void LoneAtSignsDecodeAndEncode(GedcomSpecVersion version)
+    {
+        Assert.Equal("@", GedcomValueCodec.Decode("@", version));
+        Assert.Equal("@", GedcomValueCodec.Decode("@@", version));
+        Assert.Equal("@@", GedcomValueCodec.Encode("@", isPointer: false, version));
+        Assert.Equal("@@@", GedcomValueCodec.Encode("@@", isPointer: false, version));
+    }
+
     [Fact]
     public void DecodeAndEncodeKeepNull()
     {

@@ -178,11 +178,11 @@ public sealed class GedcomStructure
             throw new FormatException("The text holds more than one top-level structure.");
         }
 
-        var work = new List<GedcomStructure>();
-        GedcomDocumentReader.DecodeValues(root, isAnsel: false, version, work);
+        // The structure reader has already unescaped every line; the escaping rule is the same for both versions.
+        _ = version;
         if (baseLevel > 0)
         {
-            work.Clear();
+            var work = new List<GedcomStructure>();
             work.Add(root);
             while (work.Count > 0)
             {

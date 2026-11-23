@@ -1,0 +1,52 @@
+using Gedcom.Vector.Diagnostics;
+using Xunit;
+
+namespace Gedcom.Vector.Tests.Diagnostics;
+
+public class DiagnosticSeverityTableTests
+{
+    private static readonly Dictionary<GedcomDiagnosticCode, GedcomDiagnosticSeverity> Documented = new()
+    {
+        [GedcomDiagnosticCode.BlankLinesIgnored] = GedcomDiagnosticSeverity.Info,
+        [GedcomDiagnosticCode.LeadingWhitespace] = GedcomDiagnosticSeverity.Info,
+        [GedcomDiagnosticCode.LineWithoutLevel] = GedcomDiagnosticSeverity.Warning,
+        [GedcomDiagnosticCode.LineWithoutLevelUnplaced] = GedcomDiagnosticSeverity.Warning,
+        [GedcomDiagnosticCode.MissingTag] = GedcomDiagnosticSeverity.Warning,
+        [GedcomDiagnosticCode.InvalidTag] = GedcomDiagnosticSeverity.Warning,
+        [GedcomDiagnosticCode.MalformedXref] = GedcomDiagnosticSeverity.Warning,
+        [GedcomDiagnosticCode.XrefOnSubstructure] = GedcomDiagnosticSeverity.Warning,
+        [GedcomDiagnosticCode.LevelSkipped] = GedcomDiagnosticSeverity.Warning,
+        [GedcomDiagnosticCode.ContinuationMisplaced] = GedcomDiagnosticSeverity.Warning,
+        [GedcomDiagnosticCode.ContinuationAfterChildren] = GedcomDiagnosticSeverity.Info,
+        [GedcomDiagnosticCode.LineTooLong] = GedcomDiagnosticSeverity.Error,
+        [GedcomDiagnosticCode.ExtraDelimiter] = GedcomDiagnosticSeverity.Info,
+        [GedcomDiagnosticCode.MissingHeader] = GedcomDiagnosticSeverity.Warning,
+        [GedcomDiagnosticCode.UnknownVersion] = GedcomDiagnosticSeverity.Warning,
+        [GedcomDiagnosticCode.NonUtf8Encoding] = GedcomDiagnosticSeverity.Error,
+        [GedcomDiagnosticCode.MissingTrailer] = GedcomDiagnosticSeverity.Warning,
+        [GedcomDiagnosticCode.RecordAfterTrailer] = GedcomDiagnosticSeverity.Warning,
+        [GedcomDiagnosticCode.DiagnosticsTruncated] = GedcomDiagnosticSeverity.Warning,
+    };
+
+    [Fact]
+    public void EveryCodeHasTheDocumentedSeverity()
+    {
+        foreach (var code in Enum.GetValues<GedcomDiagnosticCode>())
+        {
+            Assert.True(Documented.TryGetValue(code, out var expected), "Code missing from the severity table: " + code);
+            Assert.Equal(expected, new DiagnosticBag(1).Add(code).Severity);
+        }
+
+        Assert.Equal(Enum.GetValues<GedcomDiagnosticCode>().Length, Documented.Count);
+    }
+
+    [Fact]
+    public void NullTagRendersAsQuestionMark()
+    {
+        var withTag = new DiagnosticBag(1).Add(GedcomDiagnosticCode.InvalidTag, tag: null);
+        var continuation = new DiagnosticBag(1).Add(GedcomDiagnosticCode.ContinuationMisplaced, tag: null);
+
+        Assert.Equal("The tag ? is not a valid GEDCOM tag.", withTag.Message);
+        Assert.Contains("continuation tag ? is misplaced", continuation.Message, StringComparison.Ordinal);
+    }
+}

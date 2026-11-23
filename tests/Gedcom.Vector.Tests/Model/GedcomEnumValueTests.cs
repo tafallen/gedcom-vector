@@ -182,6 +182,105 @@ public class GedcomEnumValueTests
     }
 
     [Fact]
+    public void DefaultValueToStringIsEmpty()
+    {
+        Assert.Equal(string.Empty, default(GedcomEnumValue<Sex>).ToString());
+    }
+
+    [Fact]
+    public void NullRawThrows()
+    {
+        Assert.Throws<ArgumentNullException>(() => new GedcomEnumValue<Sex>(Sex.Male, null!));
+    }
+
+    [Fact]
+    public void EqualityIsRawSensitive()
+    {
+        var parsed = GedcomEnumValue.Parse<Sex>("m");
+        var made = GedcomEnumValue.FromKnown(Sex.Male);
+        Assert.NotEqual(made, parsed);
+        Assert.Equal(made.Known, parsed.Known);
+        Assert.Equal(GedcomEnumValue.Parse<Sex>("M"), made);
+    }
+
+    [Fact]
+    public void ParseEmptyRestrictionIsUnknownWhileFromKnownNoneIsNone()
+    {
+        var parsed = GedcomEnumValue.Parse<Restriction>(string.Empty);
+        var none = GedcomEnumValue.FromKnown(Restriction.None);
+        Assert.Null(parsed.Known);
+        Assert.Equal(Restriction.None, none.Known);
+        Assert.Equal(parsed.Raw, none.Raw);
+        Assert.NotEqual(parsed, none);
+    }
+
+    [Fact]
+    public void CanonicalTagPerMember()
+    {
+        AssertTags(
+            (Sex.Male, "M"),
+            (Sex.Female, "F"),
+            (Sex.Other, "X"),
+            (Sex.Unknown, "U"));
+        AssertTags(
+            (Pedigree.Adopted, "ADOPTED"),
+            (Pedigree.Birth, "BIRTH"),
+            (Pedigree.Foster, "FOSTER"),
+            (Pedigree.Sealing, "SEALING"),
+            (Pedigree.Other, "OTHER"));
+        AssertTags(
+            (AssociationRole.Child, "CHIL"),
+            (AssociationRole.Clergy, "CLERGY"),
+            (AssociationRole.Father, "FATH"),
+            (AssociationRole.Friend, "FRIEND"),
+            (AssociationRole.Godparent, "GODP"),
+            (AssociationRole.Husband, "HUSB"),
+            (AssociationRole.Mother, "MOTH"),
+            (AssociationRole.Multiple, "MULTIPLE"),
+            (AssociationRole.Neighbor, "NGHBR"),
+            (AssociationRole.Officiator, "OFFICIATOR"),
+            (AssociationRole.Parent, "PARENT"),
+            (AssociationRole.Spouse, "SPOU"),
+            (AssociationRole.Wife, "WIFE"),
+            (AssociationRole.Witness, "WITN"),
+            (AssociationRole.Other, "OTHER"));
+        AssertTags(
+            (DataQuality.Unreliable, "0"),
+            (DataQuality.Questionable, "1"),
+            (DataQuality.Secondary, "2"),
+            (DataQuality.Direct, "3"));
+        AssertTags(
+            (OrdinanceStatus.Bic, "BIC"),
+            (OrdinanceStatus.Canceled, "CANCELED"),
+            (OrdinanceStatus.Child, "CHILD"),
+            (OrdinanceStatus.Cleared, "CLEARED"),
+            (OrdinanceStatus.Completed, "COMPLETED"),
+            (OrdinanceStatus.Dns, "DNS"),
+            (OrdinanceStatus.DnsCan, "DNS_CAN"),
+            (OrdinanceStatus.Excluded, "EXCLUDED"),
+            (OrdinanceStatus.Infant, "INFANT"),
+            (OrdinanceStatus.Pre1970, "PRE_1970"),
+            (OrdinanceStatus.Qualified, "QUALIFIED"),
+            (OrdinanceStatus.Stillborn, "STILLBORN"),
+            (OrdinanceStatus.Submitted, "SUBMITTED"),
+            (OrdinanceStatus.Uncleared, "UNCLEARED"));
+        Assert.Equal(4, Enum.GetValues<Sex>().Length);
+        Assert.Equal(5, Enum.GetValues<Pedigree>().Length);
+        Assert.Equal(15, Enum.GetValues<AssociationRole>().Length);
+        Assert.Equal(4, Enum.GetValues<DataQuality>().Length);
+        Assert.Equal(14, Enum.GetValues<OrdinanceStatus>().Length);
+    }
+
+    private static void AssertTags<TEnum>(params (TEnum Member, string Tag)[] expected)
+        where TEnum : struct, Enum
+    {
+        foreach (var (member, tag) in expected)
+        {
+            Assert.Equal(tag, GedcomEnumValue.FromKnown(member).Raw);
+        }
+    }
+
+    [Fact]
     public void UnsupportedEnumThrows()
     {
         Assert.Throws<NotSupportedException>(() => GedcomEnumValue.Parse<DayOfWeek>("MON"));

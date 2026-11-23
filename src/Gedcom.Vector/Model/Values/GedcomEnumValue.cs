@@ -5,12 +5,29 @@ namespace Gedcom.Vector.Model;
 /// recognise stays available in <see cref="Raw"/> with <see cref="Known"/> set to <see langword="null"/>.
 /// Create values with <see cref="GedcomEnumValue.FromKnown{TEnum}(TEnum)"/> or <see cref="GedcomEnumValue.Parse{TEnum}(string)"/>.
 /// </summary>
+/// <remarks>
+/// <para><c>default</c> is not a valid value: its <see cref="Raw"/> is <see langword="null"/>. Use the factories.</para>
+/// <para>
+/// Equality compares <see cref="Known"/> and <see cref="Raw"/> ordinally, so <c>Parse("m")</c> and <c>FromKnown(Sex.Male)</c>
+/// are not equal. Compare <see cref="Known"/> to compare meaning.
+/// </para>
+/// <para>
+/// <c>Parse("")</c> for <see cref="Restriction"/> has <see cref="Known"/> null (nothing recognised), while
+/// <c>FromKnown(Restriction.None)</c> has <see cref="Known"/> <see cref="Restriction.None"/> and an empty <see cref="Raw"/>.
+/// </para>
+/// </remarks>
 /// <typeparam name="TEnum">One of the model enumerations.</typeparam>
 /// <param name="Known">The recognised member, or <see langword="null"/> when the text is not in the tag table.</param>
 /// <param name="Raw">The payload text exactly as read, or the canonical 7.0 tag when built with <see cref="GedcomEnumValue.FromKnown{TEnum}(TEnum)"/>.</param>
 public readonly record struct GedcomEnumValue<TEnum>(TEnum? Known, string Raw)
     where TEnum : struct, Enum
 {
+    /// <summary>Gets the recognised member, or <see langword="null"/> when the text is not in the tag table.</summary>
+    public TEnum? Known { get; init; } = Known;
+
+    /// <summary>Gets the payload text. Construction with <see langword="null"/> throws <see cref="ArgumentNullException"/>.</summary>
+    public string Raw { get; init; } = Raw ?? throw new ArgumentNullException(nameof(Raw));
+
     /// <summary>Gets a value indicating whether the payload was recognised.</summary>
     public bool IsKnown => Known.HasValue;
 
@@ -22,7 +39,7 @@ public readonly record struct GedcomEnumValue<TEnum>(TEnum? Known, string Raw)
 
     /// <summary>Returns <see cref="Raw"/>.</summary>
     /// <returns>The payload text.</returns>
-    public override string ToString() => Raw;
+    public override string ToString() => Raw ?? string.Empty;
 }
 
 /// <summary>Factories for <see cref="GedcomEnumValue{TEnum}"/>.</summary>

@@ -72,3 +72,10 @@ One row per benchmark per checkpoint, appended by `tools/Run-Benchmarks.ps1`. Th
 | 2026-11-23 | bac2584 | Plan 3 Task 1 | QueryChildrenFluent | 23.21 ns | 64 B | +2.6% |
 | 2026-11-23 | bac2584 | Plan 3 Task 1 | CreateTreeContext | 1.235 ms | 1,039,875 B | +28.8% |
 | 2026-11-23 | bac2584 | Plan 3 Task 1 | MeasureReadingStructures | 6.480 ms | 8,374,333 B | -2.0% |
+| 2026-11-23 | 80972a2 | Plan 3 Task 3 | MeasureParsingGedcomVector | 3.088 ms | 2,681,498 B | -5.1% |
+| 2026-11-23 | 80972a2 | Plan 3 Task 3 | MeasureExporting | 1.607 ms | 4,792,913 B | +4.3% |
+| 2026-11-23 | 80972a2 | Plan 3 Task 3 | MeasureExportingContext | 1.586 ms | 4,792,907 B | +8.2% |
+| 2026-11-23 | 80972a2 | Plan 3 Task 3 | QueryChildrenLinq | 7.323 us | 600 B | -2.0% |
+| 2026-11-23 | 80972a2 | Plan 3 Task 3 | QueryChildrenFluent | 22.57 ns | 64 B | -0.3% |
+| 2026-11-23 | 80972a2 | Plan 3 Task 3 | CreateTreeContext | 1.213 ms | 1,039,851 B | +26.6% |
+| 2026-11-23 | 80972a2 | Plan 3 Task 3 | MeasureReadingStructures | 6.506 ms | 8,374,750 B | -1.6% |

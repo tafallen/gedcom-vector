@@ -151,12 +151,24 @@ public class GedcomDocumentReaderTests
     [Fact]
     public void AnselCombiningMarkBeforeContIsNotComposedAcrossTheBreak()
     {
-        // 0xE2 (combining acute) ends the first line. Pinned current output: the mark is not composed with the letter on the CONT line; it lands after the line break.
+        // 0xE2 (combining acute) ends the first line. The decoder (unchanged behaviour) keeps every character: the mark
+        // lands after the line break, in front of the letter on the CONT line, and is not composed with it.
         var text = Head("5.5.1", "ANSEL") + "0 @N1@ NOTE cafâ\n1 CONT e\n0 TRLR\n";
 
         var document = Read(text, Encoding.Latin1).Document;
 
-        Assert.Equal("caf\ńe", document.ExtensionRecords[1].Structure.Value);
+        Assert.Equal("caf\n\U00000301e", document.ExtensionRecords[1].Structure.Value);
+    }
+
+    [Fact]
+    public void ValueThatLooksLikeAPointerOnlyAfterFoldingIsNotAPointer()
+    {
+        var text = Head("5.5.1") + "0 @N1@ NOTE\n1 NOTE @I1\n2 CONC @\n0 TRLR\n";
+
+        var note = Read(text).Document.ExtensionRecords[1].Structure.Children[0];
+
+        Assert.Equal("@I1@", note.Value);
+        Assert.False(note.ValueIsPointer);
     }
 
     [Fact]

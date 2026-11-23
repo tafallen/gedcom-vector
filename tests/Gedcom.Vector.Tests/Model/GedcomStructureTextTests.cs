@@ -70,6 +70,16 @@ public class GedcomStructureTextTests
         }
     }
 
+    [Theory]
+    [InlineData("@@x")]
+    [InlineData("@I1@")]
+    [InlineData("@")]
+    [InlineData("first\n@@second")]
+    public void PlaceholderValueStartingWithAtRoundTrips(string value)
+    {
+        AssertRoundTrips(new GedcomStructure { Tag = "", Value = value });
+    }
+
     [Fact]
     public void RoundTripsMultilineValues()
     {

@@ -108,15 +108,15 @@ public sealed class GedcomStructure
     /// Parses GEDCOM text holding exactly one top-level structure, the inverse of <see cref="ToGedcomText"/>. The
     /// structure sits at the level of the first line, and deeper lines nest relative to it; the returned structure is a
     /// standalone root. <c>CONC</c> and <c>CONT</c> lines fold into values, a pointer value is flagged from its raw form
-    /// and other values are unescaped for <paramref name="version"/> (the text is already Unicode, so no ANSEL
-    /// decoding happens). <see cref="SourceLine"/> counts from 1 within the text. Lenient input is accepted as the
+    /// and other values are unescaped (the escape rule is the same in both versions, so <paramref name="version"/>
+    /// does not change decoding; the text is already Unicode, so no ANSEL decoding happens). <see cref="SourceLine"/> counts from 1 within the text. Lenient input is accepted as the
     /// document reader accepts it (blank lines, leading whitespace, extra spaces before the tag, tagless placeholder
     /// lines, misplaced continuations and similar), except for the repairs that reshape or lose data, which throw
     /// instead (see the exceptions). Pass the version given to <see cref="ToGedcomText"/>; the round-trip contract
     /// is stated there.
     /// </summary>
     /// <param name="text">The GEDCOM text.</param>
-    /// <param name="version">The GEDCOM version whose escaping rules apply.</param>
+    /// <param name="version">The GEDCOM version the text was written for; decoding is the same for both versions.</param>
     /// <returns>The structure, with its substructures.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="text"/> is <see langword="null"/>.</exception>
     /// <exception cref="FormatException">
@@ -272,7 +272,8 @@ public sealed class GedcomStructure
         if (placeholder && !first.IsEmpty)
         {
             AppendLevel(builder, level + 1);
-            AppendValue(builder.Append(" CONC "), first, ValueIsPointer, version).Append('\n');
+            // Placeholder text is kept verbatim by the reader, so it is written verbatim, never escaped.
+            builder.Append(" CONC ").Append(first).Append('\n');
         }
 
         while (newline >= 0)
@@ -283,7 +284,14 @@ public sealed class GedcomStructure
             builder.Append(" CONT");
             if (!segment.IsEmpty)
             {
-                AppendValue(builder.Append(' '), segment, isPointer: false, version);
+                if (placeholder)
+                {
+                    builder.Append(' ').Append(segment);
+                }
+                else
+                {
+                    AppendValue(builder.Append(' '), segment, isPointer: false, version);
+                }
             }
 
             builder.Append('\n');

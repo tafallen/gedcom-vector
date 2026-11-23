@@ -182,16 +182,6 @@ Gedcom.Vector.Model.GedcomDate.Phrase.init -> void
 Gedcom.Vector.Model.GedcomDate.Raw.get -> string!
 Gedcom.Vector.Model.GedcomDate.Time.get -> Gedcom.Vector.Model.GedcomTime?
 Gedcom.Vector.Model.GedcomDate.Time.init -> void
-Gedcom.Vector.Model.GedcomEnum<TEnum>
-Gedcom.Vector.Model.GedcomEnum<TEnum>.Deconstruct(out TEnum? Known, out string! Raw) -> void
-Gedcom.Vector.Model.GedcomEnum<TEnum>.Equals(Gedcom.Vector.Model.GedcomEnum<TEnum> other) -> bool
-Gedcom.Vector.Model.GedcomEnum<TEnum>.GedcomEnum() -> void
-Gedcom.Vector.Model.GedcomEnum<TEnum>.GedcomEnum(TEnum? Known, string! Raw) -> void
-Gedcom.Vector.Model.GedcomEnum<TEnum>.IsKnown.get -> bool
-Gedcom.Vector.Model.GedcomEnum<TEnum>.Known.get -> TEnum?
-Gedcom.Vector.Model.GedcomEnum<TEnum>.Known.init -> void
-Gedcom.Vector.Model.GedcomEnum<TEnum>.Raw.get -> string!
-Gedcom.Vector.Model.GedcomEnum<TEnum>.Raw.init -> void
 Gedcom.Vector.Model.GedcomTime
 Gedcom.Vector.Model.GedcomTime.<Clone>$() -> Gedcom.Vector.Model.GedcomTime!
 Gedcom.Vector.Model.GedcomTime.Deconstruct(out string! Raw) -> void
@@ -315,8 +305,6 @@ override Gedcom.Vector.Model.GedcomAge.ToString() -> string!
 override Gedcom.Vector.Model.GedcomDate.Equals(object? obj) -> bool
 override Gedcom.Vector.Model.GedcomDate.GetHashCode() -> int
 override Gedcom.Vector.Model.GedcomDate.ToString() -> string!
-override Gedcom.Vector.Model.GedcomEnum<TEnum>.GetHashCode() -> int
-override Gedcom.Vector.Model.GedcomEnum<TEnum>.ToString() -> string!
 override Gedcom.Vector.Model.GedcomTime.Equals(object? obj) -> bool
 override Gedcom.Vector.Model.GedcomTime.GetHashCode() -> int
 override Gedcom.Vector.Model.GedcomTime.ToString() -> string!
@@ -324,10 +312,23 @@ static Gedcom.Vector.Model.GedcomAge.operator !=(Gedcom.Vector.Model.GedcomAge? 
 static Gedcom.Vector.Model.GedcomAge.operator ==(Gedcom.Vector.Model.GedcomAge? left, Gedcom.Vector.Model.GedcomAge? right) -> bool
 static Gedcom.Vector.Model.GedcomDate.operator !=(Gedcom.Vector.Model.GedcomDate? left, Gedcom.Vector.Model.GedcomDate? right) -> bool
 static Gedcom.Vector.Model.GedcomDate.operator ==(Gedcom.Vector.Model.GedcomDate? left, Gedcom.Vector.Model.GedcomDate? right) -> bool
-static Gedcom.Vector.Model.GedcomEnum<TEnum>.FromKnown(TEnum value) -> Gedcom.Vector.Model.GedcomEnum<TEnum>
-static Gedcom.Vector.Model.GedcomEnum<TEnum>.Parse(string! raw) -> Gedcom.Vector.Model.GedcomEnum<TEnum>
-static Gedcom.Vector.Model.GedcomEnum<TEnum>.operator !=(Gedcom.Vector.Model.GedcomEnum<TEnum> left, Gedcom.Vector.Model.GedcomEnum<TEnum> right) -> bool
-static Gedcom.Vector.Model.GedcomEnum<TEnum>.operator ==(Gedcom.Vector.Model.GedcomEnum<TEnum> left, Gedcom.Vector.Model.GedcomEnum<TEnum> right) -> bool
 static Gedcom.Vector.Model.GedcomTime.operator !=(Gedcom.Vector.Model.GedcomTime? left, Gedcom.Vector.Model.GedcomTime? right) -> bool
 static Gedcom.Vector.Model.GedcomTime.operator ==(Gedcom.Vector.Model.GedcomTime? left, Gedcom.Vector.Model.GedcomTime? right) -> bool
-~override Gedcom.Vector.Model.GedcomEnum<TEnum>.Equals(object obj) -> bool
+Gedcom.Vector.Model.GedcomEnumValue
+Gedcom.Vector.Model.GedcomEnumValue<TEnum>
+Gedcom.Vector.Model.GedcomEnumValue<TEnum>.Deconstruct(out TEnum? Known, out string! Raw) -> void
+Gedcom.Vector.Model.GedcomEnumValue<TEnum>.Equals(Gedcom.Vector.Model.GedcomEnumValue<TEnum> other) -> bool
+Gedcom.Vector.Model.GedcomEnumValue<TEnum>.GedcomEnumValue() -> void
+Gedcom.Vector.Model.GedcomEnumValue<TEnum>.GedcomEnumValue(TEnum? Known, string! Raw) -> void
+Gedcom.Vector.Model.GedcomEnumValue<TEnum>.IsKnown.get -> bool
+Gedcom.Vector.Model.GedcomEnumValue<TEnum>.Known.get -> TEnum?
+Gedcom.Vector.Model.GedcomEnumValue<TEnum>.Known.init -> void
+Gedcom.Vector.Model.GedcomEnumValue<TEnum>.Raw.get -> string!
+Gedcom.Vector.Model.GedcomEnumValue<TEnum>.Raw.init -> void
+override Gedcom.Vector.Model.GedcomEnumValue<TEnum>.GetHashCode() -> int
+override Gedcom.Vector.Model.GedcomEnumValue<TEnum>.ToString() -> string!
+static Gedcom.Vector.Model.GedcomEnumValue.FromKnown<TEnum>(TEnum value) -> Gedcom.Vector.Model.GedcomEnumValue<TEnum>
+static Gedcom.Vector.Model.GedcomEnumValue.Parse<TEnum>(string! raw) -> Gedcom.Vector.Model.GedcomEnumValue<TEnum>
+static Gedcom.Vector.Model.GedcomEnumValue<TEnum>.operator !=(Gedcom.Vector.Model.GedcomEnumValue<TEnum> left, Gedcom.Vector.Model.GedcomEnumValue<TEnum> right) -> bool
+static Gedcom.Vector.Model.GedcomEnumValue<TEnum>.operator ==(Gedcom.Vector.Model.GedcomEnumValue<TEnum> left, Gedcom.Vector.Model.GedcomEnumValue<TEnum> right) -> bool
+~override Gedcom.Vector.Model.GedcomEnumValue<TEnum>.Equals(object obj) -> bool

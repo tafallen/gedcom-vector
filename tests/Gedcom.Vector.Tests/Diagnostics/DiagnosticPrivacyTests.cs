@@ -18,6 +18,7 @@ public class DiagnosticPrivacyTests
         foreach (var text in Documents())
         {
             using var stream = new MemoryStream(new UTF8Encoding(false).GetBytes(text));
+            // The model mapper stays on: its diagnostics must not leak values either.
             var document = GedcomDocumentReader.Read(stream, new GedcomReadOptions { RecordLineAccounting = true }).Document;
             foreach (var diagnostic in document.Diagnostics)
             {

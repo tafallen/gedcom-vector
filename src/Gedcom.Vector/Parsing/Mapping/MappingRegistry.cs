@@ -1,0 +1,41 @@
+using System.Collections.Frozen;
+using System.Diagnostics.CodeAnalysis;
+
+namespace Gedcom.Vector.Parsing.Mapping;
+
+/// <summary>
+/// Every <see cref="StructureMap"/> of the library, listed explicitly (no reflection or assembly scanning, so it is
+/// AOT safe), indexed by the structure type ids each map serves. Each area task adds its maps to <see cref="AllMaps"/>.
+/// </summary>
+internal static class MappingRegistry
+{
+    private static readonly StructureMap[] AllMaps =
+    [
+        GedcomModelMapper.DocumentMap,
+    ];
+
+    private static readonly FrozenDictionary<string, StructureMap> ByTypeId = Index(AllMaps);
+
+    /// <summary>Gets every registered map.</summary>
+    internal static IReadOnlyList<StructureMap> Maps => AllMaps;
+
+    /// <summary>Gets the map that serves <paramref name="typeId"/> (the document map serves <c>""</c>).</summary>
+    internal static bool TryGetMap(string typeId, [NotNullWhen(true)] out StructureMap? map) => ByTypeId.TryGetValue(typeId, out map);
+
+    private static FrozenDictionary<string, StructureMap> Index(StructureMap[] maps)
+    {
+        var byTypeId = new Dictionary<string, StructureMap>(StringComparer.Ordinal);
+        foreach (var map in maps)
+        {
+            foreach (var typeId in map.ServedTypeIds)
+            {
+                if (!byTypeId.TryAdd(typeId, map))
+                {
+                    throw new InvalidOperationException("Two structure maps serve the type id '" + typeId + "'.");
+                }
+            }
+        }
+
+        return byTypeId.ToFrozenDictionary(StringComparer.Ordinal);
+    }
+}

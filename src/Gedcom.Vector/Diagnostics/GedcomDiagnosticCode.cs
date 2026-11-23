@@ -57,6 +57,33 @@ public enum GedcomDiagnosticCode
     /// <summary>A record appeared after the TRLR record (Warning).</summary>
     RecordAfterTrailer = 2005,
 
+    /// <summary>A standard tag is not defined at this position in the file's GEDCOM version; the structure was kept as an extension (Info).</summary>
+    UnmodelledStandardTag = 3001,
+
+    /// <summary>A structure appeared more often than its cardinality allows; the extra occurrence was kept as an extension (Warning).</summary>
+    CardinalityExceeded = 3002,
+
+    /// <summary>A structure has substructures the model does not hold at its position; the whole structure was kept as an extension (Warning).</summary>
+    UnexpectedSubstructure = 3003,
+
+    /// <summary>An enumerated payload is not in its enumeration; the text was kept as written (Warning).</summary>
+    UnknownEnumValue = 3004,
+
+    /// <summary>A payload is of the wrong kind, for example text where a pointer is required; it was kept as written (Warning).</summary>
+    InvalidPayload = 3005,
+
+    /// <summary>A pointer names no record; it was kept as written (Warning).</summary>
+    DanglingPointer = 3006,
+
+    /// <summary>A pointer names a record of the wrong type; it was kept as written (Warning).</summary>
+    PointerTargetMismatch = 3007,
+
+    /// <summary>A record reuses an earlier record's cross-reference identifier; both records were kept (Warning).</summary>
+    DuplicateXref = 3008,
+
+    /// <summary>A record that requires a cross-reference identifier has none; it was mapped with an empty one (Warning).</summary>
+    MissingRecordXref = 3009,
+
     /// <summary>The configured maximum number of diagnostics was reached and further ones were suppressed (Warning).</summary>
     DiagnosticsTruncated = 9001,
 }

@@ -11,10 +11,13 @@ public class GedcomDocumentReaderTests
     private const string NonSeekableMessage =
         "The provided stream must be seekable. For network or compressed streams, please buffer the content into a MemoryStream first.";
 
+    // These tests inspect the raw level-0 structures, so the model mapper is off unless a test says otherwise.
+    private static readonly GedcomReadOptions Raw = new() { MapModel = false };
+
     private static GedcomReadResult Read(string text, Encoding? encoding = null, GedcomReadOptions? options = null)
     {
         using var stream = new MemoryStream((encoding ?? Encoding.UTF8).GetBytes(text));
-        return GedcomDocumentReader.Read(stream, options);
+        return GedcomDocumentReader.Read(stream, options ?? Raw);
     }
 
     private static string Head(string? version, string charset = "UTF-8") =>
@@ -274,11 +277,33 @@ public class GedcomDocumentReaderTests
         GedcomDocument document;
         using (var stream = File.OpenRead(path))
         {
-            document = GedcomDocumentReader.Read(stream).Document;
+            document = GedcomDocumentReader.Read(stream, Raw).Document;
         }
 
         Assert.DoesNotContain(document.Diagnostics, d => d.Severity == GedcomDiagnosticSeverity.Error);
         Assert.Equal(expectedRecords, document.ExtensionRecords.Count);
+
+        GedcomDocument mapped;
+        using (var stream = File.OpenRead(path))
+        {
+            mapped = GedcomDocumentReader.Read(stream).Document;
+        }
+
+        Assert.DoesNotContain(mapped.Diagnostics, d => d.Severity == GedcomDiagnosticSeverity.Error);
+    }
+
+    [Fact]
+    public void MapsByDefaultAndKeepsStrayTextBeforeTheHeader()
+    {
+        // Lines: 1 stray, 2 to 5 HEAD, 6 FOO, 7 TRLR.
+        var result = Read("stray\n" + Head("5.5.1") + "0 FOO x\n0 TRLR\n", options: new GedcomReadOptions { RecordLineAccounting = true });
+
+        Assert.Equal(["", "HEAD", "FOO"], result.Document.ExtensionRecords.ConvertAll(r => r.Structure.Tag));
+        Assert.Equal([0, 1, 2], result.Document.ExtensionRecords.ConvertAll(r => r.SourceOrder ?? -1));
+        Assert.Equal(6, Single(result.Document, GedcomDiagnosticCode.UnmodelledStandardTag).Line);
+        Assert.NotNull(result.ModelAccounting);
+        Assert.Equal(4, result.ModelAccounting.Records.Count);
+        Assert.Null(Read(Head("5.5.1") + "0 TRLR\n", options: new GedcomReadOptions()).ModelAccounting);
     }
 
     [Fact]
@@ -301,7 +326,7 @@ public class GedcomDocumentReaderTests
             builder.Append("1 @X").Append(i).Append("@ NOTE bad\n");
         }
 
-        var document = Read(builder.ToString(), options: new GedcomReadOptions { MaxDiagnostics = 5 }).Document;
+        var document = Read(builder.ToString(), options: new GedcomReadOptions { MaxDiagnostics = 5, MapModel = false }).Document;
 
         Assert.Equal(6, document.Diagnostics.Count);
         Assert.Equal(GedcomDiagnosticCode.DiagnosticsTruncated, document.Diagnostics[^1].Code);
@@ -314,7 +339,7 @@ public class GedcomDocumentReaderTests
         var text = Head("5.5.1") + "0 TRLR\n";
 
         Assert.Null(Read(text).Accounting);
-        var accounting = Read(text, options: new GedcomReadOptions { RecordLineAccounting = true }).Accounting;
+        var accounting = Read(text, options: new GedcomReadOptions { RecordLineAccounting = true, MapModel = false }).Accounting;
         Assert.NotNull(accounting);
         Assert.Equal(5, accounting.LineCount);
     }

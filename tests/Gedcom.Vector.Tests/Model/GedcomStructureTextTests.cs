@@ -14,7 +14,7 @@ public class GedcomStructureTextTests
     {
         var full = "0 HEAD\n1 GEDC\n2 VERS " + version + "\n1 CHAR UTF-8\n" + text + "0 TRLR\n";
         using var stream = new MemoryStream(new UTF8Encoding(false).GetBytes(full));
-        return GedcomDocumentReader.Read(stream).Document.ExtensionRecords.Select(r => r.Structure).ToList();
+        return GedcomDocumentReader.Read(stream, new GedcomReadOptions { MapModel = false }).Document.ExtensionRecords.Select(r => r.Structure).ToList();
     }
 
     private static void AssertRoundTrips(GedcomStructure structure)
@@ -59,7 +59,7 @@ public class GedcomStructureTextTests
     public void RoundTripsEverySmokeCorpusRecord(string fileName)
     {
         using var stream = File.OpenRead(CorpusPaths.SmokeFile(fileName));
-        var document = GedcomDocumentReader.Read(stream).Document;
+        var document = GedcomDocumentReader.Read(stream, new GedcomReadOptions { MapModel = false }).Document;
 
         Assert.NotEmpty(document.ExtensionRecords);
         foreach (var record in document.ExtensionRecords)

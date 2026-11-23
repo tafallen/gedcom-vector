@@ -25,6 +25,15 @@ public class DiagnosticSeverityTableTests
         [GedcomDiagnosticCode.NonUtf8Encoding] = GedcomDiagnosticSeverity.Error,
         [GedcomDiagnosticCode.MissingTrailer] = GedcomDiagnosticSeverity.Warning,
         [GedcomDiagnosticCode.RecordAfterTrailer] = GedcomDiagnosticSeverity.Warning,
+        [GedcomDiagnosticCode.UnmodelledStandardTag] = GedcomDiagnosticSeverity.Info,
+        [GedcomDiagnosticCode.CardinalityExceeded] = GedcomDiagnosticSeverity.Warning,
+        [GedcomDiagnosticCode.UnexpectedSubstructure] = GedcomDiagnosticSeverity.Warning,
+        [GedcomDiagnosticCode.UnknownEnumValue] = GedcomDiagnosticSeverity.Warning,
+        [GedcomDiagnosticCode.InvalidPayload] = GedcomDiagnosticSeverity.Warning,
+        [GedcomDiagnosticCode.DanglingPointer] = GedcomDiagnosticSeverity.Warning,
+        [GedcomDiagnosticCode.PointerTargetMismatch] = GedcomDiagnosticSeverity.Warning,
+        [GedcomDiagnosticCode.DuplicateXref] = GedcomDiagnosticSeverity.Warning,
+        [GedcomDiagnosticCode.MissingRecordXref] = GedcomDiagnosticSeverity.Warning,
         [GedcomDiagnosticCode.DiagnosticsTruncated] = GedcomDiagnosticSeverity.Warning,
     };
 

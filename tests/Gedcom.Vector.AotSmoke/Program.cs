@@ -129,7 +129,8 @@ static async Task<int> RunStructuresAsync(string input, string output)
     try
     {
         using var inputStream = new FileStream(input, FileMode.Open, FileAccess.Read, FileShare.Read);
-        document = GedcomDocumentReader.Read(inputStream).Document;
+        // Structures mode compares the raw level-0 records, so the model mapper is off.
+        document = GedcomDocumentReader.Read(inputStream, new GedcomReadOptions { MapModel = false }).Document;
     }
     catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
     {

@@ -1,20 +1,27 @@
 using System.Text;
 using Gedcom.Vector.Diagnostics;
 using Gedcom.Vector.Model;
+using Gedcom.Vector.Parsing.Mapping;
 
 namespace Gedcom.Vector.Parsing;
 
 /// <summary>The outcome of <see cref="GedcomDocumentReader.Read"/>.</summary>
 /// <param name="Document">The document read, with its diagnostics in the order raised.</param>
 /// <param name="Accounting">The disposition of every input line, when <see cref="GedcomReadOptions.RecordLineAccounting"/> was set.</param>
-internal sealed record GedcomReadResult(GedcomDocument Document, LineAccounting? Accounting);
+/// <param name="ModelAccounting">
+/// What the model mapper did with every structure, when <see cref="GedcomReadOptions.RecordLineAccounting"/> and
+/// <see cref="GedcomReadOptions.MapModel"/> were both set.
+/// </param>
+internal sealed record GedcomReadResult(GedcomDocument Document, LineAccounting? Accounting, MappingAccounting? ModelAccounting);
 
 /// <summary>
 /// Reads a whole GEDCOM stream into a <see cref="GedcomDocument"/>: detects the encoding and the version, decodes
-/// every value (escapes and pointer flags per line in the structure reader, then ANSEL on the folded value), keeps every level-0 record as an
-/// <see cref="ExtensionRecord"/> and, for GEDCOM 7.0, resolves <c>HEAD.SCHMA</c> extension URIs record by record as
-/// each is read, starting with HEAD itself. Version, encoding and SCHMA come from the first record with a tag, which
-/// must be HEAD; placeholder records for stray text before it are skipped for that purpose.
+/// every value (escapes and pointer flags per line in the structure reader, then ANSEL on the folded value), for
+/// GEDCOM 7.0 resolves <c>HEAD.SCHMA</c> extension URIs, and then hands each record to the
+/// <see cref="GedcomModelMapper"/> (or, with <see cref="GedcomReadOptions.MapModel"/> off, keeps it as an
+/// <see cref="ExtensionRecord"/>), record by record as each is read, starting with HEAD itself. Version, encoding and
+/// SCHMA come from the first record with a tag, which must be HEAD; placeholder records for stray text before it are
+/// skipped for that purpose and kept as extension records.
 /// </summary>
 internal static class GedcomDocumentReader
 {
@@ -35,28 +42,36 @@ internal static class GedcomDocumentReader
         var encoding = GedcomEncodingDetector.Detect(stream);
         var diagnostics = new DiagnosticBag(options.MaxDiagnostics);
         var accounting = options.RecordLineAccounting ? new LineAccounting() : null;
+        var modelAccounting = options.RecordLineAccounting && options.MapModel ? new MappingAccounting() : null;
         var document = new GedcomDocument();
         var work = new List<GedcomStructure>();
         var version = GedcomSpecVersion.Gedcom551;
+        var context = options.MapModel ? new MapContext(version, diagnostics, modelAccounting) : null;
+        var mapper = context is null ? null : new GedcomModelMapper(document, context);
         Dictionary<string, string>? schema = null;
         var trailerSeen = false;
         var recordAfterTrailerReported = false;
         var headerChecked = false;
 
+        // Each record's index among all level-0 records: its source order, whether it is modelled or kept.
+        var index = 0;
         using (var lines = new GedcomLineReader(stream, encoding))
         {
             var reader = new GedcomStructureReader(lines, new GedcomStringPool(), diagnostics, accounting);
-            while (reader.ReadRecord() is { } record)
+            for (; reader.ReadRecord() is { } record; index++)
             {
-                var index = document.ExtensionRecords.Count;
-
                 // The header is the first record with a tag: placeholder records made from stray text before it do
                 // not take its place. They are decoded with the default version, which decodes like any other.
                 var isHeaderSlot = !headerChecked && record.Tag.Length > 0;
+                var beforeHeader = !headerChecked && !isHeaderSlot;
                 if (isHeaderSlot)
                 {
                     headerChecked = true;
                     version = DetectVersion(record, encoding, diagnostics);
+                    if (context is not null)
+                    {
+                        context.Version = version;
+                    }
                 }
 
                 if (encoding.IsAnsel)
@@ -85,9 +100,22 @@ internal static class GedcomDocumentReader
                     trailerSeen = true;
                 }
 
-                document.ExtensionRecords.Add(new ExtensionRecord { Structure = record, SourceOrder = index });
+                if (mapper is null)
+                {
+                    document.ExtensionRecords.Add(new ExtensionRecord { Structure = record, SourceOrder = index });
+                }
+                else if (beforeHeader)
+                {
+                    mapper.KeepRecord(record, index);
+                }
+                else
+                {
+                    mapper.MapRecord(record, index);
+                }
             }
         }
+
+        mapper?.Complete();
 
         if (!headerChecked)
         {
@@ -101,7 +129,7 @@ internal static class GedcomDocumentReader
 
         document.SourceVersion = version;
         document.Diagnostics.AddRange(diagnostics.Items);
-        return new GedcomReadResult(document, accounting);
+        return new GedcomReadResult(document, accounting, modelAccounting);
     }
 
     // Reads HEAD.GEDC.VERS from the raw first record. The VERS value is ASCII, so it needs no decoding first.

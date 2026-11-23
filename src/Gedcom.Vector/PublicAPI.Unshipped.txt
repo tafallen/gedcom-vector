@@ -27,6 +27,15 @@ Gedcom.Vector.Diagnostics.GedcomDiagnosticCode.UnknownVersion = 2002 -> Gedcom.V
 Gedcom.Vector.Diagnostics.GedcomDiagnosticCode.NonUtf8Encoding = 2003 -> Gedcom.Vector.Diagnostics.GedcomDiagnosticCode
 Gedcom.Vector.Diagnostics.GedcomDiagnosticCode.MissingTrailer = 2004 -> Gedcom.Vector.Diagnostics.GedcomDiagnosticCode
 Gedcom.Vector.Diagnostics.GedcomDiagnosticCode.RecordAfterTrailer = 2005 -> Gedcom.Vector.Diagnostics.GedcomDiagnosticCode
+Gedcom.Vector.Diagnostics.GedcomDiagnosticCode.UnmodelledStandardTag = 3001 -> Gedcom.Vector.Diagnostics.GedcomDiagnosticCode
+Gedcom.Vector.Diagnostics.GedcomDiagnosticCode.CardinalityExceeded = 3002 -> Gedcom.Vector.Diagnostics.GedcomDiagnosticCode
+Gedcom.Vector.Diagnostics.GedcomDiagnosticCode.UnexpectedSubstructure = 3003 -> Gedcom.Vector.Diagnostics.GedcomDiagnosticCode
+Gedcom.Vector.Diagnostics.GedcomDiagnosticCode.UnknownEnumValue = 3004 -> Gedcom.Vector.Diagnostics.GedcomDiagnosticCode
+Gedcom.Vector.Diagnostics.GedcomDiagnosticCode.InvalidPayload = 3005 -> Gedcom.Vector.Diagnostics.GedcomDiagnosticCode
+Gedcom.Vector.Diagnostics.GedcomDiagnosticCode.DanglingPointer = 3006 -> Gedcom.Vector.Diagnostics.GedcomDiagnosticCode
+Gedcom.Vector.Diagnostics.GedcomDiagnosticCode.PointerTargetMismatch = 3007 -> Gedcom.Vector.Diagnostics.GedcomDiagnosticCode
+Gedcom.Vector.Diagnostics.GedcomDiagnosticCode.DuplicateXref = 3008 -> Gedcom.Vector.Diagnostics.GedcomDiagnosticCode
+Gedcom.Vector.Diagnostics.GedcomDiagnosticCode.MissingRecordXref = 3009 -> Gedcom.Vector.Diagnostics.GedcomDiagnosticCode
 Gedcom.Vector.Diagnostics.GedcomDiagnosticCode.DiagnosticsTruncated = 9001 -> Gedcom.Vector.Diagnostics.GedcomDiagnosticCode
 Gedcom.Vector.Diagnostics.GedcomDiagnosticSeverity
 Gedcom.Vector.Diagnostics.GedcomDiagnosticSeverity.Error = 2 -> Gedcom.Vector.Diagnostics.GedcomDiagnosticSeverity
@@ -43,6 +52,53 @@ Gedcom.Vector.Model.GedcomDocument.ExtensionRecords.get -> System.Collections.Ge
 Gedcom.Vector.Model.GedcomDocument.GedcomDocument() -> void
 Gedcom.Vector.Model.GedcomDocument.SourceVersion.get -> Gedcom.Vector.GedcomSpecVersion
 Gedcom.Vector.Model.GedcomDocument.SourceVersion.set -> void
+Gedcom.Vector.Model.GedcomDocument.Header.get -> Gedcom.Vector.Model.Header!
+Gedcom.Vector.Model.GedcomDocument.Header.set -> void
+Gedcom.Vector.Model.GedcomDocument.Individuals.get -> System.Collections.Generic.List<Gedcom.Vector.Model.Individual!>!
+Gedcom.Vector.Model.GedcomDocument.Families.get -> System.Collections.Generic.List<Gedcom.Vector.Model.Family!>!
+Gedcom.Vector.Model.GedcomDocument.Sources.get -> System.Collections.Generic.List<Gedcom.Vector.Model.SourceRecord!>!
+Gedcom.Vector.Model.GedcomDocument.Repositories.get -> System.Collections.Generic.List<Gedcom.Vector.Model.RepositoryRecord!>!
+Gedcom.Vector.Model.GedcomDocument.SharedNotes.get -> System.Collections.Generic.List<Gedcom.Vector.Model.SharedNoteRecord!>!
+Gedcom.Vector.Model.GedcomDocument.Multimedia.get -> System.Collections.Generic.List<Gedcom.Vector.Model.MultimediaRecord!>!
+Gedcom.Vector.Model.GedcomDocument.Submitters.get -> System.Collections.Generic.List<Gedcom.Vector.Model.SubmitterRecord!>!
+Gedcom.Vector.Model.GedcomDocument.Submission.get -> Gedcom.Vector.Model.SubmissionRecord?
+Gedcom.Vector.Model.GedcomDocument.Submission.set -> void
+Gedcom.Vector.Model.GedcomRecord
+Gedcom.Vector.Model.GedcomRecord.GedcomRecord() -> void
+Gedcom.Vector.Model.GedcomRecord.Xref.get -> string!
+Gedcom.Vector.Model.GedcomRecord.Xref.set -> void
+Gedcom.Vector.Model.GedcomRecord.Identifiers.get -> System.Collections.Generic.List<Gedcom.Vector.Model.Identifier!>!
+Gedcom.Vector.Model.GedcomRecord.Change.get -> Gedcom.Vector.Model.ChangeDate?
+Gedcom.Vector.Model.GedcomRecord.Change.set -> void
+Gedcom.Vector.Model.GedcomRecord.Creation.get -> Gedcom.Vector.Model.CreationDate?
+Gedcom.Vector.Model.GedcomRecord.Creation.set -> void
+Gedcom.Vector.Model.GedcomRecord.Notes.get -> System.Collections.Generic.List<Gedcom.Vector.Model.NoteStructure!>!
+Gedcom.Vector.Model.Header
+Gedcom.Vector.Model.Header.Header() -> void
+Gedcom.Vector.Model.Individual
+Gedcom.Vector.Model.Individual.Individual() -> void
+Gedcom.Vector.Model.Family
+Gedcom.Vector.Model.Family.Family() -> void
+Gedcom.Vector.Model.SourceRecord
+Gedcom.Vector.Model.SourceRecord.SourceRecord() -> void
+Gedcom.Vector.Model.RepositoryRecord
+Gedcom.Vector.Model.RepositoryRecord.RepositoryRecord() -> void
+Gedcom.Vector.Model.SharedNoteRecord
+Gedcom.Vector.Model.SharedNoteRecord.SharedNoteRecord() -> void
+Gedcom.Vector.Model.MultimediaRecord
+Gedcom.Vector.Model.MultimediaRecord.MultimediaRecord() -> void
+Gedcom.Vector.Model.SubmitterRecord
+Gedcom.Vector.Model.SubmitterRecord.SubmitterRecord() -> void
+Gedcom.Vector.Model.SubmissionRecord
+Gedcom.Vector.Model.SubmissionRecord.SubmissionRecord() -> void
+Gedcom.Vector.Model.Identifier
+Gedcom.Vector.Model.Identifier.Identifier() -> void
+Gedcom.Vector.Model.ChangeDate
+Gedcom.Vector.Model.ChangeDate.ChangeDate() -> void
+Gedcom.Vector.Model.CreationDate
+Gedcom.Vector.Model.CreationDate.CreationDate() -> void
+Gedcom.Vector.Model.NoteStructure
+Gedcom.Vector.Model.NoteStructure.NoteStructure() -> void
 Gedcom.Vector.Model.GedcomElement
 Gedcom.Vector.Model.GedcomElement.Extensions.get -> System.Collections.Generic.List<Gedcom.Vector.Model.GedcomExtension!>!
 Gedcom.Vector.Model.GedcomElement.GedcomElement() -> void

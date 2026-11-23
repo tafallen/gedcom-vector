@@ -3,6 +3,7 @@ using System.Text;
 using Gedcom.Vector.Diagnostics;
 using Gedcom.Vector.Model;
 using Gedcom.Vector.Parsing;
+using Gedcom.Vector.Tests.Mapping;
 using Xunit;
 
 namespace Gedcom.Vector.Tests.Corpus;
@@ -21,6 +22,25 @@ public class LineAccountingTests
             var report = Check(Path.GetFileName(file), File.ReadAllBytes(file), failOnError: false);
             Assert.True(report.Problems.Count == 0, report.Describe());
             Assert.True(report.LineCount > 0, report.Label + " produced no accounted lines.");
+        }
+    }
+
+    [Fact]
+    public void ModelAccountsForEverySmokeStructure()
+    {
+        var files = CorpusPaths.SmokeFiles();
+        Assert.NotEmpty(files);
+        foreach (var file in files)
+        {
+            GedcomReadResult result;
+            using (var stream = File.OpenRead(file))
+            {
+                result = GedcomDocumentReader.Read(stream, new GedcomReadOptions { RecordLineAccounting = true });
+            }
+
+            Assert.NotNull(result.ModelAccounting);
+            Assert.NotEmpty(result.ModelAccounting.Records);
+            ModelAssert.FullyAccounted(result);
         }
     }
 
@@ -118,7 +138,9 @@ public class LineAccountingTests
         GedcomReadResult result;
         using (var stream = new MemoryStream(bytes, writable: false))
         {
-            result = GedcomDocumentReader.Read(stream, new GedcomReadOptions { RecordLineAccounting = true });
+            // Raw structures: every line must reach a level-0 record kept verbatim. Model accounting is proved
+            // separately by ModelAccountsForEverySmokeStructure.
+            result = GedcomDocumentReader.Read(stream, new GedcomReadOptions { RecordLineAccounting = true, MapModel = false });
         }
 
         var document = result.Document;

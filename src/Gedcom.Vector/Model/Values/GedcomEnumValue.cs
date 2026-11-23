@@ -26,7 +26,11 @@ public readonly record struct GedcomEnumValue<TEnum>(TEnum? Known, string Raw)
     public TEnum? Known { get; init; } = Known;
 
     /// <summary>Gets the payload text. Construction with <see langword="null"/> throws <see cref="ArgumentNullException"/>.</summary>
-    public string Raw { get; init; } = Raw ?? throw new ArgumentNullException(nameof(Raw));
+    public string Raw
+    {
+        get;
+        init => field = value ?? throw new ArgumentNullException(nameof(value));
+    } = Raw ?? throw new ArgumentNullException(nameof(Raw));
 
     /// <summary>Gets a value indicating whether the payload was recognised.</summary>
     public bool IsKnown => Known.HasValue;

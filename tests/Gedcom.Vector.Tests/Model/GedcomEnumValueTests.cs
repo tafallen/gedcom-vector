@@ -194,6 +194,14 @@ public class GedcomEnumValueTests
     }
 
     [Fact]
+    public void WithNullRawThrows()
+    {
+        var value = GedcomEnumValue.FromKnown(Sex.Male);
+        Assert.Throws<ArgumentNullException>(() => value with { Raw = null! });
+        Assert.Equal("x", (value with { Raw = "x" }).Raw);
+    }
+
+    [Fact]
     public void EqualityIsRawSensitive()
     {
         var parsed = GedcomEnumValue.Parse<Sex>("m");

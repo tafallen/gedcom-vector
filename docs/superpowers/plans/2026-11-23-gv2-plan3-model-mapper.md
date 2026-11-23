@@ -18,7 +18,7 @@
 - Every public API addition goes into `src/Gedcom.Vector/PublicAPI.Unshipped.txt`. `PublicAPI.Shipped.txt` is never edited. (`dotnet format analyzers --diagnostics RS0016` can add the entries. Check the result by hand.)
 - Model types live in `namespace Gedcom.Vector.Model`. They are `public sealed class` (abstract for bases), with settable properties, `List<T>` collections initialised empty (never null), and XML docs that name the GEDCOM tag and the 7.0 structure type (and the 5.5.1 structure name where it differs). Folders under `Model/` (`Values/`, `Enumerations/`, `Structures/`, `Records/`) are for navigation only. The namespace stays `Gedcom.Vector.Model`.
 - Mapping code is `internal`, in `src/Gedcom.Vector/Parsing/Mapping/`, `namespace Gedcom.Vector.Parsing.Mapping`.
-- An optional single value is `T?` (`GedcomEnum<T>?`, `string?`, `int?`). A pointer is stored verbatim, `@` delimiters included, exactly like `GedcomRecord.Xref`.
+- An optional single value is `T?` (`GedcomEnumValue<T>?`, `string?`, `int?`). A pointer is stored verbatim, `@` delimiters included, exactly like `GedcomRecord.Xref`.
 - Diagnostics never contain payload values. Messages may name tags, xrefs, line numbers and counts only (spec section 7). Every tag passed to a diagnostic goes through `DiagnosticArguments.SafeTag`.
 - Nothing is lost: every structure the reader produces ends up in a modelled member or a `GedcomExtension`, and the model-accounting test proves it. A modelled single-valued member is never overwritten.
 - The 1.3.2 behaviour does not change: `GedcomImportAdapter`, `StreamingGedcomParser`, `GedcomExportWriter` and their tests are untouched.
@@ -39,7 +39,7 @@
 7. **Family `NCHI`, `RESI` and `FACT` are `FamilyAttribute`s** in both versions (one version-neutral model). The design's `Family.ChildCount` (5.5.1 `NCHI`) is not added. `FamilyEventKind` does not include `RESI`.
 8. **Enumeration parsing ignores case.** `Raw` keeps the original spelling, so `1 SEX m` round-trips as `m` and still reads as `Sex.Male`. Tag tables accept the 5.5.1 spellings (`PRE-1970`, `DNS/CAN`) beside the 7.0 ones (`PRE_1970`, `DNS_CAN`).
 9. **`LineWithoutLevelUnplaced` becomes a Warning** (carried from Plan 2), because its text is now kept in a placeholder record.
-10. **A list-of-enumeration payload** (`DATA.EVEN`, `RESN`): `RESN` is one `GedcomEnum<Restriction>` whose `Known` combines the recognised flags and whose `Raw` is the exact text. `DATA.EVEN` is a `List<GedcomEnum<EventAttributeType>>` split at commas and trimmed. Plan 5 writes it back as `", "`-joined, so only spacing can change.
+10. **A list-of-enumeration payload** (`DATA.EVEN`, `RESN`): `RESN` is one `GedcomEnumValue<Restriction>` whose `Known` combines the recognised flags and whose `Raw` is the exact text. `DATA.EVEN` is a `List<GedcomEnumValue<EventAttributeType>>` split at commas and trimmed. Plan 5 writes it back as `", "`-joined, so only spacing can change.
 
 ## Review Focus
 
@@ -85,17 +85,17 @@
 ### Task 2: Value types and enumerations
 
 **Files:**
-- Create under `src/Gedcom.Vector/Model/Values/`: `GedcomEnum.cs`, `GedcomDate.cs`, `GedcomTime.cs`, `GedcomAge.cs`
+- Create under `src/Gedcom.Vector/Model/Values/`: `GedcomEnumValue.cs`, `GedcomDate.cs`, `GedcomTime.cs`, `GedcomAge.cs`
 - Create under `src/Gedcom.Vector/Model/Enumerations/`: one file per enum below, plus internal `GedcomEnumTables.cs`
 - Modify: `PublicAPI.Unshipped.txt`
-- Test: `tests/Gedcom.Vector.Tests/Model/GedcomEnumTests.cs`, `Model/ValueTypeTests.cs`
+- Test: `tests/Gedcom.Vector.Tests/Model/GedcomEnumValueTests.cs`, `Model/ValueTypeTests.cs`
 
 **Interfaces:**
 - Produces (public):
-  - `readonly record struct GedcomEnum<TEnum>(TEnum? Known, string Raw) where TEnum : struct, Enum`, with:
+  - `readonly record struct GedcomEnumValue<TEnum>(TEnum? Known, string Raw) where TEnum : struct, Enum`, with:
     - `bool IsKnown`.
-    - `static GedcomEnum<TEnum> FromKnown(TEnum value)`: `Raw` is the canonical 7.0 tag. For `[Flags]` `Restriction` it is the tags joined by `", "` in declaration order.
-    - `static GedcomEnum<TEnum> Parse(string raw)`: case-insensitive. Unknown text gives `Known = null`. For `Restriction`, the comma-separated tokens are combined and `Known` is null only when no token is recognised.
+    - `static GedcomEnumValue<TEnum> FromKnown(TEnum value)`: `Raw` is the canonical 7.0 tag. For `[Flags]` `Restriction` it is the tags joined by `", "` in declaration order.
+    - `static GedcomEnumValue<TEnum> Parse(string raw)`: case-insensitive. Unknown text gives `Known = null`. For `Restriction`, the comma-separated tokens are combined and `Known` is null only when no token is recognised.
     - `override string ToString() => Raw`.
     - The tag table comes from `GedcomEnumTables.Get<TEnum>()`, which branches on `typeof(TEnum) == typeof(X)` (AOT-safe) and throws `NotSupportedException` for other enums.
     - Plus an internal `bool HasUnknownToken` used by the mapper for the `UnknownEnumValue` warning.
@@ -130,10 +130,10 @@
   - `RestrictionCombinesTokens` (`"CONFIDENTIAL, LOCKED"` gives both flags; `"LOCKED, _X"` gives Locked with `HasUnknownToken`).
   - `UnsupportedEnumThrows`.
   - `DateRecordsCompareByValue`.
-- [ ] **Step 2: Run** `dotnet test --filter "FullyQualifiedName~GedcomEnumTests|FullyQualifiedName~ValueTypeTests"`. Expected: compile failure.
+- [ ] **Step 2: Run** `dotnet test --filter "FullyQualifiedName~GedcomEnumValueTests|FullyQualifiedName~ValueTypeTests"`. Expected: compile failure.
 - [ ] **Step 3: Implement** the types, the tables as `switch` expressions, XML docs (the `Sex.Other` doc quotes the 7.0 meaning of `X`), and the PublicAPI entries.
 - [ ] **Step 4: Run** the tests and the Release build. Expected: PASS, zero warnings.
-- [ ] **Step 5: Commit** `feat: add GedcomEnum, the model enumerations and the date, time and age values`
+- [ ] **Step 5: Commit** `feat: add GedcomEnumValue, the model enumerations and the date, time and age values`
 
 ---
 
@@ -173,7 +173,7 @@
   - `MapContext` (one per document read): `Version`, `Diagnostics`, `Accounting` (nullable), the record xref and tag path stack, and these helpers. Every map delegate uses them, so each structure is recorded exactly once:
     - `TElement Element<TElement>(GedcomStructure child, MapScope scope, TElement element, StructureMap<TElement> map)`: sets `SourceOrder`, records Modelled, pushes the tag, maps children, pops.
     - `bool Leaf(GedcomStructure child, GedcomElement parent, MapScope scope, ReadOnlySpan<string> allowedSubTags)`: true and records the child and its allowed leaf substructures as Modelled when every substructure's tag is allowed, appears once and has no children. Otherwise it keeps the whole child as an extension of `parent` with 3003 and returns false.
-    - `GedcomEnum<TEnum> Enum<TEnum>(GedcomStructure child)`: parses and raises 3004 per Ruling 4.
+    - `GedcomEnumValue<TEnum> Enum<TEnum>(GedcomStructure child)`: parses and raises 3004 per Ruling 4.
     - `void Pointer(string xref, RecordKind expected, GedcomStructure at)`: queues the pointer for Task 4.
   - `MappingAccounting`: `void Record(GedcomStructure structure, MappingDisposition kind)` with `MappingDisposition { Modelled, Extension }`, using a reference-equality dictionary. A second record of the same structure throws `InvalidOperationException`. `IReadOnlyList<GedcomStructure> Records` keeps every raw level-0 record for the test.
   - `GedcomModelMapper(GedcomDocument document, MapContext context)` with `void MapRecord(GedcomStructure record, int index)` and `void Complete()`. Dispatch is a `StructureMap<GedcomDocument>` whose extension sink adds an `ExtensionRecord`. `TRLR` is recorded as Modelled with no member, and a second `TRLR`, `HEAD` or `SUBN` gives 3002. Until an area task registers a record rule, that record stays an `ExtensionRecord`.
@@ -269,7 +269,7 @@
   - `EveryGedcom70SubstructureIsCoveredOrPending`: for each row of `substructures.tsv`, skipping `CONT`, `Covers(..., V70)` is true exactly when the row is not in the pending file. A covered row still listed fails as stale, so each area task must delete its rows.
   - `EveryGedcom551SubstructureIsCoveredOrPending`: the same for 5.5.1.
   - `EveryGedcom70EnumerationValueParses`:
-    - For each `(structure, set)` row of `enumerations.tsv` and each value in `enumerationsets.tsv`, `GedcomEnum<T>.Parse(tag).IsKnown`.
+    - For each `(structure, set)` row of `enumerations.tsv` and each value in `enumerationsets.tsv`, `GedcomEnumValue.Parse<T>(tag).IsKnown`.
     - The test-side table pairs the structure ids with `T`: `SEX` to `Sex`, `RESN` to `Restriction`, `PEDI` to `Pedigree`, `FAMC-STAT` to `ChildLinkStatus`, `ord-STAT` to `OrdinanceStatus`, `NAME-TYPE` to `NameType`, `ROLE` to `AssociationRole`, `MEDI` to `Medium`, `QUAY` to `DataQuality`, `FAMC-ADOP` to `AdoptingParent`, and `DATA-EVEN`, `SOUR-EVEN` and `NO` to `EventAttributeType`.
     - A value's tag is the text after `enum-` or after the last `-`, whichever is shorter (`enum-ADOP-HUSB` gives `HUSB`, `INDI-RELI` gives `RELI`, `enum-DNS_CAN` gives `DNS_CAN`).
   - `EveryGedcom551EnumerationValueParses`: the same over the hand table.
@@ -332,14 +332,14 @@ Member types not listed are `string?`. Every class listed derives from `GedcomEl
   - `Page`.
   - `CitationData? Data`.
   - `CitedEvent? EventCited`.
-  - `GedcomEnum<DataQuality>? Quality` `QUAY`.
+  - `GedcomEnumValue<DataQuality>? Quality` `QUAY`.
   - `Notes` and `List<MultimediaLink> Media`.
 - `CitationData`: `GedcomDate? Date` and `List<SourceText> Texts`.
 - `SourceText`: `Text`, `MimeType`, `Language`.
-- `CitedEvent`: `GedcomEnum<EventAttributeType>? Type`, `TypePhrase`, `GedcomEnum<AssociationRole>? Role`, `RolePhrase`.
+- `CitedEvent`: `GedcomEnumValue<EventAttributeType>? Type`, `TypePhrase`, `GedcomEnumValue<AssociationRole>? Role`, `RolePhrase`.
 - `MultimediaLink`: `MultimediaXref`, `EmbeddedMultimedia? Embedded` (5.5.1 inline `OBJE`), `Crop? Crop` (7.0), `Title` `TITL`.
 - `EmbeddedMultimedia`: `List<MultimediaFile> Files` and `Title`.
-- `MultimediaFile`: `Path` (`FILE` payload), `Format` `FORM`, `GedcomEnum<Medium>? Medium` (7.0 `FORM.MEDI`, 5.5.1 `FORM.TYPE`), `MediumPhrase`, `Title`, `List<MultimediaFileTranslation> Translations`.
+- `MultimediaFile`: `Path` (`FILE` payload), `Format` `FORM`, `GedcomEnumValue<Medium>? Medium` (7.0 `FORM.MEDI`, 5.5.1 `FORM.TYPE`), `MediumPhrase`, `Title`, `List<MultimediaFileTranslation> Translations`.
 - `MultimediaFileTranslation`: `Path` and `Format`.
 - `Crop`: `int? Top`, `Left`, `Height`, `Width`. Malformed values follow Ruling 4.
 - Wiring: `NOTE` and `SNOTE` are added under every record (the base rules), `CHAN`, `HEAD`, and the structures already mapped. `Media` is added to `SubmitterRecord`.
@@ -394,9 +394,9 @@ Member types not listed are `string?`. Every class listed derives from `GedcomEl
 
 **Members:**
 - `Individual`:
-  - `GedcomEnum<Restriction>? Restriction`.
+  - `GedcomEnumValue<Restriction>? Restriction`.
   - `List<PersonalName> Names`.
-  - `GedcomEnum<Sex>? Sex`.
+  - `GedcomEnumValue<Sex>? Sex`.
   - `List<ChildFamilyLink> ChildOfFamilies` and `List<SpouseFamilyLink> SpouseOfFamilies`.
   - `List<string> SubmitterXrefs`.
   - `List<Association> Associations`.
@@ -406,17 +406,17 @@ Member types not listed are `string?`. Every class listed derives from `GedcomEl
   - `Events`, `Attributes` and `NonEvents` are added in Task 11 and `LdsOrdinances` in Task 12, with their types.
 - `PersonalName`:
   - `Value` (the `Given /Surname/` text).
-  - `GedcomEnum<NameType>? Type` and `TypePhrase`.
+  - `GedcomEnumValue<NameType>? Type` and `TypePhrase`.
   - `NamePieces Pieces` (*plain*, never null).
   - `List<NameVariant> Translations` (7.0 `TRAN`; 5.5.1 `FONE` and `ROMN`).
   - `Notes` and `Citations`.
   - Read-only `GivenName` and `Surname`: the joined `Pieces.Givens` and `Pieces.Surnames` when present, otherwise derived from `Value` (the text before the first `/`, trimmed, and the text between the slashes).
 - `NamePieces` (*plain*): `List<string>` `Prefixes` `NPFX`, `Givens` `GIVN`, `Nicknames` `NICK`, `SurnamePrefixes` `SPFX`, `Surnames` `SURN` and `Suffixes` `NSFX`. A 5.5.1 file maps each occurrence as one entry. It does not split at commas.
 - `NameVariant`: `Kind`, `Method` (5.5.1 `TYPE`), `Language` (7.0 `LANG`), `Value`, `NamePieces Pieces`.
-- `ChildFamilyLink`: `FamilyXref`, `GedcomEnum<Pedigree>? Pedigree`, `PedigreePhrase`, `GedcomEnum<ChildLinkStatus>? Status`, `StatusPhrase`, `Notes`.
+- `ChildFamilyLink`: `FamilyXref`, `GedcomEnumValue<Pedigree>? Pedigree`, `PedigreePhrase`, `GedcomEnumValue<ChildLinkStatus>? Status`, `StatusPhrase`, `Notes`.
 - `SpouseFamilyLink`: `FamilyXref` and `Notes`.
 - `IndividualReference`: `Xref` and `Phrase`.
-- `Association`: `IndividualXref`, `IndividualPhrase`, `GedcomEnum<AssociationRole>? Role`, `RolePhrase`, `Relationship` (5.5.1 `RELA`), `Notes`, `Citations`.
+- `Association`: `IndividualXref`, `IndividualPhrase`, `GedcomEnumValue<AssociationRole>? Role`, `RolePhrase`, `Relationship` (5.5.1 `RELA`), `Notes`, `Citations`.
 
 **Tests:**
 - `MapsNameWithPiecesTypeAndTranslation70`.
@@ -440,7 +440,7 @@ Member types not listed are `string?`. Every class listed derives from `GedcomEl
   - `Place? Place` and `Address? Address`.
   - `Contact? Contact`.
   - `Agency` `AGNC`, `ReligiousAffiliation` `RELI` and `Cause` `CAUS`.
-  - `GedcomEnum<Restriction>? Restriction`.
+  - `GedcomEnumValue<Restriction>? Restriction`.
   - `GedcomDate? SortDate` `SDATE`.
   - `List<Association> Associations`, `Notes`, `Citations` and `Media`.
   - `List<string> Uids`.
@@ -449,10 +449,10 @@ Member types not listed are `string?`. Every class listed derives from `GedcomEl
   - `EventDetail Detail`.
   - `GedcomAge? Age` (with `PHRASE`).
   - `FamilyXref` (`FAMC` under `BIRT`, `CHR` and `ADOP`).
-  - `GedcomEnum<AdoptingParent>? AdoptedBy` and `AdoptedByPhrase` (`ADOP.FAMC.ADOP`).
+  - `GedcomEnumValue<AdoptingParent>? AdoptedBy` and `AdoptedByPhrase` (`ADOP.FAMC.ADOP`).
 - `IndividualAttribute`: `Kind`, `Value`, `EventDetail Detail`, `GedcomAge? Age`.
 - `Individual` gains `List<IndividualEvent> Events`, `List<IndividualAttribute> Attributes` and `List<NonEvent> NonEvents`.
-- `NonEvent` (7.0 `NO`): `GedcomEnum<EventAttributeType> Kind`, `GedcomDate? Date` (with `PHRASE`), `Notes`, `Citations`.
+- `NonEvent` (7.0 `NO`): `GedcomEnumValue<EventAttributeType> Kind`, `GedcomDate? Date` (with `PHRASE`), `Notes`, `Citations`.
 - `Place`:
   - `Name`, with read-only `IReadOnlyList<string> Jurisdictions` split at commas and trimmed, computed on first access and cached.
   - `Form` and `Language`.
@@ -483,7 +483,7 @@ Member types not listed are `string?`. Every class listed derives from `GedcomEl
 
 **Members:**
 - `Family`:
-  - `GedcomEnum<Restriction>? Restriction`.
+  - `GedcomEnumValue<Restriction>? Restriction`.
   - `List<FamilyEvent> Events`, `List<FamilyAttribute> Attributes` and `List<NonEvent> NonEvents`.
   - `IndividualReference? Husband`, `IndividualReference? Wife` and `List<IndividualReference> Children`.
   - `List<Association> Associations` and `List<string> SubmitterXrefs`.
@@ -495,7 +495,7 @@ Member types not listed are `string?`. Every class listed derives from `GedcomEl
   - `Kind` and `GedcomDate? Date`.
   - `Temple` `TEMP`.
   - `Place? Place`.
-  - `GedcomEnum<OrdinanceStatus>? Status` and `GedcomDate? StatusDate` (`STAT.DATE`).
+  - `GedcomEnumValue<OrdinanceStatus>? Status` and `GedcomDate? StatusDate` (`STAT.DATE`).
   - `FamilyXref` (`SLGC.FAMC`).
   - `Notes` and `Citations`.
 - `Individual.LdsOrdinances` maps `BAPL`, `CONL`, `ENDL`, `INIL` (7.0) and `SLGC`.
@@ -519,11 +519,11 @@ Member types not listed are `string?`. Every class listed derives from `GedcomEl
 **Members:**
 - `SourceRecord`: `SourceData? Data`, `Author` `AUTH`, `Title` `TITL`, `Abbreviation` `ABBR`, `Publication` `PUBL`, `SourceText? Text`, `List<RepositoryCitation> RepositoryCitations`, `Media`.
 - `SourceData`: `List<SourceDataEvent> Events`, `Agency`, `Notes`.
-- `SourceDataEvent`: `List<GedcomEnum<EventAttributeType>> Types` (Ruling 10), `GedcomDate? Date` (a period), `Place? Place`.
+- `SourceDataEvent`: `List<GedcomEnumValue<EventAttributeType>> Types` (Ruling 10), `GedcomDate? Date` (a period), `Place? Place`.
 - `RepositoryCitation`: `RepositoryXref` (null for a 5.5.1 `REPO` without a pointer), `List<CallNumber> CallNumbers`, `Notes`.
-- `CallNumber`: `Value`, `GedcomEnum<Medium>? Medium` (`MEDI`, or `MEDI` under 5.5.1 `CALN`), `MediumPhrase`.
+- `CallNumber`: `Value`, `GedcomEnumValue<Medium>? Medium` (`MEDI`, or `MEDI` under 5.5.1 `CALN`), `MediumPhrase`.
 - `SharedNoteRecord`: `Text`, `MimeType`, `Language`, `List<NoteTranslation> Translations`, `Citations`. It maps from 7.0 `SNOTE` and from the 5.5.1 `NOTE` record, whose payload is the text.
-- `MultimediaRecord`: `GedcomEnum<Restriction>? Restriction`, `List<MultimediaFile> Files`, `Citations`.
+- `MultimediaRecord`: `GedcomEnumValue<Restriction>? Restriction`, `List<MultimediaFile> Files`, `Citations`.
 
 **Tests:**
 - `MapsSourceRecordWithDataAndRepository`.

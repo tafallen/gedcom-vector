@@ -8,7 +8,8 @@ namespace Gedcom.Vector.Parsing.Mapping;
 /// <param name="Context">The read context.</param>
 /// <param name="Index">The child's index among its parent's children: its <c>SourceOrder</c>.</param>
 /// <param name="TypeId">The child's structure type id, from its rule.</param>
-internal readonly record struct MapScope(MapContext Context, int Index, string TypeId);
+/// <param name="Target">The record kind a pointer payload must name, from its rule; null when the rule takes no pointer.</param>
+internal readonly record struct MapScope(MapContext Context, int Index, string TypeId, RecordKind? Target = null);
 
 /// <summary>A pointer queued while mapping, checked against the record index when the document is complete.</summary>
 /// <param name="Xref">The pointer, verbatim including the <c>@</c> delimiters.</param>
@@ -160,15 +161,16 @@ internal sealed class MapContext
 
     /// <summary>
     /// Parses the payload of <paramref name="child"/>, keeping its text. Raises
-    /// <see cref="GedcomDiagnosticCode.UnknownEnumValue"/> when any of it is outside the enumeration, except for text
-    /// starting with <c>_</c> (an extension value) and, in 5.5.1, a parenthesised role descriptor such as <c>(Witness)</c>.
+    /// <see cref="GedcomDiagnosticCode.UnknownEnumValue"/> when any of it is outside the enumeration, except for values
+    /// starting with <c>_</c> (extension values, checked token by token in a list such as <c>RESN</c>) and, for
+    /// <see cref="AssociationRole"/> in 5.5.1, a parenthesised role descriptor such as <c>(Witness)</c>.
     /// The caller records the child (normally with <see cref="Leaf"/>).
     /// </summary>
     public GedcomEnumValue<TEnum> Enum<TEnum>(GedcomStructure child)
         where TEnum : struct, System.Enum
     {
         var value = GedcomEnumValue.Parse<TEnum>(child.Value ?? "");
-        if (value.HasUnknownToken && !IsExemptEnumText(value.Raw))
+        if (value.HasUnknownStandardToken && !(typeof(TEnum) == typeof(AssociationRole) && IsRoleDescriptor(value.Raw)))
         {
             Report(GedcomDiagnosticCode.UnknownEnumValue, child);
         }
@@ -176,12 +178,26 @@ internal sealed class MapContext
         return value;
     }
 
-    /// <summary>Queues <paramref name="xref"/>, the payload of <paramref name="at"/>, to be checked once every record is read.</summary>
-    public void Pointer(string xref, RecordKind expected, GedcomStructure at)
+    /// <summary>
+    /// Queues the pointer payload of <paramref name="child"/> to be checked once every record is read. The record kind
+    /// it must name is the rule's <see cref="ChildRule.Target"/>, carried in <paramref name="scope"/>, so the two
+    /// cannot drift.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">The rule has no target, or the payload is not a pointer.</exception>
+    public void Pointer(GedcomStructure child, MapScope scope)
     {
-        ArgumentNullException.ThrowIfNull(xref);
-        ArgumentNullException.ThrowIfNull(at);
-        _pointers.Add(new PendingPointer(xref, expected, at, RecordXref, CurrentRecord));
+        ArgumentNullException.ThrowIfNull(child);
+        if (scope.Target is not { } expected)
+        {
+            throw new InvalidOperationException("The rule for " + scope.TypeId + " takes no pointer.");
+        }
+
+        if (!child.ValueIsPointer || child.Value is not { } xref)
+        {
+            throw new InvalidOperationException("Only a pointer payload can be queued; the rule for " + scope.TypeId + " got another kind.");
+        }
+
+        _pointers.Add(new PendingPointer(xref, expected, child, RecordXref, CurrentRecord));
     }
 
     /// <summary>
@@ -191,14 +207,10 @@ internal sealed class MapContext
     public GedcomDiagnostic Report(GedcomDiagnosticCode code, GedcomStructure at) =>
         Diagnostics.Add(code, at.SourceLine, RecordXref, PathTo(at.Tag), DiagnosticArguments.SafeTag(at.Tag));
 
-    private bool IsExemptEnumText(string raw)
+    // A 5.5.1 ROLE payload may be a free-text descriptor in parentheses, such as "(Witness)".
+    private bool IsRoleDescriptor(string raw)
     {
         var text = raw.AsSpan().Trim();
-        if (text.Length > 0 && text[0] == '_')
-        {
-            return true;
-        }
-
         return Versions == GedcomVersions.V551 && text.Length >= 2 && text[0] == '(' && text[^1] == ')';
     }
 

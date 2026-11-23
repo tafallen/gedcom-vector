@@ -328,7 +328,7 @@ internal sealed class StructureMap<T> : StructureMap
             used[rule.Index] = true;
         }
 
-        rule.Map(target, child, new MapScope(context, index, rule.TypeId));
+        rule.Map(target, child, new MapScope(context, index, rule.TypeId, rule.Target));
     }
 
     private static void Keep(T target, GedcomStructure child, int index, MapContext context, Action<T, GedcomExtension> keepExtension)
@@ -342,6 +342,24 @@ internal sealed class StructureMap<T> : StructureMap
         if (Volatile.Read(ref _byTag) is not null)
         {
             throw new InvalidOperationException("Rules cannot be added to a map that has been used for mapping.");
+        }
+
+        if (rule.Under is { } under)
+        {
+            foreach (var typeId in under)
+            {
+                var served = false;
+                foreach (var servedTypeId in ServedTypeIds)
+                {
+                    served |= string.Equals(servedTypeId, typeId, StringComparison.Ordinal);
+                }
+
+                if (!served)
+                {
+                    throw new InvalidOperationException(
+                        "The rule for " + rule.Tag + " (" + rule.TypeId + ") applies under " + typeId + ", which this map does not serve.");
+                }
+            }
         }
 
         foreach (var existing in _rules)

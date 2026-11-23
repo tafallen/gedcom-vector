@@ -391,6 +391,14 @@ internal static class GedcomEnumTables
         /// <param name="raw">The payload text.</param>
         /// <returns><see langword="true"/> when some token is unrecognised.</returns>
         internal abstract bool HasUnknownToken(string raw);
+
+        /// <summary>
+        /// Tells whether the text holds an unrecognised token that is not an extension value: tokens starting with an
+        /// underscore are skipped, each on its own for a flags enumeration.
+        /// </summary>
+        /// <param name="raw">The payload text.</param>
+        /// <returns><see langword="true"/> when some token is unrecognised and does not start with <c>_</c>.</returns>
+        internal abstract bool HasUnknownStandardToken(string raw);
     }
 
     /// <summary>A table of tags for a plain (non flags) enumeration. The first entry for a member is its canonical tag.</summary>
@@ -431,6 +439,9 @@ internal static class GedcomEnumTables
 
         internal override bool HasUnknownToken(string raw) =>
             !raw.AsSpan().Trim().IsEmpty && Parse(raw) is null;
+
+        internal override bool HasUnknownStandardToken(string raw) =>
+            HasUnknownToken(raw) && !raw.AsSpan().Trim().StartsWith('_');
     }
 
     /// <summary>The table for the <see cref="Restriction"/> flags: tokens are comma separated and combined.</summary>
@@ -477,9 +488,18 @@ internal static class GedcomEnumTables
             return Scan(raw, ref found);
         }
 
+        internal override bool HasUnknownStandardToken(string raw)
+        {
+            var found = Restriction.None;
+            return Scan(raw, ref found, skipExtensions: true);
+        }
+
         /// <summary>Walks the comma separated tokens, accumulating recognised flags.</summary>
-        /// <returns><see langword="true"/> when some non-empty token was not recognised.</returns>
-        private static bool Scan(string raw, ref Restriction found)
+        /// <returns>
+        /// <see langword="true"/> when some non-empty token was not recognised; with <paramref name="skipExtensions"/>,
+        /// tokens starting with <c>_</c> do not count.
+        /// </returns>
+        private static bool Scan(string raw, ref Restriction found, bool skipExtensions = false)
         {
             var unknown = false;
             ReadOnlySpan<char> rest = raw;
@@ -500,7 +520,7 @@ internal static class GedcomEnumTables
                         }
                     }
 
-                    unknown |= !matched;
+                    unknown |= !matched && !(skipExtensions && token[0] == '_');
                 }
 
                 if (comma < 0)

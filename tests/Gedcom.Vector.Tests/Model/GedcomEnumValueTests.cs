@@ -41,6 +41,32 @@ public class GedcomEnumValueTests
         Assert.False(value.HasUnknownToken);
     }
 
+    [Theory]
+    [InlineData("_NB", false)]
+    [InlineData(" _NB ", false)]
+    [InlineData("Q", true)]
+    [InlineData("M", false)]
+    [InlineData("", false)]
+    public void UnknownStandardTokenSkipsExtensionValues(string raw, bool expected)
+    {
+        Assert.Equal(expected, GedcomEnumValue.Parse<Sex>(raw).HasUnknownStandardToken);
+    }
+
+    [Theory]
+    [InlineData("CONFIDENTIAL, _X", false)]
+    [InlineData("_X, BOGUS", true)]
+    [InlineData("_X", false)]
+    [InlineData("LOCKED,, _Y ,PRIVACY", false)]
+    [InlineData("LOCKED, BOGUS", true)]
+    public void RestrictionUnknownStandardTokenIsCheckedPerToken(string raw, bool expected)
+    {
+        var value = GedcomEnumValue.Parse<Restriction>(raw);
+
+        Assert.Equal(expected, value.HasUnknownStandardToken);
+        // HasUnknownToken still counts extension tokens: every payload here has one.
+        Assert.True(value.HasUnknownToken);
+    }
+
     [Fact]
     public void KnownValueHasNoUnknownToken()
     {

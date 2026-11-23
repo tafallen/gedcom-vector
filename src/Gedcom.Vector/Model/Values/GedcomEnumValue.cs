@@ -41,6 +41,13 @@ public readonly record struct GedcomEnumValue<TEnum>(TEnum? Known, string Raw)
     /// </summary>
     internal bool HasUnknownToken => GedcomEnumTables.Get<TEnum>().HasUnknownToken(Raw);
 
+    /// <summary>
+    /// Gets a value indicating whether the payload contains unrecognised text that is not an extension value: like
+    /// <see cref="HasUnknownToken"/>, but a token starting with an underscore is skipped (each token on its own for a
+    /// flags enumeration). This is the check behind the mapper's unknown-value warning.
+    /// </summary>
+    internal bool HasUnknownStandardToken => GedcomEnumTables.Get<TEnum>().HasUnknownStandardToken(Raw);
+
     /// <summary>Returns <see cref="Raw"/>.</summary>
     /// <returns>The payload text.</returns>
     public override string ToString() => Raw ?? string.Empty;

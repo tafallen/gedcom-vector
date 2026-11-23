@@ -38,9 +38,24 @@ public class MappingCoreTests
             if (scope.Context.Leaf(child, probe, scope, []))
             {
                 probe.Links.Add(child.Value ?? "");
-                scope.Context.Pointer(child.Value ?? "", RecordKind.Individual, child);
+                scope.Context.Pointer(child, scope);
             }
         }, pointer: PointerShape.Required, target: RecordKind.Individual)
+        .Add("HUSB", "PROBE-HUSB", GedcomVersions.Both, static (probe, child, scope) =>
+        {
+            if (scope.Context.Leaf(child, probe, scope, []))
+            {
+                probe.Husband = child.Value;
+                scope.Context.Pointer(child, scope);
+            }
+        }, single: true, pointer: PointerShape.Required, target: RecordKind.Individual)
+        .Add("RESN", "RESN", GedcomVersions.Both, static (probe, child, scope) =>
+        {
+            if (scope.Context.Leaf(child, probe, scope, []))
+            {
+                probe.Restrictions.Add(scope.Context.Enum<Restriction>(child));
+            }
+        })
         .Add("TEXT", "PROBE-TEXT", GedcomVersions.Both, static (probe, child, scope) =>
         {
             if (scope.Context.Leaf(child, probe, scope, []))
@@ -86,6 +101,10 @@ public class MappingCoreTests
         public string? Phrase { get; set; }
 
         public string? Only { get; set; }
+
+        public string? Husband { get; set; }
+
+        public List<GedcomEnumValue<Restriction>> Restrictions { get; } = [];
 
         public List<Probe> Subs { get; } = [];
 
@@ -267,6 +286,84 @@ public class MappingCoreTests
         Assert.Null(in551.Probe.Roles[0].Known);
         Assert.Equal(AssociationRole.Child, in551.Probe.Roles[1].Known);
         Assert.Empty(in551.Diagnostics);
+    }
+
+    [Theory]
+    [InlineData("CONFIDENTIAL, _X", false)]
+    [InlineData("_X, BOGUS", true)]
+    [InlineData("_X", false)]
+    [InlineData("LOCKED, BOGUS", true)]
+    [InlineData("PRIVACY", false)]
+    public void ListEnumExemptsExtensionTokensOneByOne(string payload, bool warns)
+    {
+        var mapped = MapProbe("0 PROBE\n1 RESN " + payload + "\n");
+
+        Assert.Equal(payload, Assert.Single(mapped.Probe.Restrictions).Raw);
+        Assert.Equal(warns ? 1 : 0, mapped.Diagnostics.Count(d => d.Code == GedcomDiagnosticCode.UnknownEnumValue));
+    }
+
+    [Fact]
+    public void ParenthesisedExemptionIsForRoleDescriptorsOnly()
+    {
+        var in551 = MapProbe("0 PROBE\n1 SEX (x)\n1 ROLE (Witness)\n", GedcomSpecVersion.Gedcom551);
+
+        Assert.Equal("(x)", Assert.Single(in551.Probe.Sexes).Raw);
+        var diagnostic = SingleDiagnostic(in551, GedcomDiagnosticCode.UnknownEnumValue);
+        Assert.Equal(2, diagnostic.Line);
+        Assert.Equal("SEX", diagnostic.TagPath);
+    }
+
+    [Fact]
+    public void PointerShapeMismatchDoesNotUseUpTheSingleSlot()
+    {
+        var mapped = MapProbe("0 PROBE\n1 HUSB Smith family\n1 HUSB @I1@\n");
+
+        Assert.Equal("@I1@", mapped.Probe.Husband);
+        Assert.Equal(0, Assert.Single(mapped.Probe.Extensions).SourceOrder);
+        SingleDiagnostic(mapped, GedcomDiagnosticCode.InvalidPayload);
+        Assert.DoesNotContain(mapped.Diagnostics, d => d.Code == GedcomDiagnosticCode.CardinalityExceeded);
+        var pointer = Assert.Single(mapped.Context.Pointers);
+        Assert.Equal(RecordKind.Individual, pointer.Expected);
+        Assert.Same(mapped.Structure.Children[1], pointer.At);
+    }
+
+    [Fact]
+    public void LeafFailureUsesUpTheSingleSlot()
+    {
+        var mapped = MapProbe("0 PROBE\n1 DATE 1900\n2 _QUAL x\n1 DATE 1901\n");
+
+        Assert.Null(mapped.Probe.Date);
+        Assert.Equal([0, 1], mapped.Probe.Extensions.Select(e => e.SourceOrder ?? -1));
+        Assert.Equal(2, SingleDiagnostic(mapped, GedcomDiagnosticCode.UnexpectedSubstructure).Line);
+        Assert.Equal(4, SingleDiagnostic(mapped, GedcomDiagnosticCode.CardinalityExceeded).Line);
+    }
+
+    [Fact]
+    public void PointerTakesItsKindFromTheRule()
+    {
+        var context = new MapContext(GedcomSpecVersion.Gedcom70, new DiagnosticBag(10), null);
+        var pointer = GedcomStructure.ParseGedcomText("0 FAMC @F1@\n");
+        var text = GedcomStructure.ParseGedcomText("0 FAMC Smith\n");
+
+        context.Pointer(pointer, new MapScope(context, 3, "INDI-FAMC", RecordKind.Family));
+
+        var queued = Assert.Single(context.Pointers);
+        Assert.Equal("@F1@", queued.Xref);
+        Assert.Equal(RecordKind.Family, queued.Expected);
+        Assert.Throws<InvalidOperationException>(() => context.Pointer(pointer, new MapScope(context, 3, "INDI-FAMC")));
+        Assert.Throws<InvalidOperationException>(() => context.Pointer(text, new MapScope(context, 3, "INDI-FAMC", RecordKind.Family)));
+    }
+
+    [Fact]
+    public void UnderMustNameAServedTypeId()
+    {
+        var map = new StructureMap<Probe>("PROBE", "PROBE-SUB");
+        map.Add("ONLY", "PROBE-ONLY", GedcomVersions.Both, static (_, _, _) => { }, under: ["PROBE-SUB"]);
+
+        var exception = Assert.Throws<InvalidOperationException>(() =>
+            map.Add("ELSE", "PROBE-ELSE", GedcomVersions.Both, static (_, _, _) => { }, under: ["PROBE", "NOT-SERVED"]));
+        Assert.Contains("NOT-SERVED", exception.Message, StringComparison.Ordinal);
+        Assert.Single(map.Rules);
     }
 
     [Fact]

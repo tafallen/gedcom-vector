@@ -72,3 +72,262 @@ Gedcom.Vector.Model.GedcomStructure.ValueIsPointer.get -> bool
 Gedcom.Vector.Model.GedcomStructure.ValueIsPointer.set -> void
 Gedcom.Vector.Model.GedcomStructure.Xref.get -> string?
 Gedcom.Vector.Model.GedcomStructure.Xref.set -> void
+Gedcom.Vector.Model.AdoptingParent
+Gedcom.Vector.Model.AdoptingParent.Both = 2 -> Gedcom.Vector.Model.AdoptingParent
+Gedcom.Vector.Model.AdoptingParent.Husband = 0 -> Gedcom.Vector.Model.AdoptingParent
+Gedcom.Vector.Model.AdoptingParent.Wife = 1 -> Gedcom.Vector.Model.AdoptingParent
+Gedcom.Vector.Model.AssociationRole
+Gedcom.Vector.Model.AssociationRole.Child = 0 -> Gedcom.Vector.Model.AssociationRole
+Gedcom.Vector.Model.AssociationRole.Clergy = 1 -> Gedcom.Vector.Model.AssociationRole
+Gedcom.Vector.Model.AssociationRole.Father = 2 -> Gedcom.Vector.Model.AssociationRole
+Gedcom.Vector.Model.AssociationRole.Friend = 3 -> Gedcom.Vector.Model.AssociationRole
+Gedcom.Vector.Model.AssociationRole.Godparent = 4 -> Gedcom.Vector.Model.AssociationRole
+Gedcom.Vector.Model.AssociationRole.Husband = 5 -> Gedcom.Vector.Model.AssociationRole
+Gedcom.Vector.Model.AssociationRole.Mother = 6 -> Gedcom.Vector.Model.AssociationRole
+Gedcom.Vector.Model.AssociationRole.Multiple = 7 -> Gedcom.Vector.Model.AssociationRole
+Gedcom.Vector.Model.AssociationRole.Neighbor = 8 -> Gedcom.Vector.Model.AssociationRole
+Gedcom.Vector.Model.AssociationRole.Officiator = 9 -> Gedcom.Vector.Model.AssociationRole
+Gedcom.Vector.Model.AssociationRole.Other = 14 -> Gedcom.Vector.Model.AssociationRole
+Gedcom.Vector.Model.AssociationRole.Parent = 10 -> Gedcom.Vector.Model.AssociationRole
+Gedcom.Vector.Model.AssociationRole.Spouse = 11 -> Gedcom.Vector.Model.AssociationRole
+Gedcom.Vector.Model.AssociationRole.Wife = 12 -> Gedcom.Vector.Model.AssociationRole
+Gedcom.Vector.Model.AssociationRole.Witness = 13 -> Gedcom.Vector.Model.AssociationRole
+Gedcom.Vector.Model.ChildLinkStatus
+Gedcom.Vector.Model.ChildLinkStatus.Challenged = 0 -> Gedcom.Vector.Model.ChildLinkStatus
+Gedcom.Vector.Model.ChildLinkStatus.Disproven = 1 -> Gedcom.Vector.Model.ChildLinkStatus
+Gedcom.Vector.Model.ChildLinkStatus.Proven = 2 -> Gedcom.Vector.Model.ChildLinkStatus
+Gedcom.Vector.Model.DataQuality
+Gedcom.Vector.Model.DataQuality.Direct = 3 -> Gedcom.Vector.Model.DataQuality
+Gedcom.Vector.Model.DataQuality.Questionable = 1 -> Gedcom.Vector.Model.DataQuality
+Gedcom.Vector.Model.DataQuality.Secondary = 2 -> Gedcom.Vector.Model.DataQuality
+Gedcom.Vector.Model.DataQuality.Unreliable = 0 -> Gedcom.Vector.Model.DataQuality
+Gedcom.Vector.Model.EventAttributeType
+Gedcom.Vector.Model.EventAttributeType.Adoption = 0 -> Gedcom.Vector.Model.EventAttributeType
+Gedcom.Vector.Model.EventAttributeType.AdultChristening = 11 -> Gedcom.Vector.Model.EventAttributeType
+Gedcom.Vector.Model.EventAttributeType.Annulment = 1 -> Gedcom.Vector.Model.EventAttributeType
+Gedcom.Vector.Model.EventAttributeType.Baptism = 2 -> Gedcom.Vector.Model.EventAttributeType
+Gedcom.Vector.Model.EventAttributeType.BarMitzvah = 3 -> Gedcom.Vector.Model.EventAttributeType
+Gedcom.Vector.Model.EventAttributeType.BasMitzvah = 4 -> Gedcom.Vector.Model.EventAttributeType
+Gedcom.Vector.Model.EventAttributeType.Birth = 5 -> Gedcom.Vector.Model.EventAttributeType
+Gedcom.Vector.Model.EventAttributeType.Blessing = 6 -> Gedcom.Vector.Model.EventAttributeType
+Gedcom.Vector.Model.EventAttributeType.Burial = 7 -> Gedcom.Vector.Model.EventAttributeType
+Gedcom.Vector.Model.EventAttributeType.Caste = 8 -> Gedcom.Vector.Model.EventAttributeType
+Gedcom.Vector.Model.EventAttributeType.Census = 9 -> Gedcom.Vector.Model.EventAttributeType
+Gedcom.Vector.Model.EventAttributeType.ChildCount = 34 -> Gedcom.Vector.Model.EventAttributeType
+Gedcom.Vector.Model.EventAttributeType.Christening = 10 -> Gedcom.Vector.Model.EventAttributeType
+Gedcom.Vector.Model.EventAttributeType.Confirmation = 12 -> Gedcom.Vector.Model.EventAttributeType
+Gedcom.Vector.Model.EventAttributeType.Cremation = 13 -> Gedcom.Vector.Model.EventAttributeType
+Gedcom.Vector.Model.EventAttributeType.Death = 14 -> Gedcom.Vector.Model.EventAttributeType
+Gedcom.Vector.Model.EventAttributeType.Divorce = 15 -> Gedcom.Vector.Model.EventAttributeType
+Gedcom.Vector.Model.EventAttributeType.DivorceFiled = 16 -> Gedcom.Vector.Model.EventAttributeType
+Gedcom.Vector.Model.EventAttributeType.Education = 18 -> Gedcom.Vector.Model.EventAttributeType
+Gedcom.Vector.Model.EventAttributeType.Emigration = 19 -> Gedcom.Vector.Model.EventAttributeType
+Gedcom.Vector.Model.EventAttributeType.Engagement = 20 -> Gedcom.Vector.Model.EventAttributeType
+Gedcom.Vector.Model.EventAttributeType.Event = 21 -> Gedcom.Vector.Model.EventAttributeType
+Gedcom.Vector.Model.EventAttributeType.Fact = 22 -> Gedcom.Vector.Model.EventAttributeType
+Gedcom.Vector.Model.EventAttributeType.FirstCommunion = 23 -> Gedcom.Vector.Model.EventAttributeType
+Gedcom.Vector.Model.EventAttributeType.Graduation = 24 -> Gedcom.Vector.Model.EventAttributeType
+Gedcom.Vector.Model.EventAttributeType.IdNumber = 25 -> Gedcom.Vector.Model.EventAttributeType
+Gedcom.Vector.Model.EventAttributeType.Immigration = 26 -> Gedcom.Vector.Model.EventAttributeType
+Gedcom.Vector.Model.EventAttributeType.Marriage = 30 -> Gedcom.Vector.Model.EventAttributeType
+Gedcom.Vector.Model.EventAttributeType.MarriageBanns = 27 -> Gedcom.Vector.Model.EventAttributeType
+Gedcom.Vector.Model.EventAttributeType.MarriageContract = 28 -> Gedcom.Vector.Model.EventAttributeType
+Gedcom.Vector.Model.EventAttributeType.MarriageCount = 35 -> Gedcom.Vector.Model.EventAttributeType
+Gedcom.Vector.Model.EventAttributeType.MarriageLicense = 29 -> Gedcom.Vector.Model.EventAttributeType
+Gedcom.Vector.Model.EventAttributeType.MarriageSettlement = 31 -> Gedcom.Vector.Model.EventAttributeType
+Gedcom.Vector.Model.EventAttributeType.Nationality = 32 -> Gedcom.Vector.Model.EventAttributeType
+Gedcom.Vector.Model.EventAttributeType.Naturalization = 33 -> Gedcom.Vector.Model.EventAttributeType
+Gedcom.Vector.Model.EventAttributeType.Occupation = 36 -> Gedcom.Vector.Model.EventAttributeType
+Gedcom.Vector.Model.EventAttributeType.Ordination = 37 -> Gedcom.Vector.Model.EventAttributeType
+Gedcom.Vector.Model.EventAttributeType.PhysicalDescription = 17 -> Gedcom.Vector.Model.EventAttributeType
+Gedcom.Vector.Model.EventAttributeType.Probate = 38 -> Gedcom.Vector.Model.EventAttributeType
+Gedcom.Vector.Model.EventAttributeType.Property = 39 -> Gedcom.Vector.Model.EventAttributeType
+Gedcom.Vector.Model.EventAttributeType.Religion = 40 -> Gedcom.Vector.Model.EventAttributeType
+Gedcom.Vector.Model.EventAttributeType.Residence = 41 -> Gedcom.Vector.Model.EventAttributeType
+Gedcom.Vector.Model.EventAttributeType.Retirement = 42 -> Gedcom.Vector.Model.EventAttributeType
+Gedcom.Vector.Model.EventAttributeType.SocialSecurityNumber = 43 -> Gedcom.Vector.Model.EventAttributeType
+Gedcom.Vector.Model.EventAttributeType.Title = 44 -> Gedcom.Vector.Model.EventAttributeType
+Gedcom.Vector.Model.EventAttributeType.Will = 45 -> Gedcom.Vector.Model.EventAttributeType
+Gedcom.Vector.Model.FamilyAttributeKind
+Gedcom.Vector.Model.FamilyAttributeKind.ChildCount = 0 -> Gedcom.Vector.Model.FamilyAttributeKind
+Gedcom.Vector.Model.FamilyAttributeKind.Fact = 2 -> Gedcom.Vector.Model.FamilyAttributeKind
+Gedcom.Vector.Model.FamilyAttributeKind.Residence = 1 -> Gedcom.Vector.Model.FamilyAttributeKind
+Gedcom.Vector.Model.FamilyEventKind
+Gedcom.Vector.Model.FamilyEventKind.Annulment = 0 -> Gedcom.Vector.Model.FamilyEventKind
+Gedcom.Vector.Model.FamilyEventKind.Census = 1 -> Gedcom.Vector.Model.FamilyEventKind
+Gedcom.Vector.Model.FamilyEventKind.Divorce = 2 -> Gedcom.Vector.Model.FamilyEventKind
+Gedcom.Vector.Model.FamilyEventKind.DivorceFiled = 3 -> Gedcom.Vector.Model.FamilyEventKind
+Gedcom.Vector.Model.FamilyEventKind.Engagement = 4 -> Gedcom.Vector.Model.FamilyEventKind
+Gedcom.Vector.Model.FamilyEventKind.Event = 10 -> Gedcom.Vector.Model.FamilyEventKind
+Gedcom.Vector.Model.FamilyEventKind.Marriage = 8 -> Gedcom.Vector.Model.FamilyEventKind
+Gedcom.Vector.Model.FamilyEventKind.MarriageBanns = 5 -> Gedcom.Vector.Model.FamilyEventKind
+Gedcom.Vector.Model.FamilyEventKind.MarriageContract = 6 -> Gedcom.Vector.Model.FamilyEventKind
+Gedcom.Vector.Model.FamilyEventKind.MarriageLicense = 7 -> Gedcom.Vector.Model.FamilyEventKind
+Gedcom.Vector.Model.FamilyEventKind.MarriageSettlement = 9 -> Gedcom.Vector.Model.FamilyEventKind
+Gedcom.Vector.Model.GedcomAge
+Gedcom.Vector.Model.GedcomAge.<Clone>$() -> Gedcom.Vector.Model.GedcomAge!
+Gedcom.Vector.Model.GedcomAge.Deconstruct(out string! Raw) -> void
+Gedcom.Vector.Model.GedcomAge.Equals(Gedcom.Vector.Model.GedcomAge? other) -> bool
+Gedcom.Vector.Model.GedcomAge.GedcomAge(string! Raw) -> void
+Gedcom.Vector.Model.GedcomAge.Phrase.get -> string?
+Gedcom.Vector.Model.GedcomAge.Phrase.init -> void
+Gedcom.Vector.Model.GedcomAge.Raw.get -> string!
+Gedcom.Vector.Model.GedcomDate
+Gedcom.Vector.Model.GedcomDate.<Clone>$() -> Gedcom.Vector.Model.GedcomDate!
+Gedcom.Vector.Model.GedcomDate.Deconstruct(out string! Raw) -> void
+Gedcom.Vector.Model.GedcomDate.Equals(Gedcom.Vector.Model.GedcomDate? other) -> bool
+Gedcom.Vector.Model.GedcomDate.GedcomDate(string! Raw) -> void
+Gedcom.Vector.Model.GedcomDate.Phrase.get -> string?
+Gedcom.Vector.Model.GedcomDate.Phrase.init -> void
+Gedcom.Vector.Model.GedcomDate.Raw.get -> string!
+Gedcom.Vector.Model.GedcomDate.Time.get -> Gedcom.Vector.Model.GedcomTime?
+Gedcom.Vector.Model.GedcomDate.Time.init -> void
+Gedcom.Vector.Model.GedcomEnum<TEnum>
+Gedcom.Vector.Model.GedcomEnum<TEnum>.Deconstruct(out TEnum? Known, out string! Raw) -> void
+Gedcom.Vector.Model.GedcomEnum<TEnum>.Equals(Gedcom.Vector.Model.GedcomEnum<TEnum> other) -> bool
+Gedcom.Vector.Model.GedcomEnum<TEnum>.GedcomEnum() -> void
+Gedcom.Vector.Model.GedcomEnum<TEnum>.GedcomEnum(TEnum? Known, string! Raw) -> void
+Gedcom.Vector.Model.GedcomEnum<TEnum>.IsKnown.get -> bool
+Gedcom.Vector.Model.GedcomEnum<TEnum>.Known.get -> TEnum?
+Gedcom.Vector.Model.GedcomEnum<TEnum>.Known.init -> void
+Gedcom.Vector.Model.GedcomEnum<TEnum>.Raw.get -> string!
+Gedcom.Vector.Model.GedcomEnum<TEnum>.Raw.init -> void
+Gedcom.Vector.Model.GedcomTime
+Gedcom.Vector.Model.GedcomTime.<Clone>$() -> Gedcom.Vector.Model.GedcomTime!
+Gedcom.Vector.Model.GedcomTime.Deconstruct(out string! Raw) -> void
+Gedcom.Vector.Model.GedcomTime.Equals(Gedcom.Vector.Model.GedcomTime? other) -> bool
+Gedcom.Vector.Model.GedcomTime.GedcomTime(string! Raw) -> void
+Gedcom.Vector.Model.GedcomTime.Raw.get -> string!
+Gedcom.Vector.Model.IdentifierKind
+Gedcom.Vector.Model.IdentifierKind.Afn = 4 -> Gedcom.Vector.Model.IdentifierKind
+Gedcom.Vector.Model.IdentifierKind.Exid = 2 -> Gedcom.Vector.Model.IdentifierKind
+Gedcom.Vector.Model.IdentifierKind.Refn = 0 -> Gedcom.Vector.Model.IdentifierKind
+Gedcom.Vector.Model.IdentifierKind.Rfn = 5 -> Gedcom.Vector.Model.IdentifierKind
+Gedcom.Vector.Model.IdentifierKind.Rin = 3 -> Gedcom.Vector.Model.IdentifierKind
+Gedcom.Vector.Model.IdentifierKind.Uid = 1 -> Gedcom.Vector.Model.IdentifierKind
+Gedcom.Vector.Model.IndividualAttributeKind
+Gedcom.Vector.Model.IndividualAttributeKind.Caste = 0 -> Gedcom.Vector.Model.IndividualAttributeKind
+Gedcom.Vector.Model.IndividualAttributeKind.ChildCount = 5 -> Gedcom.Vector.Model.IndividualAttributeKind
+Gedcom.Vector.Model.IndividualAttributeKind.Education = 2 -> Gedcom.Vector.Model.IndividualAttributeKind
+Gedcom.Vector.Model.IndividualAttributeKind.Fact = 13 -> Gedcom.Vector.Model.IndividualAttributeKind
+Gedcom.Vector.Model.IndividualAttributeKind.IdNumber = 3 -> Gedcom.Vector.Model.IndividualAttributeKind
+Gedcom.Vector.Model.IndividualAttributeKind.MarriageCount = 6 -> Gedcom.Vector.Model.IndividualAttributeKind
+Gedcom.Vector.Model.IndividualAttributeKind.Nationality = 4 -> Gedcom.Vector.Model.IndividualAttributeKind
+Gedcom.Vector.Model.IndividualAttributeKind.Occupation = 7 -> Gedcom.Vector.Model.IndividualAttributeKind
+Gedcom.Vector.Model.IndividualAttributeKind.PhysicalDescription = 1 -> Gedcom.Vector.Model.IndividualAttributeKind
+Gedcom.Vector.Model.IndividualAttributeKind.Property = 8 -> Gedcom.Vector.Model.IndividualAttributeKind
+Gedcom.Vector.Model.IndividualAttributeKind.Religion = 9 -> Gedcom.Vector.Model.IndividualAttributeKind
+Gedcom.Vector.Model.IndividualAttributeKind.Residence = 10 -> Gedcom.Vector.Model.IndividualAttributeKind
+Gedcom.Vector.Model.IndividualAttributeKind.SocialSecurityNumber = 11 -> Gedcom.Vector.Model.IndividualAttributeKind
+Gedcom.Vector.Model.IndividualAttributeKind.Title = 12 -> Gedcom.Vector.Model.IndividualAttributeKind
+Gedcom.Vector.Model.IndividualEventKind
+Gedcom.Vector.Model.IndividualEventKind.Adoption = 0 -> Gedcom.Vector.Model.IndividualEventKind
+Gedcom.Vector.Model.IndividualEventKind.AdultChristening = 9 -> Gedcom.Vector.Model.IndividualEventKind
+Gedcom.Vector.Model.IndividualEventKind.Baptism = 1 -> Gedcom.Vector.Model.IndividualEventKind
+Gedcom.Vector.Model.IndividualEventKind.BarMitzvah = 2 -> Gedcom.Vector.Model.IndividualEventKind
+Gedcom.Vector.Model.IndividualEventKind.BasMitzvah = 3 -> Gedcom.Vector.Model.IndividualEventKind
+Gedcom.Vector.Model.IndividualEventKind.Birth = 4 -> Gedcom.Vector.Model.IndividualEventKind
+Gedcom.Vector.Model.IndividualEventKind.Blessing = 5 -> Gedcom.Vector.Model.IndividualEventKind
+Gedcom.Vector.Model.IndividualEventKind.Burial = 6 -> Gedcom.Vector.Model.IndividualEventKind
+Gedcom.Vector.Model.IndividualEventKind.Census = 7 -> Gedcom.Vector.Model.IndividualEventKind
+Gedcom.Vector.Model.IndividualEventKind.Christening = 8 -> Gedcom.Vector.Model.IndividualEventKind
+Gedcom.Vector.Model.IndividualEventKind.Confirmation = 10 -> Gedcom.Vector.Model.IndividualEventKind
+Gedcom.Vector.Model.IndividualEventKind.Cremation = 11 -> Gedcom.Vector.Model.IndividualEventKind
+Gedcom.Vector.Model.IndividualEventKind.Death = 12 -> Gedcom.Vector.Model.IndividualEventKind
+Gedcom.Vector.Model.IndividualEventKind.Emigration = 13 -> Gedcom.Vector.Model.IndividualEventKind
+Gedcom.Vector.Model.IndividualEventKind.Event = 22 -> Gedcom.Vector.Model.IndividualEventKind
+Gedcom.Vector.Model.IndividualEventKind.FirstCommunion = 14 -> Gedcom.Vector.Model.IndividualEventKind
+Gedcom.Vector.Model.IndividualEventKind.Graduation = 15 -> Gedcom.Vector.Model.IndividualEventKind
+Gedcom.Vector.Model.IndividualEventKind.Immigration = 16 -> Gedcom.Vector.Model.IndividualEventKind
+Gedcom.Vector.Model.IndividualEventKind.Naturalization = 17 -> Gedcom.Vector.Model.IndividualEventKind
+Gedcom.Vector.Model.IndividualEventKind.Ordination = 18 -> Gedcom.Vector.Model.IndividualEventKind
+Gedcom.Vector.Model.IndividualEventKind.Probate = 19 -> Gedcom.Vector.Model.IndividualEventKind
+Gedcom.Vector.Model.IndividualEventKind.Retirement = 20 -> Gedcom.Vector.Model.IndividualEventKind
+Gedcom.Vector.Model.IndividualEventKind.Will = 21 -> Gedcom.Vector.Model.IndividualEventKind
+Gedcom.Vector.Model.LdsOrdinanceKind
+Gedcom.Vector.Model.LdsOrdinanceKind.Bapl = 0 -> Gedcom.Vector.Model.LdsOrdinanceKind
+Gedcom.Vector.Model.LdsOrdinanceKind.Conl = 1 -> Gedcom.Vector.Model.LdsOrdinanceKind
+Gedcom.Vector.Model.LdsOrdinanceKind.Endl = 2 -> Gedcom.Vector.Model.LdsOrdinanceKind
+Gedcom.Vector.Model.LdsOrdinanceKind.Inil = 3 -> Gedcom.Vector.Model.LdsOrdinanceKind
+Gedcom.Vector.Model.LdsOrdinanceKind.Slgc = 4 -> Gedcom.Vector.Model.LdsOrdinanceKind
+Gedcom.Vector.Model.LdsOrdinanceKind.Slgs = 5 -> Gedcom.Vector.Model.LdsOrdinanceKind
+Gedcom.Vector.Model.Medium
+Gedcom.Vector.Model.Medium.Audio = 0 -> Gedcom.Vector.Model.Medium
+Gedcom.Vector.Model.Medium.Book = 1 -> Gedcom.Vector.Model.Medium
+Gedcom.Vector.Model.Medium.Card = 2 -> Gedcom.Vector.Model.Medium
+Gedcom.Vector.Model.Medium.Electronic = 3 -> Gedcom.Vector.Model.Medium
+Gedcom.Vector.Model.Medium.Fiche = 4 -> Gedcom.Vector.Model.Medium
+Gedcom.Vector.Model.Medium.Film = 5 -> Gedcom.Vector.Model.Medium
+Gedcom.Vector.Model.Medium.Magazine = 6 -> Gedcom.Vector.Model.Medium
+Gedcom.Vector.Model.Medium.Manuscript = 7 -> Gedcom.Vector.Model.Medium
+Gedcom.Vector.Model.Medium.Map = 8 -> Gedcom.Vector.Model.Medium
+Gedcom.Vector.Model.Medium.Newspaper = 9 -> Gedcom.Vector.Model.Medium
+Gedcom.Vector.Model.Medium.Other = 13 -> Gedcom.Vector.Model.Medium
+Gedcom.Vector.Model.Medium.Photo = 10 -> Gedcom.Vector.Model.Medium
+Gedcom.Vector.Model.Medium.Tombstone = 11 -> Gedcom.Vector.Model.Medium
+Gedcom.Vector.Model.Medium.Video = 12 -> Gedcom.Vector.Model.Medium
+Gedcom.Vector.Model.NameType
+Gedcom.Vector.Model.NameType.Aka = 0 -> Gedcom.Vector.Model.NameType
+Gedcom.Vector.Model.NameType.Birth = 1 -> Gedcom.Vector.Model.NameType
+Gedcom.Vector.Model.NameType.Immigrant = 2 -> Gedcom.Vector.Model.NameType
+Gedcom.Vector.Model.NameType.Maiden = 3 -> Gedcom.Vector.Model.NameType
+Gedcom.Vector.Model.NameType.Married = 4 -> Gedcom.Vector.Model.NameType
+Gedcom.Vector.Model.NameType.Other = 6 -> Gedcom.Vector.Model.NameType
+Gedcom.Vector.Model.NameType.Professional = 5 -> Gedcom.Vector.Model.NameType
+Gedcom.Vector.Model.NameVariantKind
+Gedcom.Vector.Model.NameVariantKind.Phonetic = 0 -> Gedcom.Vector.Model.NameVariantKind
+Gedcom.Vector.Model.NameVariantKind.Romanised = 1 -> Gedcom.Vector.Model.NameVariantKind
+Gedcom.Vector.Model.NameVariantKind.Translation = 2 -> Gedcom.Vector.Model.NameVariantKind
+Gedcom.Vector.Model.OrdinanceStatus
+Gedcom.Vector.Model.OrdinanceStatus.Bic = 0 -> Gedcom.Vector.Model.OrdinanceStatus
+Gedcom.Vector.Model.OrdinanceStatus.Canceled = 1 -> Gedcom.Vector.Model.OrdinanceStatus
+Gedcom.Vector.Model.OrdinanceStatus.Child = 2 -> Gedcom.Vector.Model.OrdinanceStatus
+Gedcom.Vector.Model.OrdinanceStatus.Cleared = 3 -> Gedcom.Vector.Model.OrdinanceStatus
+Gedcom.Vector.Model.OrdinanceStatus.Completed = 4 -> Gedcom.Vector.Model.OrdinanceStatus
+Gedcom.Vector.Model.OrdinanceStatus.Dns = 5 -> Gedcom.Vector.Model.OrdinanceStatus
+Gedcom.Vector.Model.OrdinanceStatus.DnsCan = 6 -> Gedcom.Vector.Model.OrdinanceStatus
+Gedcom.Vector.Model.OrdinanceStatus.Excluded = 7 -> Gedcom.Vector.Model.OrdinanceStatus
+Gedcom.Vector.Model.OrdinanceStatus.Infant = 8 -> Gedcom.Vector.Model.OrdinanceStatus
+Gedcom.Vector.Model.OrdinanceStatus.Pre1970 = 9 -> Gedcom.Vector.Model.OrdinanceStatus
+Gedcom.Vector.Model.OrdinanceStatus.Qualified = 10 -> Gedcom.Vector.Model.OrdinanceStatus
+Gedcom.Vector.Model.OrdinanceStatus.Stillborn = 11 -> Gedcom.Vector.Model.OrdinanceStatus
+Gedcom.Vector.Model.OrdinanceStatus.Submitted = 12 -> Gedcom.Vector.Model.OrdinanceStatus
+Gedcom.Vector.Model.OrdinanceStatus.Uncleared = 13 -> Gedcom.Vector.Model.OrdinanceStatus
+Gedcom.Vector.Model.Pedigree
+Gedcom.Vector.Model.Pedigree.Adopted = 0 -> Gedcom.Vector.Model.Pedigree
+Gedcom.Vector.Model.Pedigree.Birth = 1 -> Gedcom.Vector.Model.Pedigree
+Gedcom.Vector.Model.Pedigree.Foster = 2 -> Gedcom.Vector.Model.Pedigree
+Gedcom.Vector.Model.Pedigree.Other = 4 -> Gedcom.Vector.Model.Pedigree
+Gedcom.Vector.Model.Pedigree.Sealing = 3 -> Gedcom.Vector.Model.Pedigree
+Gedcom.Vector.Model.Restriction
+Gedcom.Vector.Model.Restriction.Confidential = 1 -> Gedcom.Vector.Model.Restriction
+Gedcom.Vector.Model.Restriction.Locked = 2 -> Gedcom.Vector.Model.Restriction
+Gedcom.Vector.Model.Restriction.None = 0 -> Gedcom.Vector.Model.Restriction
+Gedcom.Vector.Model.Restriction.Privacy = 4 -> Gedcom.Vector.Model.Restriction
+Gedcom.Vector.Model.Sex
+Gedcom.Vector.Model.Sex.Female = 1 -> Gedcom.Vector.Model.Sex
+Gedcom.Vector.Model.Sex.Male = 0 -> Gedcom.Vector.Model.Sex
+Gedcom.Vector.Model.Sex.Other = 2 -> Gedcom.Vector.Model.Sex
+Gedcom.Vector.Model.Sex.Unknown = 3 -> Gedcom.Vector.Model.Sex
+override Gedcom.Vector.Model.GedcomAge.Equals(object? obj) -> bool
+override Gedcom.Vector.Model.GedcomAge.GetHashCode() -> int
+override Gedcom.Vector.Model.GedcomAge.ToString() -> string!
+override Gedcom.Vector.Model.GedcomDate.Equals(object? obj) -> bool
+override Gedcom.Vector.Model.GedcomDate.GetHashCode() -> int
+override Gedcom.Vector.Model.GedcomDate.ToString() -> string!
+override Gedcom.Vector.Model.GedcomEnum<TEnum>.GetHashCode() -> int
+override Gedcom.Vector.Model.GedcomEnum<TEnum>.ToString() -> string!
+override Gedcom.Vector.Model.GedcomTime.Equals(object? obj) -> bool
+override Gedcom.Vector.Model.GedcomTime.GetHashCode() -> int
+override Gedcom.Vector.Model.GedcomTime.ToString() -> string!
+static Gedcom.Vector.Model.GedcomAge.operator !=(Gedcom.Vector.Model.GedcomAge? left, Gedcom.Vector.Model.GedcomAge? right) -> bool
+static Gedcom.Vector.Model.GedcomAge.operator ==(Gedcom.Vector.Model.GedcomAge? left, Gedcom.Vector.Model.GedcomAge? right) -> bool
+static Gedcom.Vector.Model.GedcomDate.operator !=(Gedcom.Vector.Model.GedcomDate? left, Gedcom.Vector.Model.GedcomDate? right) -> bool
+static Gedcom.Vector.Model.GedcomDate.operator ==(Gedcom.Vector.Model.GedcomDate? left, Gedcom.Vector.Model.GedcomDate? right) -> bool
+static Gedcom.Vector.Model.GedcomEnum<TEnum>.FromKnown(TEnum value) -> Gedcom.Vector.Model.GedcomEnum<TEnum>
+static Gedcom.Vector.Model.GedcomEnum<TEnum>.Parse(string! raw) -> Gedcom.Vector.Model.GedcomEnum<TEnum>
+static Gedcom.Vector.Model.GedcomEnum<TEnum>.operator !=(Gedcom.Vector.Model.GedcomEnum<TEnum> left, Gedcom.Vector.Model.GedcomEnum<TEnum> right) -> bool
+static Gedcom.Vector.Model.GedcomEnum<TEnum>.operator ==(Gedcom.Vector.Model.GedcomEnum<TEnum> left, Gedcom.Vector.Model.GedcomEnum<TEnum> right) -> bool
+static Gedcom.Vector.Model.GedcomTime.operator !=(Gedcom.Vector.Model.GedcomTime? left, Gedcom.Vector.Model.GedcomTime? right) -> bool
+static Gedcom.Vector.Model.GedcomTime.operator ==(Gedcom.Vector.Model.GedcomTime? left, Gedcom.Vector.Model.GedcomTime? right) -> bool
+~override Gedcom.Vector.Model.GedcomEnum<TEnum>.Equals(object obj) -> bool

@@ -19,6 +19,18 @@ internal static class MappingRegistry
         CommonMaps.ChangeDateMap,
         CommonMaps.CreationDateMap,
         CommonMaps.DatePartsMap,
+        NoteCitationMediaMaps.NoteMap,
+        NoteCitationMediaMaps.NoteTranslationMap,
+        NoteCitationMediaMaps.CitationMap,
+        NoteCitationMediaMaps.CitationDataMap,
+        NoteCitationMediaMaps.SourceTextMap,
+        NoteCitationMediaMaps.CitedEventMap,
+        NoteCitationMediaMaps.PhrasePartsMap,
+        NoteCitationMediaMaps.MediaLinkMap,
+        NoteCitationMediaMaps.CropMap,
+        NoteCitationMediaMaps.FileMap,
+        NoteCitationMediaMaps.FileTranslationMap,
+        NoteCitationMediaMaps.FormPartsMap,
     ];
 
     private static readonly FrozenDictionary<string, StructureMap> ByTypeId = Index(AllMaps);

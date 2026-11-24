@@ -328,9 +328,10 @@ internal sealed class StructureMap<T> : StructureMap
 
     /// <summary>
     /// Returns whether every child of <paramref name="structure"/> can be read as part of one scalar value: each has a
-    /// rule for its tag in <paramref name="version"/> under <paramref name="typeId"/>, no substructures of its own and
-    /// a payload of the rule's shape, and a <see cref="ChildRule.Single"/> rule matches at most one of them. Nothing is
-    /// recorded or reported. See <see cref="MapContext.Scalar{TParts}"/>.
+    /// rule for its tag in <paramref name="version"/> under <paramref name="typeId"/> and a payload of the rule's shape,
+    /// and a <see cref="ChildRule.Single"/> rule matches at most one of them. A child with substructures of its own is
+    /// accepted only when this map also serves the child's type id and accepts its substructures the same way (a nested
+    /// scalar, such as <c>FORM.MEDI.PHRASE</c>). Nothing is recorded or reported. See <see cref="MapContext.Scalar{TParts}"/>.
     /// </summary>
     internal bool AcceptsAsLeaves(GedcomStructure structure, string typeId, GedcomVersions version)
     {
@@ -340,7 +341,12 @@ internal sealed class StructureMap<T> : StructureMap
         foreach (var child in children)
         {
             var rule = Find(child.Tag, version, typeId);
-            if (rule is null || child.Children.Count > 0 || IsWrongShape(rule.Pointer, child) || (rule.Single && used[rule.Index]))
+            if (rule is null || IsWrongShape(rule.Pointer, child) || (rule.Single && used[rule.Index]))
+            {
+                return false;
+            }
+
+            if (child.Children.Count > 0 && !(Serves(rule.TypeId) && AcceptsAsLeaves(child, rule.TypeId, version)))
             {
                 return false;
             }
@@ -352,8 +358,9 @@ internal sealed class StructureMap<T> : StructureMap
     }
 
     /// <summary>
-    /// Records every child of <paramref name="structure"/> as modelled and passes it to its rule's delegate, which reads
-    /// its payload into <paramref name="parts"/>. Call only after <see cref="AcceptsAsLeaves"/> returned true.
+    /// Records every child of <paramref name="structure"/> (and, for a nested scalar, its substructures) as modelled
+    /// and passes it to its rule's delegate, which reads its payload into <paramref name="parts"/>. Call only after
+    /// <see cref="AcceptsAsLeaves"/> returned true.
     /// </summary>
     internal void MapLeaves(T parts, GedcomStructure structure, string typeId, MapContext context)
     {
@@ -365,7 +372,24 @@ internal sealed class StructureMap<T> : StructureMap
                 ?? throw new InvalidOperationException("MapLeaves was called for a structure AcceptsAsLeaves rejects.");
             context.Accounting?.Record(child, MappingDisposition.Modelled);
             rule.Map(parts, child, new MapScope(context, i, rule.TypeId, rule.Target));
+            if (child.Children.Count > 0)
+            {
+                MapLeaves(parts, child, rule.TypeId, context);
+            }
         }
+    }
+
+    private bool Serves(string typeId)
+    {
+        foreach (var served in ServedTypeIds)
+        {
+            if (string.Equals(served, typeId, StringComparison.Ordinal))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     // A pointer where the rule takes none, or no pointer where the rule requires one.

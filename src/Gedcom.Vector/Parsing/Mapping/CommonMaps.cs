@@ -1,3 +1,4 @@
+using System.Globalization;
 using Gedcom.Vector.Model;
 
 namespace Gedcom.Vector.Parsing.Mapping;
@@ -78,9 +79,10 @@ internal static class CommonMaps
         .Add("TYPE", "TYPE", GedcomVersions.Both, MapIdentifierType, single: true, under: ["REFN"])
         .Add("TYPE", "EXID-TYPE", GedcomVersions.V70, MapIdentifierType, single: true, under: ["EXID"]);
 
-    /// <summary>The children of <c>CHAN</c>: its exact <c>DATE</c>. <c>NOTE</c> and <c>SNOTE</c> arrive with the note maps.</summary>
+    /// <summary>The children of <c>CHAN</c>: its exact <c>DATE</c> and its notes.</summary>
     internal static readonly StructureMap<ChangeDate> ChangeDateMap = new StructureMap<ChangeDate>("CHAN")
-        .Add("DATE", "DATE-exact", GedcomVersions.Both, static (change, child, scope) => change.Date = MapDate(child, change, scope), single: true);
+        .Add("DATE", "DATE-exact", GedcomVersions.Both, static (change, child, scope) => change.Date = MapDate(child, change, scope), single: true)
+        .AddNotes();
 
     /// <summary>The children of the 7.0 <c>CREA</c>: its exact <c>DATE</c>.</summary>
     internal static readonly StructureMap<CreationDate> CreationDateMap = new StructureMap<CreationDate>("CREA")
@@ -88,10 +90,13 @@ internal static class CommonMaps
 
     /// <summary>
     /// The substructures a date value may carry, read through <see cref="MapContext.Scalar{TParts}"/>. Serves
-    /// <c>DATE-exact</c> (<c>TIME</c> only); the header and event dates add their type ids and the 7.0 <c>PHRASE</c>.
+    /// <c>DATE-exact</c> (<c>TIME</c> in both versions) and <c>DATE</c> (the citation and event date: <c>TIME</c> and
+    /// <c>PHRASE</c> in 7.0, none in 5.5.1); the header date adds its type id.
     /// </summary>
-    internal static readonly StructureMap<DateParts> DatePartsMap = new StructureMap<DateParts>("DATE-exact")
-        .Add("TIME", "TIME", GedcomVersions.Both, static (parts, child, _) => parts.Time = child.Value ?? "", single: true);
+    internal static readonly StructureMap<DateParts> DatePartsMap = new StructureMap<DateParts>("DATE-exact", "DATE")
+        .Add("TIME", "TIME", GedcomVersions.Both, MapTime, single: true, under: ["DATE-exact"])
+        .Add("TIME", "TIME", GedcomVersions.V70, MapTime, single: true, under: ["DATE"])
+        .Add("PHRASE", "PHRASE", GedcomVersions.V70, static (parts, child, _) => parts.Phrase = child.Value ?? "", single: true, under: ["DATE"]);
 
     /// <summary>
     /// Adds the rules for <c>ADDR</c> (single) and the repeatable <c>PHON</c>, <c>EMAIL</c>, <c>FAX</c> and <c>WWW</c>
@@ -136,6 +141,26 @@ internal static class CommonMaps
             Phrase = parts.Phrase,
         };
     }
+
+    /// <summary>
+    /// Reads the payload of <paramref name="child"/> as a non-negative integer (digits only). A payload that does not
+    /// parse keeps the whole structure as an extension of <paramref name="owner"/> with
+    /// <see cref="Diagnostics.GedcomDiagnosticCode.InvalidPayload"/> (Ruling 4), and one with substructures with
+    /// <see cref="Diagnostics.GedcomDiagnosticCode.UnexpectedSubstructure"/>; both return null.
+    /// </summary>
+    internal static int? ReadInteger(GedcomStructure child, GedcomElement owner, MapScope scope)
+    {
+        if (!int.TryParse(child.Value, NumberStyles.None, CultureInfo.InvariantCulture, out var value))
+        {
+            scope.Context.KeepExtension(child, owner, scope.Index);
+            scope.Context.Report(Diagnostics.GedcomDiagnosticCode.InvalidPayload, child);
+            return null;
+        }
+
+        return scope.Context.Leaf(child, owner, scope, []) ? value : null;
+    }
+
+    private static void MapTime(DateParts parts, GedcomStructure child, MapScope scope) => parts.Time = child.Value ?? "";
 
     private static void MapIdentifierType(Identifier identifier, GedcomStructure child, MapScope scope)
     {

@@ -1,0 +1,29 @@
+namespace Gedcom.Vector.Model;
+
+/// <summary>
+/// A link to multimedia, the <c>OBJE</c> substructure (7.0 <c>OBJE</c>, 5.5.1 <c>MULTIMEDIA_LINK</c>): a pointer to a
+/// multimedia record or, in 5.5.1 only, an embedded description of the files.
+/// </summary>
+public sealed class MultimediaLink : GedcomElement
+{
+    /// <summary>
+    /// Gets or sets the linked multimedia record, verbatim including the <c>@</c> delimiters (<c>@VOID@</c> allowed in
+    /// 7.0); null for a 5.5.1 embedded link.
+    /// </summary>
+    public string? MultimediaXref { get; set; }
+
+    /// <summary>
+    /// Gets or sets the files of a 5.5.1 embedded link (an <c>OBJE</c> with no pointer, holding <c>FILE</c> and
+    /// <c>TITL</c>); null for a pointer link.
+    /// </summary>
+    public EmbeddedMultimedia? Embedded { get; set; }
+
+    /// <summary>Gets or sets the part of the image the link shows (7.0 <c>CROP</c>).</summary>
+    public Crop? Crop { get; set; }
+
+    /// <summary>
+    /// Gets or sets the title of the linked multimedia (<c>TITL</c>, 7.0 <c>TITL</c>). The <c>TITL</c> of a 5.5.1
+    /// embedded link is <see cref="EmbeddedMultimedia.Title"/>.
+    /// </summary>
+    public string? Title { get; set; }
+}

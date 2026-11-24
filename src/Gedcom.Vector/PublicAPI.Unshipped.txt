@@ -435,3 +435,108 @@ Gedcom.Vector.Model.SubmitterRecord.Contact.set -> void
 Gedcom.Vector.Model.SubmitterRecord.Languages.get -> System.Collections.Generic.List<string!>!
 Gedcom.Vector.Model.SubmitterRecord.Name.get -> string?
 Gedcom.Vector.Model.SubmitterRecord.Name.set -> void
+Gedcom.Vector.Model.SubmitterRecord.Media.get -> System.Collections.Generic.List<Gedcom.Vector.Model.MultimediaLink!>!
+Gedcom.Vector.Model.ChangeDate.Notes.get -> System.Collections.Generic.List<Gedcom.Vector.Model.NoteStructure!>!
+Gedcom.Vector.Model.CitationData
+Gedcom.Vector.Model.CitationData.CitationData() -> void
+Gedcom.Vector.Model.CitationData.Date.get -> Gedcom.Vector.Model.GedcomDate?
+Gedcom.Vector.Model.CitationData.Date.set -> void
+Gedcom.Vector.Model.CitationData.Texts.get -> System.Collections.Generic.List<Gedcom.Vector.Model.SourceText!>!
+Gedcom.Vector.Model.CitedEvent
+Gedcom.Vector.Model.CitedEvent.CitedEvent() -> void
+Gedcom.Vector.Model.CitedEvent.Role.get -> Gedcom.Vector.Model.GedcomEnumValue<Gedcom.Vector.Model.AssociationRole>?
+Gedcom.Vector.Model.CitedEvent.Role.set -> void
+Gedcom.Vector.Model.CitedEvent.RolePhrase.get -> string?
+Gedcom.Vector.Model.CitedEvent.RolePhrase.set -> void
+Gedcom.Vector.Model.CitedEvent.Type.get -> Gedcom.Vector.Model.GedcomEnumValue<Gedcom.Vector.Model.EventAttributeType>?
+Gedcom.Vector.Model.CitedEvent.Type.set -> void
+Gedcom.Vector.Model.CitedEvent.TypePhrase.get -> string?
+Gedcom.Vector.Model.CitedEvent.TypePhrase.set -> void
+Gedcom.Vector.Model.Crop
+Gedcom.Vector.Model.Crop.Crop() -> void
+Gedcom.Vector.Model.Crop.Height.get -> int?
+Gedcom.Vector.Model.Crop.Height.set -> void
+Gedcom.Vector.Model.Crop.Left.get -> int?
+Gedcom.Vector.Model.Crop.Left.set -> void
+Gedcom.Vector.Model.Crop.Top.get -> int?
+Gedcom.Vector.Model.Crop.Top.set -> void
+Gedcom.Vector.Model.Crop.Width.get -> int?
+Gedcom.Vector.Model.Crop.Width.set -> void
+Gedcom.Vector.Model.EmbeddedMultimedia
+Gedcom.Vector.Model.EmbeddedMultimedia.EmbeddedMultimedia() -> void
+Gedcom.Vector.Model.EmbeddedMultimedia.Files.get -> System.Collections.Generic.List<Gedcom.Vector.Model.MultimediaFile!>!
+Gedcom.Vector.Model.EmbeddedMultimedia.Title.get -> string?
+Gedcom.Vector.Model.EmbeddedMultimedia.Title.set -> void
+Gedcom.Vector.Model.MultimediaFile
+Gedcom.Vector.Model.MultimediaFile.Format.get -> string?
+Gedcom.Vector.Model.MultimediaFile.Format.set -> void
+Gedcom.Vector.Model.MultimediaFile.Medium.get -> Gedcom.Vector.Model.GedcomEnumValue<Gedcom.Vector.Model.Medium>?
+Gedcom.Vector.Model.MultimediaFile.Medium.set -> void
+Gedcom.Vector.Model.MultimediaFile.MediumPhrase.get -> string?
+Gedcom.Vector.Model.MultimediaFile.MediumPhrase.set -> void
+Gedcom.Vector.Model.MultimediaFile.MultimediaFile() -> void
+Gedcom.Vector.Model.MultimediaFile.Path.get -> string?
+Gedcom.Vector.Model.MultimediaFile.Path.set -> void
+Gedcom.Vector.Model.MultimediaFile.Title.get -> string?
+Gedcom.Vector.Model.MultimediaFile.Title.set -> void
+Gedcom.Vector.Model.MultimediaFile.Translations.get -> System.Collections.Generic.List<Gedcom.Vector.Model.MultimediaFileTranslation!>!
+Gedcom.Vector.Model.MultimediaFileTranslation
+Gedcom.Vector.Model.MultimediaFileTranslation.Format.get -> string?
+Gedcom.Vector.Model.MultimediaFileTranslation.Format.set -> void
+Gedcom.Vector.Model.MultimediaFileTranslation.MultimediaFileTranslation() -> void
+Gedcom.Vector.Model.MultimediaFileTranslation.Path.get -> string?
+Gedcom.Vector.Model.MultimediaFileTranslation.Path.set -> void
+Gedcom.Vector.Model.MultimediaLink
+Gedcom.Vector.Model.MultimediaLink.Crop.get -> Gedcom.Vector.Model.Crop?
+Gedcom.Vector.Model.MultimediaLink.Crop.set -> void
+Gedcom.Vector.Model.MultimediaLink.Embedded.get -> Gedcom.Vector.Model.EmbeddedMultimedia?
+Gedcom.Vector.Model.MultimediaLink.Embedded.set -> void
+Gedcom.Vector.Model.MultimediaLink.MultimediaLink() -> void
+Gedcom.Vector.Model.MultimediaLink.MultimediaXref.get -> string?
+Gedcom.Vector.Model.MultimediaLink.MultimediaXref.set -> void
+Gedcom.Vector.Model.MultimediaLink.Title.get -> string?
+Gedcom.Vector.Model.MultimediaLink.Title.set -> void
+Gedcom.Vector.Model.NoteStructure.Citations.get -> System.Collections.Generic.List<Gedcom.Vector.Model.SourceCitation!>!
+Gedcom.Vector.Model.NoteStructure.IsShared.get -> bool
+Gedcom.Vector.Model.NoteStructure.Language.get -> string?
+Gedcom.Vector.Model.NoteStructure.Language.set -> void
+Gedcom.Vector.Model.NoteStructure.MimeType.get -> string?
+Gedcom.Vector.Model.NoteStructure.MimeType.set -> void
+Gedcom.Vector.Model.NoteStructure.SharedNoteXref.get -> string?
+Gedcom.Vector.Model.NoteStructure.SharedNoteXref.set -> void
+Gedcom.Vector.Model.NoteStructure.Text.get -> string?
+Gedcom.Vector.Model.NoteStructure.Text.set -> void
+Gedcom.Vector.Model.NoteStructure.Translations.get -> System.Collections.Generic.List<Gedcom.Vector.Model.NoteTranslation!>!
+Gedcom.Vector.Model.NoteTranslation
+Gedcom.Vector.Model.NoteTranslation.Language.get -> string?
+Gedcom.Vector.Model.NoteTranslation.Language.set -> void
+Gedcom.Vector.Model.NoteTranslation.MimeType.get -> string?
+Gedcom.Vector.Model.NoteTranslation.MimeType.set -> void
+Gedcom.Vector.Model.NoteTranslation.NoteTranslation() -> void
+Gedcom.Vector.Model.NoteTranslation.Text.get -> string?
+Gedcom.Vector.Model.NoteTranslation.Text.set -> void
+Gedcom.Vector.Model.SourceCitation
+Gedcom.Vector.Model.SourceCitation.Data.get -> Gedcom.Vector.Model.CitationData?
+Gedcom.Vector.Model.SourceCitation.Data.set -> void
+Gedcom.Vector.Model.SourceCitation.EventCited.get -> Gedcom.Vector.Model.CitedEvent?
+Gedcom.Vector.Model.SourceCitation.EventCited.set -> void
+Gedcom.Vector.Model.SourceCitation.InlineDescription.get -> string?
+Gedcom.Vector.Model.SourceCitation.InlineDescription.set -> void
+Gedcom.Vector.Model.SourceCitation.InlineTexts.get -> System.Collections.Generic.List<Gedcom.Vector.Model.SourceText!>!
+Gedcom.Vector.Model.SourceCitation.Media.get -> System.Collections.Generic.List<Gedcom.Vector.Model.MultimediaLink!>!
+Gedcom.Vector.Model.SourceCitation.Notes.get -> System.Collections.Generic.List<Gedcom.Vector.Model.NoteStructure!>!
+Gedcom.Vector.Model.SourceCitation.Page.get -> string?
+Gedcom.Vector.Model.SourceCitation.Page.set -> void
+Gedcom.Vector.Model.SourceCitation.Quality.get -> Gedcom.Vector.Model.GedcomEnumValue<Gedcom.Vector.Model.DataQuality>?
+Gedcom.Vector.Model.SourceCitation.Quality.set -> void
+Gedcom.Vector.Model.SourceCitation.SourceCitation() -> void
+Gedcom.Vector.Model.SourceCitation.SourceXref.get -> string?
+Gedcom.Vector.Model.SourceCitation.SourceXref.set -> void
+Gedcom.Vector.Model.SourceText
+Gedcom.Vector.Model.SourceText.Language.get -> string?
+Gedcom.Vector.Model.SourceText.Language.set -> void
+Gedcom.Vector.Model.SourceText.MimeType.get -> string?
+Gedcom.Vector.Model.SourceText.MimeType.set -> void
+Gedcom.Vector.Model.SourceText.SourceText() -> void
+Gedcom.Vector.Model.SourceText.Text.get -> string?
+Gedcom.Vector.Model.SourceText.Text.set -> void

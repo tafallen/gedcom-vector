@@ -183,7 +183,7 @@ public class SpecCoverageTests
         "g551-record-SUBN", "record-SUBM", "record-REPO",
     ];
 
-    private static readonly string[] RecordBaseTags = ["REFN", "UID", "EXID", "RIN", "AFN", "RFN", "CHAN", "CREA"];
+    private static readonly string[] RecordBaseTags = ["REFN", "UID", "EXID", "RIN", "AFN", "RFN", "CHAN", "CREA", "NOTE", "SNOTE"];
 
     private sealed class ProbeRecord : GedcomRecord
     {
@@ -212,7 +212,7 @@ public class SpecCoverageTests
             [(tables[0].Version, tables[0].Name, PairStructures(tables[0].Rows)), (tables[1].Version, tables[1].Name, PairStructures(tables[1].Rows))],
             failures);
 
-        // The reverse: every identifier, CHAN and CREA pair a table lists under a record has a rule with its type id.
+        // The reverse: every identifier, CHAN, CREA, NOTE and SNOTE pair a table lists under a record has a rule with its type id.
         var checkedRows = 0;
         foreach (var (version, name, rows) in tables)
         {

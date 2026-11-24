@@ -9,7 +9,7 @@ namespace Gedcom.Vector.Parsing.Mapping;
 /// </summary>
 internal static class RecordMaps
 {
-    /// <summary>The children of <c>SUBM</c>. <c>OBJE</c> arrives with the multimedia link maps.</summary>
+    /// <summary>The children of <c>SUBM</c>.</summary>
     internal static readonly StructureMap<SubmitterRecord> SubmitterMap = new StructureMap<SubmitterRecord>("record-SUBM")
         .Add("NAME", "NAME", GedcomVersions.Both, static (submitter, child, scope) =>
         {
@@ -26,6 +26,7 @@ internal static class RecordMaps
                 submitter.Languages.Add(child.Value ?? "");
             }
         })
+        .AddMediaLinks()
         .AddRecordRules("record-SUBM");
 
     /// <summary>The children of <c>REPO</c>.</summary>
@@ -73,7 +74,8 @@ internal static class RecordMaps
     }
 
     /// <summary>
-    /// Adds the rules every record shares to <paramref name="map"/>, under <paramref name="recordTypeId"/>: the
+    /// Adds the rules every record shares to <paramref name="map"/>, under <paramref name="recordTypeId"/>: the notes
+    /// (<c>NOTE</c>, 7.0 <c>SNOTE</c>) into <see cref="GedcomRecord.Notes"/>, the
     /// identifiers (<c>REFN</c>, <c>UID</c>, <c>EXID</c>, <c>RIN</c>, <c>AFN</c>, <c>RFN</c>) into
     /// <see cref="GedcomRecord.Identifiers"/>, <c>CHAN</c> and the 7.0 <c>CREA</c>. Each record gets exactly the tags its
     /// spec tables define in each version (Ruling 2), from one table here, so a record map never lists them itself.
@@ -85,9 +87,14 @@ internal static class RecordMaps
     internal static StructureMap<TRecord> AddRecordRules<TRecord>(this StructureMap<TRecord> map, string recordTypeId)
         where TRecord : GedcomRecord
     {
-        var (versions, identifiers551) = RecordTags(recordTypeId);
+        var (versions, identifiers551, notes) = RecordTags(recordTypeId);
         var in70 = versions & GedcomVersions.V70;
         var under = new[] { recordTypeId };
+        if (notes != 0)
+        {
+            map.AddNotes(notes, under);
+        }
+
         AddIf(map, "REFN", "REFN", in70 | In551(versions, identifiers551, Identifiers551.Refn), MapRefn, single: false, under);
         AddIf(map, "UID", "UID", in70, MapUid, single: false, under);
         AddIf(map, "EXID", "EXID", in70, MapExid, single: false, under);
@@ -99,15 +106,16 @@ internal static class RecordMaps
         return map;
     }
 
-    // Per the 7.0 and 5.5.1 substructure tables.
-    private static (GedcomVersions Versions, Identifiers551 Identifiers) RecordTags(string recordTypeId) => recordTypeId switch
+    // Per the 7.0 and 5.5.1 substructure tables: the record's versions, its 5.5.1 identifiers, and the versions in which
+    // it has record-level notes (7.0 NOTE and SNOTE, 5.5.1 NOTE). Neither shared-note record has notes of its own.
+    private static (GedcomVersions Versions, Identifiers551 Identifiers, GedcomVersions Notes) RecordTags(string recordTypeId) => recordTypeId switch
     {
-        "record-INDI" => (GedcomVersions.Both, Identifiers551.Refn | Identifiers551.Rin | Identifiers551.Afn | Identifiers551.Rfn),
-        "record-FAM" or "record-OBJE" or "record-REPO" or "record-SOUR" => (GedcomVersions.Both, Identifiers551.Refn | Identifiers551.Rin),
-        "record-SUBM" => (GedcomVersions.Both, Identifiers551.Rin | Identifiers551.Rfn),
-        "record-SNOTE" => (GedcomVersions.V70, Identifiers551.None),
-        "g551-record-NOTE" => (GedcomVersions.V551, Identifiers551.Refn | Identifiers551.Rin),
-        "g551-record-SUBN" => (GedcomVersions.V551, Identifiers551.Rin),
+        "record-INDI" => (GedcomVersions.Both, Identifiers551.Refn | Identifiers551.Rin | Identifiers551.Afn | Identifiers551.Rfn, GedcomVersions.Both),
+        "record-FAM" or "record-OBJE" or "record-REPO" or "record-SOUR" => (GedcomVersions.Both, Identifiers551.Refn | Identifiers551.Rin, GedcomVersions.Both),
+        "record-SUBM" => (GedcomVersions.Both, Identifiers551.Rin | Identifiers551.Rfn, GedcomVersions.Both),
+        "record-SNOTE" => (GedcomVersions.V70, Identifiers551.None, 0),
+        "g551-record-NOTE" => (GedcomVersions.V551, Identifiers551.Refn | Identifiers551.Rin, 0),
+        "g551-record-SUBN" => (GedcomVersions.V551, Identifiers551.Rin, GedcomVersions.V551),
         _ => throw new ArgumentOutOfRangeException(nameof(recordTypeId), recordTypeId, "Not a record structure type id."),
     };
 

@@ -395,8 +395,8 @@ public class MappingCoreTests
         var withXref = GedcomStructure.ParseGedcomText("0 @P1@ PROBE\n1 _X y\n");
         var withoutXref = GedcomStructure.ParseGedcomText("0 PROBE\n");
 
-        var first = context.MapRecord(withXref, new MapScope(context, 2, "record-PROBE"), new ProbeRecord(), records);
-        var second = context.MapRecord(withoutXref, new MapScope(context, 3, "record-PROBE"), new ProbeRecord(), records);
+        var first = context.MapRecord(withXref, new MapScope(context, 2, "record-PROBE"), new ProbeRecord(), records, RecordKind.Individual);
+        var second = context.MapRecord(withoutXref, new MapScope(context, 3, "record-PROBE"), new ProbeRecord(), records, RecordKind.Individual);
 
         Assert.Equal("@P1@", first.Xref);
         Assert.Equal(2, first.SourceOrder);

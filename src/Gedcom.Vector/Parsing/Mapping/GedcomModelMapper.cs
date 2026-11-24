@@ -10,9 +10,6 @@ namespace Gedcom.Vector.Parsing.Mapping;
 /// </summary>
 internal sealed class GedcomModelMapper
 {
-    private static readonly Action<GedcomDocument, GedcomExtension> KeepExtensionRecord =
-        static (document, extension) => document.ExtensionRecords.Add(new ExtensionRecord { Structure = extension.Structure, SourceOrder = extension.SourceOrder });
-
     /// <summary>
     /// The level-0 rules, in the 7.0 grammar's order (header, the records, trailer) with the 5.5.1-only records after.
     /// The record rules are placeholders that keep the record as an <see cref="ExtensionRecord"/> until their area task
@@ -34,6 +31,7 @@ internal sealed class GedcomModelMapper
     private readonly GedcomDocument _document;
     private readonly MapContext _context;
     private readonly bool[] _used = new bool[DocumentMap.Rules.Count];
+    private readonly Action<GedcomDocument, GedcomExtension> _keepExtensionRecord;
     private bool _completed;
 
     /// <summary>Creates the mapper for one read into <paramref name="document"/>.</summary>
@@ -43,6 +41,7 @@ internal sealed class GedcomModelMapper
         ArgumentNullException.ThrowIfNull(context);
         _document = document;
         _context = context;
+        _keepExtensionRecord = KeepUnruledRecord;
     }
 
     /// <summary>Maps one level-0 record, the <paramref name="index"/>th of the file.</summary>
@@ -53,7 +52,7 @@ internal sealed class GedcomModelMapper
         ThrowIfCompleted();
         _context.Accounting?.AddRecord(record);
         _context.BeginRecord(record);
-        DocumentMap.MapChild(_document, record, index, "", _context, KeepExtensionRecord, _used);
+        DocumentMap.MapChild(_document, record, index, "", _context, _keepExtensionRecord, _used);
     }
 
     /// <summary>
@@ -67,14 +66,27 @@ internal sealed class GedcomModelMapper
         ThrowIfCompleted();
         _context.Accounting?.AddRecord(record);
         _context.Accounting?.Record(record, MappingDisposition.Extension);
+        _context.IndexRecord(record, RecordKind.Extension);
         _document.ExtensionRecords.Add(new ExtensionRecord { Structure = record, SourceOrder = index });
     }
 
-    /// <summary>Ends the read. Pointer resolution against the record index happens here (Plan 3 Task 4).</summary>
+    /// <summary>
+    /// Ends the read: checks every queued pointer against the record index, raising the dangling and mismatched pointer
+    /// diagnostics.
+    /// </summary>
+    /// <exception cref="InvalidOperationException"><see cref="Complete"/> has been called.</exception>
     public void Complete()
     {
         ThrowIfCompleted();
         _completed = true;
+        _context.ResolvePointers();
+    }
+
+    // A record the document map has no rule for, or rejects: kept as an extension record, and indexed as one.
+    private void KeepUnruledRecord(GedcomDocument document, GedcomExtension extension)
+    {
+        _context.IndexRecord(extension.Structure, RecordKind.Extension);
+        document.ExtensionRecords.Add(new ExtensionRecord { Structure = extension.Structure, SourceOrder = extension.SourceOrder });
     }
 
     private void ThrowIfCompleted()
@@ -88,6 +100,7 @@ internal sealed class GedcomModelMapper
     private static void KeepAsExtensionRecord(GedcomDocument document, GedcomStructure record, MapScope scope)
     {
         scope.Context.Accounting?.Record(record, MappingDisposition.Extension);
+        scope.Context.IndexRecord(record, RecordKind.Extension);
         document.ExtensionRecords.Add(new ExtensionRecord { Structure = record, SourceOrder = scope.Index });
     }
 

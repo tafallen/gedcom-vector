@@ -1,0 +1,214 @@
+using Xunit;
+using Gedcom.Vector.Diagnostics;
+using Gedcom.Vector.Model;
+using Gedcom.Vector.Parsing.Mapping;
+
+namespace Gedcom.Vector.Tests.Mapping;
+
+public class PointerResolutionTests
+{
+    private const string Sentinel = "SENTINEL-VALUE-7731";
+
+    // A test-only record map: a record P with a pointer LINK to a family and a nested SUB holding another LINK.
+    private static readonly StructureMap<PRecord> RecordMap = new StructureMap<PRecord>("record-P", "P-SUB")
+        .Add("LINK", "P-LINK", GedcomVersions.Both, static (record, child, scope) =>
+        {
+            scope.Context.Pointer(child, scope);
+            record.Links.Add(child.Value!);
+        }, pointer: PointerShape.Required, target: RecordKind.Family)
+        .Add("WHO", "P-WHO", GedcomVersions.Both, static (record, child, scope) =>
+        {
+            scope.Context.Pointer(child, scope);
+            record.Links.Add(child.Value!);
+        }, pointer: PointerShape.Required, target: RecordKind.Individual)
+        .Add("SUB", "P-SUB", GedcomVersions.Both, MapSub);
+
+    private static void MapSub(PRecord record, GedcomStructure child, MapScope scope) =>
+        record.Subs.Add(scope.Context.Element(child, scope, new PRecord(), RecordMap));
+
+    private sealed class PRecord : GedcomRecord
+    {
+        public List<string> Links { get; } = [];
+
+        public List<PRecord> Subs { get; } = [];
+    }
+
+    private sealed class Harness
+    {
+        private int _index;
+
+        public MapContext Context { get; } = new(GedcomSpecVersion.Gedcom70, new DiagnosticBag(100), null);
+
+        public GedcomModelMapper Mapper { get; }
+
+        public Harness() => Mapper = new GedcomModelMapper(new GedcomDocument(), Context);
+
+        public IReadOnlyList<GedcomDiagnostic> Diagnostics => Context.Diagnostics.Items;
+
+        public PRecord Map(string text, RecordKind kind)
+        {
+            var structure = GedcomStructure.ParseGedcomText(text, GedcomSpecVersion.Gedcom70);
+            Context.BeginRecord(structure);
+            return Context.MapRecord(structure, new MapScope(Context, _index++, "record-P"), new PRecord(), RecordMap, kind);
+        }
+
+        public void Index(string text, RecordKind kind)
+        {
+            Context.IndexRecord(GedcomStructure.ParseGedcomText(text, GedcomSpecVersion.Gedcom70), kind);
+        }
+    }
+
+    private static GedcomDiagnostic Single(Harness h, GedcomDiagnosticCode code) =>
+        Assert.Single(h.Diagnostics, d => d.Code == code);
+
+    [Fact]
+    public void VoidPointerIsAccepted()
+    {
+        var h = new Harness();
+        h.Map("0 @P1@ P\n1 LINK @VOID@\n1 WHO @VOID@\n", RecordKind.Source);
+        h.Mapper.Complete();
+
+        Assert.Empty(h.Diagnostics);
+    }
+
+    [Fact]
+    public void MissingTargetRaisesDanglingPointer()
+    {
+        var h = new Harness();
+        h.Map("0 @P1@ P\n1 LINK @F9@\n", RecordKind.Source);
+        h.Mapper.Complete();
+
+        var diagnostic = Single(h, GedcomDiagnosticCode.DanglingPointer);
+        Assert.Equal(2, diagnostic.Line);
+        Assert.Equal("@P1@", diagnostic.RecordXref);
+        Assert.Equal("P.LINK", diagnostic.TagPath);
+        Assert.Contains("LINK", diagnostic.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void WrongKindRaisesPointerTargetMismatch()
+    {
+        var h = new Harness();
+        h.Map("0 @P1@ P\n1 SUB\n2 LINK @I1@\n", RecordKind.Source);
+        h.Index("0 @I1@ INDI\n", RecordKind.Individual);
+        h.Mapper.Complete();
+
+        var diagnostic = Single(h, GedcomDiagnosticCode.PointerTargetMismatch);
+        Assert.Equal(3, diagnostic.Line);
+        Assert.Equal("@P1@", diagnostic.RecordXref);
+        Assert.Equal("P.SUB.LINK", diagnostic.TagPath);
+        Assert.DoesNotContain(h.Diagnostics, d => d.Code == GedcomDiagnosticCode.DanglingPointer);
+    }
+
+    [Fact]
+    public void ForwardPointerResolves()
+    {
+        var h = new Harness();
+        h.Map("0 @P1@ P\n1 LINK @F1@\n1 WHO @I1@\n", RecordKind.Source);
+        h.Index("0 @F1@ FAM\n", RecordKind.Family);
+        h.Index("0 @I1@ INDI\n", RecordKind.Individual);
+        h.Mapper.Complete();
+
+        Assert.Empty(h.Diagnostics);
+    }
+
+    [Fact]
+    public void PointerToAnExtensionRecordIsAMismatch()
+    {
+        var h = new Harness();
+        h.Map("0 @P1@ P\n1 LINK @X1@\n", RecordKind.Source);
+        h.Index("0 @X1@ _EXT\n", RecordKind.Extension);
+        h.Mapper.Complete();
+
+        Single(h, GedcomDiagnosticCode.PointerTargetMismatch);
+    }
+
+    [Fact]
+    public void DuplicateXrefKeepsFirstAndWarns()
+    {
+        var h = new Harness();
+        h.Map("0 @A@ P\n", RecordKind.Individual);
+        h.Map("0 @A@ P\n1 LINK @A@\n", RecordKind.Family);
+        h.Mapper.Complete();
+
+        var duplicate = Single(h, GedcomDiagnosticCode.DuplicateXref);
+        Assert.Equal(1, duplicate.Line);
+        Assert.Equal("@A@", duplicate.RecordXref);
+        Assert.Equal("P", duplicate.TagPath);
+
+        // The first entry (Individual) stayed, so a pointer expecting a family names the wrong kind.
+        Single(h, GedcomDiagnosticCode.PointerTargetMismatch);
+    }
+
+    [Fact]
+    public void MissingXrefOnATypedRecordRaisesMissingRecordXref()
+    {
+        var h = new Harness();
+        var record = h.Map("0 P\n", RecordKind.Individual);
+        h.Map("0 P\n", RecordKind.Extension);
+        h.Mapper.Complete();
+
+        Assert.Equal("", record.Xref);
+        var diagnostic = Single(h, GedcomDiagnosticCode.MissingRecordXref);
+        Assert.Equal(1, diagnostic.Line);
+        Assert.Equal("P", diagnostic.TagPath);
+        Assert.Null(diagnostic.RecordXref);
+    }
+
+    [Fact]
+    public void DiagnosticsNameXrefAndPathNotValues()
+    {
+        var h = new Harness();
+        h.Map("0 @P1@ P\n1 LINK @" + Sentinel + "@\n1 SUB " + Sentinel + "\n2 WHO @I1@\n", RecordKind.Source);
+        h.Map("0 @P1@ P\n", RecordKind.Source);
+        h.Index("0 @I1@ FAM\n", RecordKind.Family);
+        h.Mapper.Complete();
+
+        Assert.Equal(3, h.Diagnostics.Count);
+        foreach (var diagnostic in h.Diagnostics)
+        {
+            Assert.DoesNotContain(Sentinel, diagnostic.ToString(), StringComparison.Ordinal);
+            Assert.DoesNotContain("@I1@", diagnostic.Message, StringComparison.Ordinal);
+        }
+
+        Assert.Contains(h.Diagnostics, d => d.Code == GedcomDiagnosticCode.DanglingPointer && d.TagPath == "P.LINK");
+        Assert.Contains(h.Diagnostics, d => d.Code == GedcomDiagnosticCode.PointerTargetMismatch && d.TagPath == "P.SUB.WHO");
+    }
+
+    [Fact]
+    public void ADeepPointerHasItsFullTagPath()
+    {
+        var h = new Harness();
+        h.Map("0 @P1@ P\n1 SUB\n2 SUB\n3 SUB\n4 LINK @F9@\n", RecordKind.Source);
+        h.Mapper.Complete();
+
+        Assert.Equal("P.SUB.SUB.SUB.LINK", Single(h, GedcomDiagnosticCode.DanglingPointer).TagPath);
+    }
+
+    [Fact]
+    public void CompleteChecksEveryPointerOnce()
+    {
+        var h = new Harness();
+        h.Map("0 @P1@ P\n1 LINK @F9@\n1 LINK @F8@\n", RecordKind.Source);
+        h.Mapper.Complete();
+
+        Assert.Equal(2, h.Diagnostics.Count(d => d.Code == GedcomDiagnosticCode.DanglingPointer));
+        Assert.Throws<InvalidOperationException>(h.Mapper.Complete);
+    }
+
+    [Fact]
+    public void ExtensionAndPlaceholderRecordsAreIndexedByTheReader()
+    {
+        var result = MappingTestReader.Read(
+            "0 @I1@ INDI\n0 @I1@ INDI\n0 @X1@ _EXT\n0 @X1@ _OTHER\n0 @I1@ _THIRD\n0 INDI\n",
+            GedcomSpecVersion.Gedcom70);
+
+        var duplicates = result.Document.Diagnostics.Where(d => d.Code == GedcomDiagnosticCode.DuplicateXref).ToArray();
+        var first = MappingTestReader.HeaderLines(GedcomSpecVersion.Gedcom70) + 1;
+        Assert.Equal([first + 1, first + 3, first + 4], duplicates.Select(d => d.Line ?? -1).Order());
+        Assert.Equal(["@I1@", "@X1@", "@I1@"], duplicates.OrderBy(d => d.Line).Select(d => d.RecordXref));
+
+        // Placeholder standard records do not raise MissingRecordXref until an area task maps them.
+        Assert.DoesNotContain(result.Document.Diagnostics, d => d.Code == GedcomDiagnosticCode.MissingRecordXref);
+    }
+}

@@ -25,8 +25,11 @@ internal readonly record struct PendingPointer(string Xref, RecordKind Expected,
 /// </summary>
 internal sealed class MapContext
 {
+    private const string VoidPointer = "@VOID@";
+
     private readonly List<string> _path = new(16);
     private readonly List<PendingPointer> _pointers = [];
+    private readonly Dictionary<string, RecordKind> _recordIndex = new(1024, StringComparer.Ordinal);
     private GedcomSpecVersion _version;
 
     /// <summary>Creates the context for one read.</summary>
@@ -95,14 +98,61 @@ internal sealed class MapContext
 
     /// <summary>
     /// Maps a level-0 <paramref name="record"/> into <paramref name="element"/> as <see cref="Element{TElement}"/> does, after
-    /// setting <see cref="GedcomRecord.Xref"/> to the record's xref (empty when it has none).
+    /// setting <see cref="GedcomRecord.Xref"/> to the record's xref (empty when it has none), adding the xref to the record
+    /// index as <paramref name="kind"/> (see <see cref="IndexRecord"/>) and raising
+    /// <see cref="GedcomDiagnosticCode.MissingRecordXref"/> when a typed record has no xref.
     /// </summary>
     /// <returns><paramref name="element"/>, for the delegate to store.</returns>
-    public TRecord MapRecord<TRecord>(GedcomStructure record, MapScope scope, TRecord element, StructureMap<TRecord> map)
+    public TRecord MapRecord<TRecord>(GedcomStructure record, MapScope scope, TRecord element, StructureMap<TRecord> map, RecordKind kind)
         where TRecord : GedcomRecord
     {
         element.Xref = record.Xref ?? "";
+        if (string.IsNullOrEmpty(record.Xref) && kind != RecordKind.Extension)
+        {
+            ReportRecord(GedcomDiagnosticCode.MissingRecordXref, record);
+        }
+
+        IndexRecord(record, kind);
         return Element(record, scope, element, map);
+    }
+
+    /// <summary>
+    /// Adds the xref of the level-0 <paramref name="record"/> to the record index as <paramref name="kind"/> (a record
+    /// kept as an extension is <see cref="RecordKind.Extension"/>). A record without an xref is not indexed. An xref
+    /// already in the index keeps its first entry and raises <see cref="GedcomDiagnosticCode.DuplicateXref"/> on the later record.
+    /// </summary>
+    public void IndexRecord(GedcomStructure record, RecordKind kind)
+    {
+        ArgumentNullException.ThrowIfNull(record);
+        if (!string.IsNullOrEmpty(record.Xref) && !_recordIndex.TryAdd(record.Xref, kind))
+        {
+            ReportRecord(GedcomDiagnosticCode.DuplicateXref, record);
+        }
+    }
+
+    /// <summary>
+    /// Checks every queued pointer against the record index, in one pass: <c>@VOID@</c> is accepted, a pointer to no
+    /// record raises <see cref="GedcomDiagnosticCode.DanglingPointer"/>, and one to a record of another kind raises
+    /// <see cref="GedcomDiagnosticCode.PointerTargetMismatch"/>. Call once, after every record is mapped.
+    /// </summary>
+    public void ResolvePointers()
+    {
+        foreach (var pointer in _pointers)
+        {
+            if (string.Equals(pointer.Xref, VoidPointer, StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            if (!_recordIndex.TryGetValue(pointer.Xref, out var actual))
+            {
+                ReportPointer(GedcomDiagnosticCode.DanglingPointer, pointer);
+            }
+            else if (actual != pointer.Expected)
+            {
+                ReportPointer(GedcomDiagnosticCode.PointerTargetMismatch, pointer);
+            }
+        }
     }
 
     /// <summary>
@@ -206,6 +256,65 @@ internal sealed class MapContext
     /// </summary>
     public GedcomDiagnostic Report(GedcomDiagnosticCode code, GedcomStructure at) =>
         Diagnostics.Add(code, at.SourceLine, RecordXref, PathTo(at.Tag), DiagnosticArguments.SafeTag(at.Tag));
+
+    private void ReportRecord(GedcomDiagnosticCode code, GedcomStructure record)
+    {
+        var tag = DiagnosticArguments.SafeTag(record.Tag);
+        Diagnostics.Add(code, record.SourceLine, DiagnosticArguments.SafeXref(record.Xref), tag ?? "?", tag);
+    }
+
+    private void ReportPointer(GedcomDiagnosticCode code, in PendingPointer pointer)
+    {
+        var at = pointer.At;
+        Diagnostics.Add(code, at.SourceLine, pointer.RecordXref, PathFromRecord(pointer.Record, at), DiagnosticArguments.SafeTag(at.Tag));
+    }
+
+    // The dot path from the record's tag down to target, found by an iterative depth-first search that only runs when a
+    // diagnostic is raised. Falls back to the target's own tag when the record is unknown or does not hold the target.
+    private static string PathFromRecord(GedcomStructure? record, GedcomStructure target)
+    {
+        var nodes = new List<GedcomStructure>();
+        var next = new List<int>();
+        if (record is not null)
+        {
+            nodes.Add(record);
+            next.Add(0);
+        }
+
+        while (nodes.Count > 0 && !ReferenceEquals(nodes[^1], target))
+        {
+            var top = nodes.Count - 1;
+            var children = nodes[top].Children;
+            if (next[top] < children.Count)
+            {
+                nodes.Add(children[next[top]++]);
+                next.Add(0);
+            }
+            else
+            {
+                nodes.RemoveAt(top);
+                next.RemoveAt(top);
+            }
+        }
+
+        if (nodes.Count == 0)
+        {
+            return DiagnosticArguments.SafeTag(target.Tag) ?? "?";
+        }
+
+        var builder = new StringBuilder();
+        for (var i = 0; i < nodes.Count; i++)
+        {
+            if (i > 0)
+            {
+                builder.Append('.');
+            }
+
+            builder.Append(DiagnosticArguments.SafeTag(nodes[i].Tag) ?? "?");
+        }
+
+        return builder.ToString();
+    }
 
     // A 5.5.1 ROLE payload may be a free-text descriptor in parentheses, such as "(Witness)".
     private bool IsRoleDescriptor(string raw)

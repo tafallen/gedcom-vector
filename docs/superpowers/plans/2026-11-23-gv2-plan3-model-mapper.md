@@ -36,7 +36,7 @@
 4. **An integer or enumeration payload that does not parse** stays typed where it can. An enumeration keeps `Raw` with `Known = null` and a Warning, except `_`-prefixed values and 5.5.1 parenthesised role descriptors, which raise no diagnostic. An integer payload (`HEIGHT`, `SUBN.ANCE`) that does not parse keeps the whole structure as an extension, with Warning `InvalidPayload`.
 5. **Event payloads are kept as text.** `IndividualEvent`, `FamilyEvent` and the attributes carry `Value` (the payload verbatim). `Occurred` is a convenience property: true exactly when `Value == "Y"`, and setting it writes `"Y"` or `null`. `1 BIRT born at home` keeps its text, with Warning `InvalidPayload`, and is still mapped.
 6. **`GedcomDate` carries `Time` and `Phrase`.** This plan creates minimal `GedcomDate(Raw)`, `GedcomTime(Raw)` and `GedcomAge(Raw)` records with `Phrase` and `Time` where the spec has those substructures. Plan 4 adds parsing to the same types, and runs after this plan, not in parallel, to avoid two plans editing them. `ChangeDate` and `CreationDate` therefore have `Date` only, not a separate `Time` as the design table lists.
-7. **Family `NCHI`, `RESI` and `FACT` are `FamilyAttribute`s** in both versions (one version-neutral model). The design's `Family.ChildCount` (5.5.1 `NCHI`) is not added. `FamilyEventKind` does not include `RESI`.
+7. **Family `NCHI`, `RESI` and `FACT` are `FamilyAttributeStructure`s** (CA1711 forbids the suffix `Attribute`) in both versions (one version-neutral model). The design's `Family.ChildCount` (5.5.1 `NCHI`) is not added. `FamilyEventKind` does not include `RESI`.
 8. **Enumeration parsing ignores case.** `Raw` keeps the original spelling, so `1 SEX m` round-trips as `m` and still reads as `Sex.Male`. Tag tables accept the 5.5.1 spellings (`PRE-1970`, `DNS/CAN`) beside the 7.0 ones (`PRE_1970`, `DNS_CAN`).
 9. **`LineWithoutLevelUnplaced` becomes a Warning** (carried from Plan 2), because its text is now kept in a placeholder record.
 10. **A list-of-enumeration payload** (`DATA.EVEN`, `RESN`): `RESN` is one `GedcomEnumValue<Restriction>` whose `Known` combines the recognised flags and whose `Raw` is the exact text. `DATA.EVEN` is a `List<GedcomEnumValue<EventAttributeType>>` split at commas and trimmed. Plan 5 writes it back as `", "`-joined, so only spacing can change.
@@ -432,7 +432,7 @@ Member types not listed are `string?`. Every class listed derives from `GedcomEl
 
 ### Task 11: Events, attributes, non-events and places
 
-**Files:** `Model/Structures/EventDetail.cs`, `IndividualEvent.cs`, `IndividualAttribute.cs`, `NonEvent.cs`, `Place.cs`, `PlaceVariant.cs`, `PlaceCoordinates.cs`; `Parsing/Mapping/EventMaps.cs`, `PlaceMaps.cs`. Test: `Mapping/EventPlaceTests.cs`.
+**Files:** `Model/Structures/EventDetail.cs`, `IndividualEvent.cs`, `IndividualAttributeStructure.cs`, `NonEvent.cs`, `Place.cs`, `PlaceVariant.cs`, `PlaceCoordinates.cs`; `Parsing/Mapping/EventMaps.cs`, `PlaceMaps.cs`. Test: `Mapping/EventPlaceTests.cs`.
 
 **Members:**
 - `EventDetail` (*plain*, never null on its owner):
@@ -450,8 +450,8 @@ Member types not listed are `string?`. Every class listed derives from `GedcomEl
   - `GedcomAge? Age` (with `PHRASE`).
   - `FamilyXref` (`FAMC` under `BIRT`, `CHR` and `ADOP`).
   - `GedcomEnumValue<AdoptingParent>? AdoptedBy` and `AdoptedByPhrase` (`ADOP.FAMC.ADOP`).
-- `IndividualAttribute`: `Kind`, `Value`, `EventDetail Detail`, `GedcomAge? Age`.
-- `Individual` gains `List<IndividualEvent> Events`, `List<IndividualAttribute> Attributes` and `List<NonEvent> NonEvents`.
+- `IndividualAttributeStructure` (not `IndividualAttribute`: CA1711): `Kind`, `Value`, `EventDetail Detail`, `GedcomAge? Age`.
+- `Individual` gains `List<IndividualEvent> Events`, `List<IndividualAttributeStructure> Attributes` and `List<NonEvent> NonEvents`.
 - `NonEvent` (7.0 `NO`): `GedcomEnumValue<EventAttributeType> Kind`, `GedcomDate? Date` (with `PHRASE`), `Notes`, `Citations`.
 - `Place`:
   - `Name`, with read-only `IReadOnlyList<string> Jurisdictions` split at commas and trimmed, computed on first access and cached.
@@ -479,18 +479,18 @@ Member types not listed are `string?`. Every class listed derives from `GedcomEl
 
 ### Task 12: Families, family events and attributes, and LDS ordinances
 
-**Files:** `Model/Records/Family.cs`, `Model/Structures/FamilyEvent.cs`, `FamilyAttribute.cs`, `LdsOrdinance.cs`; `Parsing/Mapping/FamilyMaps.cs`, `LdsMaps.cs`. Test: `Mapping/FamilyLdsTests.cs`.
+**Files:** `Model/Records/Family.cs`, `Model/Structures/FamilyEvent.cs`, `FamilyAttributeStructure.cs`, `LdsOrdinance.cs`; `Parsing/Mapping/FamilyMaps.cs`, `LdsMaps.cs`. Test: `Mapping/FamilyLdsTests.cs`.
 
 **Members:**
 - `Family`:
   - `GedcomEnumValue<Restriction>? Restriction`.
-  - `List<FamilyEvent> Events`, `List<FamilyAttribute> Attributes` and `List<NonEvent> NonEvents`.
+  - `List<FamilyEvent> Events`, `List<FamilyAttributeStructure> Attributes` and `List<NonEvent> NonEvents`.
   - `IndividualReference? Husband`, `IndividualReference? Wife` and `List<IndividualReference> Children`.
   - `List<Association> Associations` and `List<string> SubmitterXrefs`.
   - `List<LdsOrdinance> LdsSpouseSealings` (`SLGS`).
   - `Citations` and `Media`.
 - `FamilyEvent`: `Kind`, `Value`, `Occurred`, `EventDetail Detail`, `GedcomAge? HusbandAge` and `WifeAge` (`HUSB.AGE`/`WIFE.AGE` with `PHRASE`; a `HUSB` or `WIFE` with any other child is kept whole with 3003).
-- `FamilyAttribute` (Ruling 7): `Kind`, `Value`, `EventDetail Detail`, `HusbandAge`, `WifeAge`.
+- `FamilyAttributeStructure` (Ruling 7; CA1711): `Kind`, `Value`, `EventDetail Detail`, `HusbandAge`, `WifeAge`.
 - `LdsOrdinance`:
   - `Kind` and `GedcomDate? Date`.
   - `Temple` `TEMP`.

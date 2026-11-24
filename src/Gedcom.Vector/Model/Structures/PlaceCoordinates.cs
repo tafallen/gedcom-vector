@@ -104,6 +104,7 @@ public sealed class PlaceCoordinates : GedcomElement
             return null;
         }
 
-        return hemisphere == negative ? -degrees : degrees;
+        // S0 and W0 are zero, not negative zero.
+        return hemisphere == negative && degrees != 0 ? -degrees : degrees;
     }
 }

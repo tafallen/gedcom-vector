@@ -706,6 +706,32 @@ public class EventPlaceTests
         Assert.Null(coordinates.LatitudeDegrees);
     }
 
+    [Fact]
+    public void SouthAndWestZeroAreZeroNotNegativeZero()
+    {
+        var coordinates = new PlaceCoordinates { Latitude = "S0", Longitude = "W0.0" };
+
+        Assert.False(double.IsNegative(coordinates.LatitudeDegrees!.Value));
+        Assert.False(double.IsNegative(coordinates.LongitudeDegrees!.Value));
+        Assert.Equal(0.0, coordinates.LatitudeDegrees);
+    }
+
+    [Fact]
+    public void JurisdictionsCannotBeMutatedThroughTheCachedList()
+    {
+        var place = new Place { Name = "A, B" };
+        var list = place.Jurisdictions;
+
+        Assert.False(list is string[]);
+        Assert.False(list is IList<string> { IsReadOnly: false });
+        Assert.Equal(["A", "B"], place.Jurisdictions);
+        Assert.Same(list, place.Jurisdictions);
+
+        var none = new Place().Jurisdictions;
+        Assert.Empty(none);
+        Assert.False(none is IList<string> { IsReadOnly: false });
+    }
+
     [Theory]
     [InlineData(null)]
     [InlineData("")]

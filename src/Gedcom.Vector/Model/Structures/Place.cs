@@ -8,7 +8,7 @@ namespace Gedcom.Vector.Model;
 public sealed class Place : GedcomElement, INoteOwner
 {
     private string? _name;
-    private string[]? _jurisdictions;
+    private IReadOnlyList<string>? _jurisdictions;
     private List<PlaceVariant>? _translations;
     private List<Identifier>? _externalIds;
     private List<NoteStructure>? _notes;
@@ -31,7 +31,7 @@ public sealed class Place : GedcomElement, INoteOwner
     /// Gets the jurisdictions of <see cref="Name"/>, split at each comma with the surrounding white space trimmed, from
     /// the smallest to the largest. An empty jurisdiction (<c>, , Texas</c>, which keeps the positions the <see cref="Form"/>
     /// names) stays as an empty string; the list is empty when there is no name. Computed on the first access and cached
-    /// until <see cref="Name"/> changes.
+    /// until <see cref="Name"/> changes. The list is read-only: it wraps the cached array, which callers cannot reach.
     /// </summary>
     public IReadOnlyList<string> Jurisdictions => _jurisdictions ??= SplitJurisdictions(_name);
 
@@ -53,11 +53,11 @@ public sealed class Place : GedcomElement, INoteOwner
     /// <summary>Gets the notes on the place (<c>NOTE</c> and the 7.0 <c>SNOTE</c>).</summary>
     public List<NoteStructure> Notes => _notes ??= [];
 
-    private static string[] SplitJurisdictions(string? name)
+    private static System.Collections.ObjectModel.ReadOnlyCollection<string> SplitJurisdictions(string? name)
     {
         if (string.IsNullOrEmpty(name))
         {
-            return [];
+            return Array.AsReadOnly<string>([]);
         }
 
         var parts = name.Split(',');
@@ -66,6 +66,6 @@ public sealed class Place : GedcomElement, INoteOwner
             parts[i] = parts[i].Trim();
         }
 
-        return parts;
+        return Array.AsReadOnly(parts);
     }
 }

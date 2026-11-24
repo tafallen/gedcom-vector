@@ -13,9 +13,11 @@ public sealed class IndividualEvent : GedcomElement, IEventDetailOwner, IAgeOwne
     public IndividualEventKind Kind { get; set; }
 
     /// <summary>
-    /// Gets or sets the payload of the event line, verbatim: <c>Y</c> or nothing for every event but the generic
-    /// <c>EVEN</c>, whose payload is a description. A payload that is neither <c>Y</c> nor empty on another event raises
-    /// a warning when read but is kept here.
+    /// Gets or sets the payload of the event line, verbatim. In 7.0 every event but the generic <c>EVEN</c> (whose
+    /// payload is a description) has <c>Y</c> or no payload. In 5.5.1 only <c>BIRT</c>, <c>CHR</c> and <c>DEAT</c> are
+    /// defined with <c>[Y|&lt;NULL&gt;]</c> and the other events take no payload. The reader is lenient: a payload that is
+    /// neither <c>Y</c> nor empty on an event other than <c>EVEN</c> raises a warning when read but is kept here, and a
+    /// <c>Y</c> on any event is accepted silently.
     /// </summary>
     public string? Value { get; set; }
 

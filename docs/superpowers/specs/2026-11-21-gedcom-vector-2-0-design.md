@@ -120,6 +120,8 @@ The mapper is the only place that knows tag-to-member mappings; the writer uses 
 
 ### 6.3 Model
 
+Naming note: the analyzer rule CA1711 forbids the suffix `Attribute` on a class that is not a `System.Attribute`, so the attribute structures are `IndividualAttributeStructure` and `FamilyAttributeStructure` wherever this document says `IndividualAttribute` or `FamilyAttribute`.
+
 All model types are `public sealed class` in namespace `Gedcom.Vector.Model`, with settable properties, `List<T>` collections initialised empty (never null), and XML docs naming the GEDCOM tag and both specs' structure names. Base types:
 
 ```csharp

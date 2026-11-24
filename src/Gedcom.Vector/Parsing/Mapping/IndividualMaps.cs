@@ -4,8 +4,8 @@ namespace Gedcom.Vector.Parsing.Mapping;
 
 /// <summary>
 /// The maps of the <c>INDI</c> record and its own substructures: names with their pieces and translations, family
-/// links, associations and aliases, with its events, attributes and non-events (<see cref="EventMaps"/>). LDS ordinances
-/// arrive with Task 12.
+/// links, associations and aliases, with its events, attributes and non-events (<see cref="EventMaps"/>) and its LDS
+/// ordinances (<see cref="LdsMaps"/>).
 /// </summary>
 internal static class IndividualMaps
 {
@@ -79,8 +79,11 @@ internal static class IndividualMaps
     internal static readonly StructureMap<SpouseFamilyLink> SpouseFamilyLinkMap = new StructureMap<SpouseFamilyLink>("FAMS")
         .AddNotes();
 
-    /// <summary>The children of <c>ALIA</c>: the 7.0 <c>PHRASE</c>.</summary>
-    internal static readonly StructureMap<IndividualReference> IndividualReferenceMap = new StructureMap<IndividualReference>("ALIA")
+    /// <summary>
+    /// The children of a pointer to an individual that has only a 7.0 <c>PHRASE</c>: <c>ALIA</c> and a family's
+    /// <c>FAM-HUSB</c>, <c>FAM-WIFE</c> and <c>CHIL</c>.
+    /// </summary>
+    internal static readonly StructureMap<IndividualReference> IndividualReferenceMap = new StructureMap<IndividualReference>("ALIA", "FAM-HUSB", "FAM-WIFE", "CHIL")
         .Add("PHRASE", "PHRASE", GedcomVersions.V70, static (reference, child, scope) =>
         {
             if (scope.Context.Leaf(child, reference, scope, []))
@@ -121,9 +124,9 @@ internal static class IndividualMaps
 
     /// <summary>
     /// The children of <c>INDI</c>: the restriction, names, sex, family links, submitters, associations, aliases,
-    /// interests, events, attributes and the 7.0 non-events (<c>EventMaps.AddEventsAndAttributes</c>), citations and
-    /// media, then the shared record rules (<c>RecordMaps.AddRecordRules</c>). The LDS ordinances are not mapped yet:
-    /// each is an extension with a diagnostic.
+    /// interests, events, attributes and the 7.0 non-events (<c>EventMaps.AddEventsAndAttributes</c>), the LDS ordinances
+    /// (<c>LdsMaps.AddLdsOrdinances</c>), citations and media, then the shared record rules
+    /// (<c>RecordMaps.AddRecordRules</c>).
     /// </summary>
     internal static readonly StructureMap<Individual> IndividualMap = new StructureMap<Individual>("record-INDI")
         .Add("RESN", "RESN", GedcomVersions.Both, static (individual, child, scope) =>
@@ -169,6 +172,7 @@ internal static class IndividualMaps
         .Add("DESI", "DESI", GedcomVersions.Both, static (individual, child, scope) =>
             MapSubmitterPointer(individual.DescendantInterestXrefs, individual, child, scope), pointer: PointerShape.Required, target: RecordKind.Submitter)
         .AddEventsAndAttributes()
+        .AddLdsOrdinances()
         .AddCitations()
         .AddMediaLinks()
         .AddRecordRules("record-INDI");
@@ -203,7 +207,8 @@ internal static class IndividualMaps
     }
 
     // A pointer to a submitter with nothing to keep it in but a list of xrefs: a pointer with substructures is kept whole.
-    private static void MapSubmitterPointer(List<string> xrefs, Individual owner, GedcomStructure child, MapScope scope)
+    // Also used by the family's SUBM.
+    internal static void MapSubmitterPointer(List<string> xrefs, GedcomElement owner, GedcomStructure child, MapScope scope)
     {
         if (scope.Context.Leaf(child, owner, scope, []))
         {

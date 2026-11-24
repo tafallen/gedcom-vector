@@ -105,14 +105,15 @@ internal static class CommonMaps
     /// </summary>
     /// <param name="map">The owner's map.</param>
     /// <param name="under">The owner type ids the rules apply under, or null for every id the map serves.</param>
+    /// <param name="versions">The versions whose tables give the owner these substructures.</param>
     /// <returns><paramref name="map"/>.</returns>
-    internal static StructureMap<T> AddAddressAndContact<T>(this StructureMap<T> map, string[]? under = null)
+    internal static StructureMap<T> AddAddressAndContact<T>(this StructureMap<T> map, string[]? under = null, GedcomVersions versions = GedcomVersions.Both)
         where T : GedcomElement, IContactOwner =>
-        map.Add("ADDR", "ADDR", GedcomVersions.Both, ContactRules<T>.MapAddress, single: true, under: under)
-            .Add("PHON", "PHON", GedcomVersions.Both, ContactRules<T>.MapPhone, under: under)
-            .Add("EMAIL", "EMAIL", GedcomVersions.Both, ContactRules<T>.MapEmail, under: under)
-            .Add("FAX", "FAX", GedcomVersions.Both, ContactRules<T>.MapFax, under: under)
-            .Add("WWW", "WWW", GedcomVersions.Both, ContactRules<T>.MapWebPage, under: under);
+        map.Add("ADDR", "ADDR", versions, ContactRules<T>.MapAddress, single: true, under: under)
+            .Add("PHON", "PHON", versions, ContactRules<T>.MapPhone, under: under)
+            .Add("EMAIL", "EMAIL", versions, ContactRules<T>.MapEmail, under: under)
+            .Add("FAX", "FAX", versions, ContactRules<T>.MapFax, under: under)
+            .Add("WWW", "WWW", versions, ContactRules<T>.MapWebPage, under: under);
 
     /// <summary>
     /// Reads a date structure as a <see cref="GedcomDate"/> with its <c>TIME</c> (and <c>PHRASE</c> where the version

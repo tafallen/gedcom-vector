@@ -201,7 +201,7 @@ public class PointerResolutionTests
     public void ExtensionAndPlaceholderRecordsAreIndexedByTheReader()
     {
         var result = MappingTestReader.Read(
-            "0 @I1@ FAM\n0 @I1@ FAM\n0 @X1@ _EXT\n0 @X1@ _OTHER\n0 @I1@ _THIRD\n0 FAM\n",
+            "0 @I1@ SOUR\n0 @I1@ SOUR\n0 @X1@ _EXT\n0 @X1@ _OTHER\n0 @I1@ _THIRD\n0 SOUR\n",
             GedcomSpecVersion.Gedcom70);
 
         var duplicates = result.Document.Diagnostics.Where(d => d.Code == GedcomDiagnosticCode.DuplicateXref).ToArray();
@@ -347,11 +347,12 @@ public class PointerResolutionTests
         var mapped = Measure(bytes, mapModel: true);
         var raw = Measure(bytes, mapModel: false);
 
-        // Measured 5,764,184 B extra after Task 11b (lazy model lists, shared diagnostic paths and messages, chunked
-        // pointer queue), down from 10,375,688 B; the limit is that plus about 20%. It covers the typed model this
-        // shape fills (about 1.4 KB per INDI) and 4,000 PointerTargetMismatch diagnostics (FAM is not mapped yet).
+        // Measured 7,176,776 B extra after Task 12 (FAM mapped: 2,000 families with their spouse, wife, child and MARR
+        // objects, and the 4,000 PointerTargetMismatch diagnostics gone), up from 5,764,184 B after Task 11b (lazy model
+        // lists, shared diagnostic paths and messages, chunked pointer queue); the limit is that plus 20%. It covers the
+        // typed model this shape fills (about 1.4 KB per INDI, about 0.7 KB per FAM).
         // Raise it only for model members a later task adds on purpose, with the new measurement.
-        Assert.InRange(mapped - raw, long.MinValue, 6_920_000);
+        Assert.InRange(mapped - raw, long.MinValue, 8_612_000);
     }
 
     // The ParserBenchmarks workload: 4,000 INDI with NAME (GIVN, SURN), SEX, BIRT (DATE, PLAC) and one FAMS or FAMC,

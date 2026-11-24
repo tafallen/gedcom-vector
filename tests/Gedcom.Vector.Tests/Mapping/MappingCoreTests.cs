@@ -437,17 +437,17 @@ public class MappingCoreTests
     [Fact]
     public void UnknownRecordsStayExtensionRecordsInOrder()
     {
-        // FAM is still a placeholder record (Task 12 maps it); INDI is mapped since Task 10.
-        var result = MappingTestReader.Read("0 _X a\n0 FOO secret\n0 @F1@ FAM\n1 NCHI 2\n0 @N1@\n", GedcomSpecVersion.Gedcom70);
+        // SOUR is still a placeholder record (Task 13 maps it); INDI and FAM are mapped.
+        var result = MappingTestReader.Read("0 _X a\n0 FOO secret\n0 @S1@ SOUR\n1 TITL t\n0 @N1@\n", GedcomSpecVersion.Gedcom70);
         var document = result.Document;
 
-        Assert.Equal(["_X", "FOO", "FAM", ""], document.ExtensionRecords.Select(r => r.Structure.Tag));
+        Assert.Equal(["_X", "FOO", "SOUR", ""], document.ExtensionRecords.Select(r => r.Structure.Tag));
         Assert.Equal([1, 2, 3, 4], document.ExtensionRecords.Select(r => r.SourceOrder ?? -1));
         var diagnostic = Assert.Single(document.Diagnostics, d => d.Code == GedcomDiagnosticCode.UnmodelledStandardTag);
         Assert.Equal(5, diagnostic.Line);
         Assert.Equal("FOO", diagnostic.TagPath);
         Assert.DoesNotContain(document.Diagnostics, d => d.ToString().Contains("secret", StringComparison.Ordinal));
-        Assert.Empty(document.Families);
+        Assert.Empty(document.Sources);
     }
 
     [Fact]

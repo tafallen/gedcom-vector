@@ -1,9 +1,8 @@
 namespace Gedcom.Vector.Model;
 
 /// <summary>
-/// An individual, the <c>INDI</c> record (7.0 <c>record-INDI</c>, 5.5.1 <c>INDIVIDUAL_RECORD</c>). Its LDS ordinances are
-/// not modelled yet and are kept as extensions. Each list is created on first access, so an individual read without
-/// one of them allocates none.
+/// An individual, the <c>INDI</c> record (7.0 <c>record-INDI</c>, 5.5.1 <c>INDIVIDUAL_RECORD</c>). Each list is created on
+/// first access, so an individual read without one of them allocates none.
 /// </summary>
 public sealed class Individual : GedcomRecord, ICitationOwner, IMediaOwner
 {
@@ -18,6 +17,7 @@ public sealed class Individual : GedcomRecord, ICitationOwner, IMediaOwner
     private List<IndividualEvent>? _events;
     private List<IndividualAttributeStructure>? _attributes;
     private List<NonEvent>? _nonEvents;
+    private List<LdsOrdinance>? _ldsOrdinances;
     private List<SourceCitation>? _citations;
     private List<MultimediaLink>? _media;
 
@@ -77,6 +77,12 @@ public sealed class Individual : GedcomRecord, ICitationOwner, IMediaOwner
     /// is created on first access.
     /// </summary>
     public List<NonEvent> NonEvents => _nonEvents ??= [];
+
+    /// <summary>
+    /// Gets the individual's LDS ordinances (<c>BAPL</c>, <c>CONL</c>, <c>ENDL</c>, the 7.0 <c>INIL</c> and <c>SLGC</c>;
+    /// 5.5.1 <c>LDS_INDIVIDUAL_ORDINANCE</c>), in file order. The list is created on first access.
+    /// </summary>
+    public List<LdsOrdinance> LdsOrdinances => _ldsOrdinances ??= [];
 
     /// <summary>
     /// Gets the citations of the individual (<c>SOUR</c>, 7.0 <c>SOUR</c>, 5.5.1 <c>SOURCE_CITATION</c>). The list is

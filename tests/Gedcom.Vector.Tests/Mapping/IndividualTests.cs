@@ -553,8 +553,7 @@ public class IndividualTests
             + "1 SOUR @S1@\n"
             + "1 OBJE @M1@\n";
 
-        // FAMC and FAMS name FAM records, which are mapped by Task 12 (until then a FAM record is a placeholder, so a
-        // pointer to one raises 3007): today they only prove they are queued as Family pointers.
+        // FAMC and FAMS name FAM records; that they resolve against real FAM records is FamilyLdsTests.FamilyPointersResolve.
         var expected = new[]
         {
             ("@F1@", RecordKind.Family),
@@ -674,25 +673,6 @@ public class IndividualTests
         // 7.0-only UID is not a 5.5.1 tag here.
         Assert.Equal("UID", Assert.Single(individual.Extensions).Structure.Tag);
         Assert.Equal(GedcomDiagnosticCode.UnmodelledStandardTag, Assert.Single(document.Diagnostics).Code);
-    }
-
-    [Theory]
-    [InlineData(GedcomSpecVersion.Gedcom70)]
-    [InlineData(GedcomSpecVersion.Gedcom551)]
-    public void LdsOrdinancesStayExtensionsUntilTask12(GedcomSpecVersion version)
-    {
-        // Events and attributes are mapped by Task 11 (EventPlaceTests); the LDS ordinances arrive with Task 12.
-        var individual = ReadIndividual(
-            "0 @I1@ INDI\n1 NAME A\n1 BIRT\n2 DATE 1900\n1 OCCU Smith\n1 BAPL\n1 SLGC\n1 SEX M\n",
-            version,
-            out var document);
-
-        Assert.Equal(["BAPL", "SLGC"], individual.Extensions.Select(e => e.Structure.Tag));
-        Assert.Equal([3, 4], individual.Extensions.Select(e => e.SourceOrder!.Value));
-        Assert.Equal(Sex.Male, individual.Sex?.Known);
-        Assert.Equal(IndividualEventKind.Birth, Assert.Single(individual.Events).Kind);
-        Assert.Equal(IndividualAttributeKind.Occupation, Assert.Single(individual.Attributes).Kind);
-        Assert.Equal(2, Codes(document).Count(code => code == GedcomDiagnosticCode.UnmodelledStandardTag));
     }
 
     [Fact]

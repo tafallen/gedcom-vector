@@ -125,23 +125,37 @@ internal static class EventMaps
     /// <param name="map">The owner's map.</param>
     /// <param name="under">The event type ids the rules apply under, or null for every id the map serves. Prefer null: a
     /// rule with an <c>under</c> list costs a scan of the list on every lookup.</param>
+    /// <param name="versions">The versions whose tables give these type ids the detail rules (the 7.0-only rules are
+    /// added only when 7.0 is included). Call twice, once per version with its own <paramref name="under"/>, when the
+    /// tables differ (the family attributes).</param>
     /// <returns><paramref name="map"/>.</returns>
-    internal static StructureMap<T> AddEventDetail<T>(this StructureMap<T> map, string[]? under = null)
-        where T : GedcomElement, IEventDetailOwner =>
-        map.Add("TYPE", "TYPE", GedcomVersions.Both, DetailRules<T>.MapType, single: true, under: under)
-            .Add("DATE", "DATE", GedcomVersions.Both, DetailRules<T>.MapDate, single: true, under: under)
-            .Add("SDATE", "SDATE", GedcomVersions.V70, DetailRules<T>.MapSortDate, single: true, under: under)
-            .Add("PLAC", "PLAC", GedcomVersions.Both, DetailRules<T>.MapPlace, single: true, under: under)
-            .AddAddressAndContact(under)
-            .Add("AGNC", "AGNC", GedcomVersions.Both, DetailRules<T>.MapAgency, single: true, under: under)
-            .Add("RELI", "RELI", GedcomVersions.Both, DetailRules<T>.MapReligion, single: true, under: under)
-            .Add("CAUS", "CAUS", GedcomVersions.Both, DetailRules<T>.MapCause, single: true, under: under)
-            .Add("RESN", "RESN", GedcomVersions.Both, DetailRules<T>.MapRestriction, single: true, under: under)
-            .Add("ASSO", "ASSO", GedcomVersions.V70, DetailRules<T>.MapAssociation, pointer: PointerShape.Required, target: RecordKind.Individual, under: under)
-            .Add("UID", "UID", GedcomVersions.V70, DetailRules<T>.MapUid, under: under)
-            .AddNotes(under: under)
-            .AddCitations(under: under)
-            .AddMediaLinks(under: under);
+    internal static StructureMap<T> AddEventDetail<T>(this StructureMap<T> map, string[]? under = null, GedcomVersions versions = GedcomVersions.Both)
+        where T : GedcomElement, IEventDetailOwner
+    {
+        var v70 = versions & GedcomVersions.V70;
+        map.Add("TYPE", "TYPE", versions, DetailRules<T>.MapType, single: true, under: under)
+            .Add("DATE", "DATE", versions, DetailRules<T>.MapDate, single: true, under: under);
+        if (v70 != 0)
+        {
+            map.Add("SDATE", "SDATE", v70, DetailRules<T>.MapSortDate, single: true, under: under);
+        }
+
+        map.Add("PLAC", "PLAC", versions, DetailRules<T>.MapPlace, single: true, under: under)
+            .AddAddressAndContact(under, versions)
+            .Add("AGNC", "AGNC", versions, DetailRules<T>.MapAgency, single: true, under: under)
+            .Add("RELI", "RELI", versions, DetailRules<T>.MapReligion, single: true, under: under)
+            .Add("CAUS", "CAUS", versions, DetailRules<T>.MapCause, single: true, under: under)
+            .Add("RESN", "RESN", versions, DetailRules<T>.MapRestriction, single: true, under: under);
+        if (v70 != 0)
+        {
+            map.Add("ASSO", "ASSO", v70, DetailRules<T>.MapAssociation, pointer: PointerShape.Required, target: RecordKind.Individual, under: under)
+                .Add("UID", "UID", v70, DetailRules<T>.MapUid, under: under);
+        }
+
+        return map.AddNotes(versions, under)
+            .AddCitations(versions, under)
+            .AddMediaLinks(versions, under);
+    }
 
     /// <summary>
     /// Adds the <c>AGE</c> rule (a value with a 7.0 <c>PHRASE</c>) to <paramref name="map"/>, filling

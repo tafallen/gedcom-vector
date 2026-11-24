@@ -21,6 +21,9 @@ internal sealed class PhraseParts
 {
     /// <summary>Gets or sets the <c>PHRASE</c> payload.</summary>
     public string? Phrase { get; set; }
+
+    /// <summary>Gets or sets the payload of the <c>AGE</c> under a family event's <c>HUSB</c> or <c>WIFE</c>.</summary>
+    public string? Age { get; set; }
 }
 
 /// <summary>
@@ -106,9 +109,12 @@ internal static class NoteCitationMediaMaps
     /// The 7.0 <c>PHRASE</c> of an enumerated scalar, read through <see cref="MapContext.Scalar{TParts}"/>: serves
     /// <c>ROLE</c>, <c>NAME-TYPE</c>, <c>PEDI</c> and <c>FAMC-STAT</c>, and the age <c>AGE</c> (not enumerated, but the
     /// same shape: a value with one 7.0 <c>PHRASE</c>). Later scalars with a <c>PHRASE</c> add their type ids to the
-    /// constructor and to the rule's <c>under</c> (each id's table says whether it has one).
+    /// constructor and to the rule's <c>under</c> (each id's table says whether it has one). It also serves the
+    /// <c>HUSB</c> and <c>WIFE</c> of a family event, whose only child is an <c>AGE</c> (with its own 7.0 <c>PHRASE</c>,
+    /// a nested scalar), so the whole spouse is one scalar read into <see cref="PhraseParts.Age"/>.
     /// </summary>
-    internal static readonly StructureMap<PhraseParts> PhrasePartsMap = new StructureMap<PhraseParts>("ROLE", "NAME-TYPE", "PEDI", "FAMC-STAT", "AGE")
+    internal static readonly StructureMap<PhraseParts> PhrasePartsMap = new StructureMap<PhraseParts>("ROLE", "NAME-TYPE", "PEDI", "FAMC-STAT", "AGE", "HUSB", "WIFE")
+        .Add("AGE", "AGE", GedcomVersions.Both, static (parts, child, _) => parts.Age = child.Value ?? "", single: true, under: ["HUSB", "WIFE"])
         .Add(
             "PHRASE",
             "PHRASE",

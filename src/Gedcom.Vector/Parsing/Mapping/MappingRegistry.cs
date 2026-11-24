@@ -55,6 +55,12 @@ internal static class MappingRegistry
         PlaceMaps.PlaceMap,
         PlaceMaps.PlaceVariantMap,
         PlaceMaps.CoordinatesMap,
+        FamilyMaps.FamilyMap,
+        FamilyMaps.FamilyEventMap,
+        FamilyMaps.FamilyAttributeMap,
+        LdsMaps.OrdinanceMap,
+        LdsMaps.InitiatoryMap,
+        LdsMaps.OrdinanceStatusMap,
     ];
 
     private static readonly FrozenDictionary<string, StructureMap> ByTypeId = Index(AllMaps);

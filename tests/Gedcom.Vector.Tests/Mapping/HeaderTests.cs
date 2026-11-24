@@ -111,9 +111,10 @@ public class HeaderTests
         Assert.Equal("@N1@", header.SubmissionXref);
         Assert.Equal("out.ged", header.FileName);
         Assert.Equal("(c) 2021", header.Copyright);
-        Assert.Equal("5.5.1", header.GedcomVersion);
-        Assert.Equal("LINEAGE-LINKED", header.GedcomForm);
-        Assert.Null(header.GedcomFormVersion);
+        Assert.Equal("5.5.1", header.Format!.Version);
+        Assert.Equal("LINEAGE-LINKED", header.Format.Form!.Name);
+        Assert.Equal(8, header.Format.SourceOrder);
+        Assert.Equal(1, header.Format.Form.SourceOrder);
         Assert.Equal("UTF-8", header.CharacterSet);
         Assert.Equal("1.0", header.CharacterSetVersion);
         Assert.Equal("English", header.Language);
@@ -167,8 +168,8 @@ public class HeaderTests
 
         var header = document.Header;
         Assert.Equal(GedcomSpecVersion.Gedcom70, document.SourceVersion);
-        Assert.Equal("7.0", header.GedcomVersion);
-        Assert.Null(header.GedcomForm);
+        Assert.Equal("7.0", header.Format!.Version);
+        Assert.Null(header.Format.Form);
         Assert.Null(header.CharacterSet);
         Assert.Equal([new SchemaTag("_SKYPEID", "http://xmlns.com/foaf/0.1/skypeID"), new SchemaTag("_JUST", "https://example.com/just")], header.Schema);
         var source = header.SourceSystem!;
@@ -397,7 +398,7 @@ public class HeaderTests
     {
         var in70 = Read(
             "0 HEAD\n1 GEDC\n2 VERS 7.0\n1 CHAR UTF-8\n1 FILE out.ged\n1 SUBN @N1@\n0 TRLR\n").Document;
-        Assert.Equal("7.0", in70.Header.GedcomVersion);
+        Assert.Equal("7.0", in70.Header.Format!.Version);
         Assert.Null(in70.Header.CharacterSet);
         Assert.Null(in70.Header.FileName);
         Assert.Null(in70.Header.SubmissionXref);
@@ -413,24 +414,62 @@ public class HeaderTests
     }
 
     [Fact]
-    public void GedcomFormVersionKeepsTheWholeGedcStructure()
+    public void FormVersionFrom555ExportersIsAnExtensionOfTheForm()
     {
-        // 5.5.5 exporters write 3 VERS under FORM; the 5.5.1 table has none, so the whole GEDC is kept (Ruling 2).
+        // 5.5.5 exporters write 3 VERS under FORM; the 5.5.1 table has none (Ruling 2), so it is the FORM's extension.
         var document = Read(
             "0 HEAD\n1 GEDC\n2 VERS 5.5.1\n2 FORM LINEAGE-LINKED\n3 VERS 5.5.1\n0 TRLR\n").Document;
 
-        Assert.Null(document.Header.GedcomVersion);
-        Assert.Null(document.Header.GedcomFormVersion);
-        Assert.Equal("GEDC", Assert.Single(document.Header.Extensions).Structure.Tag);
-        Assert.Equal(GedcomDiagnosticCode.UnexpectedSubstructure, Assert.Single(document.Diagnostics).Code);
+        Assert.Equal("5.5.1", document.Header.Format!.Version);
+        var form = document.Header.Format.Form!;
+        Assert.Equal("LINEAGE-LINKED", form.Name);
+        var extension = Assert.Single(form.Extensions);
+        Assert.Equal("VERS", extension.Structure.Tag);
+        Assert.Equal(0, extension.SourceOrder);
+        Assert.Empty(document.Header.Format.Extensions);
+        Assert.Empty(document.Header.Extensions);
+        var diagnostic = Assert.Single(document.Diagnostics);
+        Assert.Equal(GedcomDiagnosticCode.UnmodelledStandardTag, diagnostic.Code);
+        Assert.Equal("HEAD.GEDC.FORM.VERS", diagnostic.TagPath);
         Assert.Equal(GedcomSpecVersion.Gedcom551, document.SourceVersion);
+    }
+
+    [Fact]
+    public void StrayGedcSubstructuresAreExtensionsOfTheFormat()
+    {
+        var document = Read("0 HEAD\n1 GEDC\n2 VERS 7.0\n2 FORM LINEAGE-LINKED\n2 _X y\n0 TRLR\n").Document;
+
+        Assert.Equal("7.0", document.Header.Format!.Version);
+        Assert.Null(document.Header.Format.Form);
+        Assert.Equal(["FORM", "_X"], document.Header.Format.Extensions.Select(e => e.Structure.Tag));
+        Assert.Equal([1, 2], document.Header.Format.Extensions.Select(e => e.SourceOrder ?? -1));
+        var diagnostic = Assert.Single(document.Diagnostics);
+        Assert.Equal(GedcomDiagnosticCode.UnmodelledStandardTag, diagnostic.Code);
+        Assert.Equal("HEAD.GEDC.FORM", diagnostic.TagPath);
+    }
+
+    [Fact]
+    public void HeaderThatIsNotTheFirstRecordIsMappedWithTheDefaultVersion()
+    {
+        // The reader takes the first tagged record as the header slot: here the INDI, so the version is not detected
+        // (5.5.1 default, MissingHeader) and the later HEAD is mapped as a 5.5.1 header, so its SCHMA is not read.
+        var result = Read("0 @I1@ INDI\n0 HEAD\n1 GEDC\n2 VERS 7.0\n1 SCHMA\n2 TAG _X https://example.com/x\n0 TRLR\n");
+        var document = result.Document;
+
+        Assert.Equal(GedcomSpecVersion.Gedcom551, document.SourceVersion);
+        Assert.Equal(1, document.Header.SourceOrder);
+        Assert.Equal("7.0", document.Header.Format!.Version);
+        Assert.Empty(document.Header.Schema);
+        Assert.Equal("SCHMA", Assert.Single(document.Header.Extensions).Structure.Tag);
+        Assert.Contains(document.Diagnostics, d => d.Code == GedcomDiagnosticCode.MissingHeader);
+        Assert.Contains(document.Diagnostics, d => d.Code == GedcomDiagnosticCode.UnmodelledStandardTag && d.TagPath == "HEAD.SCHMA");
     }
 
     [Fact]
     public void MappingDoesNotChangeTheSourceVersion()
     {
         Assert.Equal(GedcomSpecVersion.Gedcom70, Read("0 HEAD\n1 GEDC\n2 VERS 7.0.14\n0 TRLR\n").Document.SourceVersion);
-        Assert.Equal("7.0.14", Read("0 HEAD\n1 GEDC\n2 VERS 7.0.14\n0 TRLR\n").Document.Header.GedcomVersion);
+        Assert.Equal("7.0.14", Read("0 HEAD\n1 GEDC\n2 VERS 7.0.14\n0 TRLR\n").Document.Header.Format!.Version);
     }
 
     [Fact]
@@ -439,7 +478,7 @@ public class HeaderTests
         var document = Read(
             "0 HEAD\n1 GEDC stray\n2 VERS 5.5.1\n2 FORM LINEAGE-LINKED\n1 PLAC stray\n2 FORM City\n0 TRLR\n").Document;
 
-        Assert.Null(document.Header.GedcomVersion);
+        Assert.Null(document.Header.Format);
         Assert.Null(document.Header.PlaceForm);
         Assert.Equal(["GEDC", "PLAC"], document.Header.Extensions.Select(e => e.Structure.Tag));
         Assert.Equal(2, document.Diagnostics.Count(d => d.Code == GedcomDiagnosticCode.InvalidPayload));

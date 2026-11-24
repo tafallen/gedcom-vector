@@ -300,7 +300,7 @@ public class GedcomDocumentReaderTests
 
         Assert.Equal(["", "FOO"], result.Document.ExtensionRecords.ConvertAll(r => r.Structure.Tag));
         Assert.Equal(1, result.Document.Header.SourceOrder);
-        Assert.Equal([0, 2],result.Document.ExtensionRecords.ConvertAll(r => r.SourceOrder ?? -1));
+        Assert.Equal([0, 2], result.Document.ExtensionRecords.ConvertAll(r => r.SourceOrder ?? -1));
         Assert.Equal(6, Single(result.Document, GedcomDiagnosticCode.UnmodelledStandardTag).Line);
         Assert.NotNull(result.ModelAccounting);
         Assert.Equal(4, result.ModelAccounting.Records.Count);

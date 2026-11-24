@@ -28,18 +28,11 @@ public sealed class Header : GedcomElement
     /// <summary>Gets or sets the copyright notice of the file (<c>COPR</c>, 7.0 <c>COPR</c>).</summary>
     public string? Copyright { get; set; }
 
-    /// <summary>Gets or sets the GEDCOM version as written (<c>GEDC.VERS</c>, 7.0 <c>GEDC-VERS</c>). It is the text, not the detected <see cref="GedcomDocument.SourceVersion"/>.</summary>
-    public string? GedcomVersion { get; set; }
-
-    /// <summary>Gets or sets the GEDCOM form (5.5.1 <c>GEDC.FORM</c>, <c>g551-GEDC-FORM</c>), such as <c>LINEAGE-LINKED</c>.</summary>
-    public string? GedcomForm { get; set; }
-
     /// <summary>
-    /// Gets or sets the version of the GEDCOM form (<c>GEDC.FORM.VERS</c>, written by 5.5.5 exporters). The 5.5.1 table
-    /// has no <c>VERS</c> under <c>FORM</c>, so the mapper leaves this null and keeps a <c>GEDC</c> that has one whole as
-    /// an extension of the header (Ruling 2).
+    /// Gets or sets the GEDCOM format the file declares (<c>GEDC</c>, 7.0 <c>GEDC</c>, 5.5.1 <c>GEDC</c>): its version
+    /// text and the 5.5.1 form. It is what the file says, not the detected <see cref="GedcomDocument.SourceVersion"/>.
     /// </summary>
-    public string? GedcomFormVersion { get; set; }
+    public GedcomFormat? Format { get; set; }
 
     /// <summary>Gets or sets the character set (5.5.1 <c>CHAR</c>, <c>g551-CHAR</c>), such as <c>UTF-8</c>.</summary>
     public string? CharacterSet { get; set; }

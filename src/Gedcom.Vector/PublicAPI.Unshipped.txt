@@ -558,12 +558,6 @@ Gedcom.Vector.Model.Header.Destination.get -> string?
 Gedcom.Vector.Model.Header.Destination.set -> void
 Gedcom.Vector.Model.Header.FileName.get -> string?
 Gedcom.Vector.Model.Header.FileName.set -> void
-Gedcom.Vector.Model.Header.GedcomForm.get -> string?
-Gedcom.Vector.Model.Header.GedcomForm.set -> void
-Gedcom.Vector.Model.Header.GedcomFormVersion.get -> string?
-Gedcom.Vector.Model.Header.GedcomFormVersion.set -> void
-Gedcom.Vector.Model.Header.GedcomVersion.get -> string?
-Gedcom.Vector.Model.Header.GedcomVersion.set -> void
 Gedcom.Vector.Model.Header.Language.get -> string?
 Gedcom.Vector.Model.Header.Language.set -> void
 Gedcom.Vector.Model.Header.Note.get -> Gedcom.Vector.Model.NoteStructure?
@@ -625,3 +619,15 @@ override Gedcom.Vector.Model.SchemaTag.GetHashCode() -> int
 override Gedcom.Vector.Model.SchemaTag.ToString() -> string!
 static Gedcom.Vector.Model.SchemaTag.operator !=(Gedcom.Vector.Model.SchemaTag? left, Gedcom.Vector.Model.SchemaTag? right) -> bool
 static Gedcom.Vector.Model.SchemaTag.operator ==(Gedcom.Vector.Model.SchemaTag? left, Gedcom.Vector.Model.SchemaTag? right) -> bool
+Gedcom.Vector.Model.GedcomForm
+Gedcom.Vector.Model.GedcomForm.GedcomForm() -> void
+Gedcom.Vector.Model.GedcomForm.Name.get -> string?
+Gedcom.Vector.Model.GedcomForm.Name.set -> void
+Gedcom.Vector.Model.GedcomFormat
+Gedcom.Vector.Model.GedcomFormat.Form.get -> Gedcom.Vector.Model.GedcomForm?
+Gedcom.Vector.Model.GedcomFormat.Form.set -> void
+Gedcom.Vector.Model.GedcomFormat.GedcomFormat() -> void
+Gedcom.Vector.Model.GedcomFormat.Version.get -> string?
+Gedcom.Vector.Model.GedcomFormat.Version.set -> void
+Gedcom.Vector.Model.Header.Format.get -> Gedcom.Vector.Model.GedcomFormat?
+Gedcom.Vector.Model.Header.Format.set -> void

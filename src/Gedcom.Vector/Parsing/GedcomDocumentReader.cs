@@ -216,21 +216,10 @@ internal static class GedcomDocumentReader
 
             foreach (var entry in schma.Children)
             {
-                if (entry.Tag != "TAG" || entry.Value is not { } value)
+                // The first definition of a tag wins here; Header.Schema keeps every well-formed one.
+                if (entry.Tag == "TAG" && SchemaTagParser.TryParse(entry.Value, out var tag, out var uri))
                 {
-                    continue;
-                }
-
-                var space = value.IndexOf(' ', StringComparison.Ordinal);
-                if (space <= 1 || value[0] != '_')
-                {
-                    continue;
-                }
-
-                var uri = value.AsSpan(space + 1).Trim();
-                if (!uri.IsEmpty)
-                {
-                    schema.TryAdd(value[..space], uri.ToString());
+                    schema.TryAdd(tag, uri);
                 }
             }
         }

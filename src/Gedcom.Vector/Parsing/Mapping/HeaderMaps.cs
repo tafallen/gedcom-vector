@@ -3,16 +3,6 @@ using Gedcom.Vector.Model;
 
 namespace Gedcom.Vector.Parsing.Mapping;
 
-/// <summary>The substructures of <c>GEDC</c> while it is read.</summary>
-internal sealed class GedcParts
-{
-    /// <summary>Gets or sets the <c>VERS</c> payload.</summary>
-    public string? Version { get; set; }
-
-    /// <summary>Gets or sets the 5.5.1 <c>FORM</c> payload.</summary>
-    public string? Form { get; set; }
-}
-
 /// <summary>The substructures of the 5.5.1 <c>CHAR</c> while it is read.</summary>
 internal sealed class CharParts
 {
@@ -75,10 +65,20 @@ internal static class HeaderMaps
         .Add("DATA", "HEAD-SOUR-DATA", GedcomVersions.Both, static (source, child, scope) =>
             source.Data = scope.Context.Element(child, scope, new HeaderSourceData { Name = child.Value }, SourceDataMap), single: true);
 
-    /// <summary>The substructures of <c>GEDC</c>: <c>VERS</c> and the 5.5.1 <c>FORM</c>.</summary>
-    internal static readonly StructureMap<GedcParts> GedcMap = new StructureMap<GedcParts>("GEDC")
-        .Add("VERS", "GEDC-VERS", GedcomVersions.Both, static (parts, child, _) => parts.Version = child.Value, single: true)
-        .Add("FORM", "g551-GEDC-FORM", GedcomVersions.V551, static (parts, child, _) => parts.Form = child.Value, single: true);
+    /// <summary>The children of the 5.5.1 <c>GEDC.FORM</c>: none, so any child is an extension of the form.</summary>
+    internal static readonly StructureMap<GedcomForm> FormMap = new StructureMap<GedcomForm>("g551-GEDC-FORM");
+
+    /// <summary>The children of <c>GEDC</c>: <c>VERS</c> and the 5.5.1 <c>FORM</c>.</summary>
+    internal static readonly StructureMap<GedcomFormat> FormatMap = new StructureMap<GedcomFormat>("GEDC")
+        .Add("VERS", "GEDC-VERS", GedcomVersions.Both, static (format, child, scope) =>
+        {
+            if (scope.Context.Leaf(child, format, scope, []))
+            {
+                format.Version = child.Value;
+            }
+        }, single: true)
+        .Add("FORM", "g551-GEDC-FORM", GedcomVersions.V551, static (format, child, scope) =>
+            format.Form = scope.Context.Element(child, scope, new GedcomForm { Name = child.Value }, FormMap), single: true);
 
     /// <summary>The substructures of the 5.5.1 <c>CHAR</c>: <c>VERS</c>.</summary>
     internal static readonly StructureMap<CharParts> CharMap = new StructureMap<CharParts>("g551-CHAR")
@@ -92,7 +92,7 @@ internal static class HeaderMaps
     internal static readonly StructureMap<SchemaParts> SchemaMap = new StructureMap<SchemaParts>("SCHMA")
         .Add("TAG", "TAG", GedcomVersions.V70, static (parts, child, _) =>
         {
-            if (TryParseTag(child.Value, out var tag, out var uri))
+            if (SchemaTagParser.TryParse(child.Value, out var tag, out var uri))
             {
                 parts.Tags.Add(new SchemaTag(tag, uri));
             }
@@ -208,11 +208,9 @@ internal static class HeaderMaps
 
     private static void MapGedc(Header header, GedcomStructure child, MapScope scope)
     {
-        var parts = new GedcParts();
-        if (!RejectPayload(header, child, scope) && scope.Context.Scalar(child, header, scope, GedcMap, parts))
+        if (!RejectPayload(header, child, scope))
         {
-            header.GedcomVersion = parts.Version;
-            header.GedcomForm = parts.Form;
+            header.Format = scope.Context.Element(child, scope, new GedcomFormat(), FormatMap);
         }
     }
 
@@ -252,7 +250,7 @@ internal static class HeaderMaps
 
         foreach (var entry in child.Children)
         {
-            if (entry.Tag == "TAG" && !TryParseTag(entry.Value, out _, out _))
+            if (entry.Tag == "TAG" && !SchemaTagParser.TryParse(entry.Value, out _, out _))
             {
                 scope.Context.KeepExtension(child, header, scope.Index);
                 scope.Context.Report(GedcomDiagnosticCode.UnexpectedSubstructure, child);
@@ -278,32 +276,5 @@ internal static class HeaderMaps
         }
 
         header.Note = NoteCitationMediaMaps.MapNote(child, scope);
-    }
-
-    // "_TAG uri" split at the first space, like the reader's schema resolution: a tag of two or more characters
-    // starting with "_" and a non-empty URI.
-    private static bool TryParseTag(string? value, out string tag, out string uri)
-    {
-        tag = uri = "";
-        if (value is null)
-        {
-            return false;
-        }
-
-        var space = value.IndexOf(' ', StringComparison.Ordinal);
-        if (space <= 1 || value[0] != '_')
-        {
-            return false;
-        }
-
-        var rest = value.AsSpan(space + 1).Trim();
-        if (rest.IsEmpty)
-        {
-            return false;
-        }
-
-        tag = value[..space];
-        uri = rest.ToString();
-        return true;
     }
 }

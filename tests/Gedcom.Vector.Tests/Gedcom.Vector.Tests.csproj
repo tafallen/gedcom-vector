@@ -25,6 +25,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <None Include="..\spec\**\*" LinkBase="spec" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\..\src\Gedcom.Vector\Gedcom.Vector.csproj" />
   </ItemGroup>
 

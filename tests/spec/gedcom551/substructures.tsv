@@ -1,0 +1,1093 @@
+superstructure	tag	structure	single	pointerTarget
+	HEAD	HEAD	true	
+	SUBN	g551-record-SUBN	true	
+	FAM	record-FAM	false	
+	INDI	record-INDI	false	
+	OBJE	record-OBJE	false	
+	NOTE	g551-record-NOTE	false	
+	REPO	record-REPO	false	
+	SOUR	record-SOUR	false	
+	SUBM	record-SUBM	false	
+	TRLR	TRLR	true	
+HEAD	SOUR	HEAD-SOUR	true	
+HEAD	DEST	DEST	true	
+HEAD	DATE	HEAD-DATE	true	
+HEAD	SUBM	SUBM	true	record-SUBM
+HEAD	SUBN	g551-HEAD-SUBN	true	g551-record-SUBN
+HEAD	FILE	g551-HEAD-FILE	true	
+HEAD	COPR	COPR	true	
+HEAD	GEDC	GEDC	true	
+HEAD	CHAR	g551-CHAR	true	
+HEAD	LANG	HEAD-LANG	true	
+HEAD	PLAC	HEAD-PLAC	true	
+HEAD	NOTE	NOTE	true	
+HEAD-SOUR	VERS	VERS	true	
+HEAD-SOUR	NAME	NAME	true	
+HEAD-SOUR	CORP	CORP	true	
+HEAD-SOUR	DATA	HEAD-SOUR-DATA	true	
+CORP	ADDR	ADDR	true	
+CORP	PHON	PHON	false	
+CORP	EMAIL	EMAIL	false	
+CORP	FAX	FAX	false	
+CORP	WWW	WWW	false	
+HEAD-SOUR-DATA	DATE	DATE-exact	true	
+HEAD-SOUR-DATA	COPR	COPR	true	
+HEAD-DATE	TIME	TIME	true	
+GEDC	VERS	GEDC-VERS	true	
+GEDC	FORM	g551-GEDC-FORM	true	
+g551-CHAR	VERS	g551-CHAR-VERS	true	
+HEAD-PLAC	FORM	HEAD-PLAC-FORM	true	
+record-FAM	RESN	RESN	true	
+record-FAM	ANUL	ANUL	false	
+record-FAM	CENS	FAM-CENS	false	
+record-FAM	DIV	DIV	false	
+record-FAM	DIVF	DIVF	false	
+record-FAM	ENGA	ENGA	false	
+record-FAM	MARB	MARB	false	
+record-FAM	MARC	MARC	false	
+record-FAM	MARR	MARR	false	
+record-FAM	MARL	MARL	false	
+record-FAM	MARS	MARS	false	
+record-FAM	RESI	FAM-RESI	false	
+record-FAM	EVEN	FAM-EVEN	false	
+record-FAM	HUSB	FAM-HUSB	true	record-INDI
+record-FAM	WIFE	FAM-WIFE	true	record-INDI
+record-FAM	CHIL	CHIL	false	record-INDI
+record-FAM	NCHI	FAM-NCHI	true	
+record-FAM	SUBM	SUBM	false	record-SUBM
+record-FAM	SLGS	SLGS	false	
+record-FAM	REFN	REFN	false	
+record-FAM	RIN	g551-RIN	true	
+record-FAM	CHAN	CHAN	true	
+record-FAM	NOTE	NOTE	false	optional:record-SNOTE
+record-FAM	SOUR	SOUR	false	optional:record-SOUR
+record-FAM	OBJE	OBJE	false	optional:record-OBJE
+ANUL	HUSB	HUSB	true	
+ANUL	WIFE	WIFE	true	
+ANUL	TYPE	TYPE	true	
+ANUL	DATE	DATE	true	
+ANUL	PLAC	PLAC	true	
+ANUL	ADDR	ADDR	true	
+ANUL	PHON	PHON	false	
+ANUL	EMAIL	EMAIL	false	
+ANUL	FAX	FAX	false	
+ANUL	WWW	WWW	false	
+ANUL	AGNC	AGNC	true	
+ANUL	RELI	RELI	true	
+ANUL	CAUS	CAUS	true	
+ANUL	RESN	RESN	true	
+ANUL	NOTE	NOTE	false	optional:record-SNOTE
+ANUL	SOUR	SOUR	false	optional:record-SOUR
+ANUL	OBJE	OBJE	false	optional:record-OBJE
+FAM-CENS	HUSB	HUSB	true	
+FAM-CENS	WIFE	WIFE	true	
+FAM-CENS	TYPE	TYPE	true	
+FAM-CENS	DATE	DATE	true	
+FAM-CENS	PLAC	PLAC	true	
+FAM-CENS	ADDR	ADDR	true	
+FAM-CENS	PHON	PHON	false	
+FAM-CENS	EMAIL	EMAIL	false	
+FAM-CENS	FAX	FAX	false	
+FAM-CENS	WWW	WWW	false	
+FAM-CENS	AGNC	AGNC	true	
+FAM-CENS	RELI	RELI	true	
+FAM-CENS	CAUS	CAUS	true	
+FAM-CENS	RESN	RESN	true	
+FAM-CENS	NOTE	NOTE	false	optional:record-SNOTE
+FAM-CENS	SOUR	SOUR	false	optional:record-SOUR
+FAM-CENS	OBJE	OBJE	false	optional:record-OBJE
+DIV	HUSB	HUSB	true	
+DIV	WIFE	WIFE	true	
+DIV	TYPE	TYPE	true	
+DIV	DATE	DATE	true	
+DIV	PLAC	PLAC	true	
+DIV	ADDR	ADDR	true	
+DIV	PHON	PHON	false	
+DIV	EMAIL	EMAIL	false	
+DIV	FAX	FAX	false	
+DIV	WWW	WWW	false	
+DIV	AGNC	AGNC	true	
+DIV	RELI	RELI	true	
+DIV	CAUS	CAUS	true	
+DIV	RESN	RESN	true	
+DIV	NOTE	NOTE	false	optional:record-SNOTE
+DIV	SOUR	SOUR	false	optional:record-SOUR
+DIV	OBJE	OBJE	false	optional:record-OBJE
+DIVF	HUSB	HUSB	true	
+DIVF	WIFE	WIFE	true	
+DIVF	TYPE	TYPE	true	
+DIVF	DATE	DATE	true	
+DIVF	PLAC	PLAC	true	
+DIVF	ADDR	ADDR	true	
+DIVF	PHON	PHON	false	
+DIVF	EMAIL	EMAIL	false	
+DIVF	FAX	FAX	false	
+DIVF	WWW	WWW	false	
+DIVF	AGNC	AGNC	true	
+DIVF	RELI	RELI	true	
+DIVF	CAUS	CAUS	true	
+DIVF	RESN	RESN	true	
+DIVF	NOTE	NOTE	false	optional:record-SNOTE
+DIVF	SOUR	SOUR	false	optional:record-SOUR
+DIVF	OBJE	OBJE	false	optional:record-OBJE
+ENGA	HUSB	HUSB	true	
+ENGA	WIFE	WIFE	true	
+ENGA	TYPE	TYPE	true	
+ENGA	DATE	DATE	true	
+ENGA	PLAC	PLAC	true	
+ENGA	ADDR	ADDR	true	
+ENGA	PHON	PHON	false	
+ENGA	EMAIL	EMAIL	false	
+ENGA	FAX	FAX	false	
+ENGA	WWW	WWW	false	
+ENGA	AGNC	AGNC	true	
+ENGA	RELI	RELI	true	
+ENGA	CAUS	CAUS	true	
+ENGA	RESN	RESN	true	
+ENGA	NOTE	NOTE	false	optional:record-SNOTE
+ENGA	SOUR	SOUR	false	optional:record-SOUR
+ENGA	OBJE	OBJE	false	optional:record-OBJE
+MARB	HUSB	HUSB	true	
+MARB	WIFE	WIFE	true	
+MARB	TYPE	TYPE	true	
+MARB	DATE	DATE	true	
+MARB	PLAC	PLAC	true	
+MARB	ADDR	ADDR	true	
+MARB	PHON	PHON	false	
+MARB	EMAIL	EMAIL	false	
+MARB	FAX	FAX	false	
+MARB	WWW	WWW	false	
+MARB	AGNC	AGNC	true	
+MARB	RELI	RELI	true	
+MARB	CAUS	CAUS	true	
+MARB	RESN	RESN	true	
+MARB	NOTE	NOTE	false	optional:record-SNOTE
+MARB	SOUR	SOUR	false	optional:record-SOUR
+MARB	OBJE	OBJE	false	optional:record-OBJE
+MARC	HUSB	HUSB	true	
+MARC	WIFE	WIFE	true	
+MARC	TYPE	TYPE	true	
+MARC	DATE	DATE	true	
+MARC	PLAC	PLAC	true	
+MARC	ADDR	ADDR	true	
+MARC	PHON	PHON	false	
+MARC	EMAIL	EMAIL	false	
+MARC	FAX	FAX	false	
+MARC	WWW	WWW	false	
+MARC	AGNC	AGNC	true	
+MARC	RELI	RELI	true	
+MARC	CAUS	CAUS	true	
+MARC	RESN	RESN	true	
+MARC	NOTE	NOTE	false	optional:record-SNOTE
+MARC	SOUR	SOUR	false	optional:record-SOUR
+MARC	OBJE	OBJE	false	optional:record-OBJE
+MARR	HUSB	HUSB	true	
+MARR	WIFE	WIFE	true	
+MARR	TYPE	TYPE	true	
+MARR	DATE	DATE	true	
+MARR	PLAC	PLAC	true	
+MARR	ADDR	ADDR	true	
+MARR	PHON	PHON	false	
+MARR	EMAIL	EMAIL	false	
+MARR	FAX	FAX	false	
+MARR	WWW	WWW	false	
+MARR	AGNC	AGNC	true	
+MARR	RELI	RELI	true	
+MARR	CAUS	CAUS	true	
+MARR	RESN	RESN	true	
+MARR	NOTE	NOTE	false	optional:record-SNOTE
+MARR	SOUR	SOUR	false	optional:record-SOUR
+MARR	OBJE	OBJE	false	optional:record-OBJE
+MARL	HUSB	HUSB	true	
+MARL	WIFE	WIFE	true	
+MARL	TYPE	TYPE	true	
+MARL	DATE	DATE	true	
+MARL	PLAC	PLAC	true	
+MARL	ADDR	ADDR	true	
+MARL	PHON	PHON	false	
+MARL	EMAIL	EMAIL	false	
+MARL	FAX	FAX	false	
+MARL	WWW	WWW	false	
+MARL	AGNC	AGNC	true	
+MARL	RELI	RELI	true	
+MARL	CAUS	CAUS	true	
+MARL	RESN	RESN	true	
+MARL	NOTE	NOTE	false	optional:record-SNOTE
+MARL	SOUR	SOUR	false	optional:record-SOUR
+MARL	OBJE	OBJE	false	optional:record-OBJE
+MARS	HUSB	HUSB	true	
+MARS	WIFE	WIFE	true	
+MARS	TYPE	TYPE	true	
+MARS	DATE	DATE	true	
+MARS	PLAC	PLAC	true	
+MARS	ADDR	ADDR	true	
+MARS	PHON	PHON	false	
+MARS	EMAIL	EMAIL	false	
+MARS	FAX	FAX	false	
+MARS	WWW	WWW	false	
+MARS	AGNC	AGNC	true	
+MARS	RELI	RELI	true	
+MARS	CAUS	CAUS	true	
+MARS	RESN	RESN	true	
+MARS	NOTE	NOTE	false	optional:record-SNOTE
+MARS	SOUR	SOUR	false	optional:record-SOUR
+MARS	OBJE	OBJE	false	optional:record-OBJE
+FAM-RESI	HUSB	HUSB	true	
+FAM-RESI	WIFE	WIFE	true	
+FAM-RESI	TYPE	TYPE	true	
+FAM-RESI	DATE	DATE	true	
+FAM-RESI	PLAC	PLAC	true	
+FAM-RESI	ADDR	ADDR	true	
+FAM-RESI	PHON	PHON	false	
+FAM-RESI	EMAIL	EMAIL	false	
+FAM-RESI	FAX	FAX	false	
+FAM-RESI	WWW	WWW	false	
+FAM-RESI	AGNC	AGNC	true	
+FAM-RESI	RELI	RELI	true	
+FAM-RESI	CAUS	CAUS	true	
+FAM-RESI	RESN	RESN	true	
+FAM-RESI	NOTE	NOTE	false	optional:record-SNOTE
+FAM-RESI	SOUR	SOUR	false	optional:record-SOUR
+FAM-RESI	OBJE	OBJE	false	optional:record-OBJE
+FAM-EVEN	HUSB	HUSB	true	
+FAM-EVEN	WIFE	WIFE	true	
+FAM-EVEN	TYPE	TYPE	true	
+FAM-EVEN	DATE	DATE	true	
+FAM-EVEN	PLAC	PLAC	true	
+FAM-EVEN	ADDR	ADDR	true	
+FAM-EVEN	PHON	PHON	false	
+FAM-EVEN	EMAIL	EMAIL	false	
+FAM-EVEN	FAX	FAX	false	
+FAM-EVEN	WWW	WWW	false	
+FAM-EVEN	AGNC	AGNC	true	
+FAM-EVEN	RELI	RELI	true	
+FAM-EVEN	CAUS	CAUS	true	
+FAM-EVEN	RESN	RESN	true	
+FAM-EVEN	NOTE	NOTE	false	optional:record-SNOTE
+FAM-EVEN	SOUR	SOUR	false	optional:record-SOUR
+FAM-EVEN	OBJE	OBJE	false	optional:record-OBJE
+HUSB	AGE	AGE	true	
+WIFE	AGE	AGE	true	
+SLGS	DATE	DATE	true	
+SLGS	TEMP	TEMP	true	
+SLGS	PLAC	PLAC	true	
+SLGS	STAT	ord-STAT	true	
+SLGS	NOTE	NOTE	false	optional:record-SNOTE
+SLGS	SOUR	SOUR	false	optional:record-SOUR
+record-INDI	RESN	RESN	true	
+record-INDI	NAME	INDI-NAME	false	
+record-INDI	SEX	SEX	true	
+record-INDI	BIRT	BIRT	false	
+record-INDI	CHR	CHR	false	
+record-INDI	DEAT	DEAT	false	
+record-INDI	BURI	BURI	false	
+record-INDI	CREM	CREM	false	
+record-INDI	ADOP	ADOP	false	
+record-INDI	BAPM	BAPM	false	
+record-INDI	BARM	BARM	false	
+record-INDI	BASM	BASM	false	
+record-INDI	BLES	BLES	false	
+record-INDI	CHRA	CHRA	false	
+record-INDI	CONF	CONF	false	
+record-INDI	FCOM	FCOM	false	
+record-INDI	ORDN	ORDN	false	
+record-INDI	NATU	NATU	false	
+record-INDI	EMIG	EMIG	false	
+record-INDI	IMMI	IMMI	false	
+record-INDI	CENS	INDI-CENS	false	
+record-INDI	PROB	PROB	false	
+record-INDI	WILL	WILL	false	
+record-INDI	GRAD	GRAD	false	
+record-INDI	RETI	RETI	false	
+record-INDI	EVEN	INDI-EVEN	false	
+record-INDI	CAST	CAST	false	
+record-INDI	DSCR	DSCR	false	
+record-INDI	EDUC	EDUC	false	
+record-INDI	IDNO	IDNO	false	
+record-INDI	NATI	NATI	false	
+record-INDI	NCHI	INDI-NCHI	false	
+record-INDI	NMR	NMR	false	
+record-INDI	OCCU	OCCU	false	
+record-INDI	PROP	PROP	false	
+record-INDI	RELI	INDI-RELI	false	
+record-INDI	RESI	INDI-RESI	false	
+record-INDI	SSN	SSN	false	
+record-INDI	TITL	INDI-TITL	false	
+record-INDI	FACT	INDI-FACT	false	
+record-INDI	BAPL	BAPL	false	
+record-INDI	CONL	CONL	false	
+record-INDI	ENDL	ENDL	false	
+record-INDI	SLGC	SLGC	false	
+record-INDI	FAMC	INDI-FAMC	false	record-FAM
+record-INDI	FAMS	FAMS	false	record-FAM
+record-INDI	SUBM	SUBM	false	record-SUBM
+record-INDI	ASSO	ASSO	false	record-INDI
+record-INDI	ALIA	ALIA	false	record-INDI
+record-INDI	ANCI	ANCI	false	record-SUBM
+record-INDI	DESI	DESI	false	record-SUBM
+record-INDI	RFN	g551-RFN	true	
+record-INDI	AFN	g551-AFN	true	
+record-INDI	REFN	REFN	false	
+record-INDI	RIN	g551-RIN	true	
+record-INDI	CHAN	CHAN	true	
+record-INDI	NOTE	NOTE	false	optional:record-SNOTE
+record-INDI	SOUR	SOUR	false	optional:record-SOUR
+record-INDI	OBJE	OBJE	false	optional:record-OBJE
+BIRT	TYPE	TYPE	true	
+BIRT	DATE	DATE	true	
+BIRT	PLAC	PLAC	true	
+BIRT	ADDR	ADDR	true	
+BIRT	PHON	PHON	false	
+BIRT	EMAIL	EMAIL	false	
+BIRT	FAX	FAX	false	
+BIRT	WWW	WWW	false	
+BIRT	AGNC	AGNC	true	
+BIRT	RELI	RELI	true	
+BIRT	CAUS	CAUS	true	
+BIRT	RESN	RESN	true	
+BIRT	NOTE	NOTE	false	optional:record-SNOTE
+BIRT	SOUR	SOUR	false	optional:record-SOUR
+BIRT	OBJE	OBJE	false	optional:record-OBJE
+BIRT	AGE	AGE	true	
+BIRT	FAMC	FAMC	true	record-FAM
+CHR	TYPE	TYPE	true	
+CHR	DATE	DATE	true	
+CHR	PLAC	PLAC	true	
+CHR	ADDR	ADDR	true	
+CHR	PHON	PHON	false	
+CHR	EMAIL	EMAIL	false	
+CHR	FAX	FAX	false	
+CHR	WWW	WWW	false	
+CHR	AGNC	AGNC	true	
+CHR	RELI	RELI	true	
+CHR	CAUS	CAUS	true	
+CHR	RESN	RESN	true	
+CHR	NOTE	NOTE	false	optional:record-SNOTE
+CHR	SOUR	SOUR	false	optional:record-SOUR
+CHR	OBJE	OBJE	false	optional:record-OBJE
+CHR	AGE	AGE	true	
+CHR	FAMC	FAMC	true	record-FAM
+DEAT	TYPE	TYPE	true	
+DEAT	DATE	DATE	true	
+DEAT	PLAC	PLAC	true	
+DEAT	ADDR	ADDR	true	
+DEAT	PHON	PHON	false	
+DEAT	EMAIL	EMAIL	false	
+DEAT	FAX	FAX	false	
+DEAT	WWW	WWW	false	
+DEAT	AGNC	AGNC	true	
+DEAT	RELI	RELI	true	
+DEAT	CAUS	CAUS	true	
+DEAT	RESN	RESN	true	
+DEAT	NOTE	NOTE	false	optional:record-SNOTE
+DEAT	SOUR	SOUR	false	optional:record-SOUR
+DEAT	OBJE	OBJE	false	optional:record-OBJE
+DEAT	AGE	AGE	true	
+BURI	TYPE	TYPE	true	
+BURI	DATE	DATE	true	
+BURI	PLAC	PLAC	true	
+BURI	ADDR	ADDR	true	
+BURI	PHON	PHON	false	
+BURI	EMAIL	EMAIL	false	
+BURI	FAX	FAX	false	
+BURI	WWW	WWW	false	
+BURI	AGNC	AGNC	true	
+BURI	RELI	RELI	true	
+BURI	CAUS	CAUS	true	
+BURI	RESN	RESN	true	
+BURI	NOTE	NOTE	false	optional:record-SNOTE
+BURI	SOUR	SOUR	false	optional:record-SOUR
+BURI	OBJE	OBJE	false	optional:record-OBJE
+BURI	AGE	AGE	true	
+CREM	TYPE	TYPE	true	
+CREM	DATE	DATE	true	
+CREM	PLAC	PLAC	true	
+CREM	ADDR	ADDR	true	
+CREM	PHON	PHON	false	
+CREM	EMAIL	EMAIL	false	
+CREM	FAX	FAX	false	
+CREM	WWW	WWW	false	
+CREM	AGNC	AGNC	true	
+CREM	RELI	RELI	true	
+CREM	CAUS	CAUS	true	
+CREM	RESN	RESN	true	
+CREM	NOTE	NOTE	false	optional:record-SNOTE
+CREM	SOUR	SOUR	false	optional:record-SOUR
+CREM	OBJE	OBJE	false	optional:record-OBJE
+CREM	AGE	AGE	true	
+ADOP	TYPE	TYPE	true	
+ADOP	DATE	DATE	true	
+ADOP	PLAC	PLAC	true	
+ADOP	ADDR	ADDR	true	
+ADOP	PHON	PHON	false	
+ADOP	EMAIL	EMAIL	false	
+ADOP	FAX	FAX	false	
+ADOP	WWW	WWW	false	
+ADOP	AGNC	AGNC	true	
+ADOP	RELI	RELI	true	
+ADOP	CAUS	CAUS	true	
+ADOP	RESN	RESN	true	
+ADOP	NOTE	NOTE	false	optional:record-SNOTE
+ADOP	SOUR	SOUR	false	optional:record-SOUR
+ADOP	OBJE	OBJE	false	optional:record-OBJE
+ADOP	AGE	AGE	true	
+ADOP	FAMC	ADOP-FAMC	true	record-FAM
+BAPM	TYPE	TYPE	true	
+BAPM	DATE	DATE	true	
+BAPM	PLAC	PLAC	true	
+BAPM	ADDR	ADDR	true	
+BAPM	PHON	PHON	false	
+BAPM	EMAIL	EMAIL	false	
+BAPM	FAX	FAX	false	
+BAPM	WWW	WWW	false	
+BAPM	AGNC	AGNC	true	
+BAPM	RELI	RELI	true	
+BAPM	CAUS	CAUS	true	
+BAPM	RESN	RESN	true	
+BAPM	NOTE	NOTE	false	optional:record-SNOTE
+BAPM	SOUR	SOUR	false	optional:record-SOUR
+BAPM	OBJE	OBJE	false	optional:record-OBJE
+BAPM	AGE	AGE	true	
+BARM	TYPE	TYPE	true	
+BARM	DATE	DATE	true	
+BARM	PLAC	PLAC	true	
+BARM	ADDR	ADDR	true	
+BARM	PHON	PHON	false	
+BARM	EMAIL	EMAIL	false	
+BARM	FAX	FAX	false	
+BARM	WWW	WWW	false	
+BARM	AGNC	AGNC	true	
+BARM	RELI	RELI	true	
+BARM	CAUS	CAUS	true	
+BARM	RESN	RESN	true	
+BARM	NOTE	NOTE	false	optional:record-SNOTE
+BARM	SOUR	SOUR	false	optional:record-SOUR
+BARM	OBJE	OBJE	false	optional:record-OBJE
+BARM	AGE	AGE	true	
+BASM	TYPE	TYPE	true	
+BASM	DATE	DATE	true	
+BASM	PLAC	PLAC	true	
+BASM	ADDR	ADDR	true	
+BASM	PHON	PHON	false	
+BASM	EMAIL	EMAIL	false	
+BASM	FAX	FAX	false	
+BASM	WWW	WWW	false	
+BASM	AGNC	AGNC	true	
+BASM	RELI	RELI	true	
+BASM	CAUS	CAUS	true	
+BASM	RESN	RESN	true	
+BASM	NOTE	NOTE	false	optional:record-SNOTE
+BASM	SOUR	SOUR	false	optional:record-SOUR
+BASM	OBJE	OBJE	false	optional:record-OBJE
+BASM	AGE	AGE	true	
+BLES	TYPE	TYPE	true	
+BLES	DATE	DATE	true	
+BLES	PLAC	PLAC	true	
+BLES	ADDR	ADDR	true	
+BLES	PHON	PHON	false	
+BLES	EMAIL	EMAIL	false	
+BLES	FAX	FAX	false	
+BLES	WWW	WWW	false	
+BLES	AGNC	AGNC	true	
+BLES	RELI	RELI	true	
+BLES	CAUS	CAUS	true	
+BLES	RESN	RESN	true	
+BLES	NOTE	NOTE	false	optional:record-SNOTE
+BLES	SOUR	SOUR	false	optional:record-SOUR
+BLES	OBJE	OBJE	false	optional:record-OBJE
+BLES	AGE	AGE	true	
+CHRA	TYPE	TYPE	true	
+CHRA	DATE	DATE	true	
+CHRA	PLAC	PLAC	true	
+CHRA	ADDR	ADDR	true	
+CHRA	PHON	PHON	false	
+CHRA	EMAIL	EMAIL	false	
+CHRA	FAX	FAX	false	
+CHRA	WWW	WWW	false	
+CHRA	AGNC	AGNC	true	
+CHRA	RELI	RELI	true	
+CHRA	CAUS	CAUS	true	
+CHRA	RESN	RESN	true	
+CHRA	NOTE	NOTE	false	optional:record-SNOTE
+CHRA	SOUR	SOUR	false	optional:record-SOUR
+CHRA	OBJE	OBJE	false	optional:record-OBJE
+CHRA	AGE	AGE	true	
+CONF	TYPE	TYPE	true	
+CONF	DATE	DATE	true	
+CONF	PLAC	PLAC	true	
+CONF	ADDR	ADDR	true	
+CONF	PHON	PHON	false	
+CONF	EMAIL	EMAIL	false	
+CONF	FAX	FAX	false	
+CONF	WWW	WWW	false	
+CONF	AGNC	AGNC	true	
+CONF	RELI	RELI	true	
+CONF	CAUS	CAUS	true	
+CONF	RESN	RESN	true	
+CONF	NOTE	NOTE	false	optional:record-SNOTE
+CONF	SOUR	SOUR	false	optional:record-SOUR
+CONF	OBJE	OBJE	false	optional:record-OBJE
+CONF	AGE	AGE	true	
+FCOM	TYPE	TYPE	true	
+FCOM	DATE	DATE	true	
+FCOM	PLAC	PLAC	true	
+FCOM	ADDR	ADDR	true	
+FCOM	PHON	PHON	false	
+FCOM	EMAIL	EMAIL	false	
+FCOM	FAX	FAX	false	
+FCOM	WWW	WWW	false	
+FCOM	AGNC	AGNC	true	
+FCOM	RELI	RELI	true	
+FCOM	CAUS	CAUS	true	
+FCOM	RESN	RESN	true	
+FCOM	NOTE	NOTE	false	optional:record-SNOTE
+FCOM	SOUR	SOUR	false	optional:record-SOUR
+FCOM	OBJE	OBJE	false	optional:record-OBJE
+FCOM	AGE	AGE	true	
+ORDN	TYPE	TYPE	true	
+ORDN	DATE	DATE	true	
+ORDN	PLAC	PLAC	true	
+ORDN	ADDR	ADDR	true	
+ORDN	PHON	PHON	false	
+ORDN	EMAIL	EMAIL	false	
+ORDN	FAX	FAX	false	
+ORDN	WWW	WWW	false	
+ORDN	AGNC	AGNC	true	
+ORDN	RELI	RELI	true	
+ORDN	CAUS	CAUS	true	
+ORDN	RESN	RESN	true	
+ORDN	NOTE	NOTE	false	optional:record-SNOTE
+ORDN	SOUR	SOUR	false	optional:record-SOUR
+ORDN	OBJE	OBJE	false	optional:record-OBJE
+ORDN	AGE	AGE	true	
+NATU	TYPE	TYPE	true	
+NATU	DATE	DATE	true	
+NATU	PLAC	PLAC	true	
+NATU	ADDR	ADDR	true	
+NATU	PHON	PHON	false	
+NATU	EMAIL	EMAIL	false	
+NATU	FAX	FAX	false	
+NATU	WWW	WWW	false	
+NATU	AGNC	AGNC	true	
+NATU	RELI	RELI	true	
+NATU	CAUS	CAUS	true	
+NATU	RESN	RESN	true	
+NATU	NOTE	NOTE	false	optional:record-SNOTE
+NATU	SOUR	SOUR	false	optional:record-SOUR
+NATU	OBJE	OBJE	false	optional:record-OBJE
+NATU	AGE	AGE	true	
+EMIG	TYPE	TYPE	true	
+EMIG	DATE	DATE	true	
+EMIG	PLAC	PLAC	true	
+EMIG	ADDR	ADDR	true	
+EMIG	PHON	PHON	false	
+EMIG	EMAIL	EMAIL	false	
+EMIG	FAX	FAX	false	
+EMIG	WWW	WWW	false	
+EMIG	AGNC	AGNC	true	
+EMIG	RELI	RELI	true	
+EMIG	CAUS	CAUS	true	
+EMIG	RESN	RESN	true	
+EMIG	NOTE	NOTE	false	optional:record-SNOTE
+EMIG	SOUR	SOUR	false	optional:record-SOUR
+EMIG	OBJE	OBJE	false	optional:record-OBJE
+EMIG	AGE	AGE	true	
+IMMI	TYPE	TYPE	true	
+IMMI	DATE	DATE	true	
+IMMI	PLAC	PLAC	true	
+IMMI	ADDR	ADDR	true	
+IMMI	PHON	PHON	false	
+IMMI	EMAIL	EMAIL	false	
+IMMI	FAX	FAX	false	
+IMMI	WWW	WWW	false	
+IMMI	AGNC	AGNC	true	
+IMMI	RELI	RELI	true	
+IMMI	CAUS	CAUS	true	
+IMMI	RESN	RESN	true	
+IMMI	NOTE	NOTE	false	optional:record-SNOTE
+IMMI	SOUR	SOUR	false	optional:record-SOUR
+IMMI	OBJE	OBJE	false	optional:record-OBJE
+IMMI	AGE	AGE	true	
+INDI-CENS	TYPE	TYPE	true	
+INDI-CENS	DATE	DATE	true	
+INDI-CENS	PLAC	PLAC	true	
+INDI-CENS	ADDR	ADDR	true	
+INDI-CENS	PHON	PHON	false	
+INDI-CENS	EMAIL	EMAIL	false	
+INDI-CENS	FAX	FAX	false	
+INDI-CENS	WWW	WWW	false	
+INDI-CENS	AGNC	AGNC	true	
+INDI-CENS	RELI	RELI	true	
+INDI-CENS	CAUS	CAUS	true	
+INDI-CENS	RESN	RESN	true	
+INDI-CENS	NOTE	NOTE	false	optional:record-SNOTE
+INDI-CENS	SOUR	SOUR	false	optional:record-SOUR
+INDI-CENS	OBJE	OBJE	false	optional:record-OBJE
+INDI-CENS	AGE	AGE	true	
+PROB	TYPE	TYPE	true	
+PROB	DATE	DATE	true	
+PROB	PLAC	PLAC	true	
+PROB	ADDR	ADDR	true	
+PROB	PHON	PHON	false	
+PROB	EMAIL	EMAIL	false	
+PROB	FAX	FAX	false	
+PROB	WWW	WWW	false	
+PROB	AGNC	AGNC	true	
+PROB	RELI	RELI	true	
+PROB	CAUS	CAUS	true	
+PROB	RESN	RESN	true	
+PROB	NOTE	NOTE	false	optional:record-SNOTE
+PROB	SOUR	SOUR	false	optional:record-SOUR
+PROB	OBJE	OBJE	false	optional:record-OBJE
+PROB	AGE	AGE	true	
+WILL	TYPE	TYPE	true	
+WILL	DATE	DATE	true	
+WILL	PLAC	PLAC	true	
+WILL	ADDR	ADDR	true	
+WILL	PHON	PHON	false	
+WILL	EMAIL	EMAIL	false	
+WILL	FAX	FAX	false	
+WILL	WWW	WWW	false	
+WILL	AGNC	AGNC	true	
+WILL	RELI	RELI	true	
+WILL	CAUS	CAUS	true	
+WILL	RESN	RESN	true	
+WILL	NOTE	NOTE	false	optional:record-SNOTE
+WILL	SOUR	SOUR	false	optional:record-SOUR
+WILL	OBJE	OBJE	false	optional:record-OBJE
+WILL	AGE	AGE	true	
+GRAD	TYPE	TYPE	true	
+GRAD	DATE	DATE	true	
+GRAD	PLAC	PLAC	true	
+GRAD	ADDR	ADDR	true	
+GRAD	PHON	PHON	false	
+GRAD	EMAIL	EMAIL	false	
+GRAD	FAX	FAX	false	
+GRAD	WWW	WWW	false	
+GRAD	AGNC	AGNC	true	
+GRAD	RELI	RELI	true	
+GRAD	CAUS	CAUS	true	
+GRAD	RESN	RESN	true	
+GRAD	NOTE	NOTE	false	optional:record-SNOTE
+GRAD	SOUR	SOUR	false	optional:record-SOUR
+GRAD	OBJE	OBJE	false	optional:record-OBJE
+GRAD	AGE	AGE	true	
+RETI	TYPE	TYPE	true	
+RETI	DATE	DATE	true	
+RETI	PLAC	PLAC	true	
+RETI	ADDR	ADDR	true	
+RETI	PHON	PHON	false	
+RETI	EMAIL	EMAIL	false	
+RETI	FAX	FAX	false	
+RETI	WWW	WWW	false	
+RETI	AGNC	AGNC	true	
+RETI	RELI	RELI	true	
+RETI	CAUS	CAUS	true	
+RETI	RESN	RESN	true	
+RETI	NOTE	NOTE	false	optional:record-SNOTE
+RETI	SOUR	SOUR	false	optional:record-SOUR
+RETI	OBJE	OBJE	false	optional:record-OBJE
+RETI	AGE	AGE	true	
+INDI-EVEN	TYPE	TYPE	true	
+INDI-EVEN	DATE	DATE	true	
+INDI-EVEN	PLAC	PLAC	true	
+INDI-EVEN	ADDR	ADDR	true	
+INDI-EVEN	PHON	PHON	false	
+INDI-EVEN	EMAIL	EMAIL	false	
+INDI-EVEN	FAX	FAX	false	
+INDI-EVEN	WWW	WWW	false	
+INDI-EVEN	AGNC	AGNC	true	
+INDI-EVEN	RELI	RELI	true	
+INDI-EVEN	CAUS	CAUS	true	
+INDI-EVEN	RESN	RESN	true	
+INDI-EVEN	NOTE	NOTE	false	optional:record-SNOTE
+INDI-EVEN	SOUR	SOUR	false	optional:record-SOUR
+INDI-EVEN	OBJE	OBJE	false	optional:record-OBJE
+INDI-EVEN	AGE	AGE	true	
+CAST	TYPE	TYPE	true	
+CAST	DATE	DATE	true	
+CAST	PLAC	PLAC	true	
+CAST	ADDR	ADDR	true	
+CAST	PHON	PHON	false	
+CAST	EMAIL	EMAIL	false	
+CAST	FAX	FAX	false	
+CAST	WWW	WWW	false	
+CAST	AGNC	AGNC	true	
+CAST	RELI	RELI	true	
+CAST	CAUS	CAUS	true	
+CAST	RESN	RESN	true	
+CAST	NOTE	NOTE	false	optional:record-SNOTE
+CAST	SOUR	SOUR	false	optional:record-SOUR
+CAST	OBJE	OBJE	false	optional:record-OBJE
+CAST	AGE	AGE	true	
+DSCR	TYPE	TYPE	true	
+DSCR	DATE	DATE	true	
+DSCR	PLAC	PLAC	true	
+DSCR	ADDR	ADDR	true	
+DSCR	PHON	PHON	false	
+DSCR	EMAIL	EMAIL	false	
+DSCR	FAX	FAX	false	
+DSCR	WWW	WWW	false	
+DSCR	AGNC	AGNC	true	
+DSCR	RELI	RELI	true	
+DSCR	CAUS	CAUS	true	
+DSCR	RESN	RESN	true	
+DSCR	NOTE	NOTE	false	optional:record-SNOTE
+DSCR	SOUR	SOUR	false	optional:record-SOUR
+DSCR	OBJE	OBJE	false	optional:record-OBJE
+DSCR	AGE	AGE	true	
+EDUC	TYPE	TYPE	true	
+EDUC	DATE	DATE	true	
+EDUC	PLAC	PLAC	true	
+EDUC	ADDR	ADDR	true	
+EDUC	PHON	PHON	false	
+EDUC	EMAIL	EMAIL	false	
+EDUC	FAX	FAX	false	
+EDUC	WWW	WWW	false	
+EDUC	AGNC	AGNC	true	
+EDUC	RELI	RELI	true	
+EDUC	CAUS	CAUS	true	
+EDUC	RESN	RESN	true	
+EDUC	NOTE	NOTE	false	optional:record-SNOTE
+EDUC	SOUR	SOUR	false	optional:record-SOUR
+EDUC	OBJE	OBJE	false	optional:record-OBJE
+EDUC	AGE	AGE	true	
+IDNO	TYPE	TYPE	true	
+IDNO	DATE	DATE	true	
+IDNO	PLAC	PLAC	true	
+IDNO	ADDR	ADDR	true	
+IDNO	PHON	PHON	false	
+IDNO	EMAIL	EMAIL	false	
+IDNO	FAX	FAX	false	
+IDNO	WWW	WWW	false	
+IDNO	AGNC	AGNC	true	
+IDNO	RELI	RELI	true	
+IDNO	CAUS	CAUS	true	
+IDNO	RESN	RESN	true	
+IDNO	NOTE	NOTE	false	optional:record-SNOTE
+IDNO	SOUR	SOUR	false	optional:record-SOUR
+IDNO	OBJE	OBJE	false	optional:record-OBJE
+IDNO	AGE	AGE	true	
+NATI	TYPE	TYPE	true	
+NATI	DATE	DATE	true	
+NATI	PLAC	PLAC	true	
+NATI	ADDR	ADDR	true	
+NATI	PHON	PHON	false	
+NATI	EMAIL	EMAIL	false	
+NATI	FAX	FAX	false	
+NATI	WWW	WWW	false	
+NATI	AGNC	AGNC	true	
+NATI	RELI	RELI	true	
+NATI	CAUS	CAUS	true	
+NATI	RESN	RESN	true	
+NATI	NOTE	NOTE	false	optional:record-SNOTE
+NATI	SOUR	SOUR	false	optional:record-SOUR
+NATI	OBJE	OBJE	false	optional:record-OBJE
+NATI	AGE	AGE	true	
+INDI-NCHI	TYPE	TYPE	true	
+INDI-NCHI	DATE	DATE	true	
+INDI-NCHI	PLAC	PLAC	true	
+INDI-NCHI	ADDR	ADDR	true	
+INDI-NCHI	PHON	PHON	false	
+INDI-NCHI	EMAIL	EMAIL	false	
+INDI-NCHI	FAX	FAX	false	
+INDI-NCHI	WWW	WWW	false	
+INDI-NCHI	AGNC	AGNC	true	
+INDI-NCHI	RELI	RELI	true	
+INDI-NCHI	CAUS	CAUS	true	
+INDI-NCHI	RESN	RESN	true	
+INDI-NCHI	NOTE	NOTE	false	optional:record-SNOTE
+INDI-NCHI	SOUR	SOUR	false	optional:record-SOUR
+INDI-NCHI	OBJE	OBJE	false	optional:record-OBJE
+INDI-NCHI	AGE	AGE	true	
+NMR	TYPE	TYPE	true	
+NMR	DATE	DATE	true	
+NMR	PLAC	PLAC	true	
+NMR	ADDR	ADDR	true	
+NMR	PHON	PHON	false	
+NMR	EMAIL	EMAIL	false	
+NMR	FAX	FAX	false	
+NMR	WWW	WWW	false	
+NMR	AGNC	AGNC	true	
+NMR	RELI	RELI	true	
+NMR	CAUS	CAUS	true	
+NMR	RESN	RESN	true	
+NMR	NOTE	NOTE	false	optional:record-SNOTE
+NMR	SOUR	SOUR	false	optional:record-SOUR
+NMR	OBJE	OBJE	false	optional:record-OBJE
+NMR	AGE	AGE	true	
+OCCU	TYPE	TYPE	true	
+OCCU	DATE	DATE	true	
+OCCU	PLAC	PLAC	true	
+OCCU	ADDR	ADDR	true	
+OCCU	PHON	PHON	false	
+OCCU	EMAIL	EMAIL	false	
+OCCU	FAX	FAX	false	
+OCCU	WWW	WWW	false	
+OCCU	AGNC	AGNC	true	
+OCCU	RELI	RELI	true	
+OCCU	CAUS	CAUS	true	
+OCCU	RESN	RESN	true	
+OCCU	NOTE	NOTE	false	optional:record-SNOTE
+OCCU	SOUR	SOUR	false	optional:record-SOUR
+OCCU	OBJE	OBJE	false	optional:record-OBJE
+OCCU	AGE	AGE	true	
+PROP	TYPE	TYPE	true	
+PROP	DATE	DATE	true	
+PROP	PLAC	PLAC	true	
+PROP	ADDR	ADDR	true	
+PROP	PHON	PHON	false	
+PROP	EMAIL	EMAIL	false	
+PROP	FAX	FAX	false	
+PROP	WWW	WWW	false	
+PROP	AGNC	AGNC	true	
+PROP	RELI	RELI	true	
+PROP	CAUS	CAUS	true	
+PROP	RESN	RESN	true	
+PROP	NOTE	NOTE	false	optional:record-SNOTE
+PROP	SOUR	SOUR	false	optional:record-SOUR
+PROP	OBJE	OBJE	false	optional:record-OBJE
+PROP	AGE	AGE	true	
+INDI-RELI	TYPE	TYPE	true	
+INDI-RELI	DATE	DATE	true	
+INDI-RELI	PLAC	PLAC	true	
+INDI-RELI	ADDR	ADDR	true	
+INDI-RELI	PHON	PHON	false	
+INDI-RELI	EMAIL	EMAIL	false	
+INDI-RELI	FAX	FAX	false	
+INDI-RELI	WWW	WWW	false	
+INDI-RELI	AGNC	AGNC	true	
+INDI-RELI	RELI	RELI	true	
+INDI-RELI	CAUS	CAUS	true	
+INDI-RELI	RESN	RESN	true	
+INDI-RELI	NOTE	NOTE	false	optional:record-SNOTE
+INDI-RELI	SOUR	SOUR	false	optional:record-SOUR
+INDI-RELI	OBJE	OBJE	false	optional:record-OBJE
+INDI-RELI	AGE	AGE	true	
+INDI-RESI	TYPE	TYPE	true	
+INDI-RESI	DATE	DATE	true	
+INDI-RESI	PLAC	PLAC	true	
+INDI-RESI	ADDR	ADDR	true	
+INDI-RESI	PHON	PHON	false	
+INDI-RESI	EMAIL	EMAIL	false	
+INDI-RESI	FAX	FAX	false	
+INDI-RESI	WWW	WWW	false	
+INDI-RESI	AGNC	AGNC	true	
+INDI-RESI	RELI	RELI	true	
+INDI-RESI	CAUS	CAUS	true	
+INDI-RESI	RESN	RESN	true	
+INDI-RESI	NOTE	NOTE	false	optional:record-SNOTE
+INDI-RESI	SOUR	SOUR	false	optional:record-SOUR
+INDI-RESI	OBJE	OBJE	false	optional:record-OBJE
+INDI-RESI	AGE	AGE	true	
+SSN	TYPE	TYPE	true	
+SSN	DATE	DATE	true	
+SSN	PLAC	PLAC	true	
+SSN	ADDR	ADDR	true	
+SSN	PHON	PHON	false	
+SSN	EMAIL	EMAIL	false	
+SSN	FAX	FAX	false	
+SSN	WWW	WWW	false	
+SSN	AGNC	AGNC	true	
+SSN	RELI	RELI	true	
+SSN	CAUS	CAUS	true	
+SSN	RESN	RESN	true	
+SSN	NOTE	NOTE	false	optional:record-SNOTE
+SSN	SOUR	SOUR	false	optional:record-SOUR
+SSN	OBJE	OBJE	false	optional:record-OBJE
+SSN	AGE	AGE	true	
+INDI-TITL	TYPE	TYPE	true	
+INDI-TITL	DATE	DATE	true	
+INDI-TITL	PLAC	PLAC	true	
+INDI-TITL	ADDR	ADDR	true	
+INDI-TITL	PHON	PHON	false	
+INDI-TITL	EMAIL	EMAIL	false	
+INDI-TITL	FAX	FAX	false	
+INDI-TITL	WWW	WWW	false	
+INDI-TITL	AGNC	AGNC	true	
+INDI-TITL	RELI	RELI	true	
+INDI-TITL	CAUS	CAUS	true	
+INDI-TITL	RESN	RESN	true	
+INDI-TITL	NOTE	NOTE	false	optional:record-SNOTE
+INDI-TITL	SOUR	SOUR	false	optional:record-SOUR
+INDI-TITL	OBJE	OBJE	false	optional:record-OBJE
+INDI-TITL	AGE	AGE	true	
+INDI-FACT	TYPE	TYPE	true	
+INDI-FACT	DATE	DATE	true	
+INDI-FACT	PLAC	PLAC	true	
+INDI-FACT	ADDR	ADDR	true	
+INDI-FACT	PHON	PHON	false	
+INDI-FACT	EMAIL	EMAIL	false	
+INDI-FACT	FAX	FAX	false	
+INDI-FACT	WWW	WWW	false	
+INDI-FACT	AGNC	AGNC	true	
+INDI-FACT	RELI	RELI	true	
+INDI-FACT	CAUS	CAUS	true	
+INDI-FACT	RESN	RESN	true	
+INDI-FACT	NOTE	NOTE	false	optional:record-SNOTE
+INDI-FACT	SOUR	SOUR	false	optional:record-SOUR
+INDI-FACT	OBJE	OBJE	false	optional:record-OBJE
+INDI-FACT	AGE	AGE	true	
+ADOP-FAMC	ADOP	FAMC-ADOP	true	
+BAPL	DATE	DATE	true	
+BAPL	TEMP	TEMP	true	
+BAPL	PLAC	PLAC	true	
+BAPL	STAT	ord-STAT	true	
+BAPL	NOTE	NOTE	false	optional:record-SNOTE
+BAPL	SOUR	SOUR	false	optional:record-SOUR
+CONL	DATE	DATE	true	
+CONL	TEMP	TEMP	true	
+CONL	PLAC	PLAC	true	
+CONL	STAT	ord-STAT	true	
+CONL	NOTE	NOTE	false	optional:record-SNOTE
+CONL	SOUR	SOUR	false	optional:record-SOUR
+ENDL	DATE	DATE	true	
+ENDL	TEMP	TEMP	true	
+ENDL	PLAC	PLAC	true	
+ENDL	STAT	ord-STAT	true	
+ENDL	NOTE	NOTE	false	optional:record-SNOTE
+ENDL	SOUR	SOUR	false	optional:record-SOUR
+SLGC	DATE	DATE	true	
+SLGC	TEMP	TEMP	true	
+SLGC	PLAC	PLAC	true	
+SLGC	FAMC	FAMC	true	record-FAM
+SLGC	STAT	ord-STAT	true	
+SLGC	NOTE	NOTE	false	optional:record-SNOTE
+SLGC	SOUR	SOUR	false	optional:record-SOUR
+ord-STAT	DATE	DATE-exact	true	
+INDI-FAMC	PEDI	PEDI	true	
+INDI-FAMC	STAT	FAMC-STAT	true	
+INDI-FAMC	NOTE	NOTE	false	optional:record-SNOTE
+FAMS	NOTE	NOTE	false	optional:record-SNOTE
+ASSO	RELA	g551-RELA	true	
+ASSO	SOUR	SOUR	false	optional:record-SOUR
+ASSO	NOTE	NOTE	false	optional:record-SNOTE
+INDI-NAME	TYPE	NAME-TYPE	true	
+INDI-NAME	NPFX	NPFX	true	
+INDI-NAME	GIVN	GIVN	true	
+INDI-NAME	NICK	NICK	true	
+INDI-NAME	SPFX	SPFX	true	
+INDI-NAME	SURN	SURN	true	
+INDI-NAME	NSFX	NSFX	true	
+INDI-NAME	NOTE	NOTE	false	optional:record-SNOTE
+INDI-NAME	SOUR	SOUR	false	optional:record-SOUR
+INDI-NAME	FONE	g551-FONE	false	
+INDI-NAME	ROMN	g551-ROMN	false	
+g551-FONE	TYPE	g551-FONE-TYPE	true	
+g551-FONE	NPFX	NPFX	true	
+g551-FONE	GIVN	GIVN	true	
+g551-FONE	NICK	NICK	true	
+g551-FONE	SPFX	SPFX	true	
+g551-FONE	SURN	SURN	true	
+g551-FONE	NSFX	NSFX	true	
+g551-FONE	NOTE	NOTE	false	optional:record-SNOTE
+g551-FONE	SOUR	SOUR	false	optional:record-SOUR
+g551-ROMN	TYPE	g551-ROMN-TYPE	true	
+g551-ROMN	NPFX	NPFX	true	
+g551-ROMN	GIVN	GIVN	true	
+g551-ROMN	NICK	NICK	true	
+g551-ROMN	SPFX	SPFX	true	
+g551-ROMN	SURN	SURN	true	
+g551-ROMN	NSFX	NSFX	true	
+g551-ROMN	NOTE	NOTE	false	optional:record-SNOTE
+g551-ROMN	SOUR	SOUR	false	optional:record-SOUR
+record-OBJE	FILE	FILE	false	
+record-OBJE	REFN	REFN	false	
+record-OBJE	RIN	g551-RIN	true	
+record-OBJE	NOTE	NOTE	false	optional:record-SNOTE
+record-OBJE	SOUR	SOUR	false	optional:record-SOUR
+record-OBJE	CHAN	CHAN	true	
+FILE	FORM	FORM	true	
+FILE	TITL	TITL	true	
+FORM	TYPE	g551-FORM-TYPE	true	
+FORM	MEDI	MEDI	true	
+g551-record-NOTE	REFN	REFN	false	
+g551-record-NOTE	RIN	g551-RIN	true	
+g551-record-NOTE	SOUR	SOUR	false	optional:record-SOUR
+g551-record-NOTE	CHAN	CHAN	true	
+record-REPO	NAME	NAME	true	
+record-REPO	ADDR	ADDR	true	
+record-REPO	PHON	PHON	false	
+record-REPO	EMAIL	EMAIL	false	
+record-REPO	FAX	FAX	false	
+record-REPO	WWW	WWW	false	
+record-REPO	NOTE	NOTE	false	optional:record-SNOTE
+record-REPO	REFN	REFN	false	
+record-REPO	RIN	g551-RIN	true	
+record-REPO	CHAN	CHAN	true	
+record-SOUR	DATA	DATA	true	
+record-SOUR	AUTH	AUTH	true	
+record-SOUR	TITL	TITL	true	
+record-SOUR	ABBR	ABBR	true	
+record-SOUR	PUBL	PUBL	true	
+record-SOUR	TEXT	TEXT	true	
+record-SOUR	REPO	REPO	false	optional:record-REPO
+record-SOUR	REFN	REFN	false	
+record-SOUR	RIN	g551-RIN	true	
+record-SOUR	CHAN	CHAN	true	
+record-SOUR	NOTE	NOTE	false	optional:record-SNOTE
+record-SOUR	OBJE	OBJE	false	optional:record-OBJE
+DATA	EVEN	DATA-EVEN	false	
+DATA	AGNC	AGNC	true	
+DATA	NOTE	NOTE	false	optional:record-SNOTE
+DATA-EVEN	DATE	DATA-EVEN-DATE	true	
+DATA-EVEN	PLAC	PLAC	true	
+REPO	NOTE	NOTE	false	optional:record-SNOTE
+REPO	CALN	CALN	false	
+CALN	MEDI	MEDI	true	
+g551-record-SUBN	SUBM	SUBM	true	record-SUBM
+g551-record-SUBN	FAMF	g551-FAMF	true	
+g551-record-SUBN	TEMP	TEMP	true	
+g551-record-SUBN	ANCE	g551-ANCE	true	
+g551-record-SUBN	DESC	g551-DESC	true	
+g551-record-SUBN	ORDI	g551-ORDI	true	
+g551-record-SUBN	RIN	g551-RIN	true	
+g551-record-SUBN	NOTE	NOTE	false	optional:record-SNOTE
+g551-record-SUBN	CHAN	CHAN	true	
+record-SUBM	NAME	NAME	true	
+record-SUBM	ADDR	ADDR	true	
+record-SUBM	PHON	PHON	false	
+record-SUBM	EMAIL	EMAIL	false	
+record-SUBM	FAX	FAX	false	
+record-SUBM	WWW	WWW	false	
+record-SUBM	OBJE	OBJE	false	optional:record-OBJE
+record-SUBM	LANG	SUBM-LANG	false	
+record-SUBM	RFN	g551-RFN	true	
+record-SUBM	RIN	g551-RIN	true	
+record-SUBM	NOTE	NOTE	false	optional:record-SNOTE
+record-SUBM	CHAN	CHAN	true	
+REFN	TYPE	TYPE	true	
+CHAN	DATE	DATE-exact	true	
+CHAN	NOTE	NOTE	false	optional:record-SNOTE
+DATE-exact	TIME	TIME	true	
+ADDR	ADR1	ADR1	true	
+ADDR	ADR2	ADR2	true	
+ADDR	ADR3	ADR3	true	
+ADDR	CITY	CITY	true	
+ADDR	STAE	STAE	true	
+ADDR	POST	POST	true	
+ADDR	CTRY	CTRY	true	
+PLAC	FORM	PLAC-FORM	true	
+PLAC	FONE	g551-PLAC-FONE	false	
+PLAC	ROMN	g551-PLAC-ROMN	false	
+PLAC	MAP	MAP	true	
+PLAC	NOTE	NOTE	false	optional:record-SNOTE
+g551-PLAC-FONE	TYPE	g551-FONE-TYPE	true	
+g551-PLAC-ROMN	TYPE	g551-ROMN-TYPE	true	
+MAP	LATI	LATI	true	
+MAP	LONG	LONG	true	
+SOUR	PAGE	PAGE	true	
+SOUR	EVEN	SOUR-EVEN	true	
+SOUR	DATA	SOUR-DATA	true	
+SOUR	OBJE	OBJE	false	optional:record-OBJE
+SOUR	NOTE	NOTE	false	optional:record-SNOTE
+SOUR	QUAY	QUAY	true	
+SOUR-EVEN	ROLE	ROLE	true	
+SOUR-DATA	DATE	DATE	true	
+SOUR-DATA	TEXT	TEXT	false	
+g551-SOUR-inline	TEXT	TEXT	false	
+g551-SOUR-inline	OBJE	OBJE	false	optional:record-OBJE
+g551-SOUR-inline	NOTE	NOTE	false	optional:record-SNOTE
+g551-SOUR-inline	QUAY	QUAY	true	
+g551-OBJE-inline	FILE	FILE	false	
+g551-OBJE-inline	TITL	TITL	true	

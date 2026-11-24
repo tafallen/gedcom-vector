@@ -1,2 +1,5 @@
 # Corpus files are byte-exact test inputs; never normalise line endings or encodings
 tests/corpus/** binary
+
+# Vendored FamilySearch spec tables are kept byte-exact so their recorded SHA-256 values stay valid
+tests/spec/gedcom70/*.tsv -text

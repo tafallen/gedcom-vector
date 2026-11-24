@@ -49,7 +49,7 @@ $repo = Split-Path -Parent $PSScriptRoot
 $baselineFile = if ($BaselineFile) { $BaselineFile } else { Join-Path $repo 'docs/benchmarks/baseline.json' }
 $historyFile = Join-Path $repo 'docs/benchmarks/history.md'
 $project = Join-Path $repo 'tests/Gedcom.Vector.Benchmarks'
-$gatedFilters = @('*MeasureParsingGedcomVector', '*MeasureExporting*', '*QueryChildren*', '*CreateTreeContext', '*MeasureReadingStructures')
+$gatedFilters = @('*MeasureParsingGedcomVector', '*MeasureExporting*', '*QueryChildren*', '*CreateTreeContext', '*MeasureReadingStructures', '*MeasureReadingDocument')
 $competitors = @('MeasureParsingGedcomNetSDK', 'MeasureParsingGeneGenie', 'MeasureParsingFamilyTreeProject')
 $threshold = 10.0
 $inv = [cultureinfo]::InvariantCulture
@@ -126,7 +126,8 @@ try {
         $allocBytes = if ($b.Memory -and $null -ne $b.Memory.BytesAllocatedPerOperation) { [long]$b.Memory.BytesAllocatedPerOperation } else { $null }
         $allocText = if ($null -eq $allocBytes) { 'n/a' } else { [string]::Format($inv, '{0:N0} B', $allocBytes) }
         $ref = $baseline.benchmarks.$name
-        if ($ref) {
+        if ($ref -and $null -eq $ref.gateReferenceNs) { $pctText = 'n/a' }   # recorded, never gated
+        elseif ($ref) {
             $pct = ($mean - [double]$ref.gateReferenceNs) / [double]$ref.gateReferenceNs * 100.0
             $pctText = [string]::Format($inv, '{0:+0.0;-0.0;0.0}%', $pct)
             if ($pct -gt $threshold) { $warnings.Add("$name is $pctText versus its gate reference ($(Format-Time $mean) against $(Format-Time $ref.gateReferenceNs))") }

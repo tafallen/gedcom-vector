@@ -170,4 +170,12 @@ public class ParserBenchmarks
         // The Plan 2 workload: structures only, comparable with earlier rows. Model mapping is measured separately.
         return GedcomDocumentReader.Read(stream, new GedcomReadOptions { MapModel = false }).Document;
     }
+
+    [Benchmark]
+    public GedcomDocument MeasureReadingDocument()
+    {
+        using var stream = new MemoryStream(_gedcomBytes);
+        // The same workload as MeasureReadingStructures with the model mapper on.
+        return GedcomDocumentReader.Read(stream, new GedcomReadOptions { MapModel = true }).Document;
+    }
 }

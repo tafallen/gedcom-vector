@@ -36,6 +36,9 @@
       "meanNs": 6611154.41,
       "gateReferenceNs": 6611154.41,
       "allocatedBytes": 8374390
+    },
+    "MeasureReadingDocument": {
+      "gateReferenceNs": null
     }
   }
 }

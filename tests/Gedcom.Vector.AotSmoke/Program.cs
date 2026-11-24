@@ -11,7 +11,7 @@ const int ExitUsage = 2;
 const int ExitUnreadable = 3;
 const int ExitUnknownExtension = 4;
 
-if (args.Length < 2 || args.Length > 4 || (args.Length == 3 && args[2] != "--structures"))
+if (args.Length < 2 || args.Length > 4 || (args.Length == 3 && args[2] != "--structures" && args[2] != "--model"))
 {
     return Usage();
 }
@@ -19,7 +19,8 @@ if (args.Length < 2 || args.Length > 4 || (args.Length == 3 && args[2] != "--str
 string input = args[0];
 string output = args[1];
 GedcomSpecVersion? target = null;
-bool structuresMode = args.Length == 3;
+bool structuresMode = args.Length == 3 && args[2] == "--structures";
+bool modelMode = args.Length == 3 && args[2] == "--model";
 
 if (args.Length == 4)
 {
@@ -49,15 +50,15 @@ if (!isGedzip && !string.Equals(extension, ".ged", StringComparison.OrdinalIgnor
     return ExitUnknownExtension;
 }
 
-if (structuresMode)
+if (structuresMode || modelMode)
 {
     if (isGedzip)
     {
-        await Console.Error.WriteLineAsync("--structures reads .ged input only.");
+        await Console.Error.WriteLineAsync((structuresMode ? "--structures" : "--model") + " reads .ged input only.");
         return ExitUnknownExtension;
     }
 
-    return await RunStructuresAsync(input, output);
+    return structuresMode ? await RunStructuresAsync(input, output) : await RunModelAsync(input, output);
 }
 
 GedcomParseResult result;
@@ -209,6 +210,119 @@ static async Task<int> RunStructuresAsync(string input, string output)
     return 0;
 }
 
+static async Task<int> RunModelAsync(string input, string output)
+{
+    GedcomDocument document;
+    try
+    {
+        using var inputStream = new FileStream(input, FileMode.Open, FileAccess.Read, FileShare.Read);
+        document = GedcomDocumentReader.Read(inputStream, new GedcomReadOptions { MapModel = true }).Document;
+    }
+    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+    {
+        await Console.Error.WriteLineAsync("Cannot read input '" + input + "': " + ex.Message);
+        return ExitUnreadable;
+    }
+
+    // One line per mapped object in document order: kind, xref ('-' when none), SourceOrder ('-' when null), extension
+    // count. Never a value. The extension total walks the public model with plain loops; for now that is the
+    // record-level and header-level Extensions plus ExtensionRecords (nested elements are not walked yet).
+    var text = new StringBuilder();
+    long extensions = 0;
+    AppendObject(text, "Header", "-", document.Header, ref extensions);
+    foreach (var record in document.Individuals)
+    {
+        AppendObject(text, "Individual", record.Xref, record, ref extensions);
+    }
+
+    foreach (var record in document.Families)
+    {
+        AppendObject(text, "Family", record.Xref, record, ref extensions);
+    }
+
+    foreach (var record in document.Sources)
+    {
+        AppendObject(text, "Source", record.Xref, record, ref extensions);
+    }
+
+    foreach (var record in document.Repositories)
+    {
+        AppendObject(text, "Repository", record.Xref, record, ref extensions);
+    }
+
+    foreach (var record in document.SharedNotes)
+    {
+        AppendObject(text, "SharedNote", record.Xref, record, ref extensions);
+    }
+
+    foreach (var record in document.Multimedia)
+    {
+        AppendObject(text, "Multimedia", record.Xref, record, ref extensions);
+    }
+
+    foreach (var record in document.Submitters)
+    {
+        AppendObject(text, "Submitter", record.Xref, record, ref extensions);
+    }
+
+    if (document.Submission is { } submission)
+    {
+        AppendObject(text, "Submission", submission.Xref, submission, ref extensions);
+    }
+
+    foreach (var record in document.ExtensionRecords)
+    {
+        AppendObject(text, "Extension", "-", record, ref extensions);
+    }
+
+    extensions += document.ExtensionRecords.Count;
+
+    try
+    {
+        File.WriteAllBytes(output, new UTF8Encoding(false).GetBytes(text.ToString()));
+    }
+    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+    {
+        await Console.Error.WriteLineAsync("Cannot write output '" + output + "': " + ex.Message);
+        return ExitUsage;
+    }
+
+    var summary = new StringBuilder();
+    AppendLine(summary, "SourceVersion", document.SourceVersion.ToString());
+    AppendCount(summary, "Individuals", document.Individuals.Count);
+    AppendCount(summary, "Families", document.Families.Count);
+    AppendCount(summary, "Sources", document.Sources.Count);
+    AppendCount(summary, "Repositories", document.Repositories.Count);
+    AppendCount(summary, "SharedNotes", document.SharedNotes.Count);
+    AppendCount(summary, "Multimedia", document.Multimedia.Count);
+    AppendCount(summary, "Submitters", document.Submitters.Count);
+    AppendCount(summary, "Submission", document.Submission is null ? 0 : 1);
+    AppendCount(summary, "ExtensionRecords", document.ExtensionRecords.Count);
+    AppendLine(summary, "Extensions", extensions.ToString(CultureInfo.InvariantCulture));
+    foreach (var diagnostic in document.Diagnostics)
+    {
+        string line = diagnostic.Line is { } n ? " line " + n.ToString(CultureInfo.InvariantCulture) : "";
+        AppendLine(summary, "Diagnostic", "GV" + ((int)diagnostic.Code).ToString(CultureInfo.InvariantCulture) + line);
+    }
+
+    using var stdout = Console.OpenStandardOutput();
+    byte[] bytes = new UTF8Encoding(false).GetBytes(summary.ToString());
+    stdout.Write(bytes, 0, bytes.Length);
+    return 0;
+}
+
+static void AppendCount(StringBuilder sb, string list, int count) =>
+    AppendLine(sb, "Count", list + " " + count.ToString(CultureInfo.InvariantCulture));
+
+static void AppendObject(StringBuilder sb, string kind, string xref, GedcomElement element, ref long extensions)
+{
+    sb.Append(kind).Append(' ')
+        .Append(xref.Length == 0 ? "-" : xref).Append(' ')
+        .Append(element.SourceOrder is { } order ? order.ToString(CultureInfo.InvariantCulture) : "-").Append(' ')
+        .Append(element.Extensions.Count.ToString(CultureInfo.InvariantCulture)).Append('\n');
+    extensions += element.Extensions.Count;
+}
+
 // The ToGedcomText round-trip contract: tags, xrefs, values, pointer flags and children match (ExtensionUri and
 // SourceLine are outside it).
 static bool SameStructure(GedcomStructure expected, GedcomStructure actual)
@@ -234,6 +348,6 @@ static bool SameStructure(GedcomStructure expected, GedcomStructure actual)
 
 static int Usage()
 {
-    Console.Error.WriteLine("Usage: Gedcom.Vector.AotSmoke <input> <output> [--target 5.5.1|7.0 | --structures]");
+    Console.Error.WriteLine("Usage: Gedcom.Vector.AotSmoke <input> <output> [--target 5.5.1|7.0 | --structures | --model]");
     return ExitUsage;
 }

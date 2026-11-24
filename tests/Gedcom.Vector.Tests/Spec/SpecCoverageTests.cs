@@ -169,39 +169,116 @@ public class SpecCoverageTests
         var checkedRules = 0;
         foreach (var map in MappingRegistry.Maps)
         {
-            foreach (var rule in map.Rules)
+            checkedRules += CheckRulesMatchSpecPairs(map, tables, failures);
+        }
+
+        Assert.True(checkedRules > 0, "The registry has no rules that are not placeholders.");
+        Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures));
+    }
+
+    // Every record type id, including records whose maps later tasks register.
+    private static readonly string[] RecordTypeIds =
+    [
+        "record-INDI", "record-FAM", "record-OBJE", "record-SOUR", "record-SNOTE", "g551-record-NOTE",
+        "g551-record-SUBN", "record-SUBM", "record-REPO",
+    ];
+
+    private static readonly string[] RecordBaseTags = ["REFN", "UID", "EXID", "RIN", "AFN", "RFN", "CHAN", "CREA"];
+
+    private sealed class ProbeRecord : GedcomRecord
+    {
+    }
+
+    [Fact]
+    public void SharedRecordRulesMatchTheSpecForEveryRecord()
+    {
+        // A throwaway map with the shared record rules for every record type id, so the rows for records not mapped
+        // yet are proven against both tables rather than checked by hand.
+        var map = new StructureMap<ProbeRecord>(RecordTypeIds);
+        foreach (var recordTypeId in RecordTypeIds)
+        {
+            map.AddRecordRules(recordTypeId);
+        }
+
+        var tables = new[]
+        {
+            (Version: GedcomVersions.V70, Name: "7.0", Rows: Gedcom70Substructures()),
+            (Version: GedcomVersions.V551, Name: "5.5.1", Rows: Gedcom551Substructures()),
+        };
+
+        var failures = new List<string>();
+        var checkedRules = CheckRulesMatchSpecPairs(
+            map,
+            [(tables[0].Version, tables[0].Name, PairStructures(tables[0].Rows)), (tables[1].Version, tables[1].Name, PairStructures(tables[1].Rows))],
+            failures);
+
+        // The reverse: every identifier, CHAN and CREA pair a table lists under a record has a rule with its type id.
+        var checkedRows = 0;
+        foreach (var (version, name, rows) in tables)
+        {
+            foreach (var row in rows)
             {
-                if (rule.IsPlaceholder)
+                if (Array.IndexOf(RecordTypeIds, row.Superstructure) < 0 || Array.IndexOf(RecordBaseTags, row.Tag) < 0)
                 {
                     continue;
                 }
 
-                checkedRules++;
-                foreach (var (version, name, pairs) in tables)
+                checkedRows++;
+                var rule = map.FindRule(row.Tag, version, row.Superstructure);
+                if (rule is null)
                 {
-                    if ((rule.Versions & version) == 0)
-                    {
-                        continue;
-                    }
+                    failures.Add(Pair(row) + ": the " + name + " table lists it but the shared record rules have none");
+                }
+                else if (!string.Equals(rule.TypeId, row.Structure, StringComparison.Ordinal))
+                {
+                    failures.Add(Pair(row) + ": the rule's type id is " + rule.TypeId + " but the " + name + " structure is " + row.Structure);
+                }
+            }
+        }
 
-                    foreach (var parent in rule.Under ?? (IEnumerable<string>)map.ServedTypeIds)
+        Assert.True(checkedRules > 40, "Too few shared record rules were checked: " + checkedRules);
+        Assert.True(checkedRows > 40, "Too few record rows were checked: " + checkedRows);
+        Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures));
+    }
+
+    // Checks every rule of map that is not a placeholder against the tables; returns how many rules it checked.
+    private static int CheckRulesMatchSpecPairs(
+        StructureMap map,
+        (GedcomVersions Version, string Name, Dictionary<(string, string), string> Pairs)[] tables,
+        List<string> failures)
+    {
+        var checkedRules = 0;
+        foreach (var rule in map.Rules)
+        {
+            if (rule.IsPlaceholder)
+            {
+                continue;
+            }
+
+            checkedRules++;
+            foreach (var (version, name, pairs) in tables)
+            {
+                if ((rule.Versions & version) == 0)
+                {
+                    continue;
+                }
+
+                foreach (var parent in rule.Under ?? (IEnumerable<string>)map.ServedTypeIds)
+                {
+                    var where = (parent.Length == 0 ? "(level 0)" : parent) + "\t" + rule.Tag;
+                    if (!pairs.TryGetValue((parent, rule.Tag), out var structure))
                     {
-                        var where = (parent.Length == 0 ? "(level 0)" : parent) + "\t" + rule.Tag;
-                        if (!pairs.TryGetValue((parent, rule.Tag), out var structure))
-                        {
-                            failures.Add(where + ": the rule (" + rule.TypeId + ") applies in " + name + " but the " + name + " table has no such pair");
-                        }
-                        else if (!string.Equals(structure, rule.TypeId, StringComparison.Ordinal))
-                        {
-                            failures.Add(where + ": the rule's type id is " + rule.TypeId + " but the " + name + " structure is " + structure);
-                        }
+                        failures.Add(where + ": the rule (" + rule.TypeId + ") applies in " + name + " but the " + name + " table has no such pair");
+                    }
+                    else if (!string.Equals(structure, rule.TypeId, StringComparison.Ordinal))
+                    {
+                        failures.Add(where + ": the rule's type id is " + rule.TypeId + " but the " + name + " structure is " + structure);
                     }
                 }
             }
         }
 
-        Assert.True(checkedRules > 0, "The registry has no rules that are not placeholders.");
-        Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures));
+        return checkedRules;
     }
 
     [Fact]

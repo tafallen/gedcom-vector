@@ -209,6 +209,35 @@ public class CommonStructureTests
         Assert.Equal("SUBM.CHAN.DATE", diagnostic.TagPath);
     }
 
+    [Theory]
+    [InlineData("2 DATE\n", "", null)]
+    [InlineData("2 DATE 1 JAN 2020\n3 TIME\n", "1 JAN 2020", "")]
+    [InlineData("2 DATE\n3 TIME\n", "", "")]
+    public void EmptyDateAndTimePayloadsReadAsEmptyText(string date, string raw, string? time)
+    {
+        // MappingTestReader asserts full accounting, so the empty lines are recorded as modelled too.
+        var document = MappingTestReader.Read("0 @U1@ SUBM\n1 NAME A\n1 CHAN\n" + date, GedcomSpecVersion.Gedcom70).Document;
+
+        var value = Assert.IsType<GedcomDate>(Assert.Single(document.Submitters).Change?.Date);
+        Assert.Equal(raw, value.Raw);
+        Assert.Equal(time, value.Time?.Raw);
+        Assert.Empty(document.Diagnostics);
+    }
+
+    [Fact]
+    public void VersionWrongSubTagUnderADateKeepsTheWholeDate()
+    {
+        // PHRASE is a 7.0 tag: under a 5.5.1 DATE the scalar cannot hold it, so the whole DATE is kept (3003, not 3001).
+        var document = MappingTestReader.Read(
+            "0 @U1@ SUBM\n1 NAME A\n1 CHAN\n2 DATE 1 JAN 2020\n3 PHRASE New Year\n",
+            GedcomSpecVersion.Gedcom551).Document;
+
+        var change = Assert.IsType<ChangeDate>(Assert.Single(document.Submitters).Change);
+        Assert.Null(change.Date);
+        Assert.Equal("DATE", Assert.Single(change.Extensions).Structure.Tag);
+        Assert.Equal([GedcomDiagnosticCode.UnexpectedSubstructure], Codes(document));
+    }
+
     [Fact]
     public void MapsSubmitterRecord()
     {

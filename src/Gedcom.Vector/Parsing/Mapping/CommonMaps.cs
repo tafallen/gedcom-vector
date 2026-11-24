@@ -2,20 +2,6 @@ using Gedcom.Vector.Model;
 
 namespace Gedcom.Vector.Parsing.Mapping;
 
-/// <summary>
-/// A model element that holds an address and its contact details: in the 7.0 grammar <c>ADDR</c> is always followed by
-/// <c>PHON</c>, <c>EMAIL</c>, <c>FAX</c> and <c>WWW</c>, so the owners share one set of rules
-/// (<see cref="CommonMaps.AddAddressAndContact{T}"/>).
-/// </summary>
-internal interface IContactOwner
-{
-    /// <summary>Gets or sets the address (<c>ADDR</c>).</summary>
-    Address? Address { get; set; }
-
-    /// <summary>Gets or sets the phones, emails, faxes and web pages, created on the first one.</summary>
-    Contact? Contact { get; set; }
-}
-
 /// <summary>The substructures of a date while it is read, before the immutable <see cref="GedcomDate"/> is built.</summary>
 internal sealed class DateParts
 {
@@ -132,6 +118,8 @@ internal static class CommonMaps
     {
         if (date.Children.Count == 0)
         {
+            // Leaf only records the date here: with no children it cannot reject it, so its result is always true.
+            // A copy of this fast path that allows sub-tags must check the result (or use Scalar, as below).
             scope.Context.Leaf(date, owner, scope, []);
             return new GedcomDate(date.Value ?? "");
         }

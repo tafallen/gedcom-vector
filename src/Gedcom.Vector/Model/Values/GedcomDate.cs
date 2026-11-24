@@ -4,7 +4,10 @@ namespace Gedcom.Vector.Model;
 /// <param name="Raw">The date text exactly as read.</param>
 public sealed record GedcomDate(string Raw)
 {
-    /// <summary>Gets the date text exactly as read.</summary>
+    /// <summary>
+    /// Gets the date text exactly as read. <c>""</c> means the <c>DATE</c> line had no payload; a writer emits the tag
+    /// with no payload.
+    /// </summary>
     public string Raw { get; } = Raw ?? throw new ArgumentNullException(nameof(Raw));
 
     /// <summary>Gets the 7.0 <c>PHRASE</c> substructure, free text describing the date.</summary>

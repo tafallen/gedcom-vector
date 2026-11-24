@@ -229,12 +229,17 @@ public class IndividualTests
     [Fact]
     public void NameTypeFollowsEachVersionsTable()
     {
-        // 5.5.1 NAME_TYPE is an enumeration too: user-defined text keeps its Raw with Known null and a Warning (Ruling 4).
+        // 5.5.1 NAME_TYPE allows user-defined text: Raw is kept with Known null and no diagnostic.
         var individual = ReadIndividual("0 @I1@ INDI\n1 NAME A\n2 TYPE nickname\n", GedcomSpecVersion.Gedcom551, out var document);
         var type = individual.Names[0].Type.GetValueOrDefault();
         Assert.Null(type.Known);
         Assert.Equal("nickname", type.Raw);
-        var diagnostic = Assert.Single(document.Diagnostics);
+        Assert.Empty(document.Diagnostics);
+
+        // 7.0 allows only the enumerated values and _ extension values: other text is a Warning, Raw kept.
+        var individual70 = ReadIndividual("0 @I1@ INDI\n1 NAME A\n2 TYPE nickname\n", GedcomSpecVersion.Gedcom70, out var document70);
+        Assert.Equal("nickname", individual70.Names[0].Type?.Raw);
+        var diagnostic = Assert.Single(document70.Diagnostics);
         Assert.Equal(GedcomDiagnosticCode.UnknownEnumValue, diagnostic.Code);
         Assert.Equal("INDI.NAME.TYPE", diagnostic.TagPath);
 
@@ -256,6 +261,10 @@ public class IndividualTests
         Assert.Equal("John James", new PersonalName { Value = "John James /Smith/ Jr" }.GivenName);
         Assert.Equal("Smith", new PersonalName { Value = "John James /Smith/ Jr" }.Surname);
         Assert.Equal("John", new PersonalName { Value = " John /Smith" }.GivenName);
+        Assert.Equal("John", new PersonalName { Value = "/Smith/ John" }.GivenName);
+        Assert.Equal("Smith", new PersonalName { Value = "/Smith/ John" }.Surname);
+        Assert.Equal("John", new PersonalName { Value = "John /Smith/" }.GivenName);
+        Assert.Equal("Smith", new PersonalName { Value = "John /Smith" }.Surname);
         Assert.Equal("Smith", new PersonalName { Value = " John / Smith " }.Surname);
         Assert.Null(new PersonalName { Value = "/Smith/" }.GivenName);
         Assert.Equal("Smith", new PersonalName { Value = "/Smith/" }.Surname);
@@ -326,13 +335,14 @@ public class IndividualTests
     [InlineData(GedcomSpecVersion.Gedcom551)]
     public void FamcWithTextPayloadIsExtension(GedcomSpecVersion version)
     {
-        const string record = "0 @I1@ INDI\n1 FAMC Smith family\n2 PEDI birth\n1 FAMS also text\n";
+        const string record = "0 @I1@ INDI\n1 FAMC Smith family\n2 PEDI birth\n1 FAMS also text\n1 ALIA John Smith\n";
         var individual = ReadIndividual(record, version, out var document);
 
         Assert.Empty(individual.ChildOfFamilies);
         Assert.Empty(individual.SpouseOfFamilies);
-        Assert.Equal(["FAMC", "FAMS"], individual.Extensions.Select(e => e.Structure.Tag));
-        Assert.Equal([GedcomDiagnosticCode.InvalidPayload, GedcomDiagnosticCode.InvalidPayload], Codes(document));
+        Assert.Empty(individual.Aliases);
+        Assert.Equal(["FAMC", "FAMS", "ALIA"], individual.Extensions.Select(e => e.Structure.Tag));
+        Assert.Equal(Enumerable.Repeat(GedcomDiagnosticCode.InvalidPayload, 3), Codes(document));
         Assert.Empty(QueuedPointers(record, version));
     }
 

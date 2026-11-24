@@ -11,7 +11,8 @@ public sealed class PersonalName : GedcomElement, INoteOwner, ICitationOwner, IN
     /// <summary>
     /// Gets or sets the kind of name (<c>TYPE</c>, 7.0 <c>NAME-TYPE</c>, 5.5.1 <c>NAME_TYPE</c>). A 5.5.1 value outside
     /// the table (the grammar allows user-defined text) keeps its text in <see cref="GedcomEnumValue{TEnum}.Raw"/> with
-    /// <see cref="GedcomEnumValue{TEnum}.Known"/> null, and raises an unknown-value diagnostic.
+    /// <see cref="GedcomEnumValue{TEnum}.Known"/> null and raises no diagnostic. In 7.0 other text (not an <c>_</c>
+    /// extension value) also keeps its <c>Raw</c> but raises an unknown-value diagnostic.
     /// </summary>
     public GedcomEnumValue<NameType>? Type { get; set; }
 
@@ -38,13 +39,14 @@ public sealed class PersonalName : GedcomElement, INoteOwner, ICitationOwner, IN
     public List<SourceCitation> Citations { get; } = [];
 
     /// <summary>
-    /// Gets the given name: the entries of <see cref="NamePieces.Givens"/> joined with a space when there are any,
-    /// otherwise the text of <see cref="Value"/> before its first slash. Trimmed; null when absent or empty.
+    /// Gets the given name: the entries of <see cref="NamePieces.Givens"/> joined with a space when any is non-empty,
+    /// otherwise the text of <see cref="Value"/> before its first slash (or, when that is empty, the text after the
+    /// closing slash, as in <c>/Smith/ John</c>). Trimmed; null when absent or empty.
     /// </summary>
     public string? GivenName => NameParts.Given(_pieces, Value);
 
     /// <summary>
-    /// Gets the surname: the entries of <see cref="NamePieces.Surnames"/> joined with a space when there are any,
+    /// Gets the surname: the entries of <see cref="NamePieces.Surnames"/> joined with a space when any is non-empty,
     /// otherwise the text of <see cref="Value"/> between its first two slashes (to the end when the second is
     /// missing). Trimmed; null when absent or empty.
     /// </summary>

@@ -16,7 +16,19 @@ internal static class NameParts
         }
 
         var slash = value.IndexOf('/', StringComparison.Ordinal);
-        return Trimmed(slash < 0 ? value.AsSpan() : value.AsSpan(0, slash));
+        if (slash < 0)
+        {
+            return Trimmed(value.AsSpan());
+        }
+
+        if (Trimmed(value.AsSpan(0, slash)) is { } before)
+        {
+            return before;
+        }
+
+        // Surname-first value such as "/Smith/ John": the text after the closing slash.
+        var close = value.IndexOf('/', slash + 1);
+        return close < 0 ? null : Trimmed(value.AsSpan(close + 1));
     }
 
     internal static string? Surname(NamePieces? pieces, string? value)

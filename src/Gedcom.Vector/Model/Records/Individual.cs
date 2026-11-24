@@ -21,7 +21,7 @@ public sealed class Individual : GedcomRecord, ICitationOwner, IMediaOwner
     /// <summary>Gets the families the individual is a spouse in (<c>FAMS</c>, 7.0 <c>FAMS</c>).</summary>
     public List<SpouseFamilyLink> SpouseOfFamilies { get; } = [];
 
-    /// <summary>Gets the submitters interested in the individual (<c>SUBM</c>), as <c>SUBM</c> record pointers verbatim including the <c>@</c> delimiters.</summary>
+    /// <summary>Gets the submitters interested in the individual (<c>SUBM</c>, 7.0 <c>SUBM</c>), as <c>SUBM</c> record pointers verbatim including the <c>@</c> delimiters.</summary>
     public List<string> SubmitterXrefs { get; } = [];
 
     /// <summary>Gets the associations with other individuals (<c>ASSO</c>, 7.0 <c>ASSO</c>).</summary>
@@ -30,15 +30,15 @@ public sealed class Individual : GedcomRecord, ICitationOwner, IMediaOwner
     /// <summary>Gets the other records for the same person (<c>ALIA</c>, 7.0 <c>ALIA</c>).</summary>
     public List<IndividualReference> Aliases { get; } = [];
 
-    /// <summary>Gets the submitters interested in the individual's ancestors (<c>ANCI</c>), as <c>SUBM</c> record pointers.</summary>
+    /// <summary>Gets the submitters interested in the individual's ancestors (<c>ANCI</c>, 7.0 <c>ANCI</c>), as <c>SUBM</c> record pointers.</summary>
     public List<string> AncestorInterestXrefs { get; } = [];
 
-    /// <summary>Gets the submitters interested in the individual's descendants (<c>DESI</c>), as <c>SUBM</c> record pointers.</summary>
+    /// <summary>Gets the submitters interested in the individual's descendants (<c>DESI</c>, 7.0 <c>DESI</c>), as <c>SUBM</c> record pointers.</summary>
     public List<string> DescendantInterestXrefs { get; } = [];
 
-    /// <summary>Gets the citations of the individual (<c>SOUR</c>).</summary>
+    /// <summary>Gets the citations of the individual (<c>SOUR</c>, 7.0 <c>SOUR</c>, 5.5.1 <c>SOURCE_CITATION</c>).</summary>
     public List<SourceCitation> Citations { get; } = [];
 
-    /// <summary>Gets the multimedia linked to the individual (<c>OBJE</c>).</summary>
+    /// <summary>Gets the multimedia linked to the individual (<c>OBJE</c>, 7.0 <c>OBJE</c>, 5.5.1 <c>MULTIMEDIA_LINK</c>).</summary>
     public List<MultimediaLink> Media { get; } = [];
 }

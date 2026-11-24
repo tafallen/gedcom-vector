@@ -295,14 +295,17 @@ internal sealed class MapContext
     /// Parses the payload of <paramref name="child"/>, keeping its text. Raises
     /// <see cref="GedcomDiagnosticCode.UnknownEnumValue"/> when any of it is outside the enumeration, except for values
     /// starting with <c>_</c> (extension values, checked token by token in a list such as <c>RESN</c>) and, for
-    /// <see cref="AssociationRole"/> in 5.5.1, a parenthesised role descriptor such as <c>(Witness)</c>.
+    /// <see cref="AssociationRole"/> in 5.5.1, a parenthesised role descriptor such as <c>(Witness)</c>, and, for
+    /// <see cref="NameType"/> in 5.5.1, any user-defined text (the 5.5.1 grammar allows it).
     /// The caller records the child (normally with <see cref="Leaf"/>).
     /// </summary>
     public GedcomEnumValue<TEnum> Enum<TEnum>(GedcomStructure child)
         where TEnum : struct, System.Enum
     {
         var value = GedcomEnumValue.Parse<TEnum>(child.Value ?? "");
-        if (value.HasUnknownStandardToken && !(typeof(TEnum) == typeof(AssociationRole) && IsRoleDescriptor(value.Raw)))
+        if (value.HasUnknownStandardToken
+            && !(typeof(TEnum) == typeof(AssociationRole) && IsRoleDescriptor(value.Raw))
+            && !(typeof(TEnum) == typeof(NameType) && Versions == GedcomVersions.V551))
         {
             Report(GedcomDiagnosticCode.UnknownEnumValue, child);
         }

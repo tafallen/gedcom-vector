@@ -104,17 +104,18 @@ internal static class NoteCitationMediaMaps
 
     /// <summary>
     /// The 7.0 <c>PHRASE</c> of an enumerated scalar, read through <see cref="MapContext.Scalar{TParts}"/>: serves
-    /// <c>ROLE</c>, <c>NAME-TYPE</c>, <c>PEDI</c> and <c>FAMC-STAT</c>. Later enumerated scalars with a <c>PHRASE</c>
-    /// add their type ids to the constructor and to the rule's <c>under</c> (each id's table says whether it has one).
+    /// <c>ROLE</c>, <c>NAME-TYPE</c>, <c>PEDI</c> and <c>FAMC-STAT</c>, and the age <c>AGE</c> (not enumerated, but the
+    /// same shape: a value with one 7.0 <c>PHRASE</c>). Later scalars with a <c>PHRASE</c> add their type ids to the
+    /// constructor and to the rule's <c>under</c> (each id's table says whether it has one).
     /// </summary>
-    internal static readonly StructureMap<PhraseParts> PhrasePartsMap = new StructureMap<PhraseParts>("ROLE", "NAME-TYPE", "PEDI", "FAMC-STAT")
+    internal static readonly StructureMap<PhraseParts> PhrasePartsMap = new StructureMap<PhraseParts>("ROLE", "NAME-TYPE", "PEDI", "FAMC-STAT", "AGE")
         .Add(
             "PHRASE",
             "PHRASE",
             GedcomVersions.V70,
             static (parts, child, _) => parts.Phrase = child.Value ?? "",
             single: true,
-            under: ["ROLE", "NAME-TYPE", "PEDI", "FAMC-STAT"]);
+            under: ["ROLE", "NAME-TYPE", "PEDI", "FAMC-STAT", "AGE"]);
 
     /// <summary>The children of a citation's <c>EVEN</c> (7.0 <c>SOUR-EVEN</c>): the 7.0 <c>PHRASE</c> and <c>ROLE</c>.</summary>
     internal static readonly StructureMap<CitedEvent> CitedEventMap = new StructureMap<CitedEvent>("SOUR-EVEN")

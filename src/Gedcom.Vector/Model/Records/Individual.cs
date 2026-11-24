@@ -1,8 +1,8 @@
 namespace Gedcom.Vector.Model;
 
 /// <summary>
-/// An individual, the <c>INDI</c> record (7.0 <c>record-INDI</c>, 5.5.1 <c>INDIVIDUAL_RECORD</c>). Its events, attributes,
-/// non-events and LDS ordinances are not modelled yet and are kept as extensions.
+/// An individual, the <c>INDI</c> record (7.0 <c>record-INDI</c>, 5.5.1 <c>INDIVIDUAL_RECORD</c>). Its LDS ordinances are
+/// not modelled yet and are kept as extensions.
 /// </summary>
 public sealed class Individual : GedcomRecord, ICitationOwner, IMediaOwner
 {
@@ -35,6 +35,21 @@ public sealed class Individual : GedcomRecord, ICitationOwner, IMediaOwner
 
     /// <summary>Gets the submitters interested in the individual's descendants (<c>DESI</c>, 7.0 <c>DESI</c>), as <c>SUBM</c> record pointers.</summary>
     public List<string> DescendantInterestXrefs { get; } = [];
+
+    /// <summary>
+    /// Gets the individual's events (7.0 <c>INDIVIDUAL_EVENT_STRUCTURE</c>: <c>BIRT</c>, <c>CHR</c>, <c>DEAT</c>,
+    /// <c>INDI-CENS</c>, <c>INDI-EVEN</c> and the rest), in file order.
+    /// </summary>
+    public List<IndividualEvent> Events { get; } = [];
+
+    /// <summary>
+    /// Gets the individual's attributes (7.0 <c>INDIVIDUAL_ATTRIBUTE_STRUCTURE</c>: <c>OCCU</c>, <c>INDI-RESI</c>,
+    /// <c>INDI-FACT</c> and the rest), in file order.
+    /// </summary>
+    public List<IndividualAttributeStructure> Attributes { get; } = [];
+
+    /// <summary>Gets the events the individual is stated not to have had (7.0 <c>NO</c>), in file order; empty in 5.5.1.</summary>
+    public List<NonEvent> NonEvents { get; } = [];
 
     /// <summary>Gets the citations of the individual (<c>SOUR</c>, 7.0 <c>SOUR</c>, 5.5.1 <c>SOURCE_CITATION</c>).</summary>
     public List<SourceCitation> Citations { get; } = [];

@@ -664,17 +664,20 @@ public class IndividualTests
     [Theory]
     [InlineData(GedcomSpecVersion.Gedcom70)]
     [InlineData(GedcomSpecVersion.Gedcom551)]
-    public void EventsAndAttributesStayExtensionsUntilTask11(GedcomSpecVersion version)
+    public void LdsOrdinancesStayExtensionsUntilTask12(GedcomSpecVersion version)
     {
+        // Events and attributes are mapped by Task 11 (EventPlaceTests); the LDS ordinances arrive with Task 12.
         var individual = ReadIndividual(
-            "0 @I1@ INDI\n1 NAME A\n1 BIRT\n2 DATE 1900\n1 OCCU Smith\n1 BAPL\n1 SEX M\n",
+            "0 @I1@ INDI\n1 NAME A\n1 BIRT\n2 DATE 1900\n1 OCCU Smith\n1 BAPL\n1 SLGC\n1 SEX M\n",
             version,
             out var document);
 
-        Assert.Equal(["BIRT", "OCCU", "BAPL"], individual.Extensions.Select(e => e.Structure.Tag));
-        Assert.Equal([1, 2, 3], individual.Extensions.Select(e => e.SourceOrder!.Value));
+        Assert.Equal(["BAPL", "SLGC"], individual.Extensions.Select(e => e.Structure.Tag));
+        Assert.Equal([3, 4], individual.Extensions.Select(e => e.SourceOrder!.Value));
         Assert.Equal(Sex.Male, individual.Sex?.Known);
-        Assert.Equal(3, Codes(document).Count(code => code == GedcomDiagnosticCode.UnmodelledStandardTag));
+        Assert.Equal(IndividualEventKind.Birth, Assert.Single(individual.Events).Kind);
+        Assert.Equal(IndividualAttributeKind.Occupation, Assert.Single(individual.Attributes).Kind);
+        Assert.Equal(2, Codes(document).Count(code => code == GedcomDiagnosticCode.UnmodelledStandardTag));
     }
 
     [Fact]

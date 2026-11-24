@@ -4,7 +4,8 @@ namespace Gedcom.Vector.Parsing.Mapping;
 
 /// <summary>
 /// The maps of the <c>INDI</c> record and its own substructures: names with their pieces and translations, family
-/// links, associations and aliases. Events, attributes, non-events and LDS ordinances arrive with Tasks 11 and 12.
+/// links, associations and aliases, with its events, attributes and non-events (<see cref="EventMaps"/>). LDS ordinances
+/// arrive with Task 12.
 /// </summary>
 internal static class IndividualMaps
 {
@@ -120,8 +121,9 @@ internal static class IndividualMaps
 
     /// <summary>
     /// The children of <c>INDI</c>: the restriction, names, sex, family links, submitters, associations, aliases,
-    /// interests, citations and media, then the shared record rules (<c>RecordMaps.AddRecordRules</c>). The events,
-    /// attributes, non-events and LDS ordinances are not mapped yet: each is an extension with a diagnostic.
+    /// interests, events, attributes and the 7.0 non-events (<c>EventMaps.AddEventsAndAttributes</c>), citations and
+    /// media, then the shared record rules (<c>RecordMaps.AddRecordRules</c>). The LDS ordinances are not mapped yet:
+    /// each is an extension with a diagnostic.
     /// </summary>
     internal static readonly StructureMap<Individual> IndividualMap = new StructureMap<Individual>("record-INDI")
         .Add("RESN", "RESN", GedcomVersions.Both, static (individual, child, scope) =>
@@ -166,6 +168,7 @@ internal static class IndividualMaps
             MapSubmitterPointer(individual.AncestorInterestXrefs, individual, child, scope), pointer: PointerShape.Required, target: RecordKind.Submitter)
         .Add("DESI", "DESI", GedcomVersions.Both, static (individual, child, scope) =>
             MapSubmitterPointer(individual.DescendantInterestXrefs, individual, child, scope), pointer: PointerShape.Required, target: RecordKind.Submitter)
+        .AddEventsAndAttributes()
         .AddCitations()
         .AddMediaLinks()
         .AddRecordRules("record-INDI");

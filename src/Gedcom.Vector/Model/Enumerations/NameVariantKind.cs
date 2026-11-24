@@ -1,6 +1,9 @@
 namespace Gedcom.Vector.Model;
 
-/// <summary>The kind of a name variant: the 5.5.1 <c>FONE</c> and <c>ROMN</c> structures, or the 7.0 <c>TRAN</c> translation.</summary>
+/// <summary>
+/// The kind of a name variant (<see cref="NameVariant"/>) or place name variant (<see cref="PlaceVariant"/>): the 5.5.1
+/// <c>FONE</c> and <c>ROMN</c> structures, or the 7.0 <c>TRAN</c> translation.
+/// </summary>
 public enum NameVariantKind
 {
     /// <summary>Tag <c>FONE</c>: phonetic variation (5.5.1).</summary>

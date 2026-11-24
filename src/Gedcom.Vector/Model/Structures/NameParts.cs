@@ -1,0 +1,74 @@
+namespace Gedcom.Vector.Model;
+
+// Derives a name's given name and surname for PersonalName: from the pieces when they have any, else from the payload.
+internal static class NameParts
+{
+    internal static string? Given(NamePieces? pieces, string? value)
+    {
+        if (Join(pieces?.Givens) is { } joined)
+        {
+            return joined;
+        }
+
+        if (value is null)
+        {
+            return null;
+        }
+
+        var slash = value.IndexOf('/', StringComparison.Ordinal);
+        return Trimmed(slash < 0 ? value.AsSpan() : value.AsSpan(0, slash));
+    }
+
+    internal static string? Surname(NamePieces? pieces, string? value)
+    {
+        if (Join(pieces?.Surnames) is { } joined)
+        {
+            return joined;
+        }
+
+        if (value is null)
+        {
+            return null;
+        }
+
+        var open = value.IndexOf('/', StringComparison.Ordinal);
+        if (open < 0)
+        {
+            return null;
+        }
+
+        var rest = value.AsSpan(open + 1);
+        var close = rest.IndexOf('/');
+        return Trimmed(close < 0 ? rest : rest[..close]);
+    }
+
+    private static string? Join(List<string>? entries)
+    {
+        if (entries is null || entries.Count == 0)
+        {
+            return null;
+        }
+
+        if (entries.Count == 1)
+        {
+            return Trimmed(entries[0].AsSpan());
+        }
+
+        var parts = new List<string>(entries.Count);
+        foreach (var entry in entries)
+        {
+            if (Trimmed(entry.AsSpan()) is { } trimmed)
+            {
+                parts.Add(trimmed);
+            }
+        }
+
+        return parts.Count == 0 ? null : string.Join(' ', parts);
+    }
+
+    private static string? Trimmed(ReadOnlySpan<char> text)
+    {
+        text = text.Trim();
+        return text.IsEmpty ? null : text.ToString();
+    }
+}

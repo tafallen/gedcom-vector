@@ -201,7 +201,7 @@ public class PointerResolutionTests
     public void ExtensionAndPlaceholderRecordsAreIndexedByTheReader()
     {
         var result = MappingTestReader.Read(
-            "0 @I1@ INDI\n0 @I1@ INDI\n0 @X1@ _EXT\n0 @X1@ _OTHER\n0 @I1@ _THIRD\n0 INDI\n",
+            "0 @I1@ FAM\n0 @I1@ FAM\n0 @X1@ _EXT\n0 @X1@ _OTHER\n0 @I1@ _THIRD\n0 FAM\n",
             GedcomSpecVersion.Gedcom70);
 
         var duplicates = result.Document.Diagnostics.Where(d => d.Code == GedcomDiagnosticCode.DuplicateXref).ToArray();

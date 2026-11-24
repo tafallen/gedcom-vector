@@ -1,6 +1,44 @@
 namespace Gedcom.Vector.Model;
 
-/// <summary>An individual, the <c>INDI</c> record (7.0 <c>record-INDI</c>, 5.5.1 <c>INDIVIDUAL_RECORD</c>).</summary>
-public sealed class Individual : GedcomRecord
+/// <summary>
+/// An individual, the <c>INDI</c> record (7.0 <c>record-INDI</c>, 5.5.1 <c>INDIVIDUAL_RECORD</c>). Its events, attributes,
+/// non-events and LDS ordinances are not modelled yet and are kept as extensions.
+/// </summary>
+public sealed class Individual : GedcomRecord, ICitationOwner, IMediaOwner
 {
+    /// <summary>Gets or sets the access restriction (<c>RESN</c>, 7.0 <c>RESN</c>, 5.5.1 <c>RESTRICTION_NOTICE</c>).</summary>
+    public GedcomEnumValue<Restriction>? Restriction { get; set; }
+
+    /// <summary>Gets the individual's names (<c>NAME</c>, 7.0 <c>INDI-NAME</c>), in file order.</summary>
+    public List<PersonalName> Names { get; } = [];
+
+    /// <summary>Gets or sets the individual's sex (<c>SEX</c>, 7.0 <c>SEX</c>, 5.5.1 <c>SEX_VALUE</c>).</summary>
+    public GedcomEnumValue<Sex>? Sex { get; set; }
+
+    /// <summary>Gets the families the individual is a child of (<c>FAMC</c>, 7.0 <c>INDI-FAMC</c>).</summary>
+    public List<ChildFamilyLink> ChildOfFamilies { get; } = [];
+
+    /// <summary>Gets the families the individual is a spouse in (<c>FAMS</c>, 7.0 <c>FAMS</c>).</summary>
+    public List<SpouseFamilyLink> SpouseOfFamilies { get; } = [];
+
+    /// <summary>Gets the submitters interested in the individual (<c>SUBM</c>), as <c>SUBM</c> record pointers verbatim including the <c>@</c> delimiters.</summary>
+    public List<string> SubmitterXrefs { get; } = [];
+
+    /// <summary>Gets the associations with other individuals (<c>ASSO</c>, 7.0 <c>ASSO</c>).</summary>
+    public List<Association> Associations { get; } = [];
+
+    /// <summary>Gets the other records for the same person (<c>ALIA</c>, 7.0 <c>ALIA</c>).</summary>
+    public List<IndividualReference> Aliases { get; } = [];
+
+    /// <summary>Gets the submitters interested in the individual's ancestors (<c>ANCI</c>), as <c>SUBM</c> record pointers.</summary>
+    public List<string> AncestorInterestXrefs { get; } = [];
+
+    /// <summary>Gets the submitters interested in the individual's descendants (<c>DESI</c>), as <c>SUBM</c> record pointers.</summary>
+    public List<string> DescendantInterestXrefs { get; } = [];
+
+    /// <summary>Gets the citations of the individual (<c>SOUR</c>).</summary>
+    public List<SourceCitation> Citations { get; } = [];
+
+    /// <summary>Gets the multimedia linked to the individual (<c>OBJE</c>).</summary>
+    public List<MultimediaLink> Media { get; } = [];
 }

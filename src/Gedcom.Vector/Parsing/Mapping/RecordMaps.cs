@@ -50,7 +50,8 @@ internal static class RecordMaps
     internal static readonly StructureMap<GedcomDocument> DocumentMap = new StructureMap<GedcomDocument>("")
         .Add("HEAD", "HEAD", GedcomVersions.Both, MapHeader, single: true)
         .AddPlaceholder("FAM", "record-FAM", GedcomVersions.Both, KeepAsExtensionRecord)
-        .AddPlaceholder("INDI", "record-INDI", GedcomVersions.Both, KeepAsExtensionRecord)
+        .Add("INDI", "record-INDI", GedcomVersions.Both, static (document, record, scope) =>
+            document.Individuals.Add(scope.Context.MapRecord(record, scope, new Individual(), IndividualMaps.IndividualMap, RecordKind.Individual)))
         .AddPlaceholder("OBJE", "record-OBJE", GedcomVersions.Both, KeepAsExtensionRecord)
         .Add("REPO", "record-REPO", GedcomVersions.Both, static (document, record, scope) =>
             document.Repositories.Add(scope.Context.MapRecord(record, scope, new RepositoryRecord(), RepositoryMap, RecordKind.Repository)))

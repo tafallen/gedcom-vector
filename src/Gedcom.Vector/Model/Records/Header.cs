@@ -7,6 +7,8 @@ namespace Gedcom.Vector.Model;
 /// </summary>
 public sealed class Header : GedcomElement
 {
+    private List<SchemaTag>? _schema;
+
     /// <summary>Gets or sets the system that wrote the file (<c>SOUR</c>, 7.0 <c>HEAD-SOUR</c>, 5.5.1 <c>APPROVED_SYSTEM_ID</c>), or null when the header has none.</summary>
     public HeaderSource? SourceSystem { get; set; }
 
@@ -52,6 +54,9 @@ public sealed class Header : GedcomElement
     /// </summary>
     public NoteStructure? Note { get; set; }
 
-    /// <summary>Gets the extension tag definitions (7.0 <c>SCHMA.TAG</c>), in file order; empty when the <c>SCHMA</c> is absent or kept whole as an extension.</summary>
-    public List<SchemaTag> Schema { get; } = [];
+    /// <summary>
+    /// Gets the extension tag definitions (7.0 <c>SCHMA.TAG</c>), in file order; empty when the <c>SCHMA</c> is absent
+    /// or kept whole as an extension. The list is created on first access.
+    /// </summary>
+    public List<SchemaTag> Schema => _schema ??= [];
 }

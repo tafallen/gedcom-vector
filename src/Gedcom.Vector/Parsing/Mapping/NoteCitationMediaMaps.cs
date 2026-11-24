@@ -334,7 +334,7 @@ internal static class NoteCitationMediaMaps
     internal static bool ReadPhraseScalar(GedcomStructure child, GedcomElement owner, MapScope scope, out string? phrase)
     {
         phrase = null;
-        if (child.Children.Count == 0)
+        if (child.ChildCount == 0)
         {
             // With no children Leaf cannot reject the structure; it only records it.
             return scope.Context.Leaf(child, owner, scope, []);
@@ -411,7 +411,7 @@ internal static class NoteCitationMediaMaps
     // substructure (Ruling 3).
     private static void MapFileFormat(MultimediaFile file, GedcomStructure child, MapScope scope)
     {
-        if (child.Children.Count == 0)
+        if (child.ChildCount == 0)
         {
             // With no children Leaf cannot reject the structure; it only records it.
             scope.Context.Leaf(child, file, scope, []);
@@ -438,7 +438,7 @@ internal static class NoteCitationMediaMaps
     private static bool GivesTheMediumTwice(GedcomStructure form)
     {
         var count = 0;
-        foreach (var sub in form.Children)
+        foreach (var sub in form.ChildSpan)
         {
             if (sub.Tag is "MEDI" or "TYPE")
             {

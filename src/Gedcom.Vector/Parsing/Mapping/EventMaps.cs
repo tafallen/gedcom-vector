@@ -180,7 +180,7 @@ internal static class EventMaps
     // substructure is kept whole, since the event holds the pointer and the adopter, not a link element.
     private static void MapAdoptionFamily(IndividualEvent individualEvent, GedcomStructure child, MapScope scope)
     {
-        if (child.Children.Count == 0)
+        if (child.ChildCount == 0)
         {
             // With no children Leaf cannot reject the structure; it only records it.
             scope.Context.Leaf(child, individualEvent, scope, []);

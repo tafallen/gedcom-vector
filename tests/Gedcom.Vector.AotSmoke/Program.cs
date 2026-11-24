@@ -319,8 +319,8 @@ static void AppendObject(StringBuilder sb, string kind, string xref, GedcomEleme
     sb.Append(kind).Append(' ')
         .Append(xref.Length == 0 ? "-" : xref).Append(' ')
         .Append(element.SourceOrder is { } order ? order.ToString(CultureInfo.InvariantCulture) : "-").Append(' ')
-        .Append(element.Extensions.Count.ToString(CultureInfo.InvariantCulture)).Append('\n');
-    extensions += element.Extensions.Count;
+        .Append(element.ExtensionCount.ToString(CultureInfo.InvariantCulture)).Append('\n');
+    extensions += element.ExtensionCount;
 }
 
 // The ToGedcomText round-trip contract: tags, xrefs, values, pointer flags and children match (ExtensionUri and

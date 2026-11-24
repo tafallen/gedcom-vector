@@ -122,7 +122,7 @@ internal static class CommonMaps
     /// </summary>
     internal static GedcomDate? MapDate(GedcomStructure date, GedcomElement owner, MapScope scope)
     {
-        if (date.Children.Count == 0)
+        if (date.ChildCount == 0)
         {
             // Leaf only records the date here: with no children it cannot reject it, so its result is always true.
             // A copy of this fast path that allows sub-tags must check the result (or use Scalar, as below).

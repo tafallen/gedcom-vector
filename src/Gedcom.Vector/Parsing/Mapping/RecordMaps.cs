@@ -184,7 +184,7 @@ internal static class RecordMaps
             KeepAsExtensionRecord(document, trailer, scope);
             scope.Context.Report(GedcomDiagnosticCode.InvalidPayload, trailer);
         }
-        else if (trailer.Children.Count > 0)
+        else if (trailer.ChildCount > 0)
         {
             KeepAsExtensionRecord(document, trailer, scope);
             scope.Context.Report(GedcomDiagnosticCode.UnexpectedSubstructure, trailer);

@@ -4,6 +4,9 @@ namespace Gedcom.Vector.Model;
 public sealed class PersonalName : GedcomElement, INoteOwner, ICitationOwner, INamePiecesOwner
 {
     private NamePieces? _pieces;
+    private List<NameVariant>? _translations;
+    private List<NoteStructure>? _notes;
+    private List<SourceCitation>? _citations;
 
     /// <summary>Gets or sets the full name, the <c>NAME</c> payload (<c>Given /Surname/</c>).</summary>
     public string? Value { get; set; }
@@ -29,14 +32,17 @@ public sealed class PersonalName : GedcomElement, INoteOwner, ICitationOwner, IN
         set => _pieces = value ?? throw new ArgumentNullException(nameof(value));
     }
 
-    /// <summary>Gets the translations and variations of the name: the 7.0 <c>TRAN</c> and the 5.5.1 <c>FONE</c> and <c>ROMN</c>.</summary>
-    public List<NameVariant> Translations { get; } = [];
+    /// <summary>
+    /// Gets the translations and variations of the name: the 7.0 <c>TRAN</c> and the 5.5.1 <c>FONE</c> and <c>ROMN</c>.
+    /// The list is created on first access.
+    /// </summary>
+    public List<NameVariant> Translations => _translations ??= [];
 
-    /// <summary>Gets the notes on the name (<c>NOTE</c> and the 7.0 <c>SNOTE</c>).</summary>
-    public List<NoteStructure> Notes { get; } = [];
+    /// <summary>Gets the notes on the name (<c>NOTE</c> and the 7.0 <c>SNOTE</c>). The list is created on first access.</summary>
+    public List<NoteStructure> Notes => _notes ??= [];
 
-    /// <summary>Gets the citations of the name (<c>SOUR</c>).</summary>
-    public List<SourceCitation> Citations { get; } = [];
+    /// <summary>Gets the citations of the name (<c>SOUR</c>). The list is created on first access.</summary>
+    public List<SourceCitation> Citations => _citations ??= [];
 
     /// <summary>
     /// Gets the given name: the entries of <see cref="NamePieces.Givens"/> joined with a space when any is non-empty,

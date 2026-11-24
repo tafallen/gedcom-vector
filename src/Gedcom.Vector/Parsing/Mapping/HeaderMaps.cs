@@ -216,7 +216,7 @@ internal static class HeaderMaps
 
     private static void MapChar(Header header, GedcomStructure child, MapScope scope)
     {
-        if (child.Children.Count == 0)
+        if (child.ChildCount == 0)
         {
             scope.Context.Leaf(child, header, scope, []);
             header.CharacterSet = child.Value;
@@ -248,7 +248,7 @@ internal static class HeaderMaps
             return;
         }
 
-        foreach (var entry in child.Children)
+        foreach (var entry in child.ChildSpan)
         {
             if (entry.Tag == "TAG" && !SchemaTagParser.TryParse(entry.Value, out _, out _))
             {

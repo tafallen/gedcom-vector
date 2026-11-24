@@ -1,4 +1,3 @@
-using System.Text;
 using Gedcom.Vector.Diagnostics;
 using Gedcom.Vector.Model;
 
@@ -16,8 +15,11 @@ internal readonly record struct MapScope(MapContext Context, int Index, string T
 /// <param name="Expected">The record kind the pointer must name.</param>
 /// <param name="At">The structure whose payload is the pointer.</param>
 /// <param name="RecordXref">The enclosing record's xref, already filtered for diagnostics (null when unsafe or absent).</param>
-/// <param name="Record">The enclosing level-0 record, from which a diagnostic's tag path to <paramref name="At"/> can be found.</param>
-internal readonly record struct PendingPointer(string Xref, RecordKind Expected, GedcomStructure At, string? RecordXref, GedcomStructure? Record);
+/// <param name="Path">
+/// The diagnostic tag path ending in <paramref name="At"/>'s tag, captured when the pointer was queued and shared by every
+/// pointer with the same path; null when the diagnostics were already full then.
+/// </param>
+internal readonly record struct PendingPointer(string Xref, RecordKind Expected, GedcomStructure At, string? RecordXref, string? Path);
 
 /// <summary>
 /// The state of one document read shared by every map delegate: the version, the diagnostics, the optional model
@@ -27,15 +29,20 @@ internal sealed class MapContext
 {
     private const string VoidPointer = "@VOID@";
 
+    // The most distinct diagnostic tag paths kept; a path beyond it is still built, just not shared.
+    private const int MaxInternedPaths = 4096;
+
     private readonly List<string> _path = new(16);
-    private readonly List<PendingPointer> _pointers = [];
+    private readonly ChunkedList<PendingPointer> _pointers = new();
     // Records with an xref, in record order, in fixed-size chunks so that growing never copies or leaves garbage.
     private const int ChunkSize = 512;
     private readonly List<(GedcomStructure[] Records, RecordKind[] Kinds)> _indexChunks = [];
     private int _indexedCount;
     private Dictionary<string, RecordKind>? _recordIndex;
-    private readonly Dictionary<GedcomStructure, GedcomStructure> _parents = new(ReferenceEqualityComparer.Instance);
-    private GedcomStructure? _parentsOf;
+    // Diagnostic tag paths, each built once and shared; looked up from _pathBuffer without allocating a key.
+    private readonly Dictionary<string, string> _paths = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, string>.AlternateLookup<ReadOnlySpan<char>> _pathLookup;
+    private char[] _pathBuffer = new char[128];
     private GedcomSpecVersion _version;
 
     /// <summary>Creates the context for one read.</summary>
@@ -45,6 +52,7 @@ internal sealed class MapContext
         Version = version;
         Diagnostics = diagnostics;
         Accounting = accounting;
+        _pathLookup = _paths.GetAlternateLookup<ReadOnlySpan<char>>();
     }
 
     /// <summary>Gets or sets the GEDCOM version of the file; the reader sets it once the header is read.</summary>
@@ -79,11 +87,11 @@ internal sealed class MapContext
     /// <summary>Gets the slot count of the record index dictionary, 0 before it is built (a test check).</summary>
     internal int RecordIndexCapacity => _recordIndex?.EnsureCapacity(0) ?? 0;
 
-    /// <summary>Gets how many diagnostic tag paths were built from the record index (a test counter).</summary>
+    /// <summary>Gets how many diagnostic tag path strings were built: once per distinct path (a test counter).</summary>
     internal int PathsBuilt { get; private set; }
 
-    /// <summary>Gets how many per-record parent maps were built for pointer paths (a test counter).</summary>
-    internal int ParentMapBuilds { get; private set; }
+    /// <summary>Gets how many diagnostic tag paths were looked up, built or not (a test counter).</summary>
+    internal int PathLookups { get; private set; }
 
     /// <summary>Gets the pointers queued so far, in the order met.</summary>
     public IReadOnlyList<PendingPointer> Pointers => _pointers;
@@ -184,8 +192,9 @@ internal sealed class MapContext
     public void ResolvePointers()
     {
         var index = _recordIndex = BuildRecordIndex();
-        foreach (var pointer in _pointers)
+        for (var i = 0; i < _pointers.Count; i++)
         {
+            ref readonly var pointer = ref _pointers.ItemAt(i);
             if (string.Equals(pointer.Xref, VoidPointer, StringComparison.Ordinal))
             {
                 continue;
@@ -211,8 +220,8 @@ internal sealed class MapContext
     /// <exception cref="ArgumentException"><paramref name="allowedSubTags"/> holds more than 64 tags.</exception>
     public bool Leaf(GedcomStructure child, GedcomElement parent, MapScope scope, ReadOnlySpan<string> allowedSubTags)
     {
-        var subs = child.Children;
-        if (subs.Count > 0)
+        var subs = child.ChildSpan;
+        if (!subs.IsEmpty)
         {
             if (allowedSubTags.Length > 64)
             {
@@ -223,7 +232,7 @@ internal sealed class MapContext
             foreach (var sub in subs)
             {
                 var at = IndexOf(allowedSubTags, sub.Tag);
-                if (at < 0 || sub.Children.Count > 0 || (seen & (1UL << at)) != 0)
+                if (at < 0 || sub.ChildCount > 0 || (seen & (1UL << at)) != 0)
                 {
                     KeepExtension(child, parent, scope.Index);
                     Report(GedcomDiagnosticCode.UnexpectedSubstructure, child);
@@ -314,9 +323,10 @@ internal sealed class MapContext
     }
 
     /// <summary>
-    /// Queues the pointer payload of <paramref name="child"/> to be checked once every record is read. The record kind
-    /// it must name is the rule's <see cref="ChildRule.Target"/>, carried in <paramref name="scope"/>, so the two
-    /// cannot drift.
+    /// Queues the pointer payload of <paramref name="child"/>, a child of the structure on top of the tag path, to be
+    /// checked once every record is read. The record kind it must name is the rule's <see cref="ChildRule.Target"/>,
+    /// carried in <paramref name="scope"/>, so the two cannot drift. The diagnostic tag path is captured now from the
+    /// shared path table (no allocation when the path was seen before), unless the diagnostics are already full.
     /// </summary>
     /// <exception cref="InvalidOperationException">The rule has no target, or the payload is not a pointer.</exception>
     public void Pointer(GedcomStructure child, MapScope scope)
@@ -332,7 +342,7 @@ internal sealed class MapContext
             throw new InvalidOperationException("Only a pointer payload can be queued; the rule for " + scope.TypeId + " got another kind.");
         }
 
-        _pointers.Add(new PendingPointer(xref, expected, child, RecordXref, CurrentRecord));
+        _pointers.Add(new PendingPointer(xref, expected, child, RecordXref, Diagnostics.IsFull ? null : InternPath(child.Tag)));
     }
 
     /// <summary>
@@ -340,7 +350,7 @@ internal sealed class MapContext
     /// line, the record xref, the path ending in its tag, and its tag as the message argument.
     /// </summary>
     public GedcomDiagnostic Report(GedcomDiagnosticCode code, GedcomStructure at) =>
-        Diagnostics.Add(code, at.SourceLine, RecordXref, Diagnostics.IsFull ? null : PathTo(at.Tag), DiagnosticArguments.SafeTag(at.Tag));
+        Diagnostics.Add(code, at.SourceLine, RecordXref, Diagnostics.IsFull ? null : InternPath(at.Tag), DiagnosticArguments.SafeTag(at.Tag));
 
     private void ReportRecord(GedcomDiagnosticCode code, GedcomStructure record)
     {
@@ -350,69 +360,9 @@ internal sealed class MapContext
 
     private void ReportPointer(GedcomDiagnosticCode code, in PendingPointer pointer)
     {
+        // The path was captured when the pointer was queued (null when the diagnostics were full then).
         var at = pointer.At;
-        var path = Diagnostics.IsFull ? null : PathFromRecord(pointer.Record, at);
-        Diagnostics.Add(code, at.SourceLine, pointer.RecordXref, path, DiagnosticArguments.SafeTag(at.Tag));
-    }
-
-    // The dot path from the record's tag down to target. The parent of every structure of a record is found in one walk,
-    // built on the record's first diagnostic and reused for the rest of its pointers (pointers are queued record by
-    // record), so the work is linear in the record plus the depth of each path. Falls back to the target's own tag when
-    // the record is unknown or does not hold the target.
-    private string PathFromRecord(GedcomStructure? record, GedcomStructure target)
-    {
-        PathsBuilt++;
-        if (record is null)
-        {
-            return DiagnosticArguments.SafeTag(target.Tag) ?? "?";
-        }
-
-        if (!ReferenceEquals(_parentsOf, record))
-        {
-            BuildParents(record);
-        }
-
-        var depth = 1;
-        for (var node = target; !ReferenceEquals(node, record); depth++)
-        {
-            if (!_parents.TryGetValue(node, out var parent))
-            {
-                return DiagnosticArguments.SafeTag(target.Tag) ?? "?";
-            }
-
-            node = parent;
-        }
-
-        var tags = new string[depth];
-        var current = target;
-        for (var i = depth - 1; i >= 0; i--)
-        {
-            tags[i] = DiagnosticArguments.SafeTag(current.Tag) ?? "?";
-            if (i > 0)
-            {
-                current = _parents[current];
-            }
-        }
-
-        return string.Join('.', tags);
-    }
-
-    private void BuildParents(GedcomStructure record)
-    {
-        ParentMapBuilds++;
-        _parents.Clear();
-        _parentsOf = record;
-        var pending = new Stack<GedcomStructure>();
-        pending.Push(record);
-        while (pending.Count > 0)
-        {
-            var node = pending.Pop();
-            foreach (var child in node.Children)
-            {
-                _parents[child] = node;
-                pending.Push(child);
-            }
-        }
+        Diagnostics.Add(code, at.SourceLine, pointer.RecordXref, pointer.Path, DiagnosticArguments.SafeTag(at.Tag));
     }
 
     // A 5.5.1 ROLE payload may be a free-text descriptor in parentheses, such as "(Witness)".
@@ -422,15 +372,56 @@ internal sealed class MapContext
         return Versions == GedcomVersions.V551 && text.Length >= 2 && text[0] == '(' && text[^1] == ')';
     }
 
-    private string PathTo(string tag)
+    // The dot path of the tag path plus tag ("?" for an unsafe tag), written into a reusable buffer and looked up in the
+    // path table, so each distinct path string is built once per read and a repeated path allocates nothing.
+    private string InternPath(string tag)
     {
-        var builder = new StringBuilder();
+        PathLookups++;
+        var length = 0;
         foreach (var segment in _path)
         {
-            builder.Append(DiagnosticArguments.SafeTag(segment) ?? "?").Append('.');
+            length = AppendSegment(length, segment);
+            length = AppendChar(length, '.');
         }
 
-        return builder.Append(DiagnosticArguments.SafeTag(tag) ?? "?").ToString();
+        length = AppendSegment(length, tag);
+        var key = _pathBuffer.AsSpan(0, length);
+        if (_pathLookup.TryGetValue(key, out var path))
+        {
+            return path;
+        }
+
+        PathsBuilt++;
+        path = key.ToString();
+        if (_paths.Count < MaxInternedPaths)
+        {
+            _paths.Add(path, path);
+        }
+
+        return path;
+    }
+
+    private int AppendSegment(int length, string tag)
+    {
+        var safe = DiagnosticArguments.SafeTag(tag) ?? "?";
+        EnsureBuffer(length + safe.Length);
+        safe.CopyTo(_pathBuffer.AsSpan(length));
+        return length + safe.Length;
+    }
+
+    private int AppendChar(int length, char c)
+    {
+        EnsureBuffer(length + 1);
+        _pathBuffer[length] = c;
+        return length + 1;
+    }
+
+    private void EnsureBuffer(int needed)
+    {
+        if (needed > _pathBuffer.Length)
+        {
+            Array.Resize(ref _pathBuffer, Math.Max(needed, _pathBuffer.Length * 2));
+        }
     }
 
     private static int IndexOf(ReadOnlySpan<string> tags, string tag)

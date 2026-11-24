@@ -330,6 +330,9 @@ public class CommonStructureTests
         mapper.MapRecord(GedcomStructure.ParseGedcomText(record, GedcomSpecVersion.Gedcom70), 0);
         var pointing = GedcomStructure.ParseGedcomText("0 @P1@ _P\n1 _RIGHT @U1@\n1 _WRONG @U1@\n", GedcomSpecVersion.Gedcom70);
         context.BeginRecord(pointing);
+
+        // A pointer's tag path is the path of its parent plus its tag; MapRecord would put the record's tag on it.
+        context.PushPath(pointing.Tag);
         context.Pointer(pointing.Children[0], new MapScope(context, 0, "_RIGHT", kind));
         context.Pointer(pointing.Children[1], new MapScope(context, 1, "_WRONG", otherKind));
         mapper.Complete();

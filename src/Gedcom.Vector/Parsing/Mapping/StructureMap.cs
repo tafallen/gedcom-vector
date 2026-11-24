@@ -265,15 +265,15 @@ internal sealed class StructureMap<T> : StructureMap
     /// <param name="keepExtension">Adds a kept child to <paramref name="target"/>; a static delegate.</param>
     public void MapChildren(T target, GedcomStructure structure, string typeId, MapContext context, Action<T, GedcomExtension> keepExtension)
     {
-        var children = structure.Children;
-        if (children.Count == 0)
+        var children = structure.ChildSpan;
+        if (children.IsEmpty)
         {
             return;
         }
 
         var count = _rules.Count;
         Span<bool> used = count <= MaxStackRules ? stackalloc bool[count] : new bool[count];
-        for (var i = 0; i < children.Count; i++)
+        for (var i = 0; i < children.Length; i++)
         {
             MapChild(target, children[i], i, typeId, context, keepExtension, used);
         }
@@ -335,7 +335,7 @@ internal sealed class StructureMap<T> : StructureMap
     /// </summary>
     internal bool AcceptsAsLeaves(GedcomStructure structure, string typeId, GedcomVersions version)
     {
-        var children = structure.Children;
+        var children = structure.ChildSpan;
         var count = _rules.Count;
         Span<bool> used = count <= MaxStackRules ? stackalloc bool[count] : new bool[count];
         foreach (var child in children)
@@ -346,7 +346,7 @@ internal sealed class StructureMap<T> : StructureMap
                 return false;
             }
 
-            if (child.Children.Count > 0 && !(Serves(rule.TypeId) && AcceptsAsLeaves(child, rule.TypeId, version)))
+            if (child.ChildCount > 0 && !(Serves(rule.TypeId) && AcceptsAsLeaves(child, rule.TypeId, version)))
             {
                 return false;
             }
@@ -364,15 +364,15 @@ internal sealed class StructureMap<T> : StructureMap
     /// </summary>
     internal void MapLeaves(T parts, GedcomStructure structure, string typeId, MapContext context)
     {
-        var children = structure.Children;
-        for (var i = 0; i < children.Count; i++)
+        var children = structure.ChildSpan;
+        for (var i = 0; i < children.Length; i++)
         {
             var child = children[i];
             var rule = Find(child.Tag, context.Versions, typeId)
                 ?? throw new InvalidOperationException("MapLeaves was called for a structure AcceptsAsLeaves rejects.");
             context.Accounting?.Record(child, MappingDisposition.Modelled);
             rule.Map(parts, child, new MapScope(context, i, rule.TypeId, rule.Target));
-            if (child.Children.Count > 0)
+            if (child.ChildCount > 0)
             {
                 // The nested scalar's tag goes on the path, so a diagnostic from one of its sub-leaves names it.
                 context.PushPath(child.Tag);

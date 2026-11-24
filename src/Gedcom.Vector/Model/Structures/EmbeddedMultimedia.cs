@@ -8,8 +8,10 @@ namespace Gedcom.Vector.Model;
 /// </summary>
 public sealed class EmbeddedMultimedia : GedcomElement
 {
-    /// <summary>Gets the files (<c>FILE</c>, 5.5.1 <c>MULTIMEDIA_FILE_REFN</c>).</summary>
-    public List<MultimediaFile> Files { get; } = [];
+    private List<MultimediaFile>? _files;
+
+    /// <summary>Gets the files (<c>FILE</c>, 5.5.1 <c>MULTIMEDIA_FILE_REFN</c>). The list is created on first access.</summary>
+    public List<MultimediaFile> Files => _files ??= [];
 
     /// <summary>Gets or sets the title (<c>TITL</c>, 5.5.1 <c>DESCRIPTIVE_TITLE</c>).</summary>
     public string? Title { get; set; }

@@ -5,7 +5,7 @@ internal static class NameParts
 {
     internal static string? Given(NamePieces? pieces, string? value)
     {
-        if (Join(pieces?.Givens) is { } joined)
+        if (Join(pieces?.GivensOrNull) is { } joined)
         {
             return joined;
         }
@@ -33,7 +33,7 @@ internal static class NameParts
 
     internal static string? Surname(NamePieces? pieces, string? value)
     {
-        if (Join(pieces?.Surnames) is { } joined)
+        if (Join(pieces?.SurnamesOrNull) is { } joined)
         {
             return joined;
         }

@@ -2,42 +2,55 @@ using Gedcom.Vector.Diagnostics;
 
 namespace Gedcom.Vector.Model;
 
-/// <summary>A parsed GEDCOM file: the root of the 2.0 model.</summary>
+/// <summary>A parsed GEDCOM file: the root of the 2.0 model. Each list is created on first access.</summary>
 public sealed class GedcomDocument
 {
+    private List<Individual>? _individuals;
+    private List<Family>? _families;
+    private List<SourceRecord>? _sources;
+    private List<RepositoryRecord>? _repositories;
+    private List<SharedNoteRecord>? _sharedNotes;
+    private List<MultimediaRecord>? _multimedia;
+    private List<SubmitterRecord>? _submitters;
+    private List<ExtensionRecord>? _extensionRecords;
+    private List<GedcomDiagnostic>? _diagnostics;
+
     /// <summary>Gets or sets the GEDCOM specification version the file declared (<c>HEAD.GEDC.VERS</c>).</summary>
     public GedcomSpecVersion SourceVersion { get; set; }
 
     /// <summary>Gets or sets the file header (<c>HEAD</c>).</summary>
     public Header Header { get; set; } = new();
 
-    /// <summary>Gets the individual records (<c>INDI</c>).</summary>
-    public List<Individual> Individuals { get; } = [];
+    /// <summary>Gets the individual records (<c>INDI</c>). The list is created on first access.</summary>
+    public List<Individual> Individuals => _individuals ??= [];
 
-    /// <summary>Gets the family records (<c>FAM</c>).</summary>
-    public List<Family> Families { get; } = [];
+    /// <summary>Gets the family records (<c>FAM</c>). The list is created on first access.</summary>
+    public List<Family> Families => _families ??= [];
 
-    /// <summary>Gets the source records (<c>SOUR</c>).</summary>
-    public List<SourceRecord> Sources { get; } = [];
+    /// <summary>Gets the source records (<c>SOUR</c>). The list is created on first access.</summary>
+    public List<SourceRecord> Sources => _sources ??= [];
 
-    /// <summary>Gets the repository records (<c>REPO</c>).</summary>
-    public List<RepositoryRecord> Repositories { get; } = [];
+    /// <summary>Gets the repository records (<c>REPO</c>). The list is created on first access.</summary>
+    public List<RepositoryRecord> Repositories => _repositories ??= [];
 
-    /// <summary>Gets the shared note records (7.0 <c>SNOTE</c>, 5.5.1 <c>NOTE</c> record).</summary>
-    public List<SharedNoteRecord> SharedNotes { get; } = [];
+    /// <summary>Gets the shared note records (7.0 <c>SNOTE</c>, 5.5.1 <c>NOTE</c> record). The list is created on first access.</summary>
+    public List<SharedNoteRecord> SharedNotes => _sharedNotes ??= [];
 
-    /// <summary>Gets the multimedia records (<c>OBJE</c>).</summary>
-    public List<MultimediaRecord> Multimedia { get; } = [];
+    /// <summary>Gets the multimedia records (<c>OBJE</c>). The list is created on first access.</summary>
+    public List<MultimediaRecord> Multimedia => _multimedia ??= [];
 
-    /// <summary>Gets the submitter records (<c>SUBM</c>).</summary>
-    public List<SubmitterRecord> Submitters { get; } = [];
+    /// <summary>Gets the submitter records (<c>SUBM</c>). The list is created on first access.</summary>
+    public List<SubmitterRecord> Submitters => _submitters ??= [];
 
     /// <summary>Gets or sets the submission record (5.5.1 <c>SUBN</c>).</summary>
     public SubmissionRecord? Submission { get; set; }
 
-    /// <summary>Gets the unknown and extension (underscore-tagged) level-0 records, and the records not yet modelled, verbatim.</summary>
-    public List<ExtensionRecord> ExtensionRecords { get; } = [];
+    /// <summary>
+    /// Gets the unknown and extension (underscore-tagged) level-0 records, and the records not yet modelled, verbatim.
+    /// The list is created on first access.
+    /// </summary>
+    public List<ExtensionRecord> ExtensionRecords => _extensionRecords ??= [];
 
-    /// <summary>Gets the diagnostics raised while reading the file.</summary>
-    public List<GedcomDiagnostic> Diagnostics { get; } = [];
+    /// <summary>Gets the diagnostics raised while reading the file. The list is created on first access.</summary>
+    public List<GedcomDiagnostic> Diagnostics => _diagnostics ??= [];
 }

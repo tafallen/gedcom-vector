@@ -209,7 +209,7 @@ internal sealed class GedcomStructureReader
         CloseFrom(level);
         var targetLevel = level - 1;
         var target = _open[targetLevel];
-        var afterChildren = target.Children.Count > 0;
+        var afterChildren = target.ChildCount > 0;
         var isCont = line.Tag[3] == 'T';
         if (isCont || line.HasValue)
         {

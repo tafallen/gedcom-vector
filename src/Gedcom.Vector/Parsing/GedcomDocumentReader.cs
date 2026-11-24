@@ -172,7 +172,7 @@ internal static class GedcomDocumentReader
             return null;
         }
 
-        foreach (var child in parent.Children)
+        foreach (var child in parent.ChildSpan)
         {
             if (child.Tag == tag)
             {
@@ -198,7 +198,7 @@ internal static class GedcomDocumentReader
                 structure.Value = AnselDecoder.Decode(value.AsSpan());
             }
 
-            work.AddRange(structure.Children);
+            work.AddRange(structure.ChildSpan);
         }
     }
 
@@ -207,14 +207,14 @@ internal static class GedcomDocumentReader
     private static Dictionary<string, string> ReadSchema(GedcomStructure head)
     {
         var schema = new Dictionary<string, string>(StringComparer.Ordinal);
-        foreach (var schma in head.Children)
+        foreach (var schma in head.ChildSpan)
         {
             if (schma.Tag != "SCHMA")
             {
                 continue;
             }
 
-            foreach (var entry in schma.Children)
+            foreach (var entry in schma.ChildSpan)
             {
                 // The first definition of a tag wins here; Header.Schema keeps every well-formed one.
                 if (entry.Tag == "TAG" && SchemaTagParser.TryParse(entry.Value, out var tag, out var uri))
@@ -241,7 +241,7 @@ internal static class GedcomDocumentReader
                 structure.ExtensionUri = uri;
             }
 
-            work.AddRange(structure.Children);
+            work.AddRange(structure.ChildSpan);
         }
     }
 }

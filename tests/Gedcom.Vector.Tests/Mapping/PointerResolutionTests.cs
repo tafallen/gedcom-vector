@@ -229,15 +229,34 @@ public class PointerResolutionTests
     {
         var context = new MapContext(GedcomSpecVersion.Gedcom70, new DiagnosticBag(5), null);
         var mapper = new GedcomModelMapper(new GedcomDocument(), context);
-        var text = DanglingRecord(50);
-        var structure = GedcomStructure.ParseGedcomText(text, GedcomSpecVersion.Gedcom70);
-        context.BeginRecord(structure);
-        context.MapRecord(structure, new MapScope(context, 0, "record-P"), new PRecord(), RecordMap, RecordKind.Source);
+        var first = GedcomStructure.ParseGedcomText(DanglingRecord(50), GedcomSpecVersion.Gedcom70);
+        context.BeginRecord(first);
+        context.MapRecord(first, new MapScope(context, 0, "record-P"), new PRecord(), RecordMap, RecordKind.Source);
         mapper.Complete();
 
-        Assert.Equal(6, context.Diagnostics.Items.Count);
+        // The bag fills only while the pointers resolve, so each was looked up once but one path string serves them all.
         Assert.True(context.Diagnostics.IsFull);
-        Assert.Equal(5, context.PathsBuilt);
+        Assert.Equal(50, context.PathLookups);
+
+        // Pointers queued once the bag is full capture no path at all.
+        var later = new MapContext(GedcomSpecVersion.Gedcom70, new DiagnosticBag(5), null);
+        for (var i = 0; i < 5; i++)
+        {
+            later.Diagnostics.Add(GedcomDiagnosticCode.InvalidPayload, i + 1, null, "X", "X");
+        }
+
+        var laterMapper = new GedcomModelMapper(new GedcomDocument(), later);
+        var second = GedcomStructure.ParseGedcomText(DanglingRecord(50), GedcomSpecVersion.Gedcom70);
+        later.BeginRecord(second);
+        later.MapRecord(second, new MapScope(later, 0, "record-P"), new PRecord(), RecordMap, RecordKind.Source);
+        laterMapper.Complete();
+
+        Assert.Equal(1, context.PathsBuilt);
+        Assert.Equal(6, context.Diagnostics.Items.Count);
+        Assert.Equal(6, later.Diagnostics.Items.Count);
+        Assert.Equal(0, later.PathLookups);
+        Assert.Equal(0, later.PathsBuilt);
+        Assert.Equal(50, later.Diagnostics.SuppressedCount);
     }
 
     [Fact]
@@ -245,15 +264,23 @@ public class PointerResolutionTests
     {
         var context = new MapContext(GedcomSpecVersion.Gedcom70, new DiagnosticBag(100_000), null);
         var mapper = new GedcomModelMapper(new GedcomDocument(), context);
-        var text = DanglingRecord(20_000);
+        var text = DanglingRecord(20_000) + "1 SUB\n2 LINK @F1@\n2 LINK @F2@\n";
         var structure = GedcomStructure.ParseGedcomText(text, GedcomSpecVersion.Gedcom70);
         context.BeginRecord(structure);
         context.MapRecord(structure, new MapScope(context, 0, "record-P"), new PRecord(), RecordMap, RecordKind.Source);
         mapper.Complete();
 
-        Assert.Equal(20_000, context.Diagnostics.Items.Count);
-        Assert.Equal(1, context.ParentMapBuilds);
-        Assert.Equal("P.LINK", context.Diagnostics.Items[19_999].TagPath);
+        // One lookup per pointer, and each distinct path string built once and shared.
+        var items = context.Diagnostics.Items;
+        Assert.Equal(20_002, items.Count);
+        Assert.Equal(20_002, context.PathLookups);
+        Assert.Equal(2, context.PathsBuilt);
+        Assert.Equal("P.LINK", items[19_999].TagPath);
+        Assert.Same(items[0].TagPath, items[19_999].TagPath);
+        Assert.Equal("P.SUB.LINK", items[20_001].TagPath);
+        Assert.Same(items[20_000].TagPath, items[20_001].TagPath);
+        Assert.Same(items[0].Message, items[19_999].Message);
+        Assert.Equal(1, context.Diagnostics.MessagesFormatted);
     }
 
     [Fact]
@@ -304,9 +331,54 @@ public class PointerResolutionTests
         var raw = Measure(bytes, mapModel: false);
 
         // Measured 445,424 B extra for 6,000 extension records (the exact-size index dictionary and its chunks
-        // and the mapper per-record work); the limit is that plus about 20%. Typed records add their own
-        // objects later, so this input deliberately keeps every record an extension.
+        // and the mapper per-record work), and 445,928 B after Task 11b (the path and message tables); the limit is
+        // that plus about 20%. Typed records add their own objects later, so this input deliberately keeps every
+        // record an extension.
         Assert.InRange(mapped - raw, long.MinValue, 535_000);
+    }
+
+    [Fact]
+    public void MapperOverheadOnTheBenchmarkShapeStaysSmall()
+    {
+        var bytes = System.Text.Encoding.UTF8.GetBytes(BenchmarkShapedFile());
+
+        Read(bytes, mapModel: true);
+        Read(bytes, mapModel: false);
+        var mapped = Measure(bytes, mapModel: true);
+        var raw = Measure(bytes, mapModel: false);
+
+        // Measured 5,764,184 B extra after Task 11b (lazy model lists, shared diagnostic paths and messages, chunked
+        // pointer queue), down from 10,375,688 B; the limit is that plus about 20%. It covers the typed model this
+        // shape fills (about 1.4 KB per INDI) and 4,000 PointerTargetMismatch diagnostics (FAM is not mapped yet).
+        // Raise it only for model members a later task adds on purpose, with the new measurement.
+        Assert.InRange(mapped - raw, long.MinValue, 6_920_000);
+    }
+
+    // The ParserBenchmarks workload: 4,000 INDI with NAME (GIVN, SURN), SEX, BIRT (DATE, PLAC) and one FAMS or FAMC,
+    // and 2,000 FAM with HUSB, WIFE, CHIL and MARR (DATE), in a 5.5.1 file.
+    private static string BenchmarkShapedFile()
+    {
+        var inv = System.Globalization.CultureInfo.InvariantCulture;
+        var sb = new System.Text.StringBuilder("0 HEAD\n1 SOUR FAMTree\n1 GEDC\n2 VERS 5.5.1\n2 FORM LINEAGE-LINKED\n1 CHAR UTF-8\n");
+        for (var i = 1; i <= 4000; i++)
+        {
+            sb.Append(inv, $"0 @I{i}@ INDI\n1 NAME John{i} /Doe/\n2 GIVN John\n2 SURN Doe\n1 SEX M\n1 BIRT\n2 DATE 1 JAN 1900\n2 PLAC New York, USA\n");
+            if (i <= 2000)
+            {
+                sb.Append(inv, $"1 FAMS @F{(i + 1) / 2}@\n");
+            }
+            else
+            {
+                sb.Append(inv, $"1 FAMC @F{i - 2000}@\n");
+            }
+        }
+
+        for (var i = 1; i <= 2000; i++)
+        {
+            sb.Append(inv, $"0 @F{i}@ FAM\n1 HUSB @I{(i * 2) - 1}@\n1 WIFE @I{i * 2}@\n1 CHIL @I{i + 2000}@\n1 MARR\n2 DATE 1 JUN 1925\n");
+        }
+
+        return sb.Append("0 TRLR\n").ToString();
     }
 
     private static long Measure(byte[] bytes, bool mapModel)

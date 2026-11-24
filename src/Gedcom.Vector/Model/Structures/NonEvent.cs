@@ -6,15 +6,18 @@ namespace Gedcom.Vector.Model;
 /// </summary>
 public sealed class NonEvent : GedcomElement, INoteOwner, ICitationOwner
 {
+    private List<NoteStructure>? _notes;
+    private List<SourceCitation>? _citations;
+
     /// <summary>Gets or sets the kind of event that did not happen (the <c>NO</c> payload, an event or attribute tag).</summary>
     public GedcomEnumValue<EventAttributeType> Kind { get; set; } = GedcomEnumValue.Parse<EventAttributeType>("");
 
     /// <summary>Gets or sets the period the event did not happen in (<c>DATE</c>, 7.0 <c>NO-DATE</c>), with its <c>PHRASE</c>.</summary>
     public GedcomDate? Date { get; set; }
 
-    /// <summary>Gets the notes (<c>NOTE</c> and <c>SNOTE</c>).</summary>
-    public List<NoteStructure> Notes { get; } = [];
+    /// <summary>Gets the notes (<c>NOTE</c> and <c>SNOTE</c>). The list is created on first access.</summary>
+    public List<NoteStructure> Notes => _notes ??= [];
 
-    /// <summary>Gets the source citations (<c>SOUR</c>).</summary>
-    public List<SourceCitation> Citations { get; } = [];
+    /// <summary>Gets the source citations (<c>SOUR</c>). The list is created on first access.</summary>
+    public List<SourceCitation> Citations => _citations ??= [];
 }

@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Runtime.InteropServices;
 using System.Text;
 using Gedcom.Vector.Diagnostics;
 using Gedcom.Vector.Parsing;
@@ -26,8 +27,22 @@ public sealed class GedcomStructure
     /// <summary>Gets or sets the 1-based source line the structure was read from, if known.</summary>
     public int? SourceLine { get; set; }
 
-    /// <summary>Gets the substructures of this structure, in source order.</summary>
-    public List<GedcomStructure> Children { get; } = [];
+    /// <summary>
+    /// Gets the substructures of this structure, in source order. The list is created on first access, so a structure
+    /// read without substructures allocates none.
+    /// </summary>
+    public List<GedcomStructure> Children => _children ??= [];
+
+    private List<GedcomStructure>? _children;
+
+    /// <summary>Gets how many substructures this structure has, without creating the list.</summary>
+    internal int ChildCount => _children?.Count ?? 0;
+
+    /// <summary>
+    /// Gets the substructures as a span (empty when there are none), without creating the list. Valid only while the
+    /// children are not changed.
+    /// </summary>
+    internal ReadOnlySpan<GedcomStructure> ChildSpan => CollectionsMarshal.AsSpan(_children);
 
     private const int MaxBaseLevel = 99;
     private const int MaxLevel = 999;
@@ -83,9 +98,10 @@ public sealed class GedcomStructure
             }
 
             structure.AppendLines(builder, level, version);
-            for (var i = structure.Children.Count - 1; i >= 0; i--)
+            var children = structure.ChildSpan;
+            for (var i = children.Length - 1; i >= 0; i--)
             {
-                stack.Push((structure.Children[i], level + 1));
+                stack.Push((children[i], level + 1));
             }
         }
 
@@ -166,7 +182,7 @@ public sealed class GedcomStructure
         var single = second is null;
         for (var i = 0; i < baseLevel && single; i++)
         {
-            single = root.Children.Count == 1;
+            single = root.ChildCount == 1;
             if (single)
             {
                 root = root.Children[0];
@@ -189,7 +205,7 @@ public sealed class GedcomStructure
                 var structure = work[^1];
                 work.RemoveAt(work.Count - 1);
                 structure.SourceLine -= baseLevel;
-                work.AddRange(structure.Children);
+                work.AddRange(structure.ChildSpan);
             }
         }
 
@@ -234,7 +250,7 @@ public sealed class GedcomStructure
         {
             var structure = stack.Pop();
             total += structure.Tag.Length + (structure.Xref?.Length ?? 0) + (structure.Value?.Length ?? 0) + 8;
-            foreach (var child in structure.Children)
+            foreach (var child in structure.ChildSpan)
             {
                 stack.Push(child);
             }
@@ -364,9 +380,10 @@ public sealed class GedcomStructure
                 break;
             }
 
-            for (var i = structure.Children.Count - 1; i >= 0; i--)
+            var children = structure.ChildSpan;
+            for (var i = children.Length - 1; i >= 0; i--)
             {
-                stack.Push((structure.Children[i], depth + 1));
+                stack.Push((children[i], depth + 1));
             }
         }
 

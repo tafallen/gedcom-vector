@@ -6,6 +6,8 @@ namespace Gedcom.Vector.Model;
 /// </summary>
 public sealed class MultimediaFile : GedcomElement
 {
+    private List<MultimediaFileTranslation>? _translations;
+
     /// <summary>Gets or sets the file's path or URL, the <c>FILE</c> payload.</summary>
     public string? Path { get; set; }
 
@@ -24,6 +26,6 @@ public sealed class MultimediaFile : GedcomElement
     /// <summary>Gets or sets the file's title (<c>TITL</c>, 7.0 <c>TITL</c>, 5.5.1 <c>DESCRIPTIVE_TITLE</c>).</summary>
     public string? Title { get; set; }
 
-    /// <summary>Gets the other formats of the file (7.0 <c>TRAN</c>, structure <c>FILE-TRAN</c>).</summary>
-    public List<MultimediaFileTranslation> Translations { get; } = [];
+    /// <summary>Gets the other formats of the file (7.0 <c>TRAN</c>, structure <c>FILE-TRAN</c>). The list is created on first access.</summary>
+    public List<MultimediaFileTranslation> Translations => _translations ??= [];
 }

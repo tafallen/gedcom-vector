@@ -25,13 +25,15 @@ lineage-linked grammar. An empty superstructure is level 0.
 - Shared structures (ADDRESS_STRUCTURE, EVENT_DETAIL, PLACE_STRUCTURE, SOURCE_CITATION, NOTE_STRUCTURE,
   MULTIMEDIA_LINK, PERSONAL_NAME_PIECES, CHANGE_DATE and the rest) are expanded under every superstructure id that
   includes them, as the 7.0 `substructures.tsv` does. A shared substructure whose own children are the same everywhere
-  (`ADDR`, `PLAC`, `CHAN`, `REFN`, `FILE`, `FORM`, the citation `SOUR`) lists its children once, under its own id.
+  (`ADDR`, `PLAC`, `CHAN`, `REFN`, `FILE`, `FORM`, the citation `SOUR`, the link `OBJE`) lists its children once,
+  under its own id.
 
 ### Structure ids
 
 - Where 7.0 has the same structure under the corresponding superstructure, the row uses the 7.0 short id (the URI after
   `https://gedcom.io/terms/v7/`). Every such row was checked against the 7.0 table: for each row whose superstructure
-  is a 7.0 id, the 7.0 table has the same pair with the same structure id.
+  is a 7.0 id, the 7.0 table has the same pair with the same structure id, except the inline forms' `SOUR|TEXT` and
+  `OBJE|FILE` (see below), which 7.0 does not have.
 - Otherwise the id is `g551-` plus a name: `g551-record-NOTE`, `g551-record-SUBN`, `g551-HEAD-SUBN`, `g551-HEAD-FILE`,
   `g551-GEDC-FORM`, `g551-CHAR`, `g551-CHAR-VERS`, `g551-RELA`, `g551-AFN`, `g551-RFN`, `g551-RIN`, `g551-FONE`,
   `g551-ROMN` (under a personal name), `g551-PLAC-FONE`, `g551-PLAC-ROMN` (under a place), `g551-FONE-TYPE`,
@@ -43,10 +45,12 @@ lineage-linked grammar. An empty superstructure is level 0.
 - A pair whose payload may be a pointer or not uses the 7.0 id for the tag at that position (`NOTE`, `SOUR`, `OBJE`,
   `REPO`), so a covering rule's type id matches the 7.0 table's. The 5.5.1 `NOTE @N1@` pointer form is the 7.0 `SNOTE`
   structure renamed: its `pointerTarget` is `optional:record-SNOTE`.
-- The inline forms have their own superstructure ids for their children, because their children differ from the
-  pointer forms': `g551-SOUR-inline` (the "systems not using source records" citation: `TEXT`, `OBJE`, `NOTE`,
-  `QUAY`) and `g551-OBJE-inline` (the inline multimedia link: `FILE`, `TITL`). The pointer citation's children are
-  under `SOUR`; the pointer `OBJE` link has none.
+- The inline forms share the id of their pointer form, and their children are listed under it: `SOUR` holds the
+  pointer citation's children (`PAGE`, `EVEN`, `DATA`, `OBJE`, `NOTE`, `QUAY`) and the inline citation's `TEXT` (the
+  "systems not using source records" form, whose `OBJE`, `NOTE` and `QUAY` are the same pairs); `OBJE` holds the inline
+  multimedia link's `FILE` and `TITL` (the pointer form has none). The mapper's `SOUR` and `OBJE` maps read both forms
+  and tell them apart at run time by the payload's shape.
+- The tables are closed: every superstructure id other than level 0 is the structure id of some row.
 - `ord-STAT` and its `DATE` (`DATE-exact`) serve all five LDS ordinances, as in 7.0.
 
 ### Notes on the grammar as printed

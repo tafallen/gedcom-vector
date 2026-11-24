@@ -138,14 +138,76 @@ public class SpecCoverageTests
     }
 
     [Fact]
-    public void PointerPayloadsMatchTheSpec()
+    public void PayloadTableParsesPointerTargets()
     {
-        var payloads = new Dictionary<string, string>(StringComparer.Ordinal);
-        foreach (var row in ReadTable("gedcom70", "payloads.tsv", 1))
+        var payloads = Gedcom70Payloads();
+        Assert.Equal("record-FAM", PointerRecordId(payloads["ADOP-FAMC"]));
+        Assert.True(RecordKinds.TryGetValue(PointerRecordId(payloads["ADOP-FAMC"])!, out var kind));
+        Assert.Equal(RecordKind.Family, kind);
+        Assert.Null(PointerRecordId(payloads["NOTE"]));
+    }
+
+    [Fact]
+    public void EverySuperstructureIdIsTheStructureOfARow()
+    {
+        var failures = new List<string>();
+        CheckSuperstructuresAreReached(Gedcom70Substructures(), "gedcom70", failures);
+        CheckSuperstructuresAreReached(Gedcom551Substructures(), "gedcom551", failures);
+        Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures));
+    }
+
+    [Fact]
+    public void EveryRuleMatchesASpecPair()
+    {
+        var tables = new[]
         {
-            payloads.Add(StripV7(row[0]), row.Length > 1 ? StripV7(row[1]) : "");
+            (Version: GedcomVersions.V70, Name: "7.0", Pairs: PairStructures(Gedcom70Substructures())),
+            (Version: GedcomVersions.V551, Name: "5.5.1", Pairs: PairStructures(Gedcom551Substructures())),
+        };
+
+        var failures = new List<string>();
+        var checkedRules = 0;
+        foreach (var map in MappingRegistry.Maps)
+        {
+            foreach (var rule in map.Rules)
+            {
+                if (rule.IsPlaceholder)
+                {
+                    continue;
+                }
+
+                checkedRules++;
+                foreach (var (version, name, pairs) in tables)
+                {
+                    if ((rule.Versions & version) == 0)
+                    {
+                        continue;
+                    }
+
+                    foreach (var parent in rule.Under ?? (IEnumerable<string>)map.ServedTypeIds)
+                    {
+                        var where = (parent.Length == 0 ? "(level 0)" : parent) + "\t" + rule.Tag;
+                        if (!pairs.TryGetValue((parent, rule.Tag), out var structure))
+                        {
+                            failures.Add(where + ": the rule (" + rule.TypeId + ") applies in " + name + " but the " + name + " table has no such pair");
+                        }
+                        else if (!string.Equals(structure, rule.TypeId, StringComparison.Ordinal))
+                        {
+                            failures.Add(where + ": the rule's type id is " + rule.TypeId + " but the " + name + " structure is " + structure);
+                        }
+                    }
+                }
+            }
         }
 
+        Assert.True(checkedRules > 0, "The registry has no rules that are not placeholders.");
+        Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures));
+    }
+
+    [Fact]
+    public void PointerPayloadsMatchTheSpec()
+    {
+        var payloads = Gedcom70Payloads();
         var failures = new List<string>();
         foreach (var row in Gedcom70Substructures())
         {
@@ -160,18 +222,18 @@ public class SpecCoverageTests
                 continue;
             }
 
-            var isPointer = payload.StartsWith("@<", StringComparison.Ordinal) && payload.EndsWith(">@", StringComparison.Ordinal);
-            if (isPointer)
+            var record = PointerRecordId(payload);
+            if (record is not null)
             {
-                var record = payload[2..^2];
                 if (rule.Pointer == PointerShape.None || !RecordKinds.TryGetValue(record, out var kind) || rule.Target != kind)
                 {
-                    failures.Add(Pair(row) + ": the spec payload is " + payload + " but the rule is " + rule.Pointer + " to " + rule.Target);
+                    failures.Add(Pair(row) + ": the spec payload is a pointer to " + record + " but the rule is " + rule.Pointer + " to " + rule.Target);
                 }
             }
-            else if (rule.Pointer == PointerShape.Required)
+            else if (rule.Pointer != PointerShape.None)
             {
-                failures.Add(Pair(row) + ": the rule requires a pointer but the spec payload is '" + payload + "'");
+                // Required or Optional: an Optional rule must not accept a 7.0 pointer where 7.0 has text (NOTE @N1@).
+                failures.Add(Pair(row) + ": the rule accepts a pointer (" + rule.Pointer + ") but the spec payload is '" + StripV7(payload) + "'");
             }
         }
 
@@ -339,6 +401,54 @@ public class SpecCoverageTests
 
         return pending;
     }
+
+    // A table is closed: every superstructure id (other than level 0) is the structure id of some row.
+    private static void CheckSuperstructuresAreReached(List<SpecRow> rows, string table, List<string> failures)
+    {
+        var structures = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var row in rows)
+        {
+            structures.Add(row.Structure);
+        }
+
+        var reported = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var row in rows)
+        {
+            if (row.Superstructure.Length != 0 && !structures.Contains(row.Superstructure) && reported.Add(row.Superstructure))
+            {
+                failures.Add(table + ": the superstructure id " + row.Superstructure + " is not the structure of any row");
+            }
+        }
+    }
+
+    private static Dictionary<(string, string), string> PairStructures(List<SpecRow> rows)
+    {
+        var pairs = new Dictionary<(string, string), string>();
+        foreach (var row in rows)
+        {
+            pairs.TryAdd((row.Superstructure, row.Tag), row.Structure);
+        }
+
+        return pairs;
+    }
+
+    // Structure id to payload, both as written in payloads.tsv except the structure's prefix.
+    private static Dictionary<string, string> Gedcom70Payloads()
+    {
+        var payloads = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var row in ReadTable("gedcom70", "payloads.tsv", 1))
+        {
+            payloads.Add(StripV7(row[0]), row.Length > 1 ? row[1] : "");
+        }
+
+        return payloads;
+    }
+
+    // The record id a pointer payload (@<https://gedcom.io/terms/v7/record-FAM>@) names, or null for another payload.
+    private static string? PointerRecordId(string payload) =>
+        payload.Length > 4 && payload.StartsWith("@<", StringComparison.Ordinal) && payload.EndsWith(">@", StringComparison.Ordinal)
+            ? StripV7(payload[2..^2])
+            : null;
 
     private static List<SpecRow> Gedcom70Substructures()
     {

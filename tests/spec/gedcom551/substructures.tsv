@@ -1082,12 +1082,9 @@ SOUR	DATA	SOUR-DATA	true
 SOUR	OBJE	OBJE	false	optional:record-OBJE
 SOUR	NOTE	NOTE	false	optional:record-SNOTE
 SOUR	QUAY	QUAY	true	
+SOUR	TEXT	TEXT	false	
 SOUR-EVEN	ROLE	ROLE	true	
 SOUR-DATA	DATE	DATE	true	
 SOUR-DATA	TEXT	TEXT	false	
-g551-SOUR-inline	TEXT	TEXT	false	
-g551-SOUR-inline	OBJE	OBJE	false	optional:record-OBJE
-g551-SOUR-inline	NOTE	NOTE	false	optional:record-SNOTE
-g551-SOUR-inline	QUAY	QUAY	true	
-g551-OBJE-inline	FILE	FILE	false	
-g551-OBJE-inline	TITL	TITL	true	
+OBJE	FILE	FILE	false	
+OBJE	TITL	TITL	true	

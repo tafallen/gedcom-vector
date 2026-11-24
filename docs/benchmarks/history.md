@@ -103,3 +103,11 @@ One row per benchmark per checkpoint, appended by `tools/Run-Benchmarks.ps1`. Th
 | 2026-11-24 | 989e3b8 | Plan 3 Task 8 | CreateTreeContext | 1.206 ms | 1,039,878 B | +25.8% |
 | 2026-11-24 | 989e3b8 | Plan 3 Task 8 | MeasureReadingStructures | 6.482 ms | 8,374,726 B | -2.0% |
 | 2026-11-24 | 989e3b8 | Plan 3 Task 8 | MeasureReadingDocument | 5.851 ms | 8,628,187 B | n/a |
+| 2026-11-24 | ccaee82 | Plan 3 Task 9 | MeasureParsingGedcomVector | 3.147 ms | 2,681,541 B | -3.3% |
+| 2026-11-24 | ccaee82 | Plan 3 Task 9 | MeasureExporting | 1.649 ms | 4,792,982 B | +7.0% |
+| 2026-11-24 | ccaee82 | Plan 3 Task 9 | MeasureExportingContext | 1.610 ms | 4,792,923 B | +9.8% |
+| 2026-11-24 | ccaee82 | Plan 3 Task 9 | QueryChildrenLinq | 7.343 us | 600 B | -1.7% |
+| 2026-11-24 | ccaee82 | Plan 3 Task 9 | QueryChildrenFluent | 24.11 ns | 64 B | +6.5% |
+| 2026-11-24 | ccaee82 | Plan 3 Task 9 | CreateTreeContext | 1.204 ms | 1,039,925 B | +25.6% |
+| 2026-11-24 | ccaee82 | Plan 3 Task 9 | MeasureReadingStructures | 6.493 ms | 8,374,886 B | -1.8% |
+| 2026-11-24 | ccaee82 | Plan 3 Task 9 | MeasureReadingDocument | 5.835 ms | 8,628,634 B | n/a |

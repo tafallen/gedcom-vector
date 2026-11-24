@@ -311,12 +311,7 @@ internal sealed class StructureMap<T> : StructureMap
             return;
         }
 
-        if (rule.Pointer switch
-        {
-            PointerShape.None => child.ValueIsPointer,
-            PointerShape.Required => !child.ValueIsPointer,
-            _ => false,
-        })
+        if (IsWrongShape(rule.Pointer, child))
         {
             Keep(target, child, index, context, keepExtension);
             context.Report(GedcomDiagnosticCode.InvalidPayload, child);
@@ -330,6 +325,56 @@ internal sealed class StructureMap<T> : StructureMap
 
         rule.Map(target, child, new MapScope(context, index, rule.TypeId, rule.Target));
     }
+
+    /// <summary>
+    /// Returns whether every child of <paramref name="structure"/> can be read as part of one scalar value: each has a
+    /// rule for its tag in <paramref name="version"/> under <paramref name="typeId"/>, no substructures of its own and
+    /// a payload of the rule's shape, and a <see cref="ChildRule.Single"/> rule matches at most one of them. Nothing is
+    /// recorded or reported. See <see cref="MapContext.Scalar{TParts}"/>.
+    /// </summary>
+    internal bool AcceptsAsLeaves(GedcomStructure structure, string typeId, GedcomVersions version)
+    {
+        var children = structure.Children;
+        var count = _rules.Count;
+        Span<bool> used = count <= MaxStackRules ? stackalloc bool[count] : new bool[count];
+        foreach (var child in children)
+        {
+            var rule = Find(child.Tag, version, typeId);
+            if (rule is null || child.Children.Count > 0 || IsWrongShape(rule.Pointer, child) || (rule.Single && used[rule.Index]))
+            {
+                return false;
+            }
+
+            used[rule.Index] = true;
+        }
+
+        return true;
+    }
+
+    /// <summary>
+    /// Records every child of <paramref name="structure"/> as modelled and passes it to its rule's delegate, which reads
+    /// its payload into <paramref name="parts"/>. Call only after <see cref="AcceptsAsLeaves"/> returned true.
+    /// </summary>
+    internal void MapLeaves(T parts, GedcomStructure structure, string typeId, MapContext context)
+    {
+        var children = structure.Children;
+        for (var i = 0; i < children.Count; i++)
+        {
+            var child = children[i];
+            var rule = Find(child.Tag, context.Versions, typeId)
+                ?? throw new InvalidOperationException("MapLeaves was called for a structure AcceptsAsLeaves rejects.");
+            context.Accounting?.Record(child, MappingDisposition.Modelled);
+            rule.Map(parts, child, new MapScope(context, i, rule.TypeId, rule.Target));
+        }
+    }
+
+    // A pointer where the rule takes none, or no pointer where the rule requires one.
+    private static bool IsWrongShape(PointerShape shape, GedcomStructure child) => shape switch
+    {
+        PointerShape.None => child.ValueIsPointer,
+        PointerShape.Required => !child.ValueIsPointer,
+        _ => false,
+    };
 
     private static void Keep(T target, GedcomStructure child, int index, MapContext context, Action<T, GedcomExtension> keepExtension)
     {

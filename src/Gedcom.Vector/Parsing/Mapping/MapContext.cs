@@ -247,6 +247,32 @@ internal sealed class MapContext
     }
 
     /// <summary>
+    /// Accepts <paramref name="child"/> as one scalar value whose substructures are leaves declared as rules of
+    /// <paramref name="map"/> (so the spec coverage tests see them), such as a <c>DATE</c> with its <c>TIME</c>. Unlike
+    /// <see cref="Leaf"/>, the allowed tags follow the read's version. When every substructure is accepted (see
+    /// <see cref="StructureMap{T}.AcceptsAsLeaves"/>), records the child and its substructures as modelled, passes each
+    /// substructure to its rule's delegate to fill <paramref name="parts"/>, and returns true; the caller then builds
+    /// the value from <paramref name="parts"/>. Otherwise keeps the whole child as an extension of
+    /// <paramref name="parent"/> with <see cref="GedcomDiagnosticCode.UnexpectedSubstructure"/> and returns false.
+    /// </summary>
+    public bool Scalar<TParts>(GedcomStructure child, GedcomElement parent, MapScope scope, StructureMap<TParts> map, TParts parts)
+        where TParts : class
+    {
+        if (!map.AcceptsAsLeaves(child, scope.TypeId, Versions))
+        {
+            KeepExtension(child, parent, scope.Index);
+            Report(GedcomDiagnosticCode.UnexpectedSubstructure, child);
+            return false;
+        }
+
+        Accounting?.Record(child, MappingDisposition.Modelled);
+        _path.Add(child.Tag);
+        map.MapLeaves(parts, child, scope.TypeId, this);
+        _path.RemoveAt(_path.Count - 1);
+        return true;
+    }
+
+    /// <summary>
     /// Keeps <paramref name="child"/> verbatim as an extension of <paramref name="parent"/> at <paramref name="index"/>,
     /// for a delegate that rejects a child its rule matched (raise the diagnostic with <see cref="Report"/>).
     /// </summary>

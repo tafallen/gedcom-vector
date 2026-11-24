@@ -11,7 +11,14 @@ internal static class MappingRegistry
 {
     private static readonly StructureMap[] AllMaps =
     [
-        GedcomModelMapper.DocumentMap,
+        RecordMaps.DocumentMap,
+        RecordMaps.SubmitterMap,
+        RecordMaps.RepositoryMap,
+        CommonMaps.AddressMap,
+        CommonMaps.IdentifierMap,
+        CommonMaps.ChangeDateMap,
+        CommonMaps.CreationDateMap,
+        CommonMaps.DatePartsMap,
     ];
 
     private static readonly FrozenDictionary<string, StructureMap> ByTypeId = Index(AllMaps);

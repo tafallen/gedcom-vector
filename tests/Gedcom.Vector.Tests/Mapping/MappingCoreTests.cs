@@ -521,7 +521,7 @@ public class MappingCoreTests
     public void RegistryServesTheDocumentMap()
     {
         Assert.True(MappingRegistry.TryGetMap("", out var map));
-        Assert.Same(GedcomModelMapper.DocumentMap, map);
+        Assert.Same(RecordMaps.DocumentMap, map);
         Assert.Contains(map.Rules, r => r.Tag == "TRLR" && r.TypeId == "TRLR" && r.Single);
         Assert.False(MappingRegistry.TryGetMap("PROBE", out _));
     }

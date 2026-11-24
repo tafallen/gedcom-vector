@@ -388,3 +388,50 @@ static Gedcom.Vector.Model.GedcomEnumValue.Parse<TEnum>(string! raw) -> Gedcom.V
 static Gedcom.Vector.Model.GedcomEnumValue<TEnum>.operator !=(Gedcom.Vector.Model.GedcomEnumValue<TEnum> left, Gedcom.Vector.Model.GedcomEnumValue<TEnum> right) -> bool
 static Gedcom.Vector.Model.GedcomEnumValue<TEnum>.operator ==(Gedcom.Vector.Model.GedcomEnumValue<TEnum> left, Gedcom.Vector.Model.GedcomEnumValue<TEnum> right) -> bool
 ~override Gedcom.Vector.Model.GedcomEnumValue<TEnum>.Equals(object obj) -> bool
+Gedcom.Vector.Model.Address
+Gedcom.Vector.Model.Address.Address() -> void
+Gedcom.Vector.Model.Address.City.get -> string?
+Gedcom.Vector.Model.Address.City.set -> void
+Gedcom.Vector.Model.Address.Country.get -> string?
+Gedcom.Vector.Model.Address.Country.set -> void
+Gedcom.Vector.Model.Address.Line1.get -> string?
+Gedcom.Vector.Model.Address.Line1.set -> void
+Gedcom.Vector.Model.Address.Line2.get -> string?
+Gedcom.Vector.Model.Address.Line2.set -> void
+Gedcom.Vector.Model.Address.Line3.get -> string?
+Gedcom.Vector.Model.Address.Line3.set -> void
+Gedcom.Vector.Model.Address.PostalCode.get -> string?
+Gedcom.Vector.Model.Address.PostalCode.set -> void
+Gedcom.Vector.Model.Address.State.get -> string?
+Gedcom.Vector.Model.Address.State.set -> void
+Gedcom.Vector.Model.Address.Text.get -> string?
+Gedcom.Vector.Model.Address.Text.set -> void
+Gedcom.Vector.Model.ChangeDate.Date.get -> Gedcom.Vector.Model.GedcomDate?
+Gedcom.Vector.Model.ChangeDate.Date.set -> void
+Gedcom.Vector.Model.Contact
+Gedcom.Vector.Model.Contact.Contact() -> void
+Gedcom.Vector.Model.Contact.Emails.get -> System.Collections.Generic.List<string!>!
+Gedcom.Vector.Model.Contact.Faxes.get -> System.Collections.Generic.List<string!>!
+Gedcom.Vector.Model.Contact.Phones.get -> System.Collections.Generic.List<string!>!
+Gedcom.Vector.Model.Contact.WebPages.get -> System.Collections.Generic.List<string!>!
+Gedcom.Vector.Model.CreationDate.Date.get -> Gedcom.Vector.Model.GedcomDate?
+Gedcom.Vector.Model.CreationDate.Date.set -> void
+Gedcom.Vector.Model.Identifier.Kind.get -> Gedcom.Vector.Model.IdentifierKind
+Gedcom.Vector.Model.Identifier.Kind.set -> void
+Gedcom.Vector.Model.Identifier.Type.get -> string?
+Gedcom.Vector.Model.Identifier.Type.set -> void
+Gedcom.Vector.Model.Identifier.Value.get -> string?
+Gedcom.Vector.Model.Identifier.Value.set -> void
+Gedcom.Vector.Model.RepositoryRecord.Address.get -> Gedcom.Vector.Model.Address?
+Gedcom.Vector.Model.RepositoryRecord.Address.set -> void
+Gedcom.Vector.Model.RepositoryRecord.Contact.get -> Gedcom.Vector.Model.Contact?
+Gedcom.Vector.Model.RepositoryRecord.Contact.set -> void
+Gedcom.Vector.Model.RepositoryRecord.Name.get -> string?
+Gedcom.Vector.Model.RepositoryRecord.Name.set -> void
+Gedcom.Vector.Model.SubmitterRecord.Address.get -> Gedcom.Vector.Model.Address?
+Gedcom.Vector.Model.SubmitterRecord.Address.set -> void
+Gedcom.Vector.Model.SubmitterRecord.Contact.get -> Gedcom.Vector.Model.Contact?
+Gedcom.Vector.Model.SubmitterRecord.Contact.set -> void
+Gedcom.Vector.Model.SubmitterRecord.Languages.get -> System.Collections.Generic.List<string!>!
+Gedcom.Vector.Model.SubmitterRecord.Name.get -> string?
+Gedcom.Vector.Model.SubmitterRecord.Name.set -> void

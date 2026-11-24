@@ -1,0 +1,173 @@
+using Gedcom.Vector.Diagnostics;
+using Gedcom.Vector.Model;
+
+namespace Gedcom.Vector.Parsing.Mapping;
+
+/// <summary>
+/// The level-0 dispatch (<see cref="DocumentMap"/>), the rules every record shares (<see cref="AddRecordRules{TRecord}"/>)
+/// and the submitter and repository record maps.
+/// </summary>
+internal static class RecordMaps
+{
+    /// <summary>The children of <c>SUBM</c>. <c>OBJE</c> arrives with the multimedia link maps.</summary>
+    internal static readonly StructureMap<SubmitterRecord> SubmitterMap = new StructureMap<SubmitterRecord>("record-SUBM")
+        .Add("NAME", "NAME", GedcomVersions.Both, static (submitter, child, scope) =>
+        {
+            if (scope.Context.Leaf(child, submitter, scope, []))
+            {
+                submitter.Name = child.Value;
+            }
+        }, single: true)
+        .AddAddressAndContact()
+        .Add("LANG", "SUBM-LANG", GedcomVersions.Both, static (submitter, child, scope) =>
+        {
+            if (scope.Context.Leaf(child, submitter, scope, []))
+            {
+                submitter.Languages.Add(child.Value ?? "");
+            }
+        })
+        .AddRecordRules("record-SUBM");
+
+    /// <summary>The children of <c>REPO</c>.</summary>
+    internal static readonly StructureMap<RepositoryRecord> RepositoryMap = new StructureMap<RepositoryRecord>("record-REPO")
+        .Add("NAME", "NAME", GedcomVersions.Both, static (repository, child, scope) =>
+        {
+            if (scope.Context.Leaf(child, repository, scope, []))
+            {
+                repository.Name = child.Value;
+            }
+        }, single: true)
+        .AddAddressAndContact()
+        .AddRecordRules("record-REPO");
+
+    /// <summary>
+    /// The level-0 rules, in the 7.0 grammar's order (header, the records, trailer) with the 5.5.1-only records after.
+    /// A record rule maps its record with <see cref="MapContext.MapRecord{TRecord}"/> and its <see cref="RecordKind"/>.
+    /// The placeholder rules keep their record as an <see cref="ExtensionRecord"/> until their area task maps them; they
+    /// already give each record its version and the header and submission their cardinality.
+    /// </summary>
+    internal static readonly StructureMap<GedcomDocument> DocumentMap = new StructureMap<GedcomDocument>("")
+        .AddPlaceholder("HEAD", "HEAD", GedcomVersions.Both, KeepAsExtensionRecord, single: true)
+        .AddPlaceholder("FAM", "record-FAM", GedcomVersions.Both, KeepAsExtensionRecord)
+        .AddPlaceholder("INDI", "record-INDI", GedcomVersions.Both, KeepAsExtensionRecord)
+        .AddPlaceholder("OBJE", "record-OBJE", GedcomVersions.Both, KeepAsExtensionRecord)
+        .Add("REPO", "record-REPO", GedcomVersions.Both, static (document, record, scope) =>
+            document.Repositories.Add(scope.Context.MapRecord(record, scope, new RepositoryRecord(), RepositoryMap, RecordKind.Repository)))
+        .AddPlaceholder("SNOTE", "record-SNOTE", GedcomVersions.V70, KeepAsExtensionRecord)
+        .AddPlaceholder("SOUR", "record-SOUR", GedcomVersions.Both, KeepAsExtensionRecord)
+        .Add("SUBM", "record-SUBM", GedcomVersions.Both, static (document, record, scope) =>
+            document.Submitters.Add(scope.Context.MapRecord(record, scope, new SubmitterRecord(), SubmitterMap, RecordKind.Submitter)))
+        .Add("TRLR", "TRLR", GedcomVersions.Both, MapTrailer, single: true)
+        .AddPlaceholder("NOTE", "g551-record-NOTE", GedcomVersions.V551, KeepAsExtensionRecord)
+        .AddPlaceholder("SUBN", "g551-record-SUBN", GedcomVersions.V551, KeepAsExtensionRecord, single: true);
+
+    // The 5.5.1 identifier tags a record allows; 7.0 allows REFN, UID and EXID in every record.
+    [Flags]
+    private enum Identifiers551
+    {
+        None = 0,
+        Refn = 1,
+        Rin = 2,
+        Afn = 4,
+        Rfn = 8,
+    }
+
+    /// <summary>
+    /// Adds the rules every record shares to <paramref name="map"/>, under <paramref name="recordTypeId"/>: the
+    /// identifiers (<c>REFN</c>, <c>UID</c>, <c>EXID</c>, <c>RIN</c>, <c>AFN</c>, <c>RFN</c>) into
+    /// <see cref="GedcomRecord.Identifiers"/>, <c>CHAN</c> and the 7.0 <c>CREA</c>. Each record gets exactly the tags its
+    /// spec tables define in each version (Ruling 2), from one table here, so a record map never lists them itself.
+    /// </summary>
+    /// <param name="map">The record's map.</param>
+    /// <param name="recordTypeId">The record's structure type id, one <paramref name="map"/> serves.</param>
+    /// <returns><paramref name="map"/>.</returns>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="recordTypeId"/> is not a record type id.</exception>
+    internal static StructureMap<TRecord> AddRecordRules<TRecord>(this StructureMap<TRecord> map, string recordTypeId)
+        where TRecord : GedcomRecord
+    {
+        var (versions, identifiers551) = RecordTags(recordTypeId);
+        var in70 = versions & GedcomVersions.V70;
+        var under = new[] { recordTypeId };
+        AddIf(map, "REFN", "REFN", in70 | In551(versions, identifiers551, Identifiers551.Refn), MapRefn, single: false, under);
+        AddIf(map, "UID", "UID", in70, MapUid, single: false, under);
+        AddIf(map, "EXID", "EXID", in70, MapExid, single: false, under);
+        AddIf(map, "RIN", "g551-RIN", In551(versions, identifiers551, Identifiers551.Rin), MapRin, single: true, under);
+        AddIf(map, "AFN", "g551-AFN", In551(versions, identifiers551, Identifiers551.Afn), MapAfn, single: true, under);
+        AddIf(map, "RFN", "g551-RFN", In551(versions, identifiers551, Identifiers551.Rfn), MapRfn, single: true, under);
+        AddIf(map, "CHAN", "CHAN", versions, MapChange, single: true, under);
+        AddIf(map, "CREA", "CREA", in70, MapCreation, single: true, under);
+        return map;
+    }
+
+    // Per the 7.0 and 5.5.1 substructure tables.
+    private static (GedcomVersions Versions, Identifiers551 Identifiers) RecordTags(string recordTypeId) => recordTypeId switch
+    {
+        "record-INDI" => (GedcomVersions.Both, Identifiers551.Refn | Identifiers551.Rin | Identifiers551.Afn | Identifiers551.Rfn),
+        "record-FAM" or "record-OBJE" or "record-REPO" or "record-SOUR" => (GedcomVersions.Both, Identifiers551.Refn | Identifiers551.Rin),
+        "record-SUBM" => (GedcomVersions.Both, Identifiers551.Rin | Identifiers551.Rfn),
+        "record-SNOTE" => (GedcomVersions.V70, Identifiers551.None),
+        "g551-record-NOTE" => (GedcomVersions.V551, Identifiers551.Refn | Identifiers551.Rin),
+        "g551-record-SUBN" => (GedcomVersions.V551, Identifiers551.Rin),
+        _ => throw new ArgumentOutOfRangeException(nameof(recordTypeId), recordTypeId, "Not a record structure type id."),
+    };
+
+    private static GedcomVersions In551(GedcomVersions versions, Identifiers551 allowed, Identifiers551 tag) =>
+        (allowed & tag) != 0 ? versions & GedcomVersions.V551 : 0;
+
+    private static void AddIf<TRecord>(
+        StructureMap<TRecord> map, string tag, string typeId, GedcomVersions versions, ChildMapper<TRecord> rule, bool single, string[] under)
+        where TRecord : GedcomRecord
+    {
+        if (versions != 0)
+        {
+            map.Add(tag, typeId, versions, rule, single: single, under: under);
+        }
+    }
+
+    private static void MapRefn(GedcomRecord record, GedcomStructure child, MapScope scope) => AddIdentifier(record, child, scope, IdentifierKind.Refn);
+
+    private static void MapUid(GedcomRecord record, GedcomStructure child, MapScope scope) => AddIdentifier(record, child, scope, IdentifierKind.Uid);
+
+    private static void MapExid(GedcomRecord record, GedcomStructure child, MapScope scope) => AddIdentifier(record, child, scope, IdentifierKind.Exid);
+
+    private static void MapRin(GedcomRecord record, GedcomStructure child, MapScope scope) => AddIdentifier(record, child, scope, IdentifierKind.Rin);
+
+    private static void MapAfn(GedcomRecord record, GedcomStructure child, MapScope scope) => AddIdentifier(record, child, scope, IdentifierKind.Afn);
+
+    private static void MapRfn(GedcomRecord record, GedcomStructure child, MapScope scope) => AddIdentifier(record, child, scope, IdentifierKind.Rfn);
+
+    private static void AddIdentifier(GedcomRecord record, GedcomStructure child, MapScope scope, IdentifierKind kind) =>
+        record.Identifiers.Add(scope.Context.Element(child, scope, new Identifier { Kind = kind, Value = child.Value }, CommonMaps.IdentifierMap));
+
+    private static void MapChange(GedcomRecord record, GedcomStructure child, MapScope scope) =>
+        record.Change = scope.Context.Element(child, scope, new ChangeDate(), CommonMaps.ChangeDateMap);
+
+    private static void MapCreation(GedcomRecord record, GedcomStructure child, MapScope scope) =>
+        record.Creation = scope.Context.Element(child, scope, new CreationDate(), CommonMaps.CreationDateMap);
+
+    private static void KeepAsExtensionRecord(GedcomDocument document, GedcomStructure record, MapScope scope)
+    {
+        scope.Context.Accounting?.Record(record, MappingDisposition.Extension);
+        scope.Context.IndexRecord(record, RecordKind.Extension);
+        document.ExtensionRecords.Add(new ExtensionRecord { Structure = record, SourceOrder = scope.Index });
+    }
+
+    // TRLR holds nothing. One with a payload, an xref or substructures is kept whole, so nothing is lost.
+    private static void MapTrailer(GedcomDocument document, GedcomStructure trailer, MapScope scope)
+    {
+        if (trailer.Value is not null || trailer.Xref is not null)
+        {
+            KeepAsExtensionRecord(document, trailer, scope);
+            scope.Context.Report(GedcomDiagnosticCode.InvalidPayload, trailer);
+        }
+        else if (trailer.Children.Count > 0)
+        {
+            KeepAsExtensionRecord(document, trailer, scope);
+            scope.Context.Report(GedcomDiagnosticCode.UnexpectedSubstructure, trailer);
+        }
+        else
+        {
+            scope.Context.Accounting?.Record(trailer, MappingDisposition.Modelled);
+        }
+    }
+}

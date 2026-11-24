@@ -440,8 +440,8 @@ public class MappingCoreTests
         var result = MappingTestReader.Read("0 _X a\n0 FOO secret\n0 @I1@ INDI\n1 NAME n\n0 @N1@\n", GedcomSpecVersion.Gedcom70);
         var document = result.Document;
 
-        Assert.Equal(["HEAD", "_X", "FOO", "INDI", ""], document.ExtensionRecords.Select(r => r.Structure.Tag));
-        Assert.Equal([0, 1, 2, 3, 4], document.ExtensionRecords.Select(r => r.SourceOrder ?? -1));
+        Assert.Equal(["_X", "FOO", "INDI", ""], document.ExtensionRecords.Select(r => r.Structure.Tag));
+        Assert.Equal([1, 2, 3, 4], document.ExtensionRecords.Select(r => r.SourceOrder ?? -1));
         var diagnostic = Assert.Single(document.Diagnostics, d => d.Code == GedcomDiagnosticCode.UnmodelledStandardTag);
         Assert.Equal(5, diagnostic.Line);
         Assert.Equal("FOO", diagnostic.TagPath);
@@ -459,7 +459,8 @@ public class MappingCoreTests
         var in551 = MappingTestReader.Read("0 @S1@ SUBN\n0 @N1@ NOTE text\n0 @N2@ SNOTE text\n", GedcomSpecVersion.Gedcom551).Document;
 
         Assert.Equal(["SNOTE"], in551.Diagnostics.Where(d => d.Code == GedcomDiagnosticCode.UnmodelledStandardTag).Select(d => d.TagPath));
-        Assert.Equal(["HEAD", "SUBN", "NOTE", "SNOTE"], in551.ExtensionRecords.Select(r => r.Structure.Tag));
+        Assert.NotNull(in551.Submission);
+        Assert.Equal(["NOTE", "SNOTE"], in551.ExtensionRecords.Select(r => r.Structure.Tag));
     }
 
     [Fact]
@@ -467,7 +468,7 @@ public class MappingCoreTests
     {
         var result = MappingTestReader.Read("", GedcomSpecVersion.Gedcom551);
 
-        Assert.Equal(["HEAD"], result.Document.ExtensionRecords.Select(r => r.Structure.Tag));
+        Assert.Empty(result.Document.ExtensionRecords);
         var trailer = result.ModelAccounting!.Records[^1];
         Assert.Equal("TRLR", trailer.Tag);
         Assert.True(result.ModelAccounting.TryGet(trailer, out var disposition));
@@ -482,8 +483,9 @@ public class MappingCoreTests
         var document = result.Document;
 
         // Lines 1 to 5 are the header; the body is lines 6 to 9 and the test reader's TRLR is line 10.
-        Assert.Equal(["HEAD", "HEAD", "SUBN", "SUBN", "TRLR"], document.ExtensionRecords.Select(r => r.Structure.Tag));
-        Assert.Equal([0, 1, 2, 3, 5], document.ExtensionRecords.Select(r => r.SourceOrder ?? -1));
+        Assert.Equal(["HEAD", "SUBN", "TRLR"], document.ExtensionRecords.Select(r => r.Structure.Tag));
+        Assert.Equal("@S1@", document.Submission!.Xref);
+        Assert.Equal([1, 3, 5], document.ExtensionRecords.Select(r => r.SourceOrder ?? -1));
         var exceeded = document.Diagnostics.Where(d => d.Code == GedcomDiagnosticCode.CardinalityExceeded).ToList();
         Assert.Equal(["HEAD", "SUBN", "TRLR"], exceeded.Select(d => d.TagPath));
         Assert.Equal("@S2@", exceeded[1].RecordXref);
@@ -498,7 +500,7 @@ public class MappingCoreTests
         var document = MappingTestReader.Read(trailer, GedcomSpecVersion.Gedcom70).Document;
 
         // The malformed TRLR uses up the single trailer, so the test reader's own TRLR is kept too.
-        Assert.Equal(["HEAD", "TRLR", "TRLR"], document.ExtensionRecords.Select(r => r.Structure.Tag));
+        Assert.Equal(["TRLR", "TRLR"], document.ExtensionRecords.Select(r => r.Structure.Tag));
         Assert.Equal(4, Assert.Single(document.Diagnostics, d => d.Code == code).Line);
         Assert.Single(document.Diagnostics, d => d.Code == GedcomDiagnosticCode.CardinalityExceeded);
         Assert.DoesNotContain(document.Diagnostics, d => d.ToString().Contains("junk", StringComparison.Ordinal));

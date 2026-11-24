@@ -540,3 +540,88 @@ Gedcom.Vector.Model.SourceText.MimeType.set -> void
 Gedcom.Vector.Model.SourceText.SourceText() -> void
 Gedcom.Vector.Model.SourceText.Text.get -> string?
 Gedcom.Vector.Model.SourceText.Text.set -> void
+Gedcom.Vector.Model.Corporation
+Gedcom.Vector.Model.Corporation.Address.get -> Gedcom.Vector.Model.Address?
+Gedcom.Vector.Model.Corporation.Address.set -> void
+Gedcom.Vector.Model.Corporation.Contact.get -> Gedcom.Vector.Model.Contact?
+Gedcom.Vector.Model.Corporation.Contact.set -> void
+Gedcom.Vector.Model.Corporation.Corporation() -> void
+Gedcom.Vector.Model.Corporation.Name.get -> string?
+Gedcom.Vector.Model.Corporation.Name.set -> void
+Gedcom.Vector.Model.Header.CharacterSet.get -> string?
+Gedcom.Vector.Model.Header.CharacterSet.set -> void
+Gedcom.Vector.Model.Header.CharacterSetVersion.get -> string?
+Gedcom.Vector.Model.Header.CharacterSetVersion.set -> void
+Gedcom.Vector.Model.Header.Copyright.get -> string?
+Gedcom.Vector.Model.Header.Copyright.set -> void
+Gedcom.Vector.Model.Header.Destination.get -> string?
+Gedcom.Vector.Model.Header.Destination.set -> void
+Gedcom.Vector.Model.Header.FileName.get -> string?
+Gedcom.Vector.Model.Header.FileName.set -> void
+Gedcom.Vector.Model.Header.GedcomForm.get -> string?
+Gedcom.Vector.Model.Header.GedcomForm.set -> void
+Gedcom.Vector.Model.Header.GedcomFormVersion.get -> string?
+Gedcom.Vector.Model.Header.GedcomFormVersion.set -> void
+Gedcom.Vector.Model.Header.GedcomVersion.get -> string?
+Gedcom.Vector.Model.Header.GedcomVersion.set -> void
+Gedcom.Vector.Model.Header.Language.get -> string?
+Gedcom.Vector.Model.Header.Language.set -> void
+Gedcom.Vector.Model.Header.Note.get -> Gedcom.Vector.Model.NoteStructure?
+Gedcom.Vector.Model.Header.Note.set -> void
+Gedcom.Vector.Model.Header.PlaceForm.get -> string?
+Gedcom.Vector.Model.Header.PlaceForm.set -> void
+Gedcom.Vector.Model.Header.Schema.get -> System.Collections.Generic.List<Gedcom.Vector.Model.SchemaTag!>!
+Gedcom.Vector.Model.Header.SourceSystem.get -> Gedcom.Vector.Model.HeaderSource?
+Gedcom.Vector.Model.Header.SourceSystem.set -> void
+Gedcom.Vector.Model.Header.SubmissionXref.get -> string?
+Gedcom.Vector.Model.Header.SubmissionXref.set -> void
+Gedcom.Vector.Model.Header.SubmitterXref.get -> string?
+Gedcom.Vector.Model.Header.SubmitterXref.set -> void
+Gedcom.Vector.Model.Header.TransmissionDate.get -> Gedcom.Vector.Model.GedcomDate?
+Gedcom.Vector.Model.Header.TransmissionDate.set -> void
+Gedcom.Vector.Model.HeaderSource
+Gedcom.Vector.Model.HeaderSource.Corporation.get -> Gedcom.Vector.Model.Corporation?
+Gedcom.Vector.Model.HeaderSource.Corporation.set -> void
+Gedcom.Vector.Model.HeaderSource.Data.get -> Gedcom.Vector.Model.HeaderSourceData?
+Gedcom.Vector.Model.HeaderSource.Data.set -> void
+Gedcom.Vector.Model.HeaderSource.HeaderSource() -> void
+Gedcom.Vector.Model.HeaderSource.Id.get -> string?
+Gedcom.Vector.Model.HeaderSource.Id.set -> void
+Gedcom.Vector.Model.HeaderSource.Name.get -> string?
+Gedcom.Vector.Model.HeaderSource.Name.set -> void
+Gedcom.Vector.Model.HeaderSource.Version.get -> string?
+Gedcom.Vector.Model.HeaderSource.Version.set -> void
+Gedcom.Vector.Model.HeaderSourceData
+Gedcom.Vector.Model.HeaderSourceData.Copyright.get -> string?
+Gedcom.Vector.Model.HeaderSourceData.Copyright.set -> void
+Gedcom.Vector.Model.HeaderSourceData.Date.get -> Gedcom.Vector.Model.GedcomDate?
+Gedcom.Vector.Model.HeaderSourceData.Date.set -> void
+Gedcom.Vector.Model.HeaderSourceData.HeaderSourceData() -> void
+Gedcom.Vector.Model.HeaderSourceData.Name.get -> string?
+Gedcom.Vector.Model.HeaderSourceData.Name.set -> void
+Gedcom.Vector.Model.SchemaTag
+Gedcom.Vector.Model.SchemaTag.<Clone>$() -> Gedcom.Vector.Model.SchemaTag!
+Gedcom.Vector.Model.SchemaTag.Deconstruct(out string! Tag, out string! Uri) -> void
+Gedcom.Vector.Model.SchemaTag.Equals(Gedcom.Vector.Model.SchemaTag? other) -> bool
+Gedcom.Vector.Model.SchemaTag.SchemaTag(string! Tag, string! Uri) -> void
+Gedcom.Vector.Model.SchemaTag.Tag.get -> string!
+Gedcom.Vector.Model.SchemaTag.Tag.init -> void
+Gedcom.Vector.Model.SchemaTag.Uri.get -> string!
+Gedcom.Vector.Model.SchemaTag.Uri.init -> void
+Gedcom.Vector.Model.SubmissionRecord.AncestorGenerations.get -> int?
+Gedcom.Vector.Model.SubmissionRecord.AncestorGenerations.set -> void
+Gedcom.Vector.Model.SubmissionRecord.DescendantGenerations.get -> int?
+Gedcom.Vector.Model.SubmissionRecord.DescendantGenerations.set -> void
+Gedcom.Vector.Model.SubmissionRecord.FamilyFileName.get -> string?
+Gedcom.Vector.Model.SubmissionRecord.FamilyFileName.set -> void
+Gedcom.Vector.Model.SubmissionRecord.OrdinanceProcessFlag.get -> string?
+Gedcom.Vector.Model.SubmissionRecord.OrdinanceProcessFlag.set -> void
+Gedcom.Vector.Model.SubmissionRecord.SubmitterXref.get -> string?
+Gedcom.Vector.Model.SubmissionRecord.SubmitterXref.set -> void
+Gedcom.Vector.Model.SubmissionRecord.TempleCode.get -> string?
+Gedcom.Vector.Model.SubmissionRecord.TempleCode.set -> void
+override Gedcom.Vector.Model.SchemaTag.Equals(object? obj) -> bool
+override Gedcom.Vector.Model.SchemaTag.GetHashCode() -> int
+override Gedcom.Vector.Model.SchemaTag.ToString() -> string!
+static Gedcom.Vector.Model.SchemaTag.operator !=(Gedcom.Vector.Model.SchemaTag? left, Gedcom.Vector.Model.SchemaTag? right) -> bool
+static Gedcom.Vector.Model.SchemaTag.operator ==(Gedcom.Vector.Model.SchemaTag? left, Gedcom.Vector.Model.SchemaTag? right) -> bool

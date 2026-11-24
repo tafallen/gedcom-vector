@@ -31,6 +31,15 @@ internal static class MappingRegistry
         NoteCitationMediaMaps.FileMap,
         NoteCitationMediaMaps.FileTranslationMap,
         NoteCitationMediaMaps.MediumPartsMap,
+        HeaderMaps.HeaderMap,
+        HeaderMaps.SourceMap,
+        HeaderMaps.SourceDataMap,
+        HeaderMaps.CorporationMap,
+        HeaderMaps.GedcMap,
+        HeaderMaps.CharMap,
+        HeaderMaps.PlaceMap,
+        HeaderMaps.SchemaMap,
+        HeaderMaps.SubmissionMap,
     ];
 
     private static readonly FrozenDictionary<string, StructureMap> ByTypeId = Index(AllMaps);

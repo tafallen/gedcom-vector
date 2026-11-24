@@ -342,7 +342,8 @@ internal static class NoteCitationMediaMaps
         return true;
     }
 
-    private static NoteStructure MapNote(GedcomStructure child, MapScope scope)
+    // Also used by the header, whose single note slot has its own rules (Task 9).
+    internal static NoteStructure MapNote(GedcomStructure child, MapScope scope)
     {
         var note = new NoteStructure();
         if (child.ValueIsPointer)

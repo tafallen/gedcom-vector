@@ -298,8 +298,9 @@ public class GedcomDocumentReaderTests
         // Lines: 1 stray, 2 to 5 HEAD, 6 FOO, 7 TRLR.
         var result = Read("stray\n" + Head("5.5.1") + "0 FOO x\n0 TRLR\n", options: new GedcomReadOptions { RecordLineAccounting = true });
 
-        Assert.Equal(["", "HEAD", "FOO"], result.Document.ExtensionRecords.ConvertAll(r => r.Structure.Tag));
-        Assert.Equal([0, 1, 2], result.Document.ExtensionRecords.ConvertAll(r => r.SourceOrder ?? -1));
+        Assert.Equal(["", "FOO"], result.Document.ExtensionRecords.ConvertAll(r => r.Structure.Tag));
+        Assert.Equal(1, result.Document.Header.SourceOrder);
+        Assert.Equal([0, 2],result.Document.ExtensionRecords.ConvertAll(r => r.SourceOrder ?? -1));
         Assert.Equal(6, Single(result.Document, GedcomDiagnosticCode.UnmodelledStandardTag).Line);
         Assert.NotNull(result.ModelAccounting);
         Assert.Equal(4, result.ModelAccounting.Records.Count);

@@ -93,8 +93,8 @@ internal static class CommonMaps
     /// <c>DATE-exact</c> (<c>TIME</c> in both versions) and <c>DATE</c> (the citation and event date: <c>TIME</c> and
     /// <c>PHRASE</c> in 7.0, none in 5.5.1); the header date adds its type id.
     /// </summary>
-    internal static readonly StructureMap<DateParts> DatePartsMap = new StructureMap<DateParts>("DATE-exact", "DATE")
-        .Add("TIME", "TIME", GedcomVersions.Both, MapTime, single: true, under: ["DATE-exact"])
+    internal static readonly StructureMap<DateParts> DatePartsMap = new StructureMap<DateParts>("DATE-exact", "DATE", "HEAD-DATE")
+        .Add("TIME", "TIME", GedcomVersions.Both, MapTime, single: true, under: ["DATE-exact", "HEAD-DATE"])
         .Add("TIME", "TIME", GedcomVersions.V70, MapTime, single: true, under: ["DATE"])
         .Add("PHRASE", "PHRASE", GedcomVersions.V70, static (parts, child, _) => parts.Phrase = child.Value ?? "", single: true, under: ["DATE"]);
 

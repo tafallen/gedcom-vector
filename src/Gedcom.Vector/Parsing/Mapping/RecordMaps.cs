@@ -48,7 +48,7 @@ internal static class RecordMaps
     /// already give each record its version and the header and submission their cardinality.
     /// </summary>
     internal static readonly StructureMap<GedcomDocument> DocumentMap = new StructureMap<GedcomDocument>("")
-        .AddPlaceholder("HEAD", "HEAD", GedcomVersions.Both, KeepAsExtensionRecord, single: true)
+        .Add("HEAD", "HEAD", GedcomVersions.Both, MapHeader, single: true)
         .AddPlaceholder("FAM", "record-FAM", GedcomVersions.Both, KeepAsExtensionRecord)
         .AddPlaceholder("INDI", "record-INDI", GedcomVersions.Both, KeepAsExtensionRecord)
         .AddPlaceholder("OBJE", "record-OBJE", GedcomVersions.Both, KeepAsExtensionRecord)
@@ -60,7 +60,8 @@ internal static class RecordMaps
             document.Submitters.Add(scope.Context.MapRecord(record, scope, new SubmitterRecord(), SubmitterMap, RecordKind.Submitter)))
         .Add("TRLR", "TRLR", GedcomVersions.Both, MapTrailer, single: true)
         .AddPlaceholder("NOTE", "g551-record-NOTE", GedcomVersions.V551, KeepAsExtensionRecord)
-        .AddPlaceholder("SUBN", "g551-record-SUBN", GedcomVersions.V551, KeepAsExtensionRecord, single: true);
+        .Add("SUBN", "g551-record-SUBN", GedcomVersions.V551, static (document, record, scope) =>
+            document.Submission = scope.Context.MapRecord(record, scope, new SubmissionRecord(), HeaderMaps.SubmissionMap, RecordKind.Submission), single: true);
 
     // The 5.5.1 identifier tags a record allows; 7.0 allows REFN, UID and EXID in every record.
     [Flags]
@@ -152,6 +153,20 @@ internal static class RecordMaps
 
     private static void MapCreation(GedcomRecord record, GedcomStructure child, MapScope scope) =>
         record.Creation = scope.Context.Element(child, scope, new CreationDate(), CommonMaps.CreationDateMap);
+
+    // The header has no xref and no payload; one that has either is kept whole, so nothing is lost.
+    private static void MapHeader(GedcomDocument document, GedcomStructure header, MapScope scope)
+    {
+        if (header.Value is not null || header.Xref is not null)
+        {
+            KeepAsExtensionRecord(document, header, scope);
+            scope.Context.Report(GedcomDiagnosticCode.InvalidPayload, header);
+        }
+        else
+        {
+            document.Header = scope.Context.Element(header, scope, new Header(), HeaderMaps.HeaderMap);
+        }
+    }
 
     private static void KeepAsExtensionRecord(GedcomDocument document, GedcomStructure record, MapScope scope)
     {

@@ -122,7 +122,8 @@ internal static class FamilyMaps
     private static void MapAttribute(Family family, GedcomStructure child, MapScope scope, FamilyAttributeKind kind) =>
         family.Attributes.Add(scope.Context.Element(child, scope, new FamilyAttributeStructure { Kind = kind, Value = child.Value }, FamilyAttributeMap));
 
-    // A HUSB or WIFE of an event: no payload, and one AGE as its only child. Anything else keeps the whole structure.
+    // A HUSB or WIFE of an event: no payload, and one AGE as its only child. Anything else keeps the whole structure: a
+    // payload, or no AGE at all (missing required content), is InvalidPayload (3005); another child is 3003 via Scalar.
     private static GedcomAge? ReadSpouseAge(GedcomStructure child, GedcomElement owner, MapScope scope)
     {
         if (child.Value is not null || child.ChildCount == 0)

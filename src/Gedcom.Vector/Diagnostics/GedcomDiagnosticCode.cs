@@ -69,7 +69,10 @@ public enum GedcomDiagnosticCode
     /// <summary>An enumerated payload is not in its enumeration; the text was kept as written (Warning).</summary>
     UnknownEnumValue = 3004,
 
-    /// <summary>A payload is of the wrong kind, for example text where a pointer is required; it was kept as written (Warning).</summary>
+    /// <summary>
+    /// A payload is of the wrong kind, for example text where a pointer is required, or a structure lacks the content it
+    /// requires (a <c>HUSB</c> with no pointer, a bare <c>HUSB</c> under a family event); it was kept as written (Warning).
+    /// </summary>
     InvalidPayload = 3005,
 
     /// <summary>A pointer names no record; it was kept as written (Warning).</summary>

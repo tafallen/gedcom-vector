@@ -637,9 +637,9 @@ public class FamilyLdsTests
     }
 
     [Theory]
-    [InlineData(GedcomSpecVersion.Gedcom70, "COMPLETED")]
-    [InlineData(GedcomSpecVersion.Gedcom551, "COMPLETED")]
-    public void MapsSpouseSealing(GedcomSpecVersion version, string status)
+    [InlineData(GedcomSpecVersion.Gedcom70, "COMPLETED", OrdinanceStatus.Completed)]
+    [InlineData(GedcomSpecVersion.Gedcom551, "DNS/CAN", OrdinanceStatus.DnsCan)]
+    public void MapsSpouseSealing(GedcomSpecVersion version, string status, OrdinanceStatus expected)
     {
         var body =
             "0 @F1@ FAM\n"
@@ -662,7 +662,8 @@ public class FamilyLdsTests
         Assert.Equal("5 MAY 1950", sealing.Date?.Raw);
         Assert.Equal("LOGAN", sealing.Temple);
         Assert.Equal("Logan, Utah", sealing.Place?.Name);
-        Assert.Equal(OrdinanceStatus.Completed, sealing.Status?.Known);
+        Assert.Equal(expected, sealing.Status?.Known);
+        Assert.Equal(status, sealing.Status?.Raw);
         Assert.Equal("6 MAY 1950", sealing.StatusDate?.Raw);
         Assert.Equal("sealed", Assert.Single(sealing.Notes).Text);
         Assert.Null(sealing.FamilyXref);
@@ -727,7 +728,7 @@ public class FamilyLdsTests
     }
 
     [Fact]
-    public void StatusDateWithAPhraseIsKeptWholeInSevenButTimeIsKept()
+    public void StatusDateWithAPhraseIsKeptWhole()
     {
         // The status date is DATE-exact: it has TIME but no PHRASE.
         var individual = ReadIndividual(

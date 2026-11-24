@@ -346,6 +346,21 @@ public class IndividualTests
         Assert.Empty(QueuedPointers(record, version));
     }
 
+    [Theory]
+    [InlineData(GedcomSpecVersion.Gedcom70)]
+    [InlineData(GedcomSpecVersion.Gedcom551)]
+    public void DanglingFamilyPointersNameTheirFullTagPath(GedcomSpecVersion version)
+    {
+        // @F9@ names no record, so each pointer gives DanglingPointer whatever record types are mapped.
+        const string record = "0 @I1@ INDI\n1 FAMS @F9@\n1 BIRT\n2 FAMC @F9@\n";
+        ReadIndividual(record, version, out var document);
+
+        var dangling = document.Diagnostics.Where(d => d.Code == GedcomDiagnosticCode.DanglingPointer).ToArray();
+        Assert.Equal(2, dangling.Length);
+        Assert.Equal(["INDI.FAMS", "INDI.BIRT.FAMC"], dangling.Select(d => d.TagPath));
+        Assert.All(dangling, d => Assert.Equal("@I1@", d.RecordXref));
+    }
+
     [Fact]
     public void MapsFamilyLinksWithPedigreeAndStatus()
     {

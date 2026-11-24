@@ -9,6 +9,8 @@ namespace Gedcom.Vector.Model;
 /// <summary>A GEDCOM structure (a line and its substructures) kept verbatim; used for extensions and unmodelled content.</summary>
 public sealed class GedcomStructure
 {
+    private List<GedcomStructure>? _children;
+
     /// <summary>Gets or sets the structure tag, for example <c>NOTE</c> or <c>_TAG</c>.</summary>
     public string Tag { get; set; } = "";
 
@@ -32,8 +34,6 @@ public sealed class GedcomStructure
     /// read without substructures allocates none.
     /// </summary>
     public List<GedcomStructure> Children => _children ??= [];
-
-    private List<GedcomStructure>? _children;
 
     /// <summary>Gets how many substructures this structure has, without creating the list.</summary>
     internal int ChildCount => _children?.Count ?? 0;

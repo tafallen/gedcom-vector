@@ -2,7 +2,10 @@ using Gedcom.Vector.Diagnostics;
 
 namespace Gedcom.Vector.Model;
 
-/// <summary>A parsed GEDCOM file: the root of the 2.0 model. Each list is created on first access.</summary>
+/// <summary>
+/// A parsed GEDCOM file: the root of the 2.0 model. Model objects are not thread-safe, and their lists are created on
+/// first access.
+/// </summary>
 public sealed class GedcomDocument
 {
     private List<Individual>? _individuals;

@@ -153,7 +153,7 @@ static async Task<int> RunStructuresAsync(string input, string output)
         {
             var node = pending.Pop();
             structures++;
-            foreach (var child in node.Children)
+            foreach (var child in node.ChildSpan)
             {
                 pending.Push(child);
             }
@@ -332,14 +332,16 @@ static bool SameStructure(GedcomStructure expected, GedcomStructure actual)
     while (pairs.Count > 0)
     {
         var (e, a) = pairs.Pop();
-        if (e.Tag != a.Tag || e.Xref != a.Xref || e.Value != a.Value || e.ValueIsPointer != a.ValueIsPointer || e.Children.Count != a.Children.Count)
+        if (e.Tag != a.Tag || e.Xref != a.Xref || e.Value != a.Value || e.ValueIsPointer != a.ValueIsPointer || e.ChildCount != a.ChildCount)
         {
             return false;
         }
 
-        for (int i = 0; i < e.Children.Count; i++)
+        var expectedChildren = e.ChildSpan;
+        var actualChildren = a.ChildSpan;
+        for (int i = 0; i < expectedChildren.Length; i++)
         {
-            pairs.Push((e.Children[i], a.Children[i]));
+            pairs.Push((expectedChildren[i], actualChildren[i]));
         }
     }
 

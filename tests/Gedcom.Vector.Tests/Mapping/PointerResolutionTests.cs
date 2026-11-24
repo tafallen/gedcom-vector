@@ -211,4 +211,47 @@ public class PointerResolutionTests
         // Placeholder standard records do not raise MissingRecordXref until an area task maps them.
         Assert.DoesNotContain(result.Document.Diagnostics, d => d.Code == GedcomDiagnosticCode.MissingRecordXref);
     }
+
+    private static string DanglingRecord(int pointers)
+    {
+        var builder = new System.Text.StringBuilder("0 @P1@ P\n");
+        for (var i = 0; i < pointers; i++)
+        {
+            builder.Append("1 LINK @F").Append(i).Append("@\n");
+        }
+
+        return builder.ToString();
+    }
+
+    [Fact]
+    public void DiagnosticPathWorkStopsAtTheCap()
+    {
+        var context = new MapContext(GedcomSpecVersion.Gedcom70, new DiagnosticBag(5), null);
+        var mapper = new GedcomModelMapper(new GedcomDocument(), context);
+        var text = DanglingRecord(50);
+        var structure = GedcomStructure.ParseGedcomText(text, GedcomSpecVersion.Gedcom70);
+        context.BeginRecord(structure);
+        context.MapRecord(structure, new MapScope(context, 0, "record-P"), new PRecord(), RecordMap, RecordKind.Source);
+        mapper.Complete();
+
+        Assert.Equal(6, context.Diagnostics.Items.Count);
+        Assert.True(context.Diagnostics.IsFull);
+        Assert.Equal(5, context.PathsBuilt);
+    }
+
+    [Fact]
+    public void ManyDanglingPointersInOneRecordResolveInLinearWork()
+    {
+        var context = new MapContext(GedcomSpecVersion.Gedcom70, new DiagnosticBag(100_000), null);
+        var mapper = new GedcomModelMapper(new GedcomDocument(), context);
+        var text = DanglingRecord(20_000);
+        var structure = GedcomStructure.ParseGedcomText(text, GedcomSpecVersion.Gedcom70);
+        context.BeginRecord(structure);
+        context.MapRecord(structure, new MapScope(context, 0, "record-P"), new PRecord(), RecordMap, RecordKind.Source);
+        mapper.Complete();
+
+        Assert.Equal(20_000, context.Diagnostics.Items.Count);
+        Assert.Equal(1, context.ParentMapBuilds);
+        Assert.Equal("P.LINK", context.Diagnostics.Items[19_999].TagPath);
+    }
 }

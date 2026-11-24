@@ -30,6 +30,8 @@ internal sealed class MapContext
     private readonly List<string> _path = new(16);
     private readonly List<PendingPointer> _pointers = [];
     private readonly Dictionary<string, RecordKind> _recordIndex = new(1024, StringComparer.Ordinal);
+    private readonly Dictionary<GedcomStructure, GedcomStructure> _parents = new(ReferenceEqualityComparer.Instance);
+    private GedcomStructure? _parentsOf;
     private GedcomSpecVersion _version;
 
     /// <summary>Creates the context for one read.</summary>
@@ -66,6 +68,12 @@ internal sealed class MapContext
 
     /// <summary>Gets the xref of the record being mapped, filtered for diagnostics.</summary>
     public string? RecordXref { get; private set; }
+
+    /// <summary>Gets how many diagnostic tag paths were built from the record index (a test counter).</summary>
+    internal int PathsBuilt { get; private set; }
+
+    /// <summary>Gets how many per-record parent maps were built for pointer paths (a test counter).</summary>
+    internal int ParentMapBuilds { get; private set; }
 
     /// <summary>Gets the pointers queued so far, in the order met.</summary>
     public IReadOnlyList<PendingPointer> Pointers => _pointers;
@@ -255,7 +263,7 @@ internal sealed class MapContext
     /// line, the record xref, the path ending in its tag, and its tag as the message argument.
     /// </summary>
     public GedcomDiagnostic Report(GedcomDiagnosticCode code, GedcomStructure at) =>
-        Diagnostics.Add(code, at.SourceLine, RecordXref, PathTo(at.Tag), DiagnosticArguments.SafeTag(at.Tag));
+        Diagnostics.Add(code, at.SourceLine, RecordXref, Diagnostics.IsFull ? null : PathTo(at.Tag), DiagnosticArguments.SafeTag(at.Tag));
 
     private void ReportRecord(GedcomDiagnosticCode code, GedcomStructure record)
     {
@@ -266,54 +274,68 @@ internal sealed class MapContext
     private void ReportPointer(GedcomDiagnosticCode code, in PendingPointer pointer)
     {
         var at = pointer.At;
-        Diagnostics.Add(code, at.SourceLine, pointer.RecordXref, PathFromRecord(pointer.Record, at), DiagnosticArguments.SafeTag(at.Tag));
+        var path = Diagnostics.IsFull ? null : PathFromRecord(pointer.Record, at);
+        Diagnostics.Add(code, at.SourceLine, pointer.RecordXref, path, DiagnosticArguments.SafeTag(at.Tag));
     }
 
-    // The dot path from the record's tag down to target, found by an iterative depth-first search that only runs when a
-    // diagnostic is raised. Falls back to the target's own tag when the record is unknown or does not hold the target.
-    private static string PathFromRecord(GedcomStructure? record, GedcomStructure target)
+    // The dot path from the record's tag down to target. The parent of every structure of a record is found in one walk,
+    // built on the record's first diagnostic and reused for the rest of its pointers (pointers are queued record by
+    // record), so the work is linear in the record plus the depth of each path. Falls back to the target's own tag when
+    // the record is unknown or does not hold the target.
+    private string PathFromRecord(GedcomStructure? record, GedcomStructure target)
     {
-        var nodes = new List<GedcomStructure>();
-        var next = new List<int>();
-        if (record is not null)
-        {
-            nodes.Add(record);
-            next.Add(0);
-        }
-
-        while (nodes.Count > 0 && !ReferenceEquals(nodes[^1], target))
-        {
-            var top = nodes.Count - 1;
-            var children = nodes[top].Children;
-            if (next[top] < children.Count)
-            {
-                nodes.Add(children[next[top]++]);
-                next.Add(0);
-            }
-            else
-            {
-                nodes.RemoveAt(top);
-                next.RemoveAt(top);
-            }
-        }
-
-        if (nodes.Count == 0)
+        PathsBuilt++;
+        if (record is null)
         {
             return DiagnosticArguments.SafeTag(target.Tag) ?? "?";
         }
 
-        var builder = new StringBuilder();
-        for (var i = 0; i < nodes.Count; i++)
+        if (!ReferenceEquals(_parentsOf, record))
         {
-            if (i > 0)
-            {
-                builder.Append('.');
-            }
-
-            builder.Append(DiagnosticArguments.SafeTag(nodes[i].Tag) ?? "?");
+            BuildParents(record);
         }
 
-        return builder.ToString();
+        var depth = 1;
+        for (var node = target; !ReferenceEquals(node, record); depth++)
+        {
+            if (!_parents.TryGetValue(node, out var parent))
+            {
+                return DiagnosticArguments.SafeTag(target.Tag) ?? "?";
+            }
+
+            node = parent;
+        }
+
+        var tags = new string[depth];
+        var current = target;
+        for (var i = depth - 1; i >= 0; i--)
+        {
+            tags[i] = DiagnosticArguments.SafeTag(current.Tag) ?? "?";
+            if (i > 0)
+            {
+                current = _parents[current];
+            }
+        }
+
+        return string.Join('.', tags);
+    }
+
+    private void BuildParents(GedcomStructure record)
+    {
+        ParentMapBuilds++;
+        _parents.Clear();
+        _parentsOf = record;
+        var pending = new Stack<GedcomStructure>();
+        pending.Push(record);
+        while (pending.Count > 0)
+        {
+            var node = pending.Pop();
+            foreach (var child in node.Children)
+            {
+                _parents[child] = node;
+                pending.Push(child);
+            }
+        }
     }
 
     // A 5.5.1 ROLE payload may be a free-text descriptor in parentheses, such as "(Witness)".

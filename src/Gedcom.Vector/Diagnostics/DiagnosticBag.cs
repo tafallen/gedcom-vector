@@ -17,6 +17,9 @@ internal sealed class DiagnosticBag
 
     internal int SuppressedCount { get; private set; }
 
+    /// <summary>Gets a value indicating whether the cap is reached: a further diagnostic is not stored, so callers skip building its details.</summary>
+    internal bool IsFull => _truncation is not null || _items.Count >= _max;
+
     internal GedcomDiagnostic Add(
         GedcomDiagnosticCode code,
         int? line = null,

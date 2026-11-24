@@ -30,7 +30,7 @@ internal static class MappingRegistry
         NoteCitationMediaMaps.CropMap,
         NoteCitationMediaMaps.FileMap,
         NoteCitationMediaMaps.FileTranslationMap,
-        NoteCitationMediaMaps.FormPartsMap,
+        NoteCitationMediaMaps.MediumPartsMap,
     ];
 
     private static readonly FrozenDictionary<string, StructureMap> ByTypeId = Index(AllMaps);

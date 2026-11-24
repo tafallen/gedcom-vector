@@ -3,10 +3,13 @@ using Gedcom.Vector.Model;
 
 namespace Gedcom.Vector.Parsing.Mapping;
 
-/// <summary>The substructures of a file's <c>FORM</c> while it is read: its medium and the medium's phrase.</summary>
-internal sealed class FormParts
+/// <summary>
+/// The medium of a scalar that carries one (a file's <c>FORM</c>, and later the call number <c>CALN</c>) while it is
+/// read: the medium and the medium's phrase.
+/// </summary>
+internal sealed class MediumParts
 {
-    /// <summary>Gets or sets the medium, from <c>FORM.MEDI</c> or the 5.5.1 <c>FORM.TYPE</c>.</summary>
+    /// <summary>Gets or sets the medium, from <c>MEDI</c> or the 5.5.1 <c>FORM.TYPE</c>.</summary>
     public GedcomEnumValue<Medium>? Medium { get; set; }
 
     /// <summary>Gets or sets the 7.0 <c>MEDI.PHRASE</c> payload.</summary>
@@ -198,11 +201,13 @@ internal static class NoteCitationMediaMaps
             file.Translations.Add(scope.Context.Element(child, scope, new MultimediaFileTranslation { Path = child.Value }, FileTranslationMap)));
 
     /// <summary>
-    /// The substructures of a file's <c>FORM</c>, one scalar read through <see cref="MapContext.Scalar{TParts}"/>:
-    /// <c>MEDI</c> with its 7.0 <c>PHRASE</c> (a nested scalar), and the 5.5.1 <c>TYPE</c> (<c>g551-FORM-TYPE</c>),
-    /// which also gives the medium.
+    /// The substructures of a scalar that carries a medium, read through <see cref="MapContext.Scalar{TParts}"/>: serves
+    /// a file's <c>FORM</c> (<c>MEDI</c>, and the 5.5.1 <c>TYPE</c>, <c>g551-FORM-TYPE</c>, which also gives the medium)
+    /// and <c>MEDI</c> itself (its 7.0 <c>PHRASE</c>, a nested scalar). It owns the <c>MEDI</c> type id (one map per
+    /// id), so the call number <c>CALN</c> adds its type id here and <c>"CALN"</c> to the <c>MEDI</c> rule's
+    /// <c>under</c>.
     /// </summary>
-    internal static readonly StructureMap<FormParts> FormPartsMap = new StructureMap<FormParts>("FORM", "MEDI")
+    internal static readonly StructureMap<MediumParts> MediumPartsMap = new StructureMap<MediumParts>("FORM", "MEDI")
         .Add("MEDI", "MEDI", GedcomVersions.Both, MapMedium, single: true, under: ["FORM"])
         .Add("TYPE", "g551-FORM-TYPE", GedcomVersions.V551, MapMedium, single: true, under: ["FORM"])
         .Add("PHRASE", "PHRASE", GedcomVersions.V70, static (parts, child, _) => parts.MediumPhrase = child.Value ?? "", single: true, under: ["MEDI"]);
@@ -412,8 +417,8 @@ internal static class NoteCitationMediaMaps
             return;
         }
 
-        var parts = new FormParts();
-        if (scope.Context.Scalar(child, file, scope, FormPartsMap, parts))
+        var parts = new MediumParts();
+        if (scope.Context.Scalar(child, file, scope, MediumPartsMap, parts))
         {
             file.Format = child.Value;
             file.Medium = parts.Medium;
@@ -435,7 +440,7 @@ internal static class NoteCitationMediaMaps
         return count > 1;
     }
 
-    private static void MapMedium(FormParts parts, GedcomStructure child, MapScope scope) => parts.Medium = scope.Context.Enum<Medium>(child);
+    private static void MapMedium(MediumParts parts, GedcomStructure child, MapScope scope) => parts.Medium = scope.Context.Enum<Medium>(child);
 
     // Generic so that each owner type gets its own cached static delegates, with no casts and no closures.
     private static class NoteRules<T>

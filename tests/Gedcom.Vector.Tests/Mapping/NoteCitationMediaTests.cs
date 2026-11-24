@@ -456,6 +456,87 @@ public class NoteCitationMediaTests
     }
 
     [Fact]
+    public void EmptyNoteWithOnlyContinuationsKeepsTheLeadingNewLine()
+    {
+        var document = MappingTestReader.Read(
+            "0 @U1@ SUBM\n1 NAME A\n1 NOTE\n2 CONT only continuation\n2 CONT second\n",
+            GedcomSpecVersion.Gedcom551).Document;
+
+        var note = Assert.Single(Assert.Single(document.Submitters).Notes);
+        Assert.Equal("\nonly continuation\nsecond", note.Text);
+        Assert.False(note.IsShared);
+        Assert.Empty(document.Diagnostics);
+    }
+
+    [Fact]
+    public void SharedNotePointerKeepsItsChildrenAsExtensions()
+    {
+        var document = MappingTestReader.Read(
+            "0 @U1@ SUBM\n1 NAME A\n1 NOTE @N1@\n2 _X y\n2 SOUR @S1@\n",
+            GedcomSpecVersion.Gedcom551).Document;
+
+        var note = Assert.Single(Assert.Single(document.Submitters).Notes);
+        Assert.Equal("@N1@", note.SharedNoteXref);
+        Assert.Equal(["_X", "SOUR"], note.Extensions.Select(e => e.Structure.Tag));
+        Assert.Equal([0, 1], note.Extensions.Select(e => e.SourceOrder ?? -1));
+
+        // 5.5.1 NOTE has no SOUR, so the citation is an unmodelled standard tag and is not queued as a pointer.
+        Assert.Equal(
+            [GedcomDiagnosticCode.UnmodelledStandardTag, GedcomDiagnosticCode.DanglingPointer],
+            Codes(document).Order());
+    }
+
+    [Fact]
+    public void VoidSourceAndMediaPointersAreQueuedSilently()
+    {
+        const string record = "0 @U1@ SUBM\n1 NAME A\n1 NOTE n\n2 SOUR @VOID@\n3 OBJE @VOID@\n1 OBJE @VOID@\n";
+        var document = MappingTestReader.Read(record, GedcomSpecVersion.Gedcom70).Document;
+
+        var submitter = Assert.Single(document.Submitters);
+        var citation = Assert.Single(Assert.Single(submitter.Notes).Citations);
+        Assert.Equal("@VOID@", citation.SourceXref);
+        Assert.Equal("@VOID@", Assert.Single(citation.Media).MultimediaXref);
+        Assert.Equal("@VOID@", Assert.Single(submitter.Media).MultimediaXref);
+        Assert.Empty(document.Diagnostics);
+        Assert.Equal(
+            [("@VOID@", RecordKind.Source), ("@VOID@", RecordKind.Multimedia), ("@VOID@", RecordKind.Multimedia)],
+            QueuedPointers(record, GedcomSpecVersion.Gedcom70));
+    }
+
+    private sealed class NestedParts
+    {
+        public GedcomEnumValue<Sex>? Sex { get; set; }
+    }
+
+    private sealed class NestedOwner : GedcomElement
+    {
+    }
+
+    // A scalar _A whose sub-leaf _B is itself a scalar whose sub-leaf SEX raises a diagnostic when its value is unknown.
+    private static readonly StructureMap<NestedParts> NestedPartsMap = new StructureMap<NestedParts>("_A", "_B")
+        .Add("_B", "_B", GedcomVersions.Both, static (_, _, _) => { }, single: true, under: ["_A"])
+        .Add("SEX", "SEX", GedcomVersions.Both, static (parts, child, scope) => parts.Sex = scope.Context.Enum<Sex>(child), single: true, under: ["_B"]);
+
+    [Fact]
+    public void NestedScalarDiagnosticNamesTheIntermediateTag()
+    {
+        var root = GedcomStructure.ParseGedcomText("0 _R\n1 _A x\n2 _B y\n3 SEX bogus\n", GedcomSpecVersion.Gedcom70);
+        var accounting = new MappingAccounting();
+        var context = new MapContext(GedcomSpecVersion.Gedcom70, new DiagnosticBag(100), accounting);
+        context.BeginRecord(root);
+        accounting.Record(root, MappingDisposition.Modelled);
+        var parts = new NestedParts();
+
+        Assert.True(context.Scalar(root.Children[0], new NestedOwner(), new MapScope(context, 0, "_A"), NestedPartsMap, parts));
+
+        ModelAssert.FullyAccounted(root, accounting);
+        Assert.Equal("bogus", parts.Sex?.Raw);
+        var diagnostic = Assert.Single(context.Diagnostics.Items);
+        Assert.Equal(GedcomDiagnosticCode.UnknownEnumValue, diagnostic.Code);
+        Assert.Equal("_A._B.SEX", diagnostic.TagPath);
+    }
+
+    [Fact]
     public void VersionWrongDateSubTagKeepsTheWholeDate()
     {
         var (probe, context) = MapCitations("0 _P\n1 SOUR @S1@\n2 DATA\n3 DATE 1900\n4 TIME 10:00\n", GedcomSpecVersion.Gedcom551);

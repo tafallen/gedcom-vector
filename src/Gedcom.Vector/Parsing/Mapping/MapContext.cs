@@ -273,6 +273,15 @@ internal sealed class MapContext
     }
 
     /// <summary>
+    /// Puts <paramref name="tag"/> on the diagnostic tag path while the substructures of a structure that is not an
+    /// element (a nested scalar's sub-leaf) are read; pair with <see cref="PopPath"/>.
+    /// </summary>
+    internal void PushPath(string tag) => _path.Add(tag);
+
+    /// <summary>Removes the tag <see cref="PushPath"/> added.</summary>
+    internal void PopPath() => _path.RemoveAt(_path.Count - 1);
+
+    /// <summary>
     /// Keeps <paramref name="child"/> verbatim as an extension of <paramref name="parent"/> at <paramref name="index"/>,
     /// for a delegate that rejects a child its rule matched (raise the diagnostic with <see cref="Report"/>).
     /// </summary>

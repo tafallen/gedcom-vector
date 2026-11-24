@@ -374,7 +374,10 @@ internal sealed class StructureMap<T> : StructureMap
             rule.Map(parts, child, new MapScope(context, i, rule.TypeId, rule.Target));
             if (child.Children.Count > 0)
             {
+                // The nested scalar's tag goes on the path, so a diagnostic from one of its sub-leaves names it.
+                context.PushPath(child.Tag);
                 MapLeaves(parts, child, rule.TypeId, context);
+                context.PopPath();
             }
         }
     }

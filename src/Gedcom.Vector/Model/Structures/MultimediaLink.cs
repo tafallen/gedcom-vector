@@ -14,7 +14,9 @@ public sealed class MultimediaLink : GedcomElement
 
     /// <summary>
     /// Gets or sets the files of a 5.5.1 embedded link (an <c>OBJE</c> with no pointer, holding <c>FILE</c> and
-    /// <c>TITL</c>); null for a pointer link.
+    /// <c>TITL</c>). It is also set when a 5.5.1 pointer link has <c>FILE</c> children, which the table allows under
+    /// <c>OBJE</c>, so they are kept beside <see cref="MultimediaXref"/>. Null for a 7.0 link and for a pointer link
+    /// without <c>FILE</c>.
     /// </summary>
     public EmbeddedMultimedia? Embedded { get; set; }
 

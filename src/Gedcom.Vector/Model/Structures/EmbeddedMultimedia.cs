@@ -2,7 +2,7 @@ namespace Gedcom.Vector.Model;
 
 /// <summary>
 /// The files of a 5.5.1 embedded multimedia link, an <c>OBJE</c> substructure with no pointer (5.5.1
-/// <c>MULTIMEDIA_LINK</c>, inline form). It describes the same <c>OBJE</c> structure as its
+/// <c>MULTIMEDIA_LINK</c>, inline form), or the <c>FILE</c> children of a 5.5.1 pointer link. It describes the same <c>OBJE</c> structure as its
 /// <see cref="MultimediaLink"/>, so it has the link's <see cref="GedcomElement.SourceOrder"/>, and the link holds the
 /// structure's extensions.
 /// </summary>

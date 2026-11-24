@@ -2,7 +2,8 @@ namespace Gedcom.Vector.Model;
 
 /// <summary>
 /// A citation of a source, the <c>SOUR</c> substructure (7.0 <c>SOUR</c>, 5.5.1 <c>SOURCE_CITATION</c>): a pointer to a
-/// source record or, in 5.5.1 only, an inline description of a source with no record.
+/// source record or, in 5.5.1 only, an inline description of a source with no record. In 5.5.1 every child the table
+/// lists under <c>SOUR</c> is mapped whichever form the citation has.
 /// </summary>
 public sealed class SourceCitation : GedcomElement, INoteOwner, IMediaOwner
 {
@@ -14,11 +15,17 @@ public sealed class SourceCitation : GedcomElement, INoteOwner, IMediaOwner
 
     /// <summary>
     /// Gets or sets the description of the source of a 5.5.1 inline citation, the <c>SOUR</c> text payload
-    /// (<c>SOURCE_DESCRIPTION</c>) with its <c>CONC</c> and <c>CONT</c> lines folded in; null for a pointer citation.
+    /// (<c>SOURCE_DESCRIPTION</c>) with its <c>CONC</c> and <c>CONT</c> lines folded in; null for a pointer citation
+    /// and for an inline <c>SOUR</c> line with no payload. A citation's other children (<c>PAGE</c>, <c>DATA</c>,
+    /// <c>TEXT</c> and the rest) are mapped whichever form it has.
     /// </summary>
     public string? InlineDescription { get; set; }
 
-    /// <summary>Gets the extracts of a 5.5.1 inline citation (<c>TEXT</c>, 5.5.1 <c>TEXT_FROM_SOURCE</c>), directly under <c>SOUR</c>.</summary>
+    /// <summary>
+    /// Gets the 5.5.1 extracts directly under <c>SOUR</c> (<c>TEXT</c>, 5.5.1 <c>TEXT_FROM_SOURCE</c>). The grammar gives
+    /// them to the inline form, but the table lists them under the one <c>SOUR</c> id, so those of a 5.5.1 pointer
+    /// citation are kept here too. Empty in 7.0, whose extracts are under <see cref="Data"/>.
+    /// </summary>
     public List<SourceText> InlineTexts { get; } = [];
 
     /// <summary>Gets or sets where in the source the cited information is (<c>PAGE</c>, 7.0 <c>PAGE</c>, 5.5.1 <c>WHERE_WITHIN_SOURCE</c>).</summary>

@@ -29,7 +29,11 @@ internal sealed class MapContext
 
     private readonly List<string> _path = new(16);
     private readonly List<PendingPointer> _pointers = [];
-    private readonly Dictionary<string, RecordKind> _recordIndex = new(1024, StringComparer.Ordinal);
+    // Records with an xref, in record order, in fixed-size chunks so that growing never copies or leaves garbage.
+    private const int ChunkSize = 512;
+    private readonly List<(GedcomStructure[] Records, RecordKind[] Kinds)> _indexChunks = [];
+    private int _indexedCount;
+    private Dictionary<string, RecordKind>? _recordIndex;
     private readonly Dictionary<GedcomStructure, GedcomStructure> _parents = new(ReferenceEqualityComparer.Instance);
     private GedcomStructure? _parentsOf;
     private GedcomSpecVersion _version;
@@ -68,6 +72,12 @@ internal sealed class MapContext
 
     /// <summary>Gets the xref of the record being mapped, filtered for diagnostics.</summary>
     public string? RecordXref { get; private set; }
+
+    /// <summary>Gets how many times the record index dictionary was built (a test counter).</summary>
+    internal int RecordIndexBuilds { get; private set; }
+
+    /// <summary>Gets the slot count of the record index dictionary, 0 before it is built (a test check).</summary>
+    internal int RecordIndexCapacity => _recordIndex?.EnsureCapacity(0) ?? 0;
 
     /// <summary>Gets how many diagnostic tag paths were built from the record index (a test counter).</summary>
     internal int PathsBuilt { get; private set; }
@@ -126,16 +136,44 @@ internal sealed class MapContext
 
     /// <summary>
     /// Adds the xref of the level-0 <paramref name="record"/> to the record index as <paramref name="kind"/> (a record
-    /// kept as an extension is <see cref="RecordKind.Extension"/>). A record without an xref is not indexed. An xref
-    /// already in the index keeps its first entry and raises <see cref="GedcomDiagnosticCode.DuplicateXref"/> on the later record.
+    /// kept as an extension is <see cref="RecordKind.Extension"/>). A record without an xref is not indexed. The
+    /// dictionary is built once in <see cref="ResolvePointers"/> at its exact size: an xref already in it keeps its first
+    /// entry and raises <see cref="GedcomDiagnosticCode.DuplicateXref"/> on the later record, in record order.
     /// </summary>
     public void IndexRecord(GedcomStructure record, RecordKind kind)
     {
         ArgumentNullException.ThrowIfNull(record);
-        if (!string.IsNullOrEmpty(record.Xref) && !_recordIndex.TryAdd(record.Xref, kind))
+        if (!string.IsNullOrEmpty(record.Xref))
         {
-            ReportRecord(GedcomDiagnosticCode.DuplicateXref, record);
+            var slot = _indexedCount % ChunkSize;
+            if (slot == 0)
+            {
+                _indexChunks.Add((new GedcomStructure[ChunkSize], new RecordKind[ChunkSize]));
+            }
+
+            var chunk = _indexChunks[^1];
+            chunk.Records[slot] = record;
+            chunk.Kinds[slot] = kind;
+            _indexedCount++;
         }
+    }
+
+    // Builds the index once, at its exact size, in record order; a later record with a taken xref raises DuplicateXref.
+    private Dictionary<string, RecordKind> BuildRecordIndex()
+    {
+        RecordIndexBuilds++;
+        var index = new Dictionary<string, RecordKind>(_indexedCount, StringComparer.Ordinal);
+        for (var i = 0; i < _indexedCount; i++)
+        {
+            var (records, kinds) = _indexChunks[i / ChunkSize];
+            var record = records[i % ChunkSize];
+            if (!index.TryAdd(record.Xref!, kinds[i % ChunkSize]))
+            {
+                ReportRecord(GedcomDiagnosticCode.DuplicateXref, record);
+            }
+        }
+
+        return index;
     }
 
     /// <summary>
@@ -145,6 +183,7 @@ internal sealed class MapContext
     /// </summary>
     public void ResolvePointers()
     {
+        var index = _recordIndex = BuildRecordIndex();
         foreach (var pointer in _pointers)
         {
             if (string.Equals(pointer.Xref, VoidPointer, StringComparison.Ordinal))
@@ -152,7 +191,7 @@ internal sealed class MapContext
                 continue;
             }
 
-            if (!_recordIndex.TryGetValue(pointer.Xref, out var actual))
+            if (!index.TryGetValue(pointer.Xref, out var actual))
             {
                 ReportPointer(GedcomDiagnosticCode.DanglingPointer, pointer);
             }

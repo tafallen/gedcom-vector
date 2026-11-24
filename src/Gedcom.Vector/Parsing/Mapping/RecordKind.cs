@@ -1,7 +1,7 @@
 namespace Gedcom.Vector.Parsing.Mapping;
 
 /// <summary>The kind of level-0 record a cross-reference identifier names, for pointer checks.</summary>
-internal enum RecordKind
+internal enum RecordKind : byte
 {
     /// <summary>An <c>INDI</c> record.</summary>
     Individual,

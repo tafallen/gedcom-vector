@@ -1,6 +1,7 @@
 using Xunit;
 using Gedcom.Vector.Diagnostics;
 using Gedcom.Vector.Model;
+using Gedcom.Vector.Parsing;
 using Gedcom.Vector.Parsing.Mapping;
 
 namespace Gedcom.Vector.Tests.Mapping;
@@ -253,5 +254,86 @@ public class PointerResolutionTests
         Assert.Equal(20_000, context.Diagnostics.Items.Count);
         Assert.Equal(1, context.ParentMapBuilds);
         Assert.Equal("P.LINK", context.Diagnostics.Items[19_999].TagPath);
+    }
+
+    [Fact]
+    public void IndexIsBuiltOnceAtExactCapacity()
+    {
+        var h = new Harness();
+        for (var i = 0; i < 5000; i++)
+        {
+            h.Index("0 @R" + i.ToString(System.Globalization.CultureInfo.InvariantCulture) + "@ INDI\n", RecordKind.Individual);
+        }
+
+        Assert.Equal(0, h.Context.RecordIndexBuilds);
+        h.Mapper.Complete();
+
+        Assert.Equal(1, h.Context.RecordIndexBuilds);
+        Assert.InRange(h.Context.RecordIndexCapacity, 5000, 6250);
+    }
+
+    [Fact]
+    public void DuplicateXrefDiagnosticsFollowRecordOrder()
+    {
+        var h = new Harness();
+        h.Index("0 @A@ INDI\n", RecordKind.Individual);
+        h.Index("0 @B@ INDI\n", RecordKind.Individual);
+        h.Context.Diagnostics.Add(GedcomDiagnosticCode.InvalidPayload, 99, null, "X", "X");
+        h.Index("0 @B@ INDI\n", RecordKind.Individual);
+        h.Index("0 @A@ INDI\n", RecordKind.Individual);
+        h.Index("0 @B@ INDI\n", RecordKind.Individual);
+        Assert.Single(h.Diagnostics);
+
+        h.Mapper.Complete();
+
+        Assert.Equal(
+            ["@B@", "@A@", "@B@"],
+            h.Diagnostics.Where(d => d.Code == GedcomDiagnosticCode.DuplicateXref).Select(d => d.RecordXref));
+        Assert.Equal(GedcomDiagnosticCode.InvalidPayload, h.Diagnostics[0].Code);
+    }
+
+    [Fact]
+    public void MappingAllocatesLittleOverStructureReading()
+    {
+        var bytes = System.Text.Encoding.UTF8.GetBytes(BigFile(4000, 2000));
+
+        // Warm up, then measure each read on its own.
+        Read(bytes, mapModel: true);
+        Read(bytes, mapModel: false);
+        var mapped = Measure(bytes, mapModel: true);
+        var raw = Measure(bytes, mapModel: false);
+
+        Assert.InRange(mapped - raw, long.MinValue, 300 * 1024);
+    }
+
+    private static long Measure(byte[] bytes, bool mapModel)
+    {
+        var before = GC.GetAllocatedBytesForCurrentThread();
+        Read(bytes, mapModel);
+        return GC.GetAllocatedBytesForCurrentThread() - before;
+    }
+
+    private static void Read(byte[] bytes, bool mapModel)
+    {
+        using var stream = new MemoryStream(bytes, writable: false);
+        _ = GedcomDocumentReader.Read(stream, new GedcomReadOptions { MapModel = mapModel });
+    }
+
+    // The benchmark's synthetic file: individuals and families with pointers, 6,000 records.
+    private static string BigFile(int individuals, int families)
+    {
+        var sb = new System.Text.StringBuilder("0 HEAD\n1 GEDC\n2 VERS 5.5.1\n2 FORM LINEAGE-LINKED\n1 CHAR UTF-8\n");
+        for (var i = 1; i <= individuals; i++)
+        {
+            sb.Append("0 @I").Append(i).Append("@ INDI\n1 NAME John").Append(i).Append(" /Doe/\n2 GIVN John\n2 SURN Doe\n1 SEX M\n1 BIRT\n2 DATE 1 JAN 1900\n2 PLAC New York, USA\n");
+            sb.Append(i <= 2000 ? "1 FAMS @F" + ((i + 1) / 2) + "@\n" : "1 FAMC @F" + (i - 2000) + "@\n");
+        }
+
+        for (var i = 1; i <= families; i++)
+        {
+            sb.Append("0 @F").Append(i).Append("@ FAM\n1 HUSB @I").Append((i * 2) - 1).Append("@\n1 WIFE @I").Append(i * 2).Append("@\n1 CHIL @I").Append(i + 2000).Append("@\n1 MARR\n2 DATE 1 JUN 1925\n");
+        }
+
+        return sb.Append("0 TRLR\n").ToString();
     }
 }

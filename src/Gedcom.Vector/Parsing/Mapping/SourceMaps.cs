@@ -40,9 +40,14 @@ internal static class SourceMaps
         }, single: true)
         .AddNotes();
 
+    /// <summary>The children of a call number, <c>CALN</c>: its <c>MEDI</c>.</summary>
+    internal static readonly StructureMap<CallNumber> CallNumberMap = new StructureMap<CallNumber>("CALN")
+        .Add("MEDI", "MEDI", GedcomVersions.Both, MapCallNumberMedium, single: true);
+
     /// <summary>The children of a repository citation, <c>REPO</c>: the call numbers <c>CALN</c> and notes.</summary>
     internal static readonly StructureMap<RepositoryCitation> RepositoryCitationMap = new StructureMap<RepositoryCitation>("REPO")
-        .Add("CALN", "CALN", GedcomVersions.Both, MapCallNumber)
+        .Add("CALN", "CALN", GedcomVersions.Both, static (citation, child, scope) =>
+            citation.CallNumbers.Add(scope.Context.Element(child, scope, new CallNumber { Value = child.Value }, CallNumberMap)))
         .AddNotes();
 
     /// <summary>
@@ -107,28 +112,22 @@ internal static class SourceMaps
         source.RepositoryCitations.Add(scope.Context.Element(child, scope, citation, RepositoryCitationMap));
     }
 
-    // CALN is one scalar: its payload and its medium (MEDI with its 7.0 PHRASE), read through MediumPartsMap. Anything
-    // else under it keeps the whole CALN as an extension of the citation (Ruling 3).
-    private static void MapCallNumber(RepositoryCitation citation, GedcomStructure child, MapScope scope)
+    // MEDI is one scalar (the medium and its 7.0 PHRASE) read through MediumPartsMap, which owns the MEDI type id. A MEDI
+    // with any other substructure (a 5.5.1 PHRASE, an extension) is kept whole on the call number with 3003.
+    private static void MapCallNumberMedium(CallNumber callNumber, GedcomStructure child, MapScope scope)
     {
+        var parts = new MediumParts();
         if (child.ChildCount == 0)
         {
             // With no children Leaf cannot reject the structure; it only records it.
-            scope.Context.Leaf(child, citation, scope, []);
-            citation.CallNumbers.Add(new CallNumber { SourceOrder = scope.Index, Value = child.Value });
+            scope.Context.Leaf(child, callNumber, scope, []);
+        }
+        else if (!scope.Context.Scalar(child, callNumber, scope, NoteCitationMediaMaps.MediumPartsMap, parts))
+        {
             return;
         }
 
-        var parts = new MediumParts();
-        if (scope.Context.Scalar(child, citation, scope, NoteCitationMediaMaps.MediumPartsMap, parts))
-        {
-            citation.CallNumbers.Add(new CallNumber
-            {
-                SourceOrder = scope.Index,
-                Value = child.Value,
-                Medium = parts.Medium,
-                MediumPhrase = parts.MediumPhrase,
-            });
-        }
+        callNumber.Medium = scope.Context.Enum<Medium>(child);
+        callNumber.MediumPhrase = parts.MediumPhrase;
     }
 }

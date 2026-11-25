@@ -2,8 +2,8 @@ namespace Gedcom.Vector.Model;
 
 /// <summary>
 /// The call number of a source in a repository, the <c>CALN</c> structure (7.0 <c>CALN</c>, 5.5.1
-/// <c>SOURCE_CALL_NUMBER</c>) under a <see cref="RepositoryCitation"/>. It is read as one value with its medium, so any
-/// substructure other than the medium keeps the whole <c>CALN</c> as an extension of the citation.
+/// <c>SOURCE_CALL_NUMBER</c>) under a <see cref="RepositoryCitation"/>. Extensions under it stay on it; a <c>MEDI</c> with
+/// substructures the model does not hold is kept whole as an extension of the call number.
 /// </summary>
 public sealed class CallNumber : GedcomElement
 {

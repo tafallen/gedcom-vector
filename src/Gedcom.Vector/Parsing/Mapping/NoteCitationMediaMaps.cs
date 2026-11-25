@@ -217,11 +217,11 @@ internal static class NoteCitationMediaMaps
     /// <summary>
     /// The substructures of a scalar that carries a medium, read through <see cref="MapContext.Scalar{TParts}"/>: serves
     /// a file's <c>FORM</c> (<c>MEDI</c>, and the 5.5.1 <c>TYPE</c>, <c>g551-FORM-TYPE</c>, which also gives the medium),
-    /// the call number <c>CALN</c> (its <c>MEDI</c>) and <c>MEDI</c> itself (its 7.0 <c>PHRASE</c>, a nested scalar). It
-    /// owns the <c>MEDI</c> type id (one map per id).
+    /// and <c>MEDI</c> itself (its 7.0 <c>PHRASE</c>, a nested scalar). It owns the <c>MEDI</c> type id (one map per id),
+    /// so the call number's <c>MEDI</c> is read as a scalar through this map too (see <c>SourceMaps</c>).
     /// </summary>
-    internal static readonly StructureMap<MediumParts> MediumPartsMap = new StructureMap<MediumParts>("FORM", "CALN", "MEDI")
-        .Add("MEDI", "MEDI", GedcomVersions.Both, MapMedium, single: true, under: ["FORM", "CALN"])
+    internal static readonly StructureMap<MediumParts> MediumPartsMap = new StructureMap<MediumParts>("FORM", "MEDI")
+        .Add("MEDI", "MEDI", GedcomVersions.Both, MapMedium, single: true, under: ["FORM"])
         .Add("TYPE", "g551-FORM-TYPE", GedcomVersions.V551, MapMedium, single: true, under: ["FORM"])
         .Add("PHRASE", "PHRASE", GedcomVersions.V70, static (parts, child, _) => parts.MediumPhrase = child.Value ?? "", single: true, under: ["MEDI"]);
 

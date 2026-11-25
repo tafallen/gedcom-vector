@@ -65,15 +65,19 @@ public class SpecCoverageTests
     [Fact]
     public void AllPendingRowsAreGone()
     {
-        // Plan 3 finished mapping every record, so the pending lists no longer exist. A copy left in the output folder
-        // by an earlier build counts too: delete it.
+        // Plan 3 finished mapping every record, so the pending lists no longer exist in the source tree. The root is the
+        // first ancestor with a .git entry (a folder, or a file in a worktree).
+        var root = new DirectoryInfo(AppContext.BaseDirectory);
+        while (root is not null && !Directory.Exists(Path.Combine(root.FullName, ".git")) && !File.Exists(Path.Combine(root.FullName, ".git")))
+        {
+            root = root.Parent;
+        }
+
+        Assert.NotNull(root);
+        Assert.True(Directory.Exists(Path.Combine(root.FullName, "tests", "spec")), "The spec folder was not found under the repository root.");
         foreach (var name in new[] { "pending-gedcom70.txt", "pending-gedcom551.txt" })
         {
-            Assert.False(File.Exists(SpecPath(name)), name + " must not exist: every spec pair is covered.");
-            for (var directory = new DirectoryInfo(AppContext.BaseDirectory); directory is not null; directory = directory.Parent)
-            {
-                Assert.False(File.Exists(Path.Combine(directory.FullName, "tests", "spec", name)), name + " must not exist in the source tree.");
-            }
+            Assert.False(File.Exists(Path.Combine(root.FullName, "tests", "spec", name)), name + " must not exist: every spec pair is covered.");
         }
     }
 

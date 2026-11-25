@@ -64,6 +64,7 @@ internal static class MappingRegistry
         SourceMaps.SourceRecordMap,
         SourceMaps.SourceDataMap,
         SourceMaps.DataEventMap,
+        SourceMaps.CallNumberMap,
         SourceMaps.RepositoryCitationMap,
         SharedNoteMaps.SharedNoteMap,
         MultimediaMaps.MultimediaMap,

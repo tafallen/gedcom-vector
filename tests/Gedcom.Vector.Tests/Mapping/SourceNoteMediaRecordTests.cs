@@ -274,12 +274,24 @@ public class SourceNoteMediaRecordTests
             GedcomSpecVersion.Gedcom70).Document;
         var citation = Assert.Single(Assert.Single(document.Sources).RepositoryCitations);
 
-        Assert.Equal(["a", "b", "c"], citation.CallNumbers.Select(c => c.Value));
-        Assert.Equal([Medium.Tombstone, null, null], citation.CallNumbers.Select(c => c.Medium?.Known));
-        Assert.Equal(["TOMBSTONE", "nonsense", "_MINE"], citation.CallNumbers.Select(c => c.Medium?.Raw));
-        Assert.Equal(["CALN", "CALN", "CALN"], citation.Extensions.Select(e => e.Structure.Tag));
-        Assert.Equal(["d", "e", "f"], citation.Extensions.Select(e => e.Structure.Value));
-        Assert.Equal(3, document.Diagnostics.Count(d => d.Code == GedcomDiagnosticCode.UnexpectedSubstructure));
+        // Every call number stays typed; what the model cannot hold under it stays on the call number.
+        Assert.Equal(["a", "b", "c", "d", "e", "f"], citation.CallNumbers.Select(c => c.Value));
+        Assert.Equal([0, 1, 2, 3, 4, 5], citation.CallNumbers.Select(c => c.SourceOrder));
+        Assert.Equal([Medium.Tombstone, null, null, Medium.Book, null, null], citation.CallNumbers.Select(c => c.Medium?.Known));
+        Assert.Equal(["TOMBSTONE", "nonsense", "_MINE", "BOOK", null, null], citation.CallNumbers.Select(c => c.Medium?.Raw));
+        Assert.Empty(citation.Extensions);
+        Assert.Equal(["MEDI"], citation.CallNumbers[3].Extensions.Select(e => e.Structure.Tag));
+        Assert.Equal(["CARD"], citation.CallNumbers[3].Extensions.Select(e => e.Structure.Value));
+        Assert.Equal(["_X"], citation.CallNumbers[4].Extensions.Select(e => e.Structure.Tag));
+        Assert.Equal(["MEDI"], citation.CallNumbers[5].Extensions.Select(e => e.Structure.Tag));
+        Assert.Equal(1, document.Diagnostics.Count(d => d.Code == GedcomDiagnosticCode.CardinalityExceeded));
+        Assert.Equal(1, document.Diagnostics.Count(d => d.Code == GedcomDiagnosticCode.UnexpectedSubstructure));
+
+        var phrased = MappingTestReader.Read(
+            "0 @S1@ SOUR\n1 REPO @R1@\n2 CALN p\n3 MEDI BOOK\n4 PHRASE hard\n0 @R1@ REPO\n",
+            GedcomSpecVersion.Gedcom70).Document.Sources[0].RepositoryCitations[0].CallNumbers[0];
+        Assert.Equal("hard", phrased.MediumPhrase);
+        Assert.Equal(Medium.Book, phrased.Medium?.Known);
 
         var unknown = Assert.Single(document.Diagnostics, d => d.Code == GedcomDiagnosticCode.UnknownEnumValue);
         Assert.Equal("SOUR.REPO.CALN.MEDI", unknown.TagPath);
@@ -289,13 +301,16 @@ public class SourceNoteMediaRecordTests
     public void FiveFiveOneCallNumberMedium()
     {
         var document = MappingTestReader.Read(
-            "0 @S1@ SOUR\n1 REPO @R1@\n2 CALN a\n3 MEDI Film\n3 PHRASE no\n0 @R1@ REPO\n",
+            "0 @S1@ SOUR\n1 REPO @R1@\n2 CALN a\n3 MEDI Film\n4 PHRASE no\n0 @R1@ REPO\n",
             GedcomSpecVersion.Gedcom551).Document;
         var citation = Assert.Single(Assert.Single(document.Sources).RepositoryCitations);
 
-        // A 7.0-only PHRASE is not a 5.5.1 child of CALN: the whole CALN is kept.
-        Assert.Empty(citation.CallNumbers);
-        Assert.Equal("CALN", Assert.Single(citation.Extensions).Structure.Tag);
+        // A 7.0-only PHRASE is not a 5.5.1 child of MEDI: the MEDI is kept whole on the call number, whose value stays typed.
+        var callNumber = Assert.Single(citation.CallNumbers);
+        Assert.Equal("a", callNumber.Value);
+        Assert.Null(callNumber.Medium);
+        Assert.Equal("MEDI", Assert.Single(callNumber.Extensions).Structure.Tag);
+        Assert.Empty(citation.Extensions);
 
         var plain = MappingTestReader.Read(
             "0 @S1@ SOUR\n1 REPO @R1@\n2 CALN a\n3 MEDI Film\n0 @R1@ REPO\n",

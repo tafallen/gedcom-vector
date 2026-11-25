@@ -4,8 +4,8 @@ using Gedcom.Vector.Model;
 namespace Gedcom.Vector.Parsing.Mapping;
 
 /// <summary>
-/// The medium of a scalar that carries one (a file's <c>FORM</c>, and later the call number <c>CALN</c>) while it is
-/// read: the medium and the medium's phrase.
+/// The medium of a scalar that carries one (a file's <c>FORM</c> or a call number <c>CALN</c>) while it is read: the
+/// medium and the medium's phrase.
 /// </summary>
 internal sealed class MediumParts
 {
@@ -216,13 +216,12 @@ internal static class NoteCitationMediaMaps
 
     /// <summary>
     /// The substructures of a scalar that carries a medium, read through <see cref="MapContext.Scalar{TParts}"/>: serves
-    /// a file's <c>FORM</c> (<c>MEDI</c>, and the 5.5.1 <c>TYPE</c>, <c>g551-FORM-TYPE</c>, which also gives the medium)
-    /// and <c>MEDI</c> itself (its 7.0 <c>PHRASE</c>, a nested scalar). It owns the <c>MEDI</c> type id (one map per
-    /// id), so the call number <c>CALN</c> adds its type id here and <c>"CALN"</c> to the <c>MEDI</c> rule's
-    /// <c>under</c>.
+    /// a file's <c>FORM</c> (<c>MEDI</c>, and the 5.5.1 <c>TYPE</c>, <c>g551-FORM-TYPE</c>, which also gives the medium),
+    /// the call number <c>CALN</c> (its <c>MEDI</c>) and <c>MEDI</c> itself (its 7.0 <c>PHRASE</c>, a nested scalar). It
+    /// owns the <c>MEDI</c> type id (one map per id).
     /// </summary>
-    internal static readonly StructureMap<MediumParts> MediumPartsMap = new StructureMap<MediumParts>("FORM", "MEDI")
-        .Add("MEDI", "MEDI", GedcomVersions.Both, MapMedium, single: true, under: ["FORM"])
+    internal static readonly StructureMap<MediumParts> MediumPartsMap = new StructureMap<MediumParts>("FORM", "CALN", "MEDI")
+        .Add("MEDI", "MEDI", GedcomVersions.Both, MapMedium, single: true, under: ["FORM", "CALN"])
         .Add("TYPE", "g551-FORM-TYPE", GedcomVersions.V551, MapMedium, single: true, under: ["FORM"])
         .Add("PHRASE", "PHRASE", GedcomVersions.V70, static (parts, child, _) => parts.MediumPhrase = child.Value ?? "", single: true, under: ["MEDI"]);
 

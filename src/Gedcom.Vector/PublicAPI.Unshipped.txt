@@ -878,3 +878,56 @@ Gedcom.Vector.Model.LdsOrdinance.StatusDate.get -> Gedcom.Vector.Model.GedcomDat
 Gedcom.Vector.Model.LdsOrdinance.StatusDate.set -> void
 Gedcom.Vector.Model.LdsOrdinance.Temple.get -> string?
 Gedcom.Vector.Model.LdsOrdinance.Temple.set -> void
+Gedcom.Vector.Model.CallNumber
+Gedcom.Vector.Model.CallNumber.CallNumber() -> void
+Gedcom.Vector.Model.CallNumber.Medium.get -> Gedcom.Vector.Model.GedcomEnumValue<Gedcom.Vector.Model.Medium>?
+Gedcom.Vector.Model.CallNumber.Medium.set -> void
+Gedcom.Vector.Model.CallNumber.MediumPhrase.get -> string?
+Gedcom.Vector.Model.CallNumber.MediumPhrase.set -> void
+Gedcom.Vector.Model.CallNumber.Value.get -> string?
+Gedcom.Vector.Model.CallNumber.Value.set -> void
+Gedcom.Vector.Model.MultimediaRecord.Citations.get -> System.Collections.Generic.List<Gedcom.Vector.Model.SourceCitation!>!
+Gedcom.Vector.Model.MultimediaRecord.Files.get -> System.Collections.Generic.List<Gedcom.Vector.Model.MultimediaFile!>!
+Gedcom.Vector.Model.MultimediaRecord.Restriction.get -> Gedcom.Vector.Model.GedcomEnumValue<Gedcom.Vector.Model.Restriction>?
+Gedcom.Vector.Model.MultimediaRecord.Restriction.set -> void
+Gedcom.Vector.Model.RepositoryCitation
+Gedcom.Vector.Model.RepositoryCitation.CallNumbers.get -> System.Collections.Generic.List<Gedcom.Vector.Model.CallNumber!>!
+Gedcom.Vector.Model.RepositoryCitation.Notes.get -> System.Collections.Generic.List<Gedcom.Vector.Model.NoteStructure!>!
+Gedcom.Vector.Model.RepositoryCitation.RepositoryCitation() -> void
+Gedcom.Vector.Model.RepositoryCitation.RepositoryXref.get -> string?
+Gedcom.Vector.Model.RepositoryCitation.RepositoryXref.set -> void
+Gedcom.Vector.Model.SharedNoteRecord.Citations.get -> System.Collections.Generic.List<Gedcom.Vector.Model.SourceCitation!>!
+Gedcom.Vector.Model.SharedNoteRecord.Language.get -> string?
+Gedcom.Vector.Model.SharedNoteRecord.Language.set -> void
+Gedcom.Vector.Model.SharedNoteRecord.MimeType.get -> string?
+Gedcom.Vector.Model.SharedNoteRecord.MimeType.set -> void
+Gedcom.Vector.Model.SharedNoteRecord.Text.get -> string?
+Gedcom.Vector.Model.SharedNoteRecord.Text.set -> void
+Gedcom.Vector.Model.SharedNoteRecord.Translations.get -> System.Collections.Generic.List<Gedcom.Vector.Model.NoteTranslation!>!
+Gedcom.Vector.Model.SourceData
+Gedcom.Vector.Model.SourceData.Agency.get -> string?
+Gedcom.Vector.Model.SourceData.Agency.set -> void
+Gedcom.Vector.Model.SourceData.Events.get -> System.Collections.Generic.List<Gedcom.Vector.Model.SourceDataEvent!>!
+Gedcom.Vector.Model.SourceData.Notes.get -> System.Collections.Generic.List<Gedcom.Vector.Model.NoteStructure!>!
+Gedcom.Vector.Model.SourceData.SourceData() -> void
+Gedcom.Vector.Model.SourceDataEvent
+Gedcom.Vector.Model.SourceDataEvent.Date.get -> Gedcom.Vector.Model.GedcomDate?
+Gedcom.Vector.Model.SourceDataEvent.Date.set -> void
+Gedcom.Vector.Model.SourceDataEvent.Place.get -> Gedcom.Vector.Model.Place?
+Gedcom.Vector.Model.SourceDataEvent.Place.set -> void
+Gedcom.Vector.Model.SourceDataEvent.SourceDataEvent() -> void
+Gedcom.Vector.Model.SourceDataEvent.Types.get -> System.Collections.Generic.List<Gedcom.Vector.Model.GedcomEnumValue<Gedcom.Vector.Model.EventAttributeType>>!
+Gedcom.Vector.Model.SourceRecord.Abbreviation.get -> string?
+Gedcom.Vector.Model.SourceRecord.Abbreviation.set -> void
+Gedcom.Vector.Model.SourceRecord.Author.get -> string?
+Gedcom.Vector.Model.SourceRecord.Author.set -> void
+Gedcom.Vector.Model.SourceRecord.Data.get -> Gedcom.Vector.Model.SourceData?
+Gedcom.Vector.Model.SourceRecord.Data.set -> void
+Gedcom.Vector.Model.SourceRecord.Media.get -> System.Collections.Generic.List<Gedcom.Vector.Model.MultimediaLink!>!
+Gedcom.Vector.Model.SourceRecord.Publication.get -> string?
+Gedcom.Vector.Model.SourceRecord.Publication.set -> void
+Gedcom.Vector.Model.SourceRecord.RepositoryCitations.get -> System.Collections.Generic.List<Gedcom.Vector.Model.RepositoryCitation!>!
+Gedcom.Vector.Model.SourceRecord.Text.get -> Gedcom.Vector.Model.SourceText?
+Gedcom.Vector.Model.SourceRecord.Text.set -> void
+Gedcom.Vector.Model.SourceRecord.Title.get -> string?
+Gedcom.Vector.Model.SourceRecord.Title.set -> void

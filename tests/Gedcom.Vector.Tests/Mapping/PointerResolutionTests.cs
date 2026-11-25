@@ -198,10 +198,10 @@ public class PointerResolutionTests
     }
 
     [Fact]
-    public void ExtensionAndPlaceholderRecordsAreIndexedByTheReader()
+    public void ExtensionRecordsAreIndexedByTheReader()
     {
         var result = MappingTestReader.Read(
-            "0 @I1@ SOUR\n0 @I1@ SOUR\n0 @X1@ _EXT\n0 @X1@ _OTHER\n0 @I1@ _THIRD\n0 SOUR\n",
+            "0 @I1@ FOO\n0 @I1@ FOO\n0 @X1@ _EXT\n0 @X1@ _OTHER\n0 @I1@ _THIRD\n0 FOO\n",
             GedcomSpecVersion.Gedcom70);
 
         var duplicates = result.Document.Diagnostics.Where(d => d.Code == GedcomDiagnosticCode.DuplicateXref).ToArray();
@@ -209,7 +209,7 @@ public class PointerResolutionTests
         Assert.Equal([first + 1, first + 3, first + 4], duplicates.Select(d => d.Line ?? -1).Order());
         Assert.Equal(["@I1@", "@X1@", "@I1@"], duplicates.OrderBy(d => d.Line).Select(d => d.RecordXref));
 
-        // Placeholder standard records do not raise MissingRecordXref until an area task maps them.
+        // Extension records do not raise MissingRecordXref, even without an xref.
         Assert.DoesNotContain(result.Document.Diagnostics, d => d.Code == GedcomDiagnosticCode.MissingRecordXref);
     }
 

@@ -92,12 +92,13 @@ internal static class CommonMaps
     /// The substructures a date value may carry, read through <see cref="MapContext.Scalar{TParts}"/>. Serves
     /// <c>DATE-exact</c> (<c>TIME</c> in both versions) and <c>DATE</c> (the citation and event date: <c>TIME</c> and
     /// <c>PHRASE</c> in 7.0, none in 5.5.1), <c>SDATE</c> (the 7.0 sort date, the same) and <c>NO-DATE</c> (the 7.0
-    /// period of a non-event: <c>PHRASE</c> only); the header date adds its type id.
+    /// period of a non-event: <c>PHRASE</c> only) and <c>DATA-EVEN-DATE</c> (the period of a source's recorded events:
+    /// <c>PHRASE</c> in 7.0, none in 5.5.1); the header date adds its type id.
     /// </summary>
-    internal static readonly StructureMap<DateParts> DatePartsMap = new StructureMap<DateParts>("DATE-exact", "DATE", "HEAD-DATE", "SDATE", "NO-DATE")
+    internal static readonly StructureMap<DateParts> DatePartsMap = new StructureMap<DateParts>("DATE-exact", "DATE", "HEAD-DATE", "SDATE", "NO-DATE", "DATA-EVEN-DATE")
         .Add("TIME", "TIME", GedcomVersions.Both, MapTime, single: true, under: ["DATE-exact", "HEAD-DATE"])
         .Add("TIME", "TIME", GedcomVersions.V70, MapTime, single: true, under: ["DATE", "SDATE"])
-        .Add("PHRASE", "PHRASE", GedcomVersions.V70, static (parts, child, _) => parts.Phrase = child.Value ?? "", single: true, under: ["DATE", "SDATE", "NO-DATE"]);
+        .Add("PHRASE", "PHRASE", GedcomVersions.V70, static (parts, child, _) => parts.Phrase = child.Value ?? "", single: true, under: ["DATE", "SDATE", "NO-DATE", "DATA-EVEN-DATE"]);
 
     /// <summary>
     /// Adds the rules for <c>ADDR</c> (single) and the repeatable <c>PHON</c>, <c>EMAIL</c>, <c>FAX</c> and <c>WWW</c>

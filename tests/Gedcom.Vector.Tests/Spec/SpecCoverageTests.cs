@@ -6,8 +6,8 @@ namespace Gedcom.Vector.Tests.Spec;
 
 /// <summary>
 /// Checks the mapping registry against the FamilySearch GEDCOM 7.0 tables (<c>tests/spec/gedcom70</c>) and the
-/// hand-written GEDCOM 5.5.1 table (<c>tests/spec/gedcom551</c>). Every (superstructure, tag) pair is either covered by a
-/// rule or listed in the version's pending file, never both, so each area task deletes the rows it maps.
+/// hand-written GEDCOM 5.5.1 table (<c>tests/spec/gedcom551</c>). Every (superstructure, tag) pair must be covered by a
+/// rule, with the table's structure type id, in the version that has it.
 /// </summary>
 public class SpecCoverageTests
 {
@@ -47,19 +47,34 @@ public class SpecCoverageTests
     };
 
     [Fact]
-    public void EveryGedcom70SubstructureIsCoveredOrPending()
+    public void EveryGedcom70SubstructureIsCovered()
     {
         var rows = Gedcom70Substructures();
         Assert.True(rows.Count > 1000, "The 7.0 substructures table did not load.");
-        AssertCoveredOrPending(rows, "pending-gedcom70.txt", GedcomVersions.V70);
+        AssertCovered(rows, GedcomVersions.V70);
     }
 
     [Fact]
-    public void EveryGedcom551SubstructureIsCoveredOrPending()
+    public void EveryGedcom551SubstructureIsCovered()
     {
         var rows = Gedcom551Substructures();
         Assert.True(rows.Count > 1000, "The 5.5.1 substructures table did not load.");
-        AssertCoveredOrPending(rows, "pending-gedcom551.txt", GedcomVersions.V551);
+        AssertCovered(rows, GedcomVersions.V551);
+    }
+
+    [Fact]
+    public void AllPendingRowsAreGone()
+    {
+        // Plan 3 finished mapping every record, so the pending lists no longer exist. A copy left in the output folder
+        // by an earlier build counts too: delete it.
+        foreach (var name in new[] { "pending-gedcom70.txt", "pending-gedcom551.txt" })
+        {
+            Assert.False(File.Exists(SpecPath(name)), name + " must not exist: every spec pair is covered.");
+            for (var directory = new DirectoryInfo(AppContext.BaseDirectory); directory is not null; directory = directory.Parent)
+            {
+                Assert.False(File.Exists(Path.Combine(directory.FullName, "tests", "spec", name)), name + " must not exist in the source tree.");
+            }
+        }
     }
 
     [Fact]
@@ -241,7 +256,7 @@ public class SpecCoverageTests
         Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures));
     }
 
-    // Checks every rule of map that is not a placeholder against the tables; returns how many rules it checked.
+    // Checks every rule of map against the tables; returns how many rules it checked.
     private static int CheckRulesMatchSpecPairs(
         StructureMap map,
         (GedcomVersions Version, string Name, Dictionary<(string, string), string> Pairs)[] tables,
@@ -250,11 +265,6 @@ public class SpecCoverageTests
         var checkedRules = 0;
         foreach (var rule in map.Rules)
         {
-            if (rule.IsPlaceholder)
-            {
-                continue;
-            }
-
             checkedRules++;
             foreach (var (version, name, pairs) in tables)
             {
@@ -415,68 +425,29 @@ public class SpecCoverageTests
         Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures));
     }
 
-    // A covered pair must not be pending and must use the table's structure type id; an uncovered pair must be pending.
-    private static void AssertCoveredOrPending(IReadOnlyList<SpecRow> rows, string pendingFile, GedcomVersions version)
+    // Every pair must be covered by a rule that uses the table's structure type id.
+    private static void AssertCovered(IReadOnlyList<SpecRow> rows, GedcomVersions version)
     {
-        var pending = ReadPending(pendingFile, out var failures);
+        var failures = new List<string>();
         var spec = new HashSet<(string, string)>();
         foreach (var row in rows)
         {
-            var pair = (row.Superstructure, row.Tag);
-            if (row.Tag == "CONT" || !spec.Add(pair))
+            if (row.Tag == "CONT" || !spec.Add((row.Superstructure, row.Tag)))
             {
                 continue;
             }
 
-            var isPending = pending.Contains(pair);
-            if (MappingRegistry.Covers(row.Superstructure, row.Tag, version, out var rule))
+            if (!MappingRegistry.Covers(row.Superstructure, row.Tag, version, out var rule))
             {
-                if (isPending)
-                {
-                    failures.Add(Pair(row) + ": covered but still listed in " + pendingFile + " (stale row; delete it)");
-                }
-
-                if (!string.Equals(rule.TypeId, row.Structure, StringComparison.Ordinal))
-                {
-                    failures.Add(Pair(row) + ": covered with type id " + rule.TypeId + " but the spec structure is " + row.Structure);
-                }
+                failures.Add(Pair(row) + ": not covered by any rule");
             }
-            else if (!isPending)
+            else if (!string.Equals(rule.TypeId, row.Structure, StringComparison.Ordinal))
             {
-                failures.Add(Pair(row) + ": not covered by any rule and not listed in " + pendingFile);
-            }
-        }
-
-        foreach (var pair in pending)
-        {
-            if (!spec.Contains(pair))
-            {
-                failures.Add(pair.Item1 + "\t" + pair.Item2 + ": listed in " + pendingFile + " but not a row of the spec table");
+                failures.Add(Pair(row) + ": covered with type id " + rule.TypeId + " but the spec structure is " + row.Structure);
             }
         }
 
         Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures));
-    }
-
-    private static HashSet<(string, string)> ReadPending(string fileName, out List<string> failures)
-    {
-        failures = [];
-        var pending = new HashSet<(string, string)>();
-        foreach (var line in File.ReadAllLines(SpecPath(fileName)))
-        {
-            if (line.Length == 0)
-            {
-                continue;
-            }
-
-            var columns = line.Split('\t');
-            if (columns.Length != 2 || !pending.Add((columns[0], columns[1])))
-            {
-                failures.Add(fileName + ": malformed or repeated row '" + line + "'");
-            }
-        }
-
-        return pending;
     }
 
     // A table is closed: every superstructure id (other than level 0) is the structure id of some row.

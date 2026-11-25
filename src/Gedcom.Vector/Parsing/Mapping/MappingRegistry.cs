@@ -61,6 +61,12 @@ internal static class MappingRegistry
         LdsMaps.OrdinanceMap,
         LdsMaps.InitiatoryMap,
         LdsMaps.OrdinanceStatusMap,
+        SourceMaps.SourceRecordMap,
+        SourceMaps.SourceDataMap,
+        SourceMaps.DataEventMap,
+        SourceMaps.RepositoryCitationMap,
+        SharedNoteMaps.SharedNoteMap,
+        MultimediaMaps.MultimediaMap,
     ];
 
     private static readonly FrozenDictionary<string, StructureMap> ByTypeId = Index(AllMaps);
@@ -73,24 +79,17 @@ internal static class MappingRegistry
 
     /// <summary>
     /// Returns whether a registered rule models the child <paramref name="tag"/> under a structure of type
-    /// <paramref name="superstructureId"/> in <paramref name="version"/>, for the spec coverage tests. A placeholder rule
-    /// (<see cref="ChildRule.IsPlaceholder"/>) keeps the structure verbatim, so it does not count as covered.
+    /// <paramref name="superstructureId"/> in <paramref name="version"/>, for the spec coverage tests.
     /// </summary>
     /// <param name="superstructureId">The parent's structure type id (<c>""</c> for a level-0 record).</param>
     /// <param name="tag">The child tag.</param>
     /// <param name="version">The one version to check.</param>
     /// <param name="rule">The covering rule, or null when the pair is not covered.</param>
-    /// <returns>Whether a rule that is not a placeholder covers the pair.</returns>
+    /// <returns>Whether a rule covers the pair.</returns>
     internal static bool Covers(string superstructureId, string tag, GedcomVersions version, [NotNullWhen(true)] out ChildRule? rule)
     {
         rule = TryGetMap(superstructureId, out var map) ? map.FindRule(tag, version, superstructureId) : null;
-        if (rule is { IsPlaceholder: false })
-        {
-            return true;
-        }
-
-        rule = null;
-        return false;
+        return rule is not null;
     }
 
     private static FrozenDictionary<string, StructureMap> Index(StructureMap[] maps)

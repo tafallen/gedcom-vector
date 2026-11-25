@@ -323,6 +323,38 @@ internal sealed class MapContext
     }
 
     /// <summary>
+    /// Parses the payload of <paramref name="child"/> as a comma separated list of enumeration values (Ruling 10): each
+    /// non-empty token, trimmed, is parsed on its own and added to <paramref name="values"/>, keeping its text. Raises
+    /// <see cref="GedcomDiagnosticCode.UnknownEnumValue"/> once when any token is outside the enumeration, except tokens
+    /// starting with <c>_</c> (extension values). The caller records the child.
+    /// </summary>
+    public void EnumList<TEnum>(GedcomStructure child, List<GedcomEnumValue<TEnum>> values)
+        where TEnum : struct, System.Enum
+    {
+        var remaining = (child.Value ?? "").AsSpan();
+        var unknown = false;
+        while (!remaining.IsEmpty)
+        {
+            var comma = remaining.IndexOf(',');
+            var token = (comma < 0 ? remaining : remaining[..comma]).Trim();
+            remaining = comma < 0 ? default : remaining[(comma + 1)..];
+            if (token.IsEmpty)
+            {
+                continue;
+            }
+
+            var value = GedcomEnumValue.Parse<TEnum>(token.ToString());
+            unknown |= value.HasUnknownStandardToken;
+            values.Add(value);
+        }
+
+        if (unknown)
+        {
+            Report(GedcomDiagnosticCode.UnknownEnumValue, child);
+        }
+    }
+
+    /// <summary>
     /// Queues the pointer payload of <paramref name="child"/>, a child of the structure on top of the tag path, to be
     /// checked once every record is read. The record kind it must name is the rule's <see cref="ChildRule.Target"/>,
     /// carried in <paramref name="scope"/>, so the two cannot drift. The diagnostic tag path is captured now from the

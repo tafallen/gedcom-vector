@@ -44,8 +44,8 @@ internal static class RecordMaps
     /// <summary>
     /// The level-0 rules, in the 7.0 grammar's order (header, the records, trailer) with the 5.5.1-only records after.
     /// A record rule maps its record with <see cref="MapContext.MapRecord{TRecord}"/> and its <see cref="RecordKind"/>.
-    /// The placeholder rules keep their record as an <see cref="ExtensionRecord"/> until their area task maps them; they
-    /// already give each record its version and the header and submission their cardinality.
+    /// A record with no rule (a 7.0 <c>NOTE</c>, a 5.5.1 <c>SNOTE</c>, an extension record) is kept as an
+    /// <see cref="ExtensionRecord"/>.
     /// </summary>
     internal static readonly StructureMap<GedcomDocument> DocumentMap = new StructureMap<GedcomDocument>("")
         .Add("HEAD", "HEAD", GedcomVersions.Both, MapHeader, single: true)
@@ -53,15 +53,19 @@ internal static class RecordMaps
             document.Families.Add(scope.Context.MapRecord(record, scope, new Family(), FamilyMaps.FamilyMap, RecordKind.Family)))
         .Add("INDI", "record-INDI", GedcomVersions.Both, static (document, record, scope) =>
             document.Individuals.Add(scope.Context.MapRecord(record, scope, new Individual(), IndividualMaps.IndividualMap, RecordKind.Individual)))
-        .AddPlaceholder("OBJE", "record-OBJE", GedcomVersions.Both, KeepAsExtensionRecord)
+        .Add("OBJE", "record-OBJE", GedcomVersions.Both, static (document, record, scope) =>
+            document.Multimedia.Add(scope.Context.MapRecord(record, scope, new MultimediaRecord(), MultimediaMaps.MultimediaMap, RecordKind.Multimedia)))
         .Add("REPO", "record-REPO", GedcomVersions.Both, static (document, record, scope) =>
             document.Repositories.Add(scope.Context.MapRecord(record, scope, new RepositoryRecord(), RepositoryMap, RecordKind.Repository)))
-        .AddPlaceholder("SNOTE", "record-SNOTE", GedcomVersions.V70, KeepAsExtensionRecord)
-        .AddPlaceholder("SOUR", "record-SOUR", GedcomVersions.Both, KeepAsExtensionRecord)
+        .Add("SNOTE", "record-SNOTE", GedcomVersions.V70, static (document, record, scope) =>
+            document.SharedNotes.Add(scope.Context.MapRecord(record, scope, new SharedNoteRecord { Text = record.Value }, SharedNoteMaps.SharedNoteMap, RecordKind.SharedNote)))
+        .Add("SOUR", "record-SOUR", GedcomVersions.Both, static (document, record, scope) =>
+            document.Sources.Add(scope.Context.MapRecord(record, scope, new SourceRecord(), SourceMaps.SourceRecordMap, RecordKind.Source)))
         .Add("SUBM", "record-SUBM", GedcomVersions.Both, static (document, record, scope) =>
             document.Submitters.Add(scope.Context.MapRecord(record, scope, new SubmitterRecord(), SubmitterMap, RecordKind.Submitter)))
         .Add("TRLR", "TRLR", GedcomVersions.Both, MapTrailer, single: true)
-        .AddPlaceholder("NOTE", "g551-record-NOTE", GedcomVersions.V551, KeepAsExtensionRecord)
+        .Add("NOTE", "g551-record-NOTE", GedcomVersions.V551, static (document, record, scope) =>
+            document.SharedNotes.Add(scope.Context.MapRecord(record, scope, new SharedNoteRecord { Text = record.Value }, SharedNoteMaps.SharedNoteMap, RecordKind.SharedNote)))
         .Add("SUBN", "g551-record-SUBN", GedcomVersions.V551, static (document, record, scope) =>
             document.Submission = scope.Context.MapRecord(record, scope, new SubmissionRecord(), HeaderMaps.SubmissionMap, RecordKind.Submission), single: true);
 

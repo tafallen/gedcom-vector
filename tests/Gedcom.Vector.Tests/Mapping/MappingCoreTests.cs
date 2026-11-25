@@ -437,15 +437,16 @@ public class MappingCoreTests
     [Fact]
     public void UnknownRecordsStayExtensionRecordsInOrder()
     {
-        // SOUR is still a placeholder record (Task 13 maps it); INDI and FAM are mapped.
-        var result = MappingTestReader.Read("0 _X a\n0 FOO secret\n0 @S1@ SOUR\n1 TITL t\n0 @N1@\n", GedcomSpecVersion.Gedcom70);
+        // Every standard record is mapped, so the records kept as extension records are extensions, an unknown standard
+        // tag and a line with no tag.
+        var result = MappingTestReader.Read("0 _X a\n0 FOO secret\n0 @Y1@ FOO\n1 _Y b\n0 @N1@\n", GedcomSpecVersion.Gedcom70);
         var document = result.Document;
 
-        Assert.Equal(["_X", "FOO", "SOUR", ""], document.ExtensionRecords.Select(r => r.Structure.Tag));
+        Assert.Equal(["_X", "FOO", "FOO", ""], document.ExtensionRecords.Select(r => r.Structure.Tag));
         Assert.Equal([1, 2, 3, 4], document.ExtensionRecords.Select(r => r.SourceOrder ?? -1));
-        var diagnostic = Assert.Single(document.Diagnostics, d => d.Code == GedcomDiagnosticCode.UnmodelledStandardTag);
-        Assert.Equal(5, diagnostic.Line);
-        Assert.Equal("FOO", diagnostic.TagPath);
+        var diagnostics = document.Diagnostics.Where(d => d.Code == GedcomDiagnosticCode.UnmodelledStandardTag).ToArray();
+        Assert.Equal([5, 6], diagnostics.Select(d => d.Line));
+        Assert.Equal(["FOO", "FOO"], diagnostics.Select(d => d.TagPath));
         Assert.DoesNotContain(document.Diagnostics, d => d.ToString().Contains("secret", StringComparison.Ordinal));
         Assert.Empty(document.Sources);
     }
@@ -461,7 +462,8 @@ public class MappingCoreTests
 
         Assert.Equal(["SNOTE"], in551.Diagnostics.Where(d => d.Code == GedcomDiagnosticCode.UnmodelledStandardTag).Select(d => d.TagPath));
         Assert.NotNull(in551.Submission);
-        Assert.Equal(["NOTE", "SNOTE"], in551.ExtensionRecords.Select(r => r.Structure.Tag));
+        Assert.Equal(["SNOTE"], in551.ExtensionRecords.Select(r => r.Structure.Tag));
+        Assert.Equal("@N1@", Assert.Single(in551.SharedNotes).Xref);
     }
 
     [Fact]

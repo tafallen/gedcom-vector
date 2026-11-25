@@ -38,8 +38,7 @@ internal abstract class ChildRule
         bool single,
         PointerShape pointer,
         RecordKind? target,
-        int index,
-        bool isPlaceholder)
+        int index)
     {
         ArgumentException.ThrowIfNullOrEmpty(tag);
         ArgumentException.ThrowIfNullOrEmpty(typeId);
@@ -61,7 +60,6 @@ internal abstract class ChildRule
         Pointer = pointer;
         Target = target;
         Index = index;
-        IsPlaceholder = isPlaceholder;
     }
 
     /// <summary>Gets the child tag.</summary>
@@ -87,12 +85,6 @@ internal abstract class ChildRule
 
     /// <summary>Gets the record kind a pointer payload must name, or null when the rule takes no pointer.</summary>
     public RecordKind? Target { get; }
-
-    /// <summary>
-    /// Gets a value indicating whether the rule only reserves its tag (cardinality and version) until an area task maps
-    /// it: its delegate keeps the structure verbatim. A spec coverage check counts a placeholder as not covered.
-    /// </summary>
-    public bool IsPlaceholder { get; }
 
     /// <summary>Gets the rule's position in its map, in declaration order.</summary>
     internal int Index { get; }
@@ -159,9 +151,8 @@ internal sealed class ChildRule<T> : ChildRule
         bool single,
         PointerShape pointer,
         RecordKind? target,
-        int index,
-        bool isPlaceholder)
-        : base(tag, typeId, versions, under, single, pointer, target, index, isPlaceholder)
+        int index)
+        : base(tag, typeId, versions, under, single, pointer, target, index)
     {
         ArgumentNullException.ThrowIfNull(map);
         Map = map;
@@ -238,15 +229,7 @@ internal sealed class StructureMap<T> : StructureMap
         PointerShape pointer = PointerShape.None,
         RecordKind? target = null,
         string[]? under = null) =>
-        AddRule(new ChildRule<T>(tag, typeId, versions, map, under, single, pointer, target, _rules.Count, isPlaceholder: false));
-
-    /// <summary>
-    /// Adds a placeholder rule: it reserves the tag's position, versions and cardinality while its delegate keeps the
-    /// structure verbatim, until an area task replaces it with a real rule.
-    /// </summary>
-    /// <returns>This map.</returns>
-    internal StructureMap<T> AddPlaceholder(string tag, string typeId, GedcomVersions versions, ChildMapper<T> map, bool single = false) =>
-        AddRule(new ChildRule<T>(tag, typeId, versions, map, under: null, single, PointerShape.None, target: null, _rules.Count, isPlaceholder: true));
+        AddRule(new ChildRule<T>(tag, typeId, versions, map, under, single, pointer, target, _rules.Count));
 
     /// <inheritdoc/>
     public override ChildRule? FindRule(string tag, GedcomVersions version, string parentTypeId) => Find(tag, version, parentTypeId);

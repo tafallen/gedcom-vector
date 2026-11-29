@@ -35,28 +35,19 @@ internal static class LdsMaps
 
     /// <summary>Adds the rules for the individual's ordinances (<c>BAPL</c>, <c>CONL</c>, <c>ENDL</c>, the 7.0 <c>INIL</c> and <c>SLGC</c>) to the individual record's map.</summary>
     internal static StructureMap<Individual> AddLdsOrdinances(this StructureMap<Individual> map) =>
-        map.Add("BAPL", "BAPL", GedcomVersions.Both, static (i, c, s) => MapOrdinance(i.LdsOrdinances, i, c, s, LdsOrdinanceKind.Bapl))
-            .Add("CONL", "CONL", GedcomVersions.Both, static (i, c, s) => MapOrdinance(i.LdsOrdinances, i, c, s, LdsOrdinanceKind.Conl))
-            .Add("ENDL", "ENDL", GedcomVersions.Both, static (i, c, s) => MapOrdinance(i.LdsOrdinances, i, c, s, LdsOrdinanceKind.Endl))
-            .Add("INIL", "INIL", GedcomVersions.V70, static (i, c, s) => MapOrdinance(i.LdsOrdinances, i, c, s, LdsOrdinanceKind.Inil))
-            .Add("SLGC", "SLGC", GedcomVersions.Both, static (i, c, s) => MapOrdinance(i.LdsOrdinances, i, c, s, LdsOrdinanceKind.Slgc));
+        map.Add("BAPL", "BAPL", GedcomVersions.Both, static (i, c, s) => MapOrdinance(i.LdsOrdinances, c, s, LdsOrdinanceKind.Bapl), pointer: PointerShape.Empty)
+            .Add("CONL", "CONL", GedcomVersions.Both, static (i, c, s) => MapOrdinance(i.LdsOrdinances, c, s, LdsOrdinanceKind.Conl), pointer: PointerShape.Empty)
+            .Add("ENDL", "ENDL", GedcomVersions.Both, static (i, c, s) => MapOrdinance(i.LdsOrdinances, c, s, LdsOrdinanceKind.Endl), pointer: PointerShape.Empty)
+            .Add("INIL", "INIL", GedcomVersions.V70, static (i, c, s) => MapOrdinance(i.LdsOrdinances, c, s, LdsOrdinanceKind.Inil), pointer: PointerShape.Empty)
+            .Add("SLGC", "SLGC", GedcomVersions.Both, static (i, c, s) => MapOrdinance(i.LdsOrdinances, c, s, LdsOrdinanceKind.Slgc), pointer: PointerShape.Empty);
 
     /// <summary>
     /// Maps an ordinance structure into a new <see cref="LdsOrdinance"/> added to <paramref name="list"/>. An ordinance
-    /// takes no payload: one with text is kept whole as an extension of <paramref name="owner"/>, with
-    /// <see cref="GedcomDiagnosticCode.InvalidPayload"/> (a pointer is rejected earlier, by the rule's shape).
+    /// takes no payload: its rule's <see cref="PointerShape.Empty"/> keeps one with a payload whole as an extension of
+    /// the owner, with <see cref="GedcomDiagnosticCode.InvalidPayload"/>, before this runs.
     /// </summary>
-    internal static void MapOrdinance(List<LdsOrdinance> list, GedcomElement owner, GedcomStructure child, MapScope scope, LdsOrdinanceKind kind)
-    {
-        if (child.Value is not null)
-        {
-            scope.Context.KeepExtension(child, owner, scope.Index);
-            scope.Context.Report(GedcomDiagnosticCode.InvalidPayload, child);
-            return;
-        }
-
+    internal static void MapOrdinance(List<LdsOrdinance> list, GedcomStructure child, MapScope scope, LdsOrdinanceKind kind) =>
         list.Add(scope.Context.Element(child, scope, new LdsOrdinance { Kind = kind }, kind == LdsOrdinanceKind.Inil ? InitiatoryMap : OrdinanceMap));
-    }
 
     private static StructureMap<LdsOrdinance> AddOrdinanceDetail(this StructureMap<LdsOrdinance> map, GedcomVersions versions) =>
         map.Add("DATE", "DATE", versions, static (ordinance, child, scope) => ordinance.Date = CommonMaps.MapDate(child, ordinance, scope), single: true)
@@ -100,6 +91,7 @@ internal static class LdsMaps
         if (subs.Length != 1
             || !string.Equals(subs[0].Tag, "DATE", StringComparison.Ordinal)
             || subs[0].ValueIsPointer
+            || subs[0].Xref is not null
             || !CommonMaps.DatePartsMap.AcceptsAsLeaves(subs[0], "DATE-exact", context.Versions))
         {
             context.KeepExtension(child, ordinance, scope.Index);

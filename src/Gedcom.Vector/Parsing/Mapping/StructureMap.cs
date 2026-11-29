@@ -10,6 +10,12 @@ internal enum PointerShape
     /// <summary>The payload is not a pointer (text, or no payload).</summary>
     None,
 
+    /// <summary>
+    /// The structure takes no payload at all (its 7.0 <c>payloads.tsv</c> row is empty): any payload, text or pointer,
+    /// is the wrong shape. A null payload and an empty string are both no payload.
+    /// </summary>
+    Empty,
+
     /// <summary>The payload must be a pointer (<c>@X1@</c>, or <c>@VOID@</c>).</summary>
     Required,
 
@@ -38,6 +44,7 @@ internal abstract class ChildRule
         bool single,
         PointerShape pointer,
         RecordKind? target,
+        bool takesXref,
         int index)
     {
         ArgumentException.ThrowIfNullOrEmpty(tag);
@@ -47,7 +54,7 @@ internal abstract class ChildRule
             throw new ArgumentOutOfRangeException(nameof(versions), versions, "A rule applies to 5.5.1, 7.0 or both.");
         }
 
-        if ((pointer == PointerShape.None) != (target is null))
+        if ((pointer is PointerShape.None or PointerShape.Empty) != (target is null))
         {
             throw new ArgumentException("A pointer rule needs a target record kind, and only a pointer rule may have one.", nameof(target));
         }
@@ -59,6 +66,7 @@ internal abstract class ChildRule
         Single = single;
         Pointer = pointer;
         Target = target;
+        TakesXref = takesXref;
         Index = index;
     }
 
@@ -85,6 +93,12 @@ internal abstract class ChildRule
 
     /// <summary>Gets the record kind a pointer payload must name, or null when the rule takes no pointer.</summary>
     public RecordKind? Target { get; }
+
+    /// <summary>
+    /// Gets a value indicating whether the structure may carry a cross-reference identifier: true for the level-0
+    /// record rules only. A structure with an xref under any other rule is kept whole as an extension.
+    /// </summary>
+    public bool TakesXref { get; }
 
     /// <summary>Gets the rule's position in its map, in declaration order.</summary>
     internal int Index { get; }
@@ -151,8 +165,9 @@ internal sealed class ChildRule<T> : ChildRule
         bool single,
         PointerShape pointer,
         RecordKind? target,
+        bool takesXref,
         int index)
-        : base(tag, typeId, versions, under, single, pointer, target, index)
+        : base(tag, typeId, versions, under, single, pointer, target, takesXref, index)
     {
         ArgumentNullException.ThrowIfNull(map);
         Map = map;
@@ -216,8 +231,9 @@ internal sealed class StructureMap<T> : StructureMap
     /// <param name="map">The delegate that maps the child; a static lambda.</param>
     /// <param name="single">Whether the child may appear at most once under one parent.</param>
     /// <param name="pointer">The payload shape the rule accepts.</param>
-    /// <param name="target">The record kind a pointer must name; required exactly when <paramref name="pointer"/> is not <see cref="PointerShape.None"/>.</param>
+    /// <param name="target">The record kind a pointer must name; required exactly when <paramref name="pointer"/> is <see cref="PointerShape.Required"/> or <see cref="PointerShape.Optional"/>.</param>
     /// <param name="under">The parent type ids the rule applies under, or null for every type id the map serves.</param>
+    /// <param name="takesXref">Whether the structure may carry an xref: set for the level-0 record rules only.</param>
     /// <returns>This map.</returns>
     /// <exception cref="InvalidOperationException">The map has already been used for mapping.</exception>
     public StructureMap<T> Add(
@@ -228,8 +244,9 @@ internal sealed class StructureMap<T> : StructureMap
         bool single = false,
         PointerShape pointer = PointerShape.None,
         RecordKind? target = null,
-        string[]? under = null) =>
-        AddRule(new ChildRule<T>(tag, typeId, versions, map, under, single, pointer, target, _rules.Count));
+        string[]? under = null,
+        bool takesXref = false) =>
+        AddRule(new ChildRule<T>(tag, typeId, versions, map, under, single, pointer, target, takesXref, _rules.Count));
 
     /// <inheritdoc/>
     public override ChildRule? FindRule(string tag, GedcomVersions version, string parentTypeId) => Find(tag, version, parentTypeId);
@@ -238,8 +255,9 @@ internal sealed class StructureMap<T> : StructureMap
     /// Maps every child of <paramref name="structure"/> into <paramref name="target"/>. A child without a rule for its
     /// tag, the read's version and <paramref name="typeId"/> goes to <paramref name="keepExtension"/> with its sibling
     /// index (plus <see cref="GedcomDiagnosticCode.UnmodelledStandardTag"/> for a standard tag); so does a repeated
-    /// <see cref="ChildRule.Single"/> child (<see cref="GedcomDiagnosticCode.CardinalityExceeded"/>) and a payload of the
-    /// wrong shape (<see cref="GedcomDiagnosticCode.InvalidPayload"/>). Every other child goes to its rule's delegate.
+    /// <see cref="ChildRule.Single"/> child (<see cref="GedcomDiagnosticCode.CardinalityExceeded"/>), a payload of the
+    /// wrong shape (<see cref="GedcomDiagnosticCode.InvalidPayload"/>) and an xref the rule does not take. Every other
+    /// child goes to its rule's delegate.
     /// </summary>
     /// <param name="target">The model object being filled.</param>
     /// <param name="structure">The structure whose children are mapped; it is not recorded here.</param>
@@ -266,6 +284,22 @@ internal sealed class StructureMap<T> : StructureMap
     /// Maps one child. <paramref name="used"/> holds one flag per rule, set when a <see cref="ChildRule.Single"/> rule's
     /// delegate has run for this parent; it must be at least <see cref="Rules"/> long.
     /// </summary>
+    /// <remarks>
+    /// <para>
+    /// A child rejected here, before its delegate runs, for the form of its line (a payload of the wrong shape, or an
+    /// xref the rule does not take) leaves a single slot free: it is not a value of the rule at all, so a later
+    /// well-formed occurrence may still fill the slot. An xref on a substructure raises nothing new, since the reader
+    /// already raised <see cref="GedcomDiagnosticCode.XrefOnSubstructure"/>; at level 0 (a <c>HEAD</c> or <c>TRLR</c>
+    /// with an xref) the reader raises nothing, so it is <see cref="GedcomDiagnosticCode.InvalidPayload"/>.
+    /// </para>
+    /// <para>
+    /// A child its delegate rejects (a <c>DATE</c> with a substructure the model cannot hold, kept whole with
+    /// <see cref="GedcomDiagnosticCode.UnexpectedSubstructure"/>) does use up the slot, so a later <c>DATE</c> is
+    /// <see cref="GedcomDiagnosticCode.CardinalityExceeded"/>. That keeps line order: the writer emits scalar members
+    /// first and extensions after them (Ruling 1), so if the later <c>DATE</c> were typed it would be written ahead of
+    /// the extension <c>DATE</c> that preceded it. Kept as an extension too, it stays behind it.
+    /// </para>
+    /// </remarks>
     internal void MapChild(
         T target,
         GedcomStructure child,
@@ -301,6 +335,17 @@ internal sealed class StructureMap<T> : StructureMap
             return;
         }
 
+        if (child.Xref is not null && !rule.TakesXref)
+        {
+            Keep(target, child, index, context, keepExtension);
+            if (parentTypeId.Length == 0)
+            {
+                context.Report(GedcomDiagnosticCode.InvalidPayload, child);
+            }
+
+            return;
+        }
+
         if (rule.Single)
         {
             used[rule.Index] = true;
@@ -324,7 +369,7 @@ internal sealed class StructureMap<T> : StructureMap
         foreach (var child in children)
         {
             var rule = Find(child.Tag, version, typeId);
-            if (rule is null || IsWrongShape(rule.Pointer, child) || (rule.Single && used[rule.Index]))
+            if (rule is null || IsWrongShape(rule.Pointer, child) || child.Xref is not null || (rule.Single && used[rule.Index]))
             {
                 return false;
             }
@@ -378,10 +423,11 @@ internal sealed class StructureMap<T> : StructureMap
         return false;
     }
 
-    // A pointer where the rule takes none, or no pointer where the rule requires one.
+    // A pointer where the rule takes none, no pointer where the rule requires one, or any payload where it takes none.
     private static bool IsWrongShape(PointerShape shape, GedcomStructure child) => shape switch
     {
         PointerShape.None => child.ValueIsPointer,
+        PointerShape.Empty => !string.IsNullOrEmpty(child.Value),
         PointerShape.Required => !child.ValueIsPointer,
         _ => false,
     };

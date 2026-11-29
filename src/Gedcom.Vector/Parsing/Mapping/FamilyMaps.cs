@@ -88,7 +88,7 @@ internal static class FamilyMaps
         .Add("SUBM", "SUBM", GedcomVersions.Both, static (family, child, scope) =>
             IndividualMaps.MapSubmitterPointer(family.SubmitterXrefs, family, child, scope), pointer: PointerShape.Required, target: RecordKind.Submitter)
         .Add("SLGS", "SLGS", GedcomVersions.Both, static (family, child, scope) =>
-            LdsMaps.MapOrdinance(family.LdsSpouseSealings, family, child, scope, LdsOrdinanceKind.Slgs))
+            LdsMaps.MapOrdinance(family.LdsSpouseSealings, child, scope, LdsOrdinanceKind.Slgs), pointer: PointerShape.Empty)
         .AddCitations()
         .AddMediaLinks()
         .AddRecordRules("record-FAM");
@@ -104,8 +104,8 @@ internal static class FamilyMaps
     /// <returns><paramref name="map"/>.</returns>
     internal static StructureMap<T> AddSpouseAges<T>(this StructureMap<T> map, string[]? under = null, GedcomVersions versions = GedcomVersions.Both)
         where T : GedcomElement, ISpouseAgeOwner =>
-        map.Add("HUSB", "HUSB", versions, SpouseRules<T>.MapHusband, single: true, under: under)
-            .Add("WIFE", "WIFE", versions, SpouseRules<T>.MapWife, single: true, under: under);
+        map.Add("HUSB", "HUSB", versions, SpouseRules<T>.MapHusband, single: true, pointer: PointerShape.Empty, under: under)
+            .Add("WIFE", "WIFE", versions, SpouseRules<T>.MapWife, single: true, pointer: PointerShape.Empty, under: under);
 
     // The payload of every family event but the generic EVEN is Y or nothing in 7.0, and in 5.5.1 only MARR has one;
     // anything else is still kept as written (Ruling 5), with a warning.
@@ -122,11 +122,12 @@ internal static class FamilyMaps
     private static void MapAttribute(Family family, GedcomStructure child, MapScope scope, FamilyAttributeKind kind) =>
         family.Attributes.Add(scope.Context.Element(child, scope, new FamilyAttributeStructure { Kind = kind, Value = child.Value }, FamilyAttributeMap));
 
-    // A HUSB or WIFE of an event: no payload, and one AGE as its only child. Anything else keeps the whole structure: a
-    // payload, or no AGE at all (missing required content), is InvalidPayload (3005); another child is 3003 via Scalar.
+    // A HUSB or WIFE of an event: no payload (the rule's Empty shape rejects one), and one AGE as its only child. Anything
+    // else keeps the whole structure: no AGE at all (missing required content) is InvalidPayload (3005); another child
+    // is 3003 via Scalar.
     private static GedcomAge? ReadSpouseAge(GedcomStructure child, GedcomElement owner, MapScope scope)
     {
-        if (child.Value is not null || child.ChildCount == 0)
+        if (child.ChildCount == 0)
         {
             scope.Context.KeepExtension(child, owner, scope.Index);
             scope.Context.Report(GedcomDiagnosticCode.InvalidPayload, child);

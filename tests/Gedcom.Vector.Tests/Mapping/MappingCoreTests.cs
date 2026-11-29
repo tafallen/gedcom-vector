@@ -495,17 +495,26 @@ public class MappingCoreTests
         Assert.Equal([6, 8, 10], exceeded.Select(d => d.Line ?? -1));
     }
 
-    [Theory]
-    [InlineData("0 TRLR junk\n", GedcomDiagnosticCode.InvalidPayload)]
-    [InlineData("0 TRLR\n1 _X y\n", GedcomDiagnosticCode.UnexpectedSubstructure)]
-    public void TrailerWithPayloadOrSubstructuresIsKeptAsAnExtensionRecord(string trailer, GedcomDiagnosticCode code)
+    [Fact]
+    public void TrailerWithSubstructuresIsKeptAsAnExtensionRecord()
     {
-        var document = MappingTestReader.Read(trailer, GedcomSpecVersion.Gedcom70).Document;
+        var document = MappingTestReader.Read("0 TRLR\n1 _X y\n", GedcomSpecVersion.Gedcom70).Document;
 
-        // The malformed TRLR uses up the single trailer, so the test reader's own TRLR is kept too.
+        // The TRLR its delegate rejects uses up the single trailer, so the test reader's own TRLR is kept too.
         Assert.Equal(["TRLR", "TRLR"], document.ExtensionRecords.Select(r => r.Structure.Tag));
-        Assert.Equal(4, Assert.Single(document.Diagnostics, d => d.Code == code).Line);
+        Assert.Equal(4, Assert.Single(document.Diagnostics, d => d.Code == GedcomDiagnosticCode.UnexpectedSubstructure).Line);
         Assert.Single(document.Diagnostics, d => d.Code == GedcomDiagnosticCode.CardinalityExceeded);
+    }
+
+    [Fact]
+    public void TrailerWithAPayloadIsKeptAsAnExtensionRecord()
+    {
+        var document = MappingTestReader.Read("0 TRLR junk\n", GedcomSpecVersion.Gedcom70).Document;
+
+        // A payload is the wrong shape for the rule, which leaves the trailer slot free: the test reader's TRLR is modelled.
+        Assert.Equal(["TRLR"], document.ExtensionRecords.Select(r => r.Structure.Tag));
+        Assert.Equal(4, Assert.Single(document.Diagnostics, d => d.Code == GedcomDiagnosticCode.InvalidPayload).Line);
+        Assert.DoesNotContain(document.Diagnostics, d => d.Code == GedcomDiagnosticCode.CardinalityExceeded);
         Assert.DoesNotContain(document.Diagnostics, d => d.ToString().Contains("junk", StringComparison.Ordinal));
     }
 

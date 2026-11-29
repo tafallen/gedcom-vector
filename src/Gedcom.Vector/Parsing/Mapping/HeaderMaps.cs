@@ -100,8 +100,9 @@ internal static class HeaderMaps
 
     /// <summary>The children of <c>HEAD</c>.</summary>
     internal static readonly StructureMap<Header> HeaderMap = new StructureMap<Header>("HEAD")
-        .Add("GEDC", "GEDC", GedcomVersions.Both, MapGedc, single: true)
-        .Add("SCHMA", "SCHMA", GedcomVersions.V70, MapSchema, single: true)
+        .Add("GEDC", "GEDC", GedcomVersions.Both, static (header, child, scope) =>
+            header.Format = scope.Context.Element(child, scope, new GedcomFormat(), FormatMap), single: true, pointer: PointerShape.Empty)
+        .Add("SCHMA", "SCHMA", GedcomVersions.V70, MapSchema, single: true, pointer: PointerShape.Empty)
         .Add("SOUR", "HEAD-SOUR", GedcomVersions.Both, static (header, child, scope) =>
             header.SourceSystem = scope.Context.Element(child, scope, new HeaderSource { Id = child.Value }, SourceMap), single: true)
         .Add("DEST", "DEST", GedcomVersions.Both, static (header, child, scope) =>
@@ -151,7 +152,7 @@ internal static class HeaderMaps
                 header.Language = child.Value;
             }
         }, single: true)
-        .Add("PLAC", "HEAD-PLAC", GedcomVersions.Both, MapPlace, single: true)
+        .Add("PLAC", "HEAD-PLAC", GedcomVersions.Both, MapPlace, single: true, pointer: PointerShape.Empty)
         .Add("NOTE", "NOTE", GedcomVersions.V70, MapNote, single: true)
         .Add("SNOTE", "SNOTE", GedcomVersions.V70, MapNote, single: true, pointer: PointerShape.Required, target: RecordKind.SharedNote)
         .Add("NOTE", "NOTE", GedcomVersions.V551, MapNote, single: true);
@@ -193,27 +194,6 @@ internal static class HeaderMaps
         }, single: true)
         .AddRecordRules("g551-record-SUBN");
 
-    // A container tag (GEDC, PLAC, SCHMA) holds no payload; one that has text is kept whole, so the text is not lost.
-    private static bool RejectPayload(Header header, GedcomStructure child, MapScope scope)
-    {
-        if (child.Value is not { Length: > 0 })
-        {
-            return false;
-        }
-
-        scope.Context.KeepExtension(child, header, scope.Index);
-        scope.Context.Report(GedcomDiagnosticCode.InvalidPayload, child);
-        return true;
-    }
-
-    private static void MapGedc(Header header, GedcomStructure child, MapScope scope)
-    {
-        if (!RejectPayload(header, child, scope))
-        {
-            header.Format = scope.Context.Element(child, scope, new GedcomFormat(), FormatMap);
-        }
-    }
-
     private static void MapChar(Header header, GedcomStructure child, MapScope scope)
     {
         if (child.ChildCount == 0)
@@ -234,20 +214,16 @@ internal static class HeaderMaps
     private static void MapPlace(Header header, GedcomStructure child, MapScope scope)
     {
         var parts = new HeaderPlaceParts();
-        if (!RejectPayload(header, child, scope) && scope.Context.Scalar(child, header, scope, PlaceMap, parts))
+        if (scope.Context.Scalar(child, header, scope, PlaceMap, parts))
         {
             header.PlaceForm = parts.Form;
         }
     }
 
-    // Mapped only when every child is a well-formed TAG leaf; otherwise the whole SCHMA is kept (Ruling 3).
+    // Mapped only when every child is a well-formed TAG leaf; otherwise the whole SCHMA is kept (Ruling 3). The
+    // container holds no payload (GEDC, PLAC and SCHMA): the rule's Empty shape keeps one that has text whole.
     private static void MapSchema(Header header, GedcomStructure child, MapScope scope)
     {
-        if (RejectPayload(header, child, scope))
-        {
-            return;
-        }
-
         foreach (var entry in child.ChildSpan)
         {
             if (entry.Tag == "TAG" && !SchemaTagParser.TryParse(entry.Value, out _, out _))

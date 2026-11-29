@@ -45,29 +45,40 @@ internal static class RecordMaps
     /// The level-0 rules, in the 7.0 grammar's order (header, the records, trailer) with the 5.5.1-only records after.
     /// A record rule maps its record with <see cref="MapContext.MapRecord{TRecord}"/> and its <see cref="RecordKind"/>.
     /// A record with no rule (a 7.0 <c>NOTE</c>, a 5.5.1 <c>SNOTE</c>, an extension record) is kept as an
-    /// <see cref="ExtensionRecord"/>.
+    /// <see cref="ExtensionRecord"/>; so is one its rule rejects: a payload where the spec gives none (every record but
+    /// the shared notes, and <c>HEAD</c> and <c>TRLR</c>), or an xref on <c>HEAD</c> or <c>TRLR</c>.
     /// </summary>
     internal static readonly StructureMap<GedcomDocument> DocumentMap = new StructureMap<GedcomDocument>("")
-        .Add("HEAD", "HEAD", GedcomVersions.Both, MapHeader, single: true)
+        .Add("HEAD", "HEAD", GedcomVersions.Both, static (document, header, scope) =>
+            document.Header = scope.Context.Element(header, scope, new Header(), HeaderMaps.HeaderMap), single: true, pointer: PointerShape.Empty)
         .Add("FAM", "record-FAM", GedcomVersions.Both, static (document, record, scope) =>
-            document.Families.Add(scope.Context.MapRecord(record, scope, new Family(), FamilyMaps.FamilyMap, RecordKind.Family)))
+            document.Families.Add(scope.Context.MapRecord(record, scope, new Family(), FamilyMaps.FamilyMap, RecordKind.Family)),
+            pointer: PointerShape.Empty, takesXref: true)
         .Add("INDI", "record-INDI", GedcomVersions.Both, static (document, record, scope) =>
-            document.Individuals.Add(scope.Context.MapRecord(record, scope, new Individual(), IndividualMaps.IndividualMap, RecordKind.Individual)))
+            document.Individuals.Add(scope.Context.MapRecord(record, scope, new Individual(), IndividualMaps.IndividualMap, RecordKind.Individual)),
+            pointer: PointerShape.Empty, takesXref: true)
         .Add("OBJE", "record-OBJE", GedcomVersions.Both, static (document, record, scope) =>
-            document.Multimedia.Add(scope.Context.MapRecord(record, scope, new MultimediaRecord(), MultimediaMaps.MultimediaMap, RecordKind.Multimedia)))
+            document.Multimedia.Add(scope.Context.MapRecord(record, scope, new MultimediaRecord(), MultimediaMaps.MultimediaMap, RecordKind.Multimedia)),
+            pointer: PointerShape.Empty, takesXref: true)
         .Add("REPO", "record-REPO", GedcomVersions.Both, static (document, record, scope) =>
-            document.Repositories.Add(scope.Context.MapRecord(record, scope, new RepositoryRecord(), RepositoryMap, RecordKind.Repository)))
+            document.Repositories.Add(scope.Context.MapRecord(record, scope, new RepositoryRecord(), RepositoryMap, RecordKind.Repository)),
+            pointer: PointerShape.Empty, takesXref: true)
         .Add("SNOTE", "record-SNOTE", GedcomVersions.V70, static (document, record, scope) =>
-            document.SharedNotes.Add(scope.Context.MapRecord(record, scope, new SharedNoteRecord { Text = record.Value }, SharedNoteMaps.SharedNoteMap, RecordKind.SharedNote)))
+            document.SharedNotes.Add(scope.Context.MapRecord(record, scope, new SharedNoteRecord { Text = record.Value }, SharedNoteMaps.SharedNoteMap, RecordKind.SharedNote)),
+            takesXref: true)
         .Add("SOUR", "record-SOUR", GedcomVersions.Both, static (document, record, scope) =>
-            document.Sources.Add(scope.Context.MapRecord(record, scope, new SourceRecord(), SourceMaps.SourceRecordMap, RecordKind.Source)))
+            document.Sources.Add(scope.Context.MapRecord(record, scope, new SourceRecord(), SourceMaps.SourceRecordMap, RecordKind.Source)),
+            pointer: PointerShape.Empty, takesXref: true)
         .Add("SUBM", "record-SUBM", GedcomVersions.Both, static (document, record, scope) =>
-            document.Submitters.Add(scope.Context.MapRecord(record, scope, new SubmitterRecord(), SubmitterMap, RecordKind.Submitter)))
-        .Add("TRLR", "TRLR", GedcomVersions.Both, MapTrailer, single: true)
+            document.Submitters.Add(scope.Context.MapRecord(record, scope, new SubmitterRecord(), SubmitterMap, RecordKind.Submitter)),
+            pointer: PointerShape.Empty, takesXref: true)
+        .Add("TRLR", "TRLR", GedcomVersions.Both, MapTrailer, single: true, pointer: PointerShape.Empty)
         .Add("NOTE", "g551-record-NOTE", GedcomVersions.V551, static (document, record, scope) =>
-            document.SharedNotes.Add(scope.Context.MapRecord(record, scope, new SharedNoteRecord { Text = record.Value }, SharedNoteMaps.SharedNoteMap, RecordKind.SharedNote)))
+            document.SharedNotes.Add(scope.Context.MapRecord(record, scope, new SharedNoteRecord { Text = record.Value }, SharedNoteMaps.SharedNoteMap, RecordKind.SharedNote)),
+            takesXref: true)
         .Add("SUBN", "g551-record-SUBN", GedcomVersions.V551, static (document, record, scope) =>
-            document.Submission = scope.Context.MapRecord(record, scope, new SubmissionRecord(), HeaderMaps.SubmissionMap, RecordKind.Submission), single: true);
+            document.Submission = scope.Context.MapRecord(record, scope, new SubmissionRecord(), HeaderMaps.SubmissionMap, RecordKind.Submission),
+            single: true, pointer: PointerShape.Empty, takesXref: true);
 
     // The 5.5.1 identifier tags a record allows; 7.0 allows REFN, UID and EXID in every record.
     [Flags]
@@ -108,8 +119,8 @@ internal static class RecordMaps
         AddIf(map, "RIN", "g551-RIN", In551(versions, identifiers551, Identifiers551.Rin), MapRin, single: true, under);
         AddIf(map, "AFN", "g551-AFN", In551(versions, identifiers551, Identifiers551.Afn), MapAfn, single: true, under);
         AddIf(map, "RFN", "g551-RFN", In551(versions, identifiers551, Identifiers551.Rfn), MapRfn, single: true, under);
-        AddIf(map, "CHAN", "CHAN", versions, MapChange, single: true, under);
-        AddIf(map, "CREA", "CREA", in70, MapCreation, single: true, under);
+        AddIf(map, "CHAN", "CHAN", versions, MapChange, single: true, under, PointerShape.Empty);
+        AddIf(map, "CREA", "CREA", in70, MapCreation, single: true, under, PointerShape.Empty);
         return map;
     }
 
@@ -130,12 +141,19 @@ internal static class RecordMaps
         (allowed & tag) != 0 ? versions & GedcomVersions.V551 : 0;
 
     private static void AddIf<TRecord>(
-        StructureMap<TRecord> map, string tag, string typeId, GedcomVersions versions, ChildMapper<TRecord> rule, bool single, string[] under)
+        StructureMap<TRecord> map,
+        string tag,
+        string typeId,
+        GedcomVersions versions,
+        ChildMapper<TRecord> rule,
+        bool single,
+        string[] under,
+        PointerShape pointer = PointerShape.None)
         where TRecord : GedcomRecord
     {
         if (versions != 0)
         {
-            map.Add(tag, typeId, versions, rule, single: single, under: under);
+            map.Add(tag, typeId, versions, rule, single: single, pointer: pointer, under: under);
         }
     }
 
@@ -160,38 +178,15 @@ internal static class RecordMaps
     private static void MapCreation(GedcomRecord record, GedcomStructure child, MapScope scope) =>
         record.Creation = scope.Context.Element(child, scope, new CreationDate(), CommonMaps.CreationDateMap);
 
-    // The header has no xref and no payload; one that has either is kept whole, so nothing is lost.
-    private static void MapHeader(GedcomDocument document, GedcomStructure header, MapScope scope)
-    {
-        if (header.Value is not null || header.Xref is not null)
-        {
-            KeepAsExtensionRecord(document, header, scope);
-            scope.Context.Report(GedcomDiagnosticCode.InvalidPayload, header);
-        }
-        else
-        {
-            document.Header = scope.Context.Element(header, scope, new Header(), HeaderMaps.HeaderMap);
-        }
-    }
-
-    private static void KeepAsExtensionRecord(GedcomDocument document, GedcomStructure record, MapScope scope)
-    {
-        scope.Context.Accounting?.Record(record, MappingDisposition.Extension);
-        scope.Context.IndexRecord(record, RecordKind.Extension);
-        document.ExtensionRecords.Add(new ExtensionRecord { Structure = record, SourceOrder = scope.Index });
-    }
-
-    // TRLR holds nothing. One with a payload, an xref or substructures is kept whole, so nothing is lost.
+    // TRLR holds nothing. A payload or an xref is rejected by its rule; one with substructures is kept whole here, so
+    // nothing is lost.
     private static void MapTrailer(GedcomDocument document, GedcomStructure trailer, MapScope scope)
     {
-        if (trailer.Value is not null || trailer.Xref is not null)
+        if (trailer.ChildCount > 0)
         {
-            KeepAsExtensionRecord(document, trailer, scope);
-            scope.Context.Report(GedcomDiagnosticCode.InvalidPayload, trailer);
-        }
-        else if (trailer.ChildCount > 0)
-        {
-            KeepAsExtensionRecord(document, trailer, scope);
+            scope.Context.Accounting?.Record(trailer, MappingDisposition.Extension);
+            scope.Context.IndexRecord(trailer, RecordKind.Extension);
+            document.ExtensionRecords.Add(new ExtensionRecord { Structure = trailer, SourceOrder = scope.Index });
             scope.Context.Report(GedcomDiagnosticCode.UnexpectedSubstructure, trailer);
         }
         else

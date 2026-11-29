@@ -57,7 +57,7 @@ internal static class SourceMaps
     /// </summary>
     internal static readonly StructureMap<SourceRecord> SourceRecordMap = new StructureMap<SourceRecord>("record-SOUR")
         .Add("DATA", "DATA", GedcomVersions.Both, static (source, child, scope) =>
-            source.Data = scope.Context.Element(child, scope, new SourceData(), SourceDataMap), single: true)
+            source.Data = scope.Context.Element(child, scope, new SourceData(), SourceDataMap), single: true, pointer: PointerShape.Empty)
         .Add("AUTH", "AUTH", GedcomVersions.Both, static (source, child, scope) =>
         {
             if (scope.Context.Leaf(child, source, scope, []))

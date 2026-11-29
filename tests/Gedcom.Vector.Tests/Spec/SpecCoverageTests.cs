@@ -316,18 +316,101 @@ public class SpecCoverageTests
             var record = PointerRecordId(payload);
             if (record is not null)
             {
-                if (rule.Pointer == PointerShape.None || !RecordKinds.TryGetValue(record, out var kind) || rule.Target != kind)
+                if (!TakesAPointer(rule.Pointer) || !RecordKinds.TryGetValue(record, out var kind) || rule.Target != kind)
                 {
                     failures.Add(Pair(row) + ": the spec payload is a pointer to " + record + " but the rule is " + rule.Pointer + " to " + rule.Target);
                 }
             }
-            else if (rule.Pointer != PointerShape.None)
+            else if (TakesAPointer(rule.Pointer))
             {
                 // Required or Optional: an Optional rule must not accept a 7.0 pointer where 7.0 has text (NOTE @N1@).
                 failures.Add(Pair(row) + ": the rule accepts a pointer (" + rule.Pointer + ") but the spec payload is '" + StripV7(payload) + "'");
             }
         }
 
+        Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures));
+    }
+
+    private static bool TakesAPointer(PointerShape shape) => shape is PointerShape.Required or PointerShape.Optional;
+
+    [Fact]
+    public void EmptyPayloadsMatchTheSpec()
+    {
+        // Every covered 7.0 pair whose structure has an empty payload row uses the Empty shape, and every Empty rule's
+        // structure has an empty payload row. Level-0 rows (HEAD, TRLR, the records) are included.
+        var payloads = Gedcom70Payloads();
+        var failures = new List<string>();
+        var empty = 0;
+        foreach (var row in Gedcom70Substructures())
+        {
+            if (!MappingRegistry.Covers(row.Superstructure, row.Tag, GedcomVersions.V70, out var rule)
+                || !payloads.TryGetValue(rule.TypeId, out var payload))
+            {
+                continue;
+            }
+
+            if ((payload.Length == 0) != (rule.Pointer == PointerShape.Empty))
+            {
+                failures.Add(Pair(row) + ": the spec payload is '" + StripV7(payload) + "' but the rule's shape is " + rule.Pointer);
+            }
+
+            empty += rule.Pointer == PointerShape.Empty ? 1 : 0;
+        }
+
+        Assert.True(empty > 40, "Too few empty-payload pairs were checked: " + empty);
+        Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures));
+    }
+
+    // The 5.5.1 structures with a g551 id whose grammar gives no payload; every other g551 structure has one.
+    private static readonly string[] Gedcom551EmptyPayloadIds = ["g551-record-SUBN"];
+
+    [Fact]
+    public void Gedcom551EmptyPayloadsFollowThe70Rows()
+    {
+        // The 5.5.1 table does not record payloads. A 5.5.1 structure that shares a 7.0 id has an empty payload exactly
+        // when the 7.0 row does (the two grammars agree for every such structure the model covers: CHAN, DATA, MAP,
+        // the ordinances, the event spouses, GEDC, HEAD-PLAC, HEAD, TRLR and the records); a g551 id is listed above.
+        var payloads = Gedcom70Payloads();
+        var failures = new List<string>();
+        foreach (var row in Gedcom551Substructures())
+        {
+            if (!MappingRegistry.Covers(row.Superstructure, row.Tag, GedcomVersions.V551, out var rule))
+            {
+                continue;
+            }
+
+            var expected = payloads.TryGetValue(rule.TypeId, out var payload)
+                ? payload.Length == 0
+                : Array.IndexOf(Gedcom551EmptyPayloadIds, rule.TypeId) >= 0;
+            if (expected != (rule.Pointer == PointerShape.Empty))
+            {
+                failures.Add(Pair(row) + ": the payload should " + (expected ? "" : "not ") + "be empty but the rule's shape is " + rule.Pointer);
+            }
+        }
+
+        Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures));
+    }
+
+    [Fact]
+    public void OnlyRecordRulesTakeAnXref()
+    {
+        var failures = new List<string>();
+        var records = 0;
+        foreach (var map in MappingRegistry.Maps)
+        {
+            var level0 = map.ServedTypeIds.Count == 1 && map.ServedTypeIds[0].Length == 0;
+            foreach (var rule in map.Rules)
+            {
+                var isRecord = level0 && Array.IndexOf(RecordTypeIds, rule.TypeId) >= 0;
+                records += isRecord ? 1 : 0;
+                if (rule.TakesXref != isRecord)
+                {
+                    failures.Add(rule.Tag + " (" + rule.TypeId + "): TakesXref is " + rule.TakesXref + " but it is " + (isRecord ? "" : "not ") + "a record rule");
+                }
+            }
+        }
+
+        Assert.Equal(RecordTypeIds.Length, records);
         Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures));
     }
 
@@ -366,7 +449,9 @@ public class SpecCoverageTests
                 expectedTarget = kind;
             }
 
-            if (rule.Pointer != expectedShape || rule.Target != expectedTarget)
+            // The table records pointers only; an Empty rule (no payload) is a non-pointer rule here.
+            var shape = rule.Pointer == PointerShape.Empty ? PointerShape.None : rule.Pointer;
+            if (shape != expectedShape || rule.Target != expectedTarget)
             {
                 failures.Add(Pair(row) + ": the table says " + expectedShape + " to " + expectedTarget + " but the rule is " + rule.Pointer + " to " + rule.Target);
             }

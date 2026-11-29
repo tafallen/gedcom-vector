@@ -155,7 +155,7 @@ internal static class NoteCitationMediaMaps
             }
         }, single: true)
         .Add("DATA", "SOUR-DATA", GedcomVersions.Both, static (citation, child, scope) =>
-            citation.Data = scope.Context.Element(child, scope, new CitationData(), CitationDataMap), single: true)
+            citation.Data = scope.Context.Element(child, scope, new CitationData(), CitationDataMap), single: true, pointer: PointerShape.Empty)
         .Add("EVEN", "SOUR-EVEN", GedcomVersions.Both, static (citation, child, scope) =>
         {
             var cited = new CitedEvent();
@@ -231,7 +231,7 @@ internal static class NoteCitationMediaMaps
     /// </summary>
     internal static readonly StructureMap<MultimediaLink> MediaLinkMap = new StructureMap<MultimediaLink>("OBJE")
         .Add("CROP", "CROP", GedcomVersions.V70, static (link, child, scope) =>
-            link.Crop = scope.Context.Element(child, scope, new Crop(), CropMap), single: true)
+            link.Crop = scope.Context.Element(child, scope, new Crop(), CropMap), single: true, pointer: PointerShape.Empty)
         .Add("TITL", "TITL", GedcomVersions.Both, static (link, child, scope) =>
         {
             if (!scope.Context.Leaf(child, link, scope, []))

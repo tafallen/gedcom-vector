@@ -34,6 +34,7 @@ public class DiagnosticSeverityTableTests
         [GedcomDiagnosticCode.PointerTargetMismatch] = GedcomDiagnosticSeverity.Warning,
         [GedcomDiagnosticCode.DuplicateXref] = GedcomDiagnosticSeverity.Warning,
         [GedcomDiagnosticCode.MissingRecordXref] = GedcomDiagnosticSeverity.Warning,
+        [GedcomDiagnosticCode.RepeatedBeyondCardinality] = GedcomDiagnosticSeverity.Warning,
         [GedcomDiagnosticCode.DiagnosticsTruncated] = GedcomDiagnosticSeverity.Warning,
     };
 

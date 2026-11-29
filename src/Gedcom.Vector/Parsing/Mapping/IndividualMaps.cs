@@ -179,24 +179,24 @@ internal static class IndividualMaps
 
     /// <summary>
     /// Adds the six name piece rules to <paramref name="map"/>: repeatable under <paramref name="under70"/> (7.0) and
-    /// single under <paramref name="under551"/> (5.5.1), where a second occurrence is an extension with a cardinality
-    /// diagnostic. Each occurrence is one entry of <see cref="INamePiecesOwner.Pieces"/>; a piece with a substructure
-    /// is kept whole on the owner.
+    /// single under <paramref name="under551"/> (5.5.1). A 5.5.1 repeat is still mapped, since the pieces are lists,
+    /// with <see cref="Diagnostics.GedcomDiagnosticCode.RepeatedBeyondCardinality"/>. Each occurrence is one entry of
+    /// <see cref="INamePiecesOwner.Pieces"/>; a piece with a substructure is kept whole on the owner.
     /// </summary>
     private static StructureMap<T> AddNamePieces<T>(this StructureMap<T> map, string[] under70, string[] under551)
         where T : GedcomElement, INamePiecesOwner =>
         map.Add("NPFX", "NPFX", GedcomVersions.V70, PieceRules<T>.Prefix, under: under70)
-            .Add("NPFX", "NPFX", GedcomVersions.V551, PieceRules<T>.Prefix, single: true, under: under551)
+            .Add("NPFX", "NPFX", GedcomVersions.V551, PieceRules<T>.Prefix, single: true, under: under551, overflowsToList: true)
             .Add("GIVN", "GIVN", GedcomVersions.V70, PieceRules<T>.Given, under: under70)
-            .Add("GIVN", "GIVN", GedcomVersions.V551, PieceRules<T>.Given, single: true, under: under551)
+            .Add("GIVN", "GIVN", GedcomVersions.V551, PieceRules<T>.Given, single: true, under: under551, overflowsToList: true)
             .Add("NICK", "NICK", GedcomVersions.V70, PieceRules<T>.Nickname, under: under70)
-            .Add("NICK", "NICK", GedcomVersions.V551, PieceRules<T>.Nickname, single: true, under: under551)
+            .Add("NICK", "NICK", GedcomVersions.V551, PieceRules<T>.Nickname, single: true, under: under551, overflowsToList: true)
             .Add("SPFX", "SPFX", GedcomVersions.V70, PieceRules<T>.SurnamePrefix, under: under70)
-            .Add("SPFX", "SPFX", GedcomVersions.V551, PieceRules<T>.SurnamePrefix, single: true, under: under551)
+            .Add("SPFX", "SPFX", GedcomVersions.V551, PieceRules<T>.SurnamePrefix, single: true, under: under551, overflowsToList: true)
             .Add("SURN", "SURN", GedcomVersions.V70, PieceRules<T>.Surname, under: under70)
-            .Add("SURN", "SURN", GedcomVersions.V551, PieceRules<T>.Surname, single: true, under: under551)
+            .Add("SURN", "SURN", GedcomVersions.V551, PieceRules<T>.Surname, single: true, under: under551, overflowsToList: true)
             .Add("NSFX", "NSFX", GedcomVersions.V70, PieceRules<T>.Suffix, under: under70)
-            .Add("NSFX", "NSFX", GedcomVersions.V551, PieceRules<T>.Suffix, single: true, under: under551);
+            .Add("NSFX", "NSFX", GedcomVersions.V551, PieceRules<T>.Suffix, single: true, under: under551, overflowsToList: true);
 
     private static void MapMethod(NameVariant variant, GedcomStructure child, MapScope scope)
     {

@@ -59,8 +59,9 @@ internal static class FamilyMaps
         .Add("RESI", "FAM-RESI", GedcomVersions.Both, static (f, c, s) => MapAttribute(f, c, s, FamilyAttributeKind.Residence))
         .Add("FACT", "FAM-FACT", GedcomVersions.V70, static (f, c, s) => MapAttribute(f, c, s, FamilyAttributeKind.Fact))
 
-        // NCHI is a single child count in 5.5.1 and a repeatable attribute with full detail in 7.0 (Ruling 7).
-        .Add("NCHI", "FAM-NCHI", GedcomVersions.V551, static (f, c, s) => MapAttribute(f, c, s, FamilyAttributeKind.ChildCount), single: true)
+        // NCHI is a single child count in 5.5.1 and a repeatable attribute with full detail in 7.0 (Ruling 7). Attributes is
+        // a list, so a 5.5.1 repeat is still mapped, with RepeatedBeyondCardinality.
+        .Add("NCHI", "FAM-NCHI", GedcomVersions.V551, static (f, c, s) => MapAttribute(f, c, s, FamilyAttributeKind.ChildCount), single: true, overflowsToList: true)
         .Add("NCHI", "FAM-NCHI", GedcomVersions.V70, static (f, c, s) => MapAttribute(f, c, s, FamilyAttributeKind.ChildCount))
         .Add("NO", "NO", GedcomVersions.V70, static (family, child, scope) =>
             family.NonEvents.Add(scope.Context.Element(

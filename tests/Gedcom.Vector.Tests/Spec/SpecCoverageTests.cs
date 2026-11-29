@@ -415,6 +415,26 @@ public class SpecCoverageTests
     }
 
     [Fact]
+    public void OnlyTheFiveFiveOneListMembersOverflow()
+    {
+        // A 5.5.1 single rule that maps into a list the model shares with the repeatable 7.0 rule (spec 6.2 step 4).
+        var overflowing = new List<string>();
+        foreach (var map in MappingRegistry.Maps)
+        {
+            foreach (var rule in map.Rules)
+            {
+                if (rule.OverflowsToList)
+                {
+                    Assert.True(rule.Single && rule.Versions == GedcomVersions.V551, rule.Tag + " (" + rule.TypeId + ") overflows but is not a 5.5.1 single rule");
+                    overflowing.Add(rule.TypeId);
+                }
+            }
+        }
+
+        Assert.Equal(["FAM-NCHI", "GIVN", "NICK", "NPFX", "NSFX", "SPFX", "SURN"], overflowing.Distinct().Order(StringComparer.Ordinal));
+    }
+
+    [Fact]
     public void Gedcom551PointerPayloadsMatchTheTable()
     {
         var failures = new List<string>();

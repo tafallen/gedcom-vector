@@ -93,24 +93,35 @@ public class IndividualTests
     }
 
     [Fact]
-    public void SevenNamePiecesRepeatAndFiveFiveOnePiecesAreSingle()
+    public void SevenNamePiecesRepeatAndFiveFiveOneRepeatsAreMappedWithAWarning()
     {
-        // 7.0 allows each piece more than once, 5.5.1 only once: the second is an extension with CardinalityExceeded.
+        // 7.0 allows each piece more than once. 5.5.1 allows one, but the model holds a list, so a repeat is still mapped
+        // (spec 6.2 step 4), with RepeatedBeyondCardinality.
         var individual70 = ReadIndividual("0 @I1@ INDI\n1 NAME A\n2 GIVN a\n2 GIVN b\n2 SURN c\n2 SURN d\n", GedcomSpecVersion.Gedcom70, out var document70);
         Assert.Equal(["a", "b"], individual70.Names[0].Pieces.Givens);
         Assert.Equal(["c", "d"], individual70.Names[0].Pieces.Surnames);
         Assert.Empty(document70.Diagnostics);
 
         var individual551 = ReadIndividual(
-            "0 @I1@ INDI\n1 NAME A\n2 GIVN a\n2 GIVN b\n2 NPFX Dr\n2 NPFX Sir\n",
+            "0 @I1@ INDI\n1 NAME A\n2 GIVN a\n2 GIVN b\n2 NPFX Dr\n2 NPFX Sir\n2 NICK n1\n2 NICK n2\n2 SPFX s1\n2 SPFX s2\n"
+            + "2 SURN c\n2 SURN d\n2 NSFX Jr\n2 NSFX III\n",
             GedcomSpecVersion.Gedcom551,
             out var document551);
         var name = Assert.Single(individual551.Names);
-        Assert.Equal(["a"], name.Pieces.Givens);
-        Assert.Equal(["Dr"], name.Pieces.Prefixes);
-        Assert.Equal(["GIVN", "NPFX"], name.Extensions.Select(e => e.Structure.Tag));
-        Assert.Equal([1, 3], name.Extensions.Select(e => e.SourceOrder!.Value));
-        Assert.Equal([GedcomDiagnosticCode.CardinalityExceeded, GedcomDiagnosticCode.CardinalityExceeded], Codes(document551));
+        Assert.Equal(["a", "b"], name.Pieces.Givens);
+        Assert.Equal(["Dr", "Sir"], name.Pieces.Prefixes);
+        Assert.Equal(["n1", "n2"], name.Pieces.Nicknames);
+        Assert.Equal(["s1", "s2"], name.Pieces.SurnamePrefixes);
+        Assert.Equal(["c", "d"], name.Pieces.Surnames);
+        Assert.Equal(["Jr", "III"], name.Pieces.Suffixes);
+        Assert.Empty(name.Extensions);
+        Assert.Equal(Enumerable.Repeat(GedcomDiagnosticCode.RepeatedBeyondCardinality, 6), Codes(document551));
+        Assert.Equal(["INDI.NAME.GIVN", "INDI.NAME.NPFX", "INDI.NAME.NICK", "INDI.NAME.SPFX", "INDI.NAME.SURN", "INDI.NAME.NSFX"], document551.Diagnostics.Select(d => d.TagPath));
+        var diagnostic = document551.Diagnostics[0];
+        Assert.Equal(GedcomDiagnosticSeverity.Warning, diagnostic.Severity);
+        Assert.Equal(MappingTestReader.HeaderLines(GedcomSpecVersion.Gedcom551) + 4, diagnostic.Line);
+        Assert.Equal("GIVN appeared more often than this GEDCOM version allows here; the extra occurrence was mapped.", diagnostic.Message);
+        Assert.All(document551.Diagnostics, d => Assert.DoesNotContain("III", d.ToString(), StringComparison.Ordinal));
     }
 
     [Fact]
@@ -177,17 +188,33 @@ public class IndividualTests
     }
 
     [Fact]
-    public void SecondPieceUnderAFoneIsExtension551()
+    public void SecondPieceUnderANameVariantIsMappedWithAWarning551()
     {
         var individual = ReadIndividual(
-            "0 @I1@ INDI\n1 NAME A\n2 FONE a\n3 GIVN x\n3 GIVN y\n",
+            "0 @I1@ INDI\n1 NAME A\n2 FONE a\n3 GIVN x\n3 GIVN y\n2 ROMN b\n3 SURN p\n3 SURN q\n",
             GedcomSpecVersion.Gedcom551,
             out var document);
 
-        var variant = Assert.Single(Assert.Single(individual.Names).Translations);
-        Assert.Equal(["x"], variant.Pieces.Givens);
-        Assert.Equal("GIVN", Assert.Single(variant.Extensions).Structure.Tag);
-        Assert.Equal(GedcomDiagnosticCode.CardinalityExceeded, Assert.Single(document.Diagnostics).Code);
+        var variants = Assert.Single(individual.Names).Translations;
+        Assert.Equal(["x", "y"], variants[0].Pieces.Givens);
+        Assert.Equal(["p", "q"], variants[1].Pieces.Surnames);
+        Assert.Empty(variants[0].Extensions);
+        Assert.Equal(["INDI.NAME.FONE.GIVN", "INDI.NAME.ROMN.SURN"], document.Diagnostics.Select(d => d.TagPath));
+        Assert.All(document.Diagnostics, d => Assert.Equal(GedcomDiagnosticCode.RepeatedBeyondCardinality, d.Code));
+    }
+
+    [Fact]
+    public void RepeatedPieceWithASubstructureIsStillKeptWhole551()
+    {
+        // The repeat is mapped like any piece, so a substructure keeps it whole on the name (3003 after 3010).
+        var individual = ReadIndividual("0 @I1@ INDI\n1 NAME A\n2 GIVN x\n2 GIVN y\n3 _X z\n", GedcomSpecVersion.Gedcom551, out var document);
+
+        var name = Assert.Single(individual.Names);
+        Assert.Equal(["x"], name.Pieces.Givens);
+        Assert.Equal("GIVN", Assert.Single(name.Extensions).Structure.Tag);
+        Assert.Equal(
+            [GedcomDiagnosticCode.RepeatedBeyondCardinality, GedcomDiagnosticCode.UnexpectedSubstructure],
+            Codes(document));
     }
 
     [Fact]

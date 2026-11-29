@@ -34,6 +34,7 @@ internal static class DiagnosticMessages
         GedcomDiagnosticCode.PointerTargetMismatch => (GedcomDiagnosticSeverity.Warning, "A pointer in " + TagPlaceholder + " names a record of the wrong type; it was kept as written."),
         GedcomDiagnosticCode.DuplicateXref => (GedcomDiagnosticSeverity.Warning, "A " + TagPlaceholder + " record reuses an earlier record's cross-reference identifier; both records were kept."),
         GedcomDiagnosticCode.MissingRecordXref => (GedcomDiagnosticSeverity.Warning, "A " + TagPlaceholder + " record has no cross-reference identifier; it was mapped with an empty one."),
+        GedcomDiagnosticCode.RepeatedBeyondCardinality => (GedcomDiagnosticSeverity.Warning, TagPlaceholder + " appeared more often than this GEDCOM version allows here; the extra occurrence was mapped."),
         GedcomDiagnosticCode.DiagnosticsTruncated => (GedcomDiagnosticSeverity.Warning, "Further diagnostics were suppressed after the configured maximum was reached."),
         _ => throw new ArgumentOutOfRangeException(nameof(code), code, "No message template for this diagnostic code."),
     };

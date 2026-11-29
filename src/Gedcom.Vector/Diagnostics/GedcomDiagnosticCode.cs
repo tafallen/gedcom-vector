@@ -87,6 +87,12 @@ public enum GedcomDiagnosticCode
     /// <summary>A record that requires a cross-reference identifier has none; it was mapped with an empty one (Warning).</summary>
     MissingRecordXref = 3009,
 
+    /// <summary>
+    /// A structure appeared more often than the file's GEDCOM version allows, where the model holds a list (a repeated
+    /// 5.5.1 name piece or family <c>NCHI</c>); the extra occurrence was mapped into the list (Warning).
+    /// </summary>
+    RepeatedBeyondCardinality = 3010,
+
     /// <summary>The configured maximum number of diagnostics was reached and further ones were suppressed (Warning).</summary>
     DiagnosticsTruncated = 9001,
 }

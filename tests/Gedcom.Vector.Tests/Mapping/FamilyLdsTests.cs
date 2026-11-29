@@ -321,14 +321,19 @@ public class FamilyLdsTests
         Assert.Equal(["DATE", "_X"], count.Extensions.Select(e => e.Structure.Tag));
         Assert.Empty(first.Events);
 
+        // 5.5.1 allows one NCHI, but Attributes is a list, so the second is mapped with RepeatedBeyondCardinality.
         var second = document.Families[1];
-        Assert.Equal([FamilyAttributeKind.ChildCount, FamilyAttributeKind.Residence], second.Attributes.Select(a => a.Kind));
+        Assert.Equal(
+            [FamilyAttributeKind.ChildCount, FamilyAttributeKind.ChildCount, FamilyAttributeKind.Residence],
+            second.Attributes.Select(a => a.Kind));
         Assert.Equal("2", second.Attributes[0].Value);
-        Assert.Equal("1901", second.Attributes[1].Detail.Date?.Raw);
-        Assert.Equal(["NCHI", "FACT"], second.Extensions.Select(e => e.Structure.Tag));
+        Assert.Equal("4", second.Attributes[1].Value);
+        Assert.Equal(1, second.Attributes[1].SourceOrder);
+        Assert.Equal("1901", second.Attributes[2].Detail.Date?.Raw);
+        Assert.Equal(["FACT"], second.Extensions.Select(e => e.Structure.Tag));
 
         Assert.Equal(
-            [GedcomDiagnosticCode.UnmodelledStandardTag, GedcomDiagnosticCode.CardinalityExceeded, GedcomDiagnosticCode.UnmodelledStandardTag],
+            [GedcomDiagnosticCode.UnmodelledStandardTag, GedcomDiagnosticCode.RepeatedBeyondCardinality, GedcomDiagnosticCode.UnmodelledStandardTag],
             document.Diagnostics.Select(d => d.Code));
         Assert.Equal(["FAM.NCHI.DATE", "FAM.NCHI", "FAM.FACT"], document.Diagnostics.Select(d => d.TagPath));
     }

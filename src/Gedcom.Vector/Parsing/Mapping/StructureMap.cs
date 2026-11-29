@@ -45,6 +45,7 @@ internal abstract class ChildRule
         PointerShape pointer,
         RecordKind? target,
         bool takesXref,
+        bool overflowsToList,
         int index)
     {
         ArgumentException.ThrowIfNullOrEmpty(tag);
@@ -59,6 +60,11 @@ internal abstract class ChildRule
             throw new ArgumentException("A pointer rule needs a target record kind, and only a pointer rule may have one.", nameof(target));
         }
 
+        if (overflowsToList && !single)
+        {
+            throw new ArgumentException("Only a single rule can overflow into a list.", nameof(overflowsToList));
+        }
+
         Tag = tag;
         TypeId = typeId;
         Versions = versions;
@@ -67,6 +73,7 @@ internal abstract class ChildRule
         Pointer = pointer;
         Target = target;
         TakesXref = takesXref;
+        OverflowsToList = overflowsToList;
         Index = index;
     }
 
@@ -99,6 +106,14 @@ internal abstract class ChildRule
     /// record rules only. A structure with an xref under any other rule is kept whole as an extension.
     /// </summary>
     public bool TakesXref { get; }
+
+    /// <summary>
+    /// Gets a value indicating whether a repeat of this <see cref="Single"/> rule is still mapped, because the model
+    /// member is a list (spec 6.2 step 4: a repeated tag is mapped where the model can hold it), with
+    /// <see cref="GedcomDiagnosticCode.RepeatedBeyondCardinality"/> instead of
+    /// <see cref="GedcomDiagnosticCode.CardinalityExceeded"/>. <see cref="Single"/> keeps the spec's cardinality.
+    /// </summary>
+    public bool OverflowsToList { get; }
 
     /// <summary>Gets the rule's position in its map, in declaration order.</summary>
     internal int Index { get; }
@@ -166,8 +181,9 @@ internal sealed class ChildRule<T> : ChildRule
         PointerShape pointer,
         RecordKind? target,
         bool takesXref,
+        bool overflowsToList,
         int index)
-        : base(tag, typeId, versions, under, single, pointer, target, takesXref, index)
+        : base(tag, typeId, versions, under, single, pointer, target, takesXref, overflowsToList, index)
     {
         ArgumentNullException.ThrowIfNull(map);
         Map = map;
@@ -234,6 +250,7 @@ internal sealed class StructureMap<T> : StructureMap
     /// <param name="target">The record kind a pointer must name; required exactly when <paramref name="pointer"/> is <see cref="PointerShape.Required"/> or <see cref="PointerShape.Optional"/>.</param>
     /// <param name="under">The parent type ids the rule applies under, or null for every type id the map serves.</param>
     /// <param name="takesXref">Whether the structure may carry an xref: set for the level-0 record rules only.</param>
+    /// <param name="overflowsToList">Whether a repeat of a <paramref name="single"/> rule is still mapped into its list member (see <see cref="ChildRule.OverflowsToList"/>).</param>
     /// <returns>This map.</returns>
     /// <exception cref="InvalidOperationException">The map has already been used for mapping.</exception>
     public StructureMap<T> Add(
@@ -245,8 +262,9 @@ internal sealed class StructureMap<T> : StructureMap
         PointerShape pointer = PointerShape.None,
         RecordKind? target = null,
         string[]? under = null,
-        bool takesXref = false) =>
-        AddRule(new ChildRule<T>(tag, typeId, versions, map, under, single, pointer, target, takesXref, _rules.Count));
+        bool takesXref = false,
+        bool overflowsToList = false) =>
+        AddRule(new ChildRule<T>(tag, typeId, versions, map, under, single, pointer, target, takesXref, overflowsToList, _rules.Count));
 
     /// <inheritdoc/>
     public override ChildRule? FindRule(string tag, GedcomVersions version, string parentTypeId) => Find(tag, version, parentTypeId);
@@ -255,7 +273,8 @@ internal sealed class StructureMap<T> : StructureMap
     /// Maps every child of <paramref name="structure"/> into <paramref name="target"/>. A child without a rule for its
     /// tag, the read's version and <paramref name="typeId"/> goes to <paramref name="keepExtension"/> with its sibling
     /// index (plus <see cref="GedcomDiagnosticCode.UnmodelledStandardTag"/> for a standard tag); so does a repeated
-    /// <see cref="ChildRule.Single"/> child (<see cref="GedcomDiagnosticCode.CardinalityExceeded"/>), a payload of the
+    /// <see cref="ChildRule.Single"/> child (<see cref="GedcomDiagnosticCode.CardinalityExceeded"/>; a rule that
+    /// <see cref="ChildRule.OverflowsToList"/> maps it with <see cref="GedcomDiagnosticCode.RepeatedBeyondCardinality"/>), a payload of the
     /// wrong shape (<see cref="GedcomDiagnosticCode.InvalidPayload"/>) and an xref the rule does not take. Every other
     /// child goes to its rule's delegate.
     /// </summary>
@@ -321,7 +340,8 @@ internal sealed class StructureMap<T> : StructureMap
             return;
         }
 
-        if (rule.Single && used[rule.Index])
+        var repeated = rule.Single && used[rule.Index];
+        if (repeated && !rule.OverflowsToList)
         {
             Keep(target, child, index, context, keepExtension);
             context.Report(GedcomDiagnosticCode.CardinalityExceeded, child);
@@ -346,7 +366,13 @@ internal sealed class StructureMap<T> : StructureMap
             return;
         }
 
-        if (rule.Single)
+        if (repeated)
+        {
+            // An overflowing rule maps the repeat into its list. Raised before the delegate runs, so a repeat the delegate
+            // then keeps whole (a piece with a substructure) carries both diagnostics.
+            context.Report(GedcomDiagnosticCode.RepeatedBeyondCardinality, child);
+        }
+        else if (rule.Single)
         {
             used[rule.Index] = true;
         }

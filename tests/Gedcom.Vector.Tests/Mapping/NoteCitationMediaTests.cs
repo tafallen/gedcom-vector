@@ -325,7 +325,6 @@ public class NoteCitationMediaTests
         Assert.Null(link.MultimediaXref);
         Assert.Null(link.Title);
         Assert.Equal(1, link.SourceOrder);
-        Assert.Equal(1, link.Embedded?.SourceOrder);
         Assert.Equal("_X", Assert.Single(link.Extensions).Structure.Tag);
         Assert.Equal(3, link.Extensions[0].SourceOrder);
         var embedded = Assert.IsType<EmbeddedMultimedia>(link.Embedded);
@@ -344,6 +343,50 @@ public class NoteCitationMediaTests
         Assert.Null(submitter.Media[1].Embedded);
         Assert.Equal([GedcomDiagnosticCode.DanglingPointer], Codes(document));
         Assert.Equal([("@O1@", RecordKind.Multimedia)], QueuedPointers(record, GedcomSpecVersion.Gedcom551));
+    }
+
+    [Fact]
+    public void EmbeddedMultimediaIsAPlainGroupingOfTheLink()
+    {
+        // It describes the link's own OBJE structure, so the link carries the order and the extensions.
+        Assert.False(typeof(GedcomElement).IsAssignableFrom(typeof(EmbeddedMultimedia)));
+    }
+
+    [Theory]
+    [InlineData("2 TITL T\n2 FILE a.jpg\n", true)]
+    [InlineData("2 FILE a.jpg\n2 TITL T\n", true)]
+    [InlineData("2 TITL T\n", false)]
+    public void PointerLinkTitleFollowsTheFormNotTheLineOrder551(string children, bool embedded)
+    {
+        var document = MappingTestReader.Read("0 @U1@ SUBM\n1 NAME A\n1 OBJE @O1@\n" + children + "0 @O1@ OBJE\n1 FILE b.jpg\n", GedcomSpecVersion.Gedcom551).Document;
+
+        var link = Assert.Single(Assert.Single(document.Submitters).Media);
+        Assert.Equal("@O1@", link.MultimediaXref);
+        if (embedded)
+        {
+            // A pointer link with FILE children carries the embedded form too, and the TITL belongs to it.
+            Assert.Null(link.Title);
+            Assert.Equal("T", link.Embedded?.Title);
+            Assert.Equal("a.jpg", Assert.Single(link.Embedded!.Files).Path);
+        }
+        else
+        {
+            Assert.Equal("T", link.Title);
+            Assert.Null(link.Embedded);
+        }
+
+        Assert.Empty(document.Diagnostics);
+    }
+
+    [Fact]
+    public void EmbeddedLinkTitleBeforeItsFilesIsTheEmbeddedTitle551()
+    {
+        var document = MappingTestReader.Read("0 @U1@ SUBM\n1 NAME A\n1 OBJE\n2 TITL T\n2 FILE a.jpg\n", GedcomSpecVersion.Gedcom551).Document;
+
+        var link = Assert.Single(Assert.Single(document.Submitters).Media);
+        Assert.Null(link.Title);
+        Assert.Equal("T", link.Embedded?.Title);
+        Assert.Empty(document.Diagnostics);
     }
 
     [Fact]

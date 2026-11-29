@@ -24,8 +24,9 @@ public sealed class MultimediaLink : GedcomElement
     public Crop? Crop { get; set; }
 
     /// <summary>
-    /// Gets or sets the title of the linked multimedia (<c>TITL</c>, 7.0 <c>TITL</c>). The <c>TITL</c> of a 5.5.1
-    /// embedded link is <see cref="EmbeddedMultimedia.Title"/>.
+    /// Gets or sets the title of the linked multimedia (<c>TITL</c>, 7.0 <c>TITL</c>). In 5.5.1 the <c>TITL</c> of a
+    /// link in the embedded form (no pointer, or <c>FILE</c> children) is <see cref="EmbeddedMultimedia.Title"/>
+    /// instead, whatever the line order.
     /// </summary>
     public string? Title { get; set; }
 }

@@ -227,7 +227,8 @@ internal static class NoteCitationMediaMaps
 
     /// <summary>
     /// The children of a multimedia link, <c>OBJE</c>: the 7.0 <c>CROP</c>, <c>TITL</c>, and the 5.5.1 embedded form's
-    /// <c>FILE</c>. In 5.5.1 the <c>TITL</c> of an embedded link is the embedded title.
+    /// <c>FILE</c>. <see cref="MultimediaLink.Embedded"/> is created before the children are read when the link is in
+    /// the embedded form, so its <c>TITL</c> is the embedded title whether it comes before or after the files.
     /// </summary>
     internal static readonly StructureMap<MultimediaLink> MediaLinkMap = new StructureMap<MultimediaLink>("OBJE")
         .Add("CROP", "CROP", GedcomVersions.V70, static (link, child, scope) =>
@@ -249,7 +250,7 @@ internal static class NoteCitationMediaMaps
             }
         }, single: true)
         .Add("FILE", "FILE", GedcomVersions.V551, static (link, child, scope) =>
-            (link.Embedded ??= new EmbeddedMultimedia { SourceOrder = link.SourceOrder }).Files.Add(
+            (link.Embedded ??= new EmbeddedMultimedia()).Files.Add(
                 scope.Context.Element(child, scope, new MultimediaFile { Path = child.Value }, FileMap)));
 
     /// <summary>
@@ -388,7 +389,8 @@ internal static class NoteCitationMediaMaps
         return scope.Context.Element(child, scope, citation, CitationMap);
     }
 
-    // Null when the structure is kept whole (a 5.5.1 OBJE with a text payload, which is neither form).
+    // Null when the structure is kept whole (a 5.5.1 OBJE with a text payload, which is neither form). The embedded form
+    // (5.5.1 only: no pointer, or a pointer with FILE children) gets its Embedded before the children are read.
     private static MultimediaLink? MapLink(GedcomStructure child, GedcomElement owner, MapScope scope)
     {
         var link = new MultimediaLink();
@@ -396,6 +398,10 @@ internal static class NoteCitationMediaMaps
         {
             link.MultimediaXref = child.Value;
             scope.Context.Pointer(child, scope);
+            if (scope.Context.Versions == GedcomVersions.V551 && HasFile(child))
+            {
+                link.Embedded = new EmbeddedMultimedia();
+            }
         }
         else if (!string.IsNullOrEmpty(child.Value))
         {
@@ -405,10 +411,23 @@ internal static class NoteCitationMediaMaps
         }
         else
         {
-            link.Embedded = new EmbeddedMultimedia { SourceOrder = scope.Index };
+            link.Embedded = new EmbeddedMultimedia();
         }
 
         return scope.Context.Element(child, scope, link, MediaLinkMap);
+    }
+
+    private static bool HasFile(GedcomStructure link)
+    {
+        foreach (var sub in link.ChildSpan)
+        {
+            if (string.Equals(sub.Tag, "FILE", StringComparison.Ordinal))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     // FORM is one scalar: its payload, plus the medium from MEDI (with its PHRASE) or the 5.5.1 TYPE. A FORM giving the

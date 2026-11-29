@@ -1,6 +1,13 @@
 namespace Gedcom.Vector.Model;
 
 /// <summary>Base class of every modelled GEDCOM element; carries its original position and any unmodelled substructures.</summary>
+/// <remarks>
+/// A string member read from a leaf substructure (such as <c>PAGE</c>, <c>AUTH</c>, <c>TITL</c>, <c>TYPE</c>,
+/// <c>CAUS</c> or <c>PHRASE</c>) is null when the substructure is absent and an empty string when it is present with an
+/// empty payload, so a blank <c>2 PAGE</c> reads apart from no <c>PAGE</c>. The same holds for the strings of a list
+/// (<c>Contact.Phones</c>, the name pieces) and for <see cref="GedcomDate.Raw"/>. An element's own payload (an
+/// <c>ADDR</c>'s text, a <c>PLAC</c>'s name, an event's value) is null when the element has none.
+/// </remarks>
 public abstract class GedcomElement
 {
     private List<GedcomExtension>? _extensions;

@@ -19,7 +19,7 @@ internal static class PlaceMaps
         {
             if (scope.Context.Leaf(child, variant, scope))
             {
-                variant.Language = child.Value;
+                variant.Language = child.Value ?? "";
             }
         }, single: true, under: ["PLAC-TRAN"])
         .Add("TYPE", "g551-FONE-TYPE", GedcomVersions.V551, MapMethod, single: true, under: ["g551-PLAC-FONE"])
@@ -31,14 +31,14 @@ internal static class PlaceMaps
         {
             if (scope.Context.Leaf(child, coordinates, scope))
             {
-                coordinates.Latitude = child.Value;
+                coordinates.Latitude = child.Value ?? "";
             }
         }, single: true)
         .Add("LONG", "LONG", GedcomVersions.Both, static (coordinates, child, scope) =>
         {
             if (scope.Context.Leaf(child, coordinates, scope))
             {
-                coordinates.Longitude = child.Value;
+                coordinates.Longitude = child.Value ?? "";
             }
         }, single: true);
 
@@ -51,14 +51,14 @@ internal static class PlaceMaps
         {
             if (scope.Context.Leaf(child, place, scope))
             {
-                place.Form = child.Value;
+                place.Form = child.Value ?? "";
             }
         }, single: true)
         .Add("LANG", "LANG", GedcomVersions.V70, static (place, child, scope) =>
         {
             if (scope.Context.Leaf(child, place, scope))
             {
-                place.Language = child.Value;
+                place.Language = child.Value ?? "";
             }
         }, single: true)
         .Add("TRAN", "PLAC-TRAN", GedcomVersions.V70, static (place, child, scope) =>
@@ -81,7 +81,7 @@ internal static class PlaceMaps
     {
         if (scope.Context.Leaf(child, variant, scope))
         {
-            variant.Method = child.Value;
+            variant.Method = child.Value ?? "";
         }
     }
 }

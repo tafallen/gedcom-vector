@@ -15,14 +15,14 @@ internal static class SharedNoteMaps
         {
             if (scope.Context.Leaf(child, note, scope))
             {
-                note.MimeType = child.Value;
+                note.MimeType = child.Value ?? "";
             }
         }, single: true, under: ["record-SNOTE"])
         .Add("LANG", "LANG", GedcomVersions.V70, static (note, child, scope) =>
         {
             if (scope.Context.Leaf(child, note, scope))
             {
-                note.Language = child.Value;
+                note.Language = child.Value ?? "";
             }
         }, single: true, under: ["record-SNOTE"])
         .Add("TRAN", "NOTE-TRAN", GedcomVersions.V70, static (note, child, scope) =>

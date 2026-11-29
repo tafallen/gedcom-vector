@@ -40,7 +40,7 @@ internal static class HeaderMaps
         {
             if (scope.Context.Leaf(child, data, scope))
             {
-                data.Copyright = child.Value;
+                data.Copyright = child.Value ?? "";
             }
         }, single: true);
 
@@ -50,14 +50,14 @@ internal static class HeaderMaps
         {
             if (scope.Context.Leaf(child, source, scope))
             {
-                source.Version = child.Value;
+                source.Version = child.Value ?? "";
             }
         }, single: true)
         .Add("NAME", "NAME", GedcomVersions.Both, static (source, child, scope) =>
         {
             if (scope.Context.Leaf(child, source, scope))
             {
-                source.Name = child.Value;
+                source.Name = child.Value ?? "";
             }
         }, single: true)
         .Add("CORP", "CORP", GedcomVersions.Both, static (source, child, scope) =>
@@ -74,7 +74,7 @@ internal static class HeaderMaps
         {
             if (scope.Context.Leaf(child, format, scope))
             {
-                format.Version = child.Value;
+                format.Version = child.Value ?? "";
             }
         }, single: true)
         .Add("FORM", "g551-GEDC-FORM", GedcomVersions.V551, static (format, child, scope) =>
@@ -82,11 +82,11 @@ internal static class HeaderMaps
 
     /// <summary>The substructures of the 5.5.1 <c>CHAR</c>: <c>VERS</c>.</summary>
     internal static readonly StructureMap<CharParts> CharMap = new StructureMap<CharParts>("g551-CHAR")
-        .Add("VERS", "g551-CHAR-VERS", GedcomVersions.V551, static (parts, child, _) => parts.Version = child.Value, single: true);
+        .Add("VERS", "g551-CHAR-VERS", GedcomVersions.V551, static (parts, child, _) => parts.Version = child.Value ?? "", single: true);
 
     /// <summary>The substructures of the header <c>PLAC</c>: <c>FORM</c>.</summary>
     internal static readonly StructureMap<HeaderPlaceParts> PlaceMap = new StructureMap<HeaderPlaceParts>("HEAD-PLAC")
-        .Add("FORM", "HEAD-PLAC-FORM", GedcomVersions.Both, static (parts, child, _) => parts.Form = child.Value, single: true);
+        .Add("FORM", "HEAD-PLAC-FORM", GedcomVersions.Both, static (parts, child, _) => parts.Form = child.Value ?? "", single: true);
 
     /// <summary>The substructures of the 7.0 <c>SCHMA</c>: its <c>TAG</c> definitions.</summary>
     internal static readonly StructureMap<SchemaParts> SchemaMap = new StructureMap<SchemaParts>("SCHMA")
@@ -109,7 +109,7 @@ internal static class HeaderMaps
         {
             if (scope.Context.Leaf(child, header, scope))
             {
-                header.Destination = child.Value;
+                header.Destination = child.Value ?? "";
             }
         }, single: true)
         .Add("DATE", "HEAD-DATE", GedcomVersions.Both, static (header, child, scope) =>
@@ -134,14 +134,14 @@ internal static class HeaderMaps
         {
             if (scope.Context.Leaf(child, header, scope))
             {
-                header.FileName = child.Value;
+                header.FileName = child.Value ?? "";
             }
         }, single: true)
         .Add("COPR", "COPR", GedcomVersions.Both, static (header, child, scope) =>
         {
             if (scope.Context.Leaf(child, header, scope))
             {
-                header.Copyright = child.Value;
+                header.Copyright = child.Value ?? "";
             }
         }, single: true)
         .Add("CHAR", "g551-CHAR", GedcomVersions.V551, MapChar, single: true)
@@ -149,7 +149,7 @@ internal static class HeaderMaps
         {
             if (scope.Context.Leaf(child, header, scope))
             {
-                header.Language = child.Value;
+                header.Language = child.Value ?? "";
             }
         }, single: true)
         .Add("PLAC", "HEAD-PLAC", GedcomVersions.Both, MapPlace, single: true, pointer: PointerShape.Empty)
@@ -171,14 +171,14 @@ internal static class HeaderMaps
         {
             if (scope.Context.Leaf(child, submission, scope))
             {
-                submission.FamilyFileName = child.Value;
+                submission.FamilyFileName = child.Value ?? "";
             }
         }, single: true)
         .Add("TEMP", "TEMP", GedcomVersions.V551, static (submission, child, scope) =>
         {
             if (scope.Context.Leaf(child, submission, scope))
             {
-                submission.TempleCode = child.Value;
+                submission.TempleCode = child.Value ?? "";
             }
         }, single: true)
         .Add("ANCE", "g551-ANCE", GedcomVersions.V551, static (submission, child, scope) =>
@@ -189,7 +189,7 @@ internal static class HeaderMaps
         {
             if (scope.Context.Leaf(child, submission, scope))
             {
-                submission.OrdinanceProcessFlag = child.Value;
+                submission.OrdinanceProcessFlag = child.Value ?? "";
             }
         }, single: true)
         .AddRecordRules("g551-record-SUBN");
@@ -198,7 +198,7 @@ internal static class HeaderMaps
     {
         if (scope.Context.Scalar(child, header, scope, CharMap, out var parts))
         {
-            header.CharacterSet = child.Value;
+            header.CharacterSet = child.Value ?? "";
             header.CharacterSetVersion = parts?.Version;
         }
     }

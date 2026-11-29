@@ -46,14 +46,14 @@ internal static class NoteCitationMediaMaps
         {
             if (scope.Context.Leaf(child, translation, scope))
             {
-                translation.MimeType = child.Value;
+                translation.MimeType = child.Value ?? "";
             }
         }, single: true)
         .Add("LANG", "LANG", GedcomVersions.V70, static (translation, child, scope) =>
         {
             if (scope.Context.Leaf(child, translation, scope))
             {
-                translation.Language = child.Value;
+                translation.Language = child.Value ?? "";
             }
         }, single: true);
 
@@ -67,14 +67,14 @@ internal static class NoteCitationMediaMaps
         {
             if (scope.Context.Leaf(child, note, scope))
             {
-                note.MimeType = child.Value;
+                note.MimeType = child.Value ?? "";
             }
         }, single: true, under: ["NOTE"])
         .Add("LANG", "LANG", GedcomVersions.V70, static (note, child, scope) =>
         {
             if (scope.Context.Leaf(child, note, scope))
             {
-                note.Language = child.Value;
+                note.Language = child.Value ?? "";
             }
         }, single: true, under: ["NOTE"])
         .Add("TRAN", "NOTE-TRAN", GedcomVersions.V70, static (note, child, scope) =>
@@ -88,14 +88,14 @@ internal static class NoteCitationMediaMaps
         {
             if (scope.Context.Leaf(child, text, scope))
             {
-                text.MimeType = child.Value;
+                text.MimeType = child.Value ?? "";
             }
         }, single: true)
         .Add("LANG", "LANG", GedcomVersions.V70, static (text, child, scope) =>
         {
             if (scope.Context.Leaf(child, text, scope))
             {
-                text.Language = child.Value;
+                text.Language = child.Value ?? "";
             }
         }, single: true);
 
@@ -129,7 +129,7 @@ internal static class NoteCitationMediaMaps
         {
             if (scope.Context.Leaf(child, cited, scope))
             {
-                cited.TypePhrase = child.Value;
+                cited.TypePhrase = child.Value ?? "";
             }
         }, single: true)
         .Add("ROLE", "ROLE", GedcomVersions.Both, static (cited, child, scope) =>
@@ -151,7 +151,7 @@ internal static class NoteCitationMediaMaps
         {
             if (scope.Context.Leaf(child, citation, scope))
             {
-                citation.Page = child.Value;
+                citation.Page = child.Value ?? "";
             }
         }, single: true)
         .Add("DATA", "SOUR-DATA", GedcomVersions.Both, static (citation, child, scope) =>
@@ -194,7 +194,7 @@ internal static class NoteCitationMediaMaps
         {
             if (scope.Context.Leaf(child, translation, scope))
             {
-                translation.Format = child.Value;
+                translation.Format = child.Value ?? "";
             }
         }, single: true);
 
@@ -208,7 +208,7 @@ internal static class NoteCitationMediaMaps
         {
             if (scope.Context.Leaf(child, file, scope))
             {
-                file.Title = child.Value;
+                file.Title = child.Value ?? "";
             }
         }, single: true)
         .Add("TRAN", "FILE-TRAN", GedcomVersions.V70, static (file, child, scope) =>
@@ -242,11 +242,11 @@ internal static class NoteCitationMediaMaps
 
             if (link.Embedded is { } embedded)
             {
-                embedded.Title = child.Value;
+                embedded.Title = child.Value ?? "";
             }
             else
             {
-                link.Title = child.Value;
+                link.Title = child.Value ?? "";
             }
         }, single: true)
         .Add("FILE", "FILE", GedcomVersions.V551, static (link, child, scope) =>
@@ -432,7 +432,7 @@ internal static class NoteCitationMediaMaps
 
         if (scope.Context.Scalar(child, file, scope, MediumPartsMap, out var parts))
         {
-            file.Format = child.Value;
+            file.Format = child.Value ?? "";
             file.Medium = parts?.Medium;
             file.MediumPhrase = parts?.MediumPhrase;
         }

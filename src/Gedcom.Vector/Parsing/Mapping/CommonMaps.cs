@@ -25,49 +25,49 @@ internal static class CommonMaps
         {
             if (scope.Context.Leaf(child, address, scope))
             {
-                address.Line1 = child.Value;
+                address.Line1 = child.Value ?? "";
             }
         }, single: true)
         .Add("ADR2", "ADR2", GedcomVersions.Both, static (address, child, scope) =>
         {
             if (scope.Context.Leaf(child, address, scope))
             {
-                address.Line2 = child.Value;
+                address.Line2 = child.Value ?? "";
             }
         }, single: true)
         .Add("ADR3", "ADR3", GedcomVersions.Both, static (address, child, scope) =>
         {
             if (scope.Context.Leaf(child, address, scope))
             {
-                address.Line3 = child.Value;
+                address.Line3 = child.Value ?? "";
             }
         }, single: true)
         .Add("CITY", "CITY", GedcomVersions.Both, static (address, child, scope) =>
         {
             if (scope.Context.Leaf(child, address, scope))
             {
-                address.City = child.Value;
+                address.City = child.Value ?? "";
             }
         }, single: true)
         .Add("STAE", "STAE", GedcomVersions.Both, static (address, child, scope) =>
         {
             if (scope.Context.Leaf(child, address, scope))
             {
-                address.State = child.Value;
+                address.State = child.Value ?? "";
             }
         }, single: true)
         .Add("POST", "POST", GedcomVersions.Both, static (address, child, scope) =>
         {
             if (scope.Context.Leaf(child, address, scope))
             {
-                address.PostalCode = child.Value;
+                address.PostalCode = child.Value ?? "";
             }
         }, single: true)
         .Add("CTRY", "CTRY", GedcomVersions.Both, static (address, child, scope) =>
         {
             if (scope.Context.Leaf(child, address, scope))
             {
-                address.Country = child.Value;
+                address.Country = child.Value ?? "";
             }
         }, single: true);
 
@@ -160,7 +160,7 @@ internal static class CommonMaps
     {
         if (scope.Context.Leaf(child, identifier, scope))
         {
-            identifier.Type = child.Value;
+            identifier.Type = child.Value ?? "";
         }
     }
 

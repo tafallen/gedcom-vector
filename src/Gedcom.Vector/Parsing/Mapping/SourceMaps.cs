@@ -35,7 +35,7 @@ internal static class SourceMaps
         {
             if (scope.Context.Leaf(child, data, scope))
             {
-                data.Agency = child.Value;
+                data.Agency = child.Value ?? "";
             }
         }, single: true)
         .AddNotes();
@@ -62,28 +62,28 @@ internal static class SourceMaps
         {
             if (scope.Context.Leaf(child, source, scope))
             {
-                source.Author = child.Value;
+                source.Author = child.Value ?? "";
             }
         }, single: true)
         .Add("TITL", "TITL", GedcomVersions.Both, static (source, child, scope) =>
         {
             if (scope.Context.Leaf(child, source, scope))
             {
-                source.Title = child.Value;
+                source.Title = child.Value ?? "";
             }
         }, single: true)
         .Add("ABBR", "ABBR", GedcomVersions.Both, static (source, child, scope) =>
         {
             if (scope.Context.Leaf(child, source, scope))
             {
-                source.Abbreviation = child.Value;
+                source.Abbreviation = child.Value ?? "";
             }
         }, single: true)
         .Add("PUBL", "PUBL", GedcomVersions.Both, static (source, child, scope) =>
         {
             if (scope.Context.Leaf(child, source, scope))
             {
-                source.Publication = child.Value;
+                source.Publication = child.Value ?? "";
             }
         }, single: true)
         .Add("TEXT", "TEXT", GedcomVersions.Both, static (source, child, scope) =>

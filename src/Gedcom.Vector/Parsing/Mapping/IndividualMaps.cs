@@ -20,7 +20,7 @@ internal static class IndividualMaps
         {
             if (scope.Context.Leaf(child, variant, scope))
             {
-                variant.Language = child.Value;
+                variant.Language = child.Value ?? "";
             }
         }, single: true, under: ["NAME-TRAN"])
         .AddNamePieces(["NAME-TRAN"], ["g551-FONE", "g551-ROMN"])
@@ -116,7 +116,7 @@ internal static class IndividualMaps
         {
             if (scope.Context.Leaf(child, association, scope))
             {
-                association.Relationship = child.Value;
+                association.Relationship = child.Value ?? "";
             }
         }, single: true)
         .AddCitations()
@@ -202,7 +202,7 @@ internal static class IndividualMaps
     {
         if (scope.Context.Leaf(child, variant, scope))
         {
-            variant.Method = child.Value;
+            variant.Method = child.Value ?? "";
         }
     }
 

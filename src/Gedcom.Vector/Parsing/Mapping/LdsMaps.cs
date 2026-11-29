@@ -55,7 +55,7 @@ internal static class LdsMaps
             {
                 if (scope.Context.Leaf(child, ordinance, scope))
                 {
-                    ordinance.Temple = child.Value;
+                    ordinance.Temple = child.Value ?? "";
                 }
             }, single: true)
             .Add("PLAC", "PLAC", versions, static (ordinance, child, scope) =>

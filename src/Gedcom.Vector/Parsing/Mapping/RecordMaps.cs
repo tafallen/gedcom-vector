@@ -15,7 +15,7 @@ internal static class RecordMaps
         {
             if (scope.Context.Leaf(child, submitter, scope))
             {
-                submitter.Name = child.Value;
+                submitter.Name = child.Value ?? "";
             }
         }, single: true)
         .AddAddressAndContact()
@@ -35,7 +35,7 @@ internal static class RecordMaps
         {
             if (scope.Context.Leaf(child, repository, scope))
             {
-                repository.Name = child.Value;
+                repository.Name = child.Value ?? "";
             }
         }, single: true)
         .AddAddressAndContact()

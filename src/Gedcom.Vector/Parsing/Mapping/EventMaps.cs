@@ -213,7 +213,7 @@ internal static class EventMaps
         {
             if (scope.Context.Leaf(child, owner, scope))
             {
-                owner.Detail.Type = child.Value;
+                owner.Detail.Type = child.Value ?? "";
             }
         };
 
@@ -228,7 +228,7 @@ internal static class EventMaps
         {
             if (scope.Context.Leaf(child, owner, scope))
             {
-                owner.Detail.Agency = child.Value;
+                owner.Detail.Agency = child.Value ?? "";
             }
         };
 
@@ -236,7 +236,7 @@ internal static class EventMaps
         {
             if (scope.Context.Leaf(child, owner, scope))
             {
-                owner.Detail.ReligiousAffiliation = child.Value;
+                owner.Detail.ReligiousAffiliation = child.Value ?? "";
             }
         };
 
@@ -244,7 +244,7 @@ internal static class EventMaps
         {
             if (scope.Context.Leaf(child, owner, scope))
             {
-                owner.Detail.Cause = child.Value;
+                owner.Detail.Cause = child.Value ?? "";
             }
         };
 

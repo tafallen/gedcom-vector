@@ -183,7 +183,7 @@ internal static class EventMaps
     // FAMC under BIRT and CHR: a family pointer with no standard substructures, so one with any is kept whole.
     private static void MapBirthFamily(IndividualEvent individualEvent, GedcomStructure child, MapScope scope)
     {
-        if (scope.Context.Leaf(child, individualEvent, scope, []))
+        if (scope.Context.Leaf(child, individualEvent, scope))
         {
             scope.Context.Pointer(child, scope);
             individualEvent.FamilyXref = child.Value;
@@ -194,23 +194,13 @@ internal static class EventMaps
     // substructure is kept whole, since the event holds the pointer and the adopter, not a link element.
     private static void MapAdoptionFamily(IndividualEvent individualEvent, GedcomStructure child, MapScope scope)
     {
-        if (child.ChildCount == 0)
+        if (!scope.Context.Scalar(child, individualEvent, scope, AdoptionFamilyMap, out var parts))
         {
-            // With no children Leaf cannot reject the structure; it only records it.
-            scope.Context.Leaf(child, individualEvent, scope, []);
-        }
-        else
-        {
-            var parts = new AdoptionParts();
-            if (!scope.Context.Scalar(child, individualEvent, scope, AdoptionFamilyMap, parts))
-            {
-                return;
-            }
-
-            individualEvent.AdoptedBy = parts.AdoptedBy;
-            individualEvent.AdoptedByPhrase = parts.Phrase;
+            return;
         }
 
+        individualEvent.AdoptedBy = parts?.AdoptedBy;
+        individualEvent.AdoptedByPhrase = parts?.Phrase;
         scope.Context.Pointer(child, scope);
         individualEvent.FamilyXref = child.Value;
     }
@@ -221,7 +211,7 @@ internal static class EventMaps
     {
         internal static readonly ChildMapper<T> MapType = static (owner, child, scope) =>
         {
-            if (scope.Context.Leaf(child, owner, scope, []))
+            if (scope.Context.Leaf(child, owner, scope))
             {
                 owner.Detail.Type = child.Value;
             }
@@ -236,7 +226,7 @@ internal static class EventMaps
 
         internal static readonly ChildMapper<T> MapAgency = static (owner, child, scope) =>
         {
-            if (scope.Context.Leaf(child, owner, scope, []))
+            if (scope.Context.Leaf(child, owner, scope))
             {
                 owner.Detail.Agency = child.Value;
             }
@@ -244,7 +234,7 @@ internal static class EventMaps
 
         internal static readonly ChildMapper<T> MapReligion = static (owner, child, scope) =>
         {
-            if (scope.Context.Leaf(child, owner, scope, []))
+            if (scope.Context.Leaf(child, owner, scope))
             {
                 owner.Detail.ReligiousAffiliation = child.Value;
             }
@@ -252,7 +242,7 @@ internal static class EventMaps
 
         internal static readonly ChildMapper<T> MapCause = static (owner, child, scope) =>
         {
-            if (scope.Context.Leaf(child, owner, scope, []))
+            if (scope.Context.Leaf(child, owner, scope))
             {
                 owner.Detail.Cause = child.Value;
             }
@@ -260,7 +250,7 @@ internal static class EventMaps
 
         internal static readonly ChildMapper<T> MapRestriction = static (owner, child, scope) =>
         {
-            if (scope.Context.Leaf(child, owner, scope, []))
+            if (scope.Context.Leaf(child, owner, scope))
             {
                 owner.Detail.Restriction = scope.Context.Enum<Restriction>(child);
             }
@@ -274,7 +264,7 @@ internal static class EventMaps
 
         internal static readonly ChildMapper<T> MapUid = static (owner, child, scope) =>
         {
-            if (scope.Context.Leaf(child, owner, scope, []))
+            if (scope.Context.Leaf(child, owner, scope))
             {
                 owner.Detail.Uids.Add(child.Value ?? "");
             }

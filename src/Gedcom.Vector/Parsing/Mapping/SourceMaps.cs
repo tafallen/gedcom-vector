@@ -33,7 +33,7 @@ internal static class SourceMaps
         })
         .Add("AGNC", "AGNC", GedcomVersions.Both, static (data, child, scope) =>
         {
-            if (scope.Context.Leaf(child, data, scope, []))
+            if (scope.Context.Leaf(child, data, scope))
             {
                 data.Agency = child.Value;
             }
@@ -60,28 +60,28 @@ internal static class SourceMaps
             source.Data = scope.Context.Element(child, scope, new SourceData(), SourceDataMap), single: true, pointer: PointerShape.Empty)
         .Add("AUTH", "AUTH", GedcomVersions.Both, static (source, child, scope) =>
         {
-            if (scope.Context.Leaf(child, source, scope, []))
+            if (scope.Context.Leaf(child, source, scope))
             {
                 source.Author = child.Value;
             }
         }, single: true)
         .Add("TITL", "TITL", GedcomVersions.Both, static (source, child, scope) =>
         {
-            if (scope.Context.Leaf(child, source, scope, []))
+            if (scope.Context.Leaf(child, source, scope))
             {
                 source.Title = child.Value;
             }
         }, single: true)
         .Add("ABBR", "ABBR", GedcomVersions.Both, static (source, child, scope) =>
         {
-            if (scope.Context.Leaf(child, source, scope, []))
+            if (scope.Context.Leaf(child, source, scope))
             {
                 source.Abbreviation = child.Value;
             }
         }, single: true)
         .Add("PUBL", "PUBL", GedcomVersions.Both, static (source, child, scope) =>
         {
-            if (scope.Context.Leaf(child, source, scope, []))
+            if (scope.Context.Leaf(child, source, scope))
             {
                 source.Publication = child.Value;
             }
@@ -116,18 +116,10 @@ internal static class SourceMaps
     // with any other substructure (a 5.5.1 PHRASE, an extension) is kept whole on the call number with 3003.
     private static void MapCallNumberMedium(CallNumber callNumber, GedcomStructure child, MapScope scope)
     {
-        var parts = new MediumParts();
-        if (child.ChildCount == 0)
+        if (scope.Context.Scalar(child, callNumber, scope, NoteCitationMediaMaps.MediumPartsMap, out var parts))
         {
-            // With no children Leaf cannot reject the structure; it only records it.
-            scope.Context.Leaf(child, callNumber, scope, []);
+            callNumber.Medium = scope.Context.Enum<Medium>(child);
+            callNumber.MediumPhrase = parts?.MediumPhrase;
         }
-        else if (!scope.Context.Scalar(child, callNumber, scope, NoteCitationMediaMaps.MediumPartsMap, parts))
-        {
-            return;
-        }
-
-        callNumber.Medium = scope.Context.Enum<Medium>(child);
-        callNumber.MediumPhrase = parts.MediumPhrase;
     }
 }

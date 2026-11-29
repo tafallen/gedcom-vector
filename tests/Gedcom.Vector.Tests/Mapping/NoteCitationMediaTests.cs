@@ -568,15 +568,29 @@ public class NoteCitationMediaTests
         var context = new MapContext(GedcomSpecVersion.Gedcom70, new DiagnosticBag(100), accounting);
         context.BeginRecord(root);
         accounting.Record(root, MappingDisposition.Modelled);
-        var parts = new NestedParts();
-
-        Assert.True(context.Scalar(root.Children[0], new NestedOwner(), new MapScope(context, 0, "_A"), NestedPartsMap, parts));
+        Assert.True(context.Scalar(root.Children[0], new NestedOwner(), new MapScope(context, 0, "_A"), NestedPartsMap, out var parts));
 
         ModelAssert.FullyAccounted(root, accounting);
-        Assert.Equal("bogus", parts.Sex?.Raw);
+        Assert.Equal("bogus", parts?.Sex?.Raw);
         var diagnostic = Assert.Single(context.Diagnostics.Items);
         Assert.Equal(GedcomDiagnosticCode.UnknownEnumValue, diagnostic.Code);
         Assert.Equal("_A._B.SEX", diagnostic.TagPath);
+    }
+
+    [Fact]
+    public void ScalarWithoutSubstructuresIsRecordedWithoutParts()
+    {
+        var root = GedcomStructure.ParseGedcomText("0 _R\n1 _A x\n", GedcomSpecVersion.Gedcom70);
+        var accounting = new MappingAccounting();
+        var context = new MapContext(GedcomSpecVersion.Gedcom70, new DiagnosticBag(100), accounting);
+        context.BeginRecord(root);
+        accounting.Record(root, MappingDisposition.Modelled);
+
+        Assert.True(context.Scalar(root.Children[0], new NestedOwner(), new MapScope(context, 0, "_A"), NestedPartsMap, out var parts));
+
+        Assert.Null(parts);
+        ModelAssert.FullyAccounted(root, accounting);
+        Assert.Empty(context.Diagnostics.Items);
     }
 
     [Fact]

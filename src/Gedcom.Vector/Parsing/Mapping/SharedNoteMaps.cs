@@ -13,14 +13,14 @@ internal static class SharedNoteMaps
     internal static readonly StructureMap<SharedNoteRecord> SharedNoteMap = new StructureMap<SharedNoteRecord>("record-SNOTE", "g551-record-NOTE")
         .Add("MIME", "MIME", GedcomVersions.V70, static (note, child, scope) =>
         {
-            if (scope.Context.Leaf(child, note, scope, []))
+            if (scope.Context.Leaf(child, note, scope))
             {
                 note.MimeType = child.Value;
             }
         }, single: true, under: ["record-SNOTE"])
         .Add("LANG", "LANG", GedcomVersions.V70, static (note, child, scope) =>
         {
-            if (scope.Context.Leaf(child, note, scope, []))
+            if (scope.Context.Leaf(child, note, scope))
             {
                 note.Language = child.Value;
             }

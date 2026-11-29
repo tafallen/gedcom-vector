@@ -40,7 +40,7 @@ internal static class FamilyMaps
     internal static readonly StructureMap<Family> FamilyMap = new StructureMap<Family>("record-FAM")
         .Add("RESN", "RESN", GedcomVersions.Both, static (family, child, scope) =>
         {
-            if (scope.Context.Leaf(child, family, scope, []))
+            if (scope.Context.Leaf(child, family, scope))
             {
                 family.Restriction = scope.Context.Enum<Restriction>(child);
             }
@@ -108,8 +108,9 @@ internal static class FamilyMaps
         map.Add("HUSB", "HUSB", versions, SpouseRules<T>.MapHusband, single: true, pointer: PointerShape.Empty, under: under)
             .Add("WIFE", "WIFE", versions, SpouseRules<T>.MapWife, single: true, pointer: PointerShape.Empty, under: under);
 
-    // The payload of every family event but the generic EVEN is Y or nothing in 7.0, and in 5.5.1 only MARR has one;
-    // anything else is still kept as written (Ruling 5), with a warning.
+    // Every family event but the generic EVEN accepts Y or nothing, in both versions (the 5.5.1 grammar gives the Y to
+    // MARR only, but a Y on another event is accepted without a warning). Any other payload is still kept as written
+    // (Ruling 5), with InvalidPayload.
     private static void MapEvent(Family family, GedcomStructure child, MapScope scope, FamilyEventKind kind)
     {
         if (kind != FamilyEventKind.Event && child.Value is { Length: > 0 } value && !string.Equals(value, "Y", StringComparison.Ordinal))
@@ -135,13 +136,12 @@ internal static class FamilyMaps
             return null;
         }
 
-        var parts = new PhraseParts();
-        if (!scope.Context.Scalar(child, owner, scope, NoteCitationMediaMaps.PhrasePartsMap, parts))
+        if (!scope.Context.Scalar(child, owner, scope, NoteCitationMediaMaps.PhrasePartsMap, out var parts))
         {
             return null;
         }
 
-        return new GedcomAge(parts.Age ?? "") { Phrase = parts.Phrase };
+        return new GedcomAge(parts?.Age ?? "") { Phrase = parts?.Phrase };
     }
 
     // Generic so that each owner type gets its own cached static delegates, with no casts and no closures.

@@ -12,7 +12,7 @@ public class MappingCoreTests
     private static readonly StructureMap<Probe> ProbeMap = new StructureMap<Probe>("PROBE", "PROBE-SUB")
         .Add("NAME", "PROBE-NAME", GedcomVersions.Both, static (probe, child, scope) =>
         {
-            if (scope.Context.Leaf(child, probe, scope, []))
+            if (scope.Context.Leaf(child, probe, scope))
             {
                 probe.Name = child.Value;
             }
@@ -20,22 +20,21 @@ public class MappingCoreTests
         .Add("SUB", "PROBE-SUB", GedcomVersions.Both, MapSub)
         .Add("DATE", "PROBE-DATE", GedcomVersions.Both, static (probe, child, scope) =>
         {
-            if (scope.Context.Leaf(child, probe, scope, ["TIME"]))
+            if (scope.Context.Leaf(child, probe, scope))
             {
                 probe.Date = child.Value;
-                probe.Time = child.Children.Count > 0 ? child.Children[0].Value : null;
             }
         }, single: true)
         .Add("PHRASE", "PHRASE", GedcomVersions.V70, static (probe, child, scope) =>
         {
-            if (scope.Context.Leaf(child, probe, scope, []))
+            if (scope.Context.Leaf(child, probe, scope))
             {
                 probe.Phrase = child.Value;
             }
         }, single: true)
         .Add("LINK", "PROBE-LINK", GedcomVersions.Both, static (probe, child, scope) =>
         {
-            if (scope.Context.Leaf(child, probe, scope, []))
+            if (scope.Context.Leaf(child, probe, scope))
             {
                 probe.Links.Add(child.Value ?? "");
                 scope.Context.Pointer(child, scope);
@@ -43,7 +42,7 @@ public class MappingCoreTests
         }, pointer: PointerShape.Required, target: RecordKind.Individual)
         .Add("HUSB", "PROBE-HUSB", GedcomVersions.Both, static (probe, child, scope) =>
         {
-            if (scope.Context.Leaf(child, probe, scope, []))
+            if (scope.Context.Leaf(child, probe, scope))
             {
                 probe.Husband = child.Value;
                 scope.Context.Pointer(child, scope);
@@ -51,35 +50,35 @@ public class MappingCoreTests
         }, single: true, pointer: PointerShape.Required, target: RecordKind.Individual)
         .Add("RESN", "RESN", GedcomVersions.Both, static (probe, child, scope) =>
         {
-            if (scope.Context.Leaf(child, probe, scope, []))
+            if (scope.Context.Leaf(child, probe, scope))
             {
                 probe.Restrictions.Add(scope.Context.Enum<Restriction>(child));
             }
         })
         .Add("TEXT", "PROBE-TEXT", GedcomVersions.Both, static (probe, child, scope) =>
         {
-            if (scope.Context.Leaf(child, probe, scope, []))
+            if (scope.Context.Leaf(child, probe, scope))
             {
                 probe.Texts.Add(child.Value);
             }
         })
         .Add("SEX", "SEX", GedcomVersions.Both, static (probe, child, scope) =>
         {
-            if (scope.Context.Leaf(child, probe, scope, []))
+            if (scope.Context.Leaf(child, probe, scope))
             {
                 probe.Sexes.Add(scope.Context.Enum<Sex>(child));
             }
         })
         .Add("ROLE", "ROLE", GedcomVersions.Both, static (probe, child, scope) =>
         {
-            if (scope.Context.Leaf(child, probe, scope, []))
+            if (scope.Context.Leaf(child, probe, scope))
             {
                 probe.Roles.Add(scope.Context.Enum<AssociationRole>(child));
             }
         })
         .Add("ONLY", "PROBE-ONLY", GedcomVersions.Both, static (probe, child, scope) =>
         {
-            if (scope.Context.Leaf(child, probe, scope, []))
+            if (scope.Context.Leaf(child, probe, scope))
             {
                 probe.Only = child.Value;
             }
@@ -95,8 +94,6 @@ public class MappingCoreTests
         public string? Name { get; set; }
 
         public string? Date { get; set; }
-
-        public string? Time { get; set; }
 
         public string? Phrase { get; set; }
 
@@ -232,14 +229,8 @@ public class MappingCoreTests
         Assert.Equal("DATE", diagnostic.TagPath);
         Assert.Equal("DATE has substructures the model does not hold at this position; the whole structure was kept as an extension.", diagnostic.Message);
 
-        var withTime = MapProbe("0 PROBE\n1 DATE 1900\n2 TIME 12:00\n");
-
-        Assert.Equal("1900", withTime.Probe.Date);
-        Assert.Equal("12:00", withTime.Probe.Time);
-        Assert.Empty(withTime.Probe.Extensions);
-        Assert.Equal(MappingDisposition.Modelled, Disposition(withTime, withTime.Structure.Children[0].Children[0]));
-
-        foreach (var text in new[] { "0 PROBE\n1 DATE 1900\n2 TIME 1\n2 TIME 2\n", "0 PROBE\n1 DATE 1900\n2 TIME 1\n3 _X y\n" })
+        // A leaf holds no substructure at all, standard or not: a value with modelled substructures uses Scalar.
+        foreach (var text in new[] { "0 PROBE\n1 DATE 1900\n2 TIME 12:00\n", "0 PROBE\n1 DATE 1900\n2 TIME 1\n2 TIME 2\n", "0 PROBE\n1 DATE 1900\n2 TIME 1\n3 _X y\n" })
         {
             var repeated = MapProbe(text);
             Assert.Null(repeated.Probe.Date);
@@ -427,7 +418,7 @@ public class MappingCoreTests
         var twice = new StructureMap<Probe>("PROBE").Add("NAME", "PROBE-NAME", GedcomVersions.Both, static (probe, child, scope) =>
         {
             scope.Context.Accounting?.Record(child, MappingDisposition.Modelled);
-            scope.Context.Leaf(child, probe, scope, []);
+            scope.Context.Leaf(child, probe, scope);
         });
         var root = GedcomStructure.ParseGedcomText("0 PROBE\n1 NAME a\n");
         var context = new MapContext(GedcomSpecVersion.Gedcom70, new DiagnosticBag(10), new MappingAccounting());

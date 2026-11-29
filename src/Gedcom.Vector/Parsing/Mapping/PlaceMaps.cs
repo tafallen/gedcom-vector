@@ -17,7 +17,7 @@ internal static class PlaceMaps
     internal static readonly StructureMap<PlaceVariant> PlaceVariantMap = new StructureMap<PlaceVariant>("PLAC-TRAN", "g551-PLAC-FONE", "g551-PLAC-ROMN")
         .Add("LANG", "LANG", GedcomVersions.V70, static (variant, child, scope) =>
         {
-            if (scope.Context.Leaf(child, variant, scope, []))
+            if (scope.Context.Leaf(child, variant, scope))
             {
                 variant.Language = child.Value;
             }
@@ -29,14 +29,14 @@ internal static class PlaceMaps
     internal static readonly StructureMap<PlaceCoordinates> CoordinatesMap = new StructureMap<PlaceCoordinates>("MAP")
         .Add("LATI", "LATI", GedcomVersions.Both, static (coordinates, child, scope) =>
         {
-            if (scope.Context.Leaf(child, coordinates, scope, []))
+            if (scope.Context.Leaf(child, coordinates, scope))
             {
                 coordinates.Latitude = child.Value;
             }
         }, single: true)
         .Add("LONG", "LONG", GedcomVersions.Both, static (coordinates, child, scope) =>
         {
-            if (scope.Context.Leaf(child, coordinates, scope, []))
+            if (scope.Context.Leaf(child, coordinates, scope))
             {
                 coordinates.Longitude = child.Value;
             }
@@ -49,14 +49,14 @@ internal static class PlaceMaps
     internal static readonly StructureMap<Place> PlaceMap = new StructureMap<Place>("PLAC")
         .Add("FORM", "PLAC-FORM", GedcomVersions.Both, static (place, child, scope) =>
         {
-            if (scope.Context.Leaf(child, place, scope, []))
+            if (scope.Context.Leaf(child, place, scope))
             {
                 place.Form = child.Value;
             }
         }, single: true)
         .Add("LANG", "LANG", GedcomVersions.V70, static (place, child, scope) =>
         {
-            if (scope.Context.Leaf(child, place, scope, []))
+            if (scope.Context.Leaf(child, place, scope))
             {
                 place.Language = child.Value;
             }
@@ -79,7 +79,7 @@ internal static class PlaceMaps
 
     private static void MapMethod(PlaceVariant variant, GedcomStructure child, MapScope scope)
     {
-        if (scope.Context.Leaf(child, variant, scope, []))
+        if (scope.Context.Leaf(child, variant, scope))
         {
             variant.Method = child.Value;
         }

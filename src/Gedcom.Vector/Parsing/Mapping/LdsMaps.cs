@@ -53,7 +53,7 @@ internal static class LdsMaps
         map.Add("DATE", "DATE", versions, static (ordinance, child, scope) => ordinance.Date = CommonMaps.MapDate(child, ordinance, scope), single: true)
             .Add("TEMP", "TEMP", versions, static (ordinance, child, scope) =>
             {
-                if (scope.Context.Leaf(child, ordinance, scope, []))
+                if (scope.Context.Leaf(child, ordinance, scope))
                 {
                     ordinance.Temple = child.Value;
                 }
@@ -67,7 +67,7 @@ internal static class LdsMaps
     // The family a child was sealed to: a pointer with no standard substructures, so one with any is kept whole.
     private static void MapSealingFamily(LdsOrdinance ordinance, GedcomStructure child, MapScope scope)
     {
-        if (scope.Context.Leaf(child, ordinance, scope, []))
+        if (scope.Context.Leaf(child, ordinance, scope))
         {
             scope.Context.Pointer(child, scope);
             ordinance.FamilyXref = child.Value;
@@ -80,19 +80,12 @@ internal static class LdsMaps
     {
         var context = scope.Context;
         var subs = child.ChildSpan;
-        if (subs.IsEmpty)
-        {
-            // With no children Leaf cannot reject the structure; it only records it.
-            context.Leaf(child, ordinance, scope, []);
-            ordinance.Status = context.Enum<OrdinanceStatus>(child);
-            return;
-        }
-
-        if (subs.Length != 1
-            || !string.Equals(subs[0].Tag, "DATE", StringComparison.Ordinal)
-            || subs[0].ValueIsPointer
-            || subs[0].Xref is not null
-            || !CommonMaps.DatePartsMap.AcceptsAsLeaves(subs[0], "DATE-exact", context.Versions))
+        if (subs.Length > 1
+            || (subs.Length == 1
+                && (!string.Equals(subs[0].Tag, "DATE", StringComparison.Ordinal)
+                    || subs[0].ValueIsPointer
+                    || subs[0].Xref is not null
+                    || !CommonMaps.DatePartsMap.AcceptsAsLeaves(subs[0], "DATE-exact", context.Versions))))
         {
             context.KeepExtension(child, ordinance, scope.Index);
             context.Report(GedcomDiagnosticCode.UnexpectedSubstructure, child);
@@ -101,8 +94,11 @@ internal static class LdsMaps
 
         context.Accounting?.Record(child, MappingDisposition.Modelled);
         ordinance.Status = context.Enum<OrdinanceStatus>(child);
-        context.PushPath(child.Tag);
-        OrdinanceStatusMap.MapChildren(ordinance, child, scope.TypeId, context, static (target, extension) => target.Extensions.Add(extension));
-        context.PopPath();
+        if (subs.Length == 1)
+        {
+            context.PushPath(child.Tag);
+            OrdinanceStatusMap.MapChildren(ordinance, child, scope.TypeId, context, static (target, extension) => target.Extensions.Add(extension));
+            context.PopPath();
+        }
     }
 }

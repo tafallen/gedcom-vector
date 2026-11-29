@@ -18,7 +18,7 @@ internal static class IndividualMaps
     internal static readonly StructureMap<NameVariant> NameVariantMap = new StructureMap<NameVariant>("NAME-TRAN", "g551-FONE", "g551-ROMN")
         .Add("LANG", "LANG", GedcomVersions.V70, static (variant, child, scope) =>
         {
-            if (scope.Context.Leaf(child, variant, scope, []))
+            if (scope.Context.Leaf(child, variant, scope))
             {
                 variant.Language = child.Value;
             }
@@ -86,7 +86,7 @@ internal static class IndividualMaps
     internal static readonly StructureMap<IndividualReference> IndividualReferenceMap = new StructureMap<IndividualReference>("ALIA", "FAM-HUSB", "FAM-WIFE", "CHIL")
         .Add("PHRASE", "PHRASE", GedcomVersions.V70, static (reference, child, scope) =>
         {
-            if (scope.Context.Leaf(child, reference, scope, []))
+            if (scope.Context.Leaf(child, reference, scope))
             {
                 reference.Phrase = child.Value ?? "";
             }
@@ -99,7 +99,7 @@ internal static class IndividualMaps
     internal static readonly StructureMap<Association> AssociationMap = new StructureMap<Association>("ASSO")
         .Add("PHRASE", "PHRASE", GedcomVersions.V70, static (association, child, scope) =>
         {
-            if (scope.Context.Leaf(child, association, scope, []))
+            if (scope.Context.Leaf(child, association, scope))
             {
                 association.IndividualPhrase = child.Value ?? "";
             }
@@ -114,7 +114,7 @@ internal static class IndividualMaps
         }, single: true)
         .Add("RELA", "g551-RELA", GedcomVersions.V551, static (association, child, scope) =>
         {
-            if (scope.Context.Leaf(child, association, scope, []))
+            if (scope.Context.Leaf(child, association, scope))
             {
                 association.Relationship = child.Value;
             }
@@ -131,7 +131,7 @@ internal static class IndividualMaps
     internal static readonly StructureMap<Individual> IndividualMap = new StructureMap<Individual>("record-INDI")
         .Add("RESN", "RESN", GedcomVersions.Both, static (individual, child, scope) =>
         {
-            if (scope.Context.Leaf(child, individual, scope, []))
+            if (scope.Context.Leaf(child, individual, scope))
             {
                 individual.Restriction = scope.Context.Enum<Restriction>(child);
             }
@@ -140,7 +140,7 @@ internal static class IndividualMaps
             individual.Names.Add(scope.Context.Element(child, scope, new PersonalName { Value = child.Value }, NameMap)))
         .Add("SEX", "SEX", GedcomVersions.Both, static (individual, child, scope) =>
         {
-            if (scope.Context.Leaf(child, individual, scope, []))
+            if (scope.Context.Leaf(child, individual, scope))
             {
                 individual.Sex = scope.Context.Enum<Sex>(child);
             }
@@ -200,7 +200,7 @@ internal static class IndividualMaps
 
     private static void MapMethod(NameVariant variant, GedcomStructure child, MapScope scope)
     {
-        if (scope.Context.Leaf(child, variant, scope, []))
+        if (scope.Context.Leaf(child, variant, scope))
         {
             variant.Method = child.Value;
         }
@@ -210,7 +210,7 @@ internal static class IndividualMaps
     // Also used by the family's SUBM.
     internal static void MapSubmitterPointer(List<string> xrefs, GedcomElement owner, GedcomStructure child, MapScope scope)
     {
-        if (scope.Context.Leaf(child, owner, scope, []))
+        if (scope.Context.Leaf(child, owner, scope))
         {
             scope.Context.Pointer(child, scope);
             xrefs.Add(child.Value!);
@@ -223,7 +223,7 @@ internal static class IndividualMaps
     {
         internal static readonly ChildMapper<T> Prefix = static (owner, child, scope) =>
         {
-            if (scope.Context.Leaf(child, owner, scope, []))
+            if (scope.Context.Leaf(child, owner, scope))
             {
                 owner.Pieces.Prefixes.Add(child.Value ?? "");
             }
@@ -231,7 +231,7 @@ internal static class IndividualMaps
 
         internal static readonly ChildMapper<T> Given = static (owner, child, scope) =>
         {
-            if (scope.Context.Leaf(child, owner, scope, []))
+            if (scope.Context.Leaf(child, owner, scope))
             {
                 owner.Pieces.Givens.Add(child.Value ?? "");
             }
@@ -239,7 +239,7 @@ internal static class IndividualMaps
 
         internal static readonly ChildMapper<T> Nickname = static (owner, child, scope) =>
         {
-            if (scope.Context.Leaf(child, owner, scope, []))
+            if (scope.Context.Leaf(child, owner, scope))
             {
                 owner.Pieces.Nicknames.Add(child.Value ?? "");
             }
@@ -247,7 +247,7 @@ internal static class IndividualMaps
 
         internal static readonly ChildMapper<T> SurnamePrefix = static (owner, child, scope) =>
         {
-            if (scope.Context.Leaf(child, owner, scope, []))
+            if (scope.Context.Leaf(child, owner, scope))
             {
                 owner.Pieces.SurnamePrefixes.Add(child.Value ?? "");
             }
@@ -255,7 +255,7 @@ internal static class IndividualMaps
 
         internal static readonly ChildMapper<T> Surname = static (owner, child, scope) =>
         {
-            if (scope.Context.Leaf(child, owner, scope, []))
+            if (scope.Context.Leaf(child, owner, scope))
             {
                 owner.Pieces.Surnames.Add(child.Value ?? "");
             }
@@ -263,7 +263,7 @@ internal static class IndividualMaps
 
         internal static readonly ChildMapper<T> Suffix = static (owner, child, scope) =>
         {
-            if (scope.Context.Leaf(child, owner, scope, []))
+            if (scope.Context.Leaf(child, owner, scope))
             {
                 owner.Pieces.Suffixes.Add(child.Value ?? "");
             }

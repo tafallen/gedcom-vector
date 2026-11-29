@@ -212,61 +212,44 @@ internal sealed class MapContext
     }
 
     /// <summary>
-    /// Accepts <paramref name="child"/> as a scalar when every substructure's tag is in
-    /// <paramref name="allowedSubTags"/>, appears once and has no children: records the child and those substructures
-    /// as modelled and returns true, and the caller reads their values. Otherwise keeps the whole child as an extension
-    /// of <paramref name="parent"/> with <see cref="GedcomDiagnosticCode.UnexpectedSubstructure"/> and returns false.
+    /// Accepts <paramref name="child"/> as a leaf, a structure with no substructures: records it as modelled and returns
+    /// true, and the caller reads its payload. A child with any substructure is kept whole as an extension of
+    /// <paramref name="parent"/> with <see cref="GedcomDiagnosticCode.UnexpectedSubstructure"/>, and false is returned.
+    /// A value whose substructures the model holds (a <c>DATE</c> with its <c>TIME</c>) uses <see cref="Scalar{TParts}"/>.
     /// </summary>
-    /// <exception cref="ArgumentException"><paramref name="allowedSubTags"/> holds more than 64 tags.</exception>
-    public bool Leaf(GedcomStructure child, GedcomElement parent, MapScope scope, ReadOnlySpan<string> allowedSubTags)
+    public bool Leaf(GedcomStructure child, GedcomElement parent, MapScope scope)
     {
-        var subs = child.ChildSpan;
-        if (!subs.IsEmpty)
+        if (child.ChildCount > 0)
         {
-            if (allowedSubTags.Length > 64)
-            {
-                throw new ArgumentException("A leaf allows at most 64 substructure tags.", nameof(allowedSubTags));
-            }
-
-            ulong seen = 0;
-            foreach (var sub in subs)
-            {
-                var at = IndexOf(allowedSubTags, sub.Tag);
-                if (at < 0 || sub.ChildCount > 0 || (seen & (1UL << at)) != 0)
-                {
-                    KeepExtension(child, parent, scope.Index);
-                    Report(GedcomDiagnosticCode.UnexpectedSubstructure, child);
-                    return false;
-                }
-
-                seen |= 1UL << at;
-            }
+            KeepExtension(child, parent, scope.Index);
+            Report(GedcomDiagnosticCode.UnexpectedSubstructure, child);
+            return false;
         }
 
-        if (Accounting is { } accounting)
-        {
-            accounting.Record(child, MappingDisposition.Modelled);
-            foreach (var sub in subs)
-            {
-                accounting.Record(sub, MappingDisposition.Modelled);
-            }
-        }
-
+        Accounting?.Record(child, MappingDisposition.Modelled);
         return true;
     }
 
     /// <summary>
     /// Accepts <paramref name="child"/> as one scalar value whose substructures are leaves declared as rules of
-    /// <paramref name="map"/> (so the spec coverage tests see them), such as a <c>DATE</c> with its <c>TIME</c>. Unlike
-    /// <see cref="Leaf"/>, the allowed tags follow the read's version. When every substructure is accepted (see
-    /// <see cref="StructureMap{T}.AcceptsAsLeaves"/>), records the child and its substructures as modelled, passes each
-    /// substructure to its rule's delegate to fill <paramref name="parts"/>, and returns true; the caller then builds
-    /// the value from <paramref name="parts"/>. Otherwise keeps the whole child as an extension of
+    /// <paramref name="map"/> (so the spec coverage tests see them), such as a <c>DATE</c> with its <c>TIME</c>; the
+    /// allowed tags follow the read's version. A child with no substructures is recorded as modelled at once, with
+    /// <paramref name="parts"/> null, and true is returned. Otherwise, when every substructure is accepted (see
+    /// <see cref="StructureMap{T}.AcceptsAsLeaves"/>), creates <paramref name="parts"/>, records the child and its
+    /// substructures as modelled, passes each substructure to its rule's delegate to fill <paramref name="parts"/>, and
+    /// returns true; the caller then builds the value from them. Otherwise keeps the whole child as an extension of
     /// <paramref name="parent"/> with <see cref="GedcomDiagnosticCode.UnexpectedSubstructure"/> and returns false.
     /// </summary>
-    public bool Scalar<TParts>(GedcomStructure child, GedcomElement parent, MapScope scope, StructureMap<TParts> map, TParts parts)
-        where TParts : class
+    public bool Scalar<TParts>(GedcomStructure child, GedcomElement parent, MapScope scope, StructureMap<TParts> map, out TParts? parts)
+        where TParts : class, new()
     {
+        parts = null;
+        if (child.ChildCount == 0)
+        {
+            Accounting?.Record(child, MappingDisposition.Modelled);
+            return true;
+        }
+
         if (!map.AcceptsAsLeaves(child, scope.TypeId, Versions))
         {
             KeepExtension(child, parent, scope.Index);
@@ -274,6 +257,7 @@ internal sealed class MapContext
             return false;
         }
 
+        parts = new TParts();
         Accounting?.Record(child, MappingDisposition.Modelled);
         _path.Add(child.Tag);
         map.MapLeaves(parts, child, scope.TypeId, this);
@@ -454,19 +438,6 @@ internal sealed class MapContext
         {
             Array.Resize(ref _pathBuffer, Math.Max(needed, _pathBuffer.Length * 2));
         }
-    }
-
-    private static int IndexOf(ReadOnlySpan<string> tags, string tag)
-    {
-        for (var i = 0; i < tags.Length; i++)
-        {
-            if (string.Equals(tags[i], tag, StringComparison.Ordinal))
-            {
-                return i;
-            }
-        }
-
-        return -1;
     }
 
     private static class ElementSink<TElement>

@@ -12,7 +12,7 @@ internal static class MultimediaMaps
     internal static readonly StructureMap<MultimediaRecord> MultimediaMap = new StructureMap<MultimediaRecord>("record-OBJE")
         .Add("RESN", "RESN", GedcomVersions.V70, static (multimedia, child, scope) =>
         {
-            if (scope.Context.Leaf(child, multimedia, scope, []))
+            if (scope.Context.Leaf(child, multimedia, scope))
             {
                 multimedia.Restriction = scope.Context.Enum<Restriction>(child);
             }

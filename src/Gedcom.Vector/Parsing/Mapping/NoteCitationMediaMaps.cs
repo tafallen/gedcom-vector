@@ -44,14 +44,14 @@ internal static class NoteCitationMediaMaps
     internal static readonly StructureMap<NoteTranslation> NoteTranslationMap = new StructureMap<NoteTranslation>("NOTE-TRAN")
         .Add("MIME", "MIME", GedcomVersions.V70, static (translation, child, scope) =>
         {
-            if (scope.Context.Leaf(child, translation, scope, []))
+            if (scope.Context.Leaf(child, translation, scope))
             {
                 translation.MimeType = child.Value;
             }
         }, single: true)
         .Add("LANG", "LANG", GedcomVersions.V70, static (translation, child, scope) =>
         {
-            if (scope.Context.Leaf(child, translation, scope, []))
+            if (scope.Context.Leaf(child, translation, scope))
             {
                 translation.Language = child.Value;
             }
@@ -65,14 +65,14 @@ internal static class NoteCitationMediaMaps
     internal static readonly StructureMap<NoteStructure> NoteMap = new StructureMap<NoteStructure>("NOTE", "SNOTE")
         .Add("MIME", "MIME", GedcomVersions.V70, static (note, child, scope) =>
         {
-            if (scope.Context.Leaf(child, note, scope, []))
+            if (scope.Context.Leaf(child, note, scope))
             {
                 note.MimeType = child.Value;
             }
         }, single: true, under: ["NOTE"])
         .Add("LANG", "LANG", GedcomVersions.V70, static (note, child, scope) =>
         {
-            if (scope.Context.Leaf(child, note, scope, []))
+            if (scope.Context.Leaf(child, note, scope))
             {
                 note.Language = child.Value;
             }
@@ -86,14 +86,14 @@ internal static class NoteCitationMediaMaps
     internal static readonly StructureMap<SourceText> SourceTextMap = new StructureMap<SourceText>("TEXT")
         .Add("MIME", "MIME", GedcomVersions.V70, static (text, child, scope) =>
         {
-            if (scope.Context.Leaf(child, text, scope, []))
+            if (scope.Context.Leaf(child, text, scope))
             {
                 text.MimeType = child.Value;
             }
         }, single: true)
         .Add("LANG", "LANG", GedcomVersions.V70, static (text, child, scope) =>
         {
-            if (scope.Context.Leaf(child, text, scope, []))
+            if (scope.Context.Leaf(child, text, scope))
             {
                 text.Language = child.Value;
             }
@@ -127,7 +127,7 @@ internal static class NoteCitationMediaMaps
     internal static readonly StructureMap<CitedEvent> CitedEventMap = new StructureMap<CitedEvent>("SOUR-EVEN")
         .Add("PHRASE", "PHRASE", GedcomVersions.V70, static (cited, child, scope) =>
         {
-            if (scope.Context.Leaf(child, cited, scope, []))
+            if (scope.Context.Leaf(child, cited, scope))
             {
                 cited.TypePhrase = child.Value;
             }
@@ -149,7 +149,7 @@ internal static class NoteCitationMediaMaps
     internal static readonly StructureMap<SourceCitation> CitationMap = new StructureMap<SourceCitation>("SOUR")
         .Add("PAGE", "PAGE", GedcomVersions.Both, static (citation, child, scope) =>
         {
-            if (scope.Context.Leaf(child, citation, scope, []))
+            if (scope.Context.Leaf(child, citation, scope))
             {
                 citation.Page = child.Value;
             }
@@ -168,7 +168,7 @@ internal static class NoteCitationMediaMaps
         }, single: true)
         .Add("QUAY", "QUAY", GedcomVersions.Both, static (citation, child, scope) =>
         {
-            if (scope.Context.Leaf(child, citation, scope, []))
+            if (scope.Context.Leaf(child, citation, scope))
             {
                 citation.Quality = scope.Context.Enum<DataQuality>(child);
             }
@@ -192,7 +192,7 @@ internal static class NoteCitationMediaMaps
     internal static readonly StructureMap<MultimediaFileTranslation> FileTranslationMap = new StructureMap<MultimediaFileTranslation>("FILE-TRAN")
         .Add("FORM", "FORM", GedcomVersions.V70, static (translation, child, scope) =>
         {
-            if (scope.Context.Leaf(child, translation, scope, []))
+            if (scope.Context.Leaf(child, translation, scope))
             {
                 translation.Format = child.Value;
             }
@@ -206,7 +206,7 @@ internal static class NoteCitationMediaMaps
         .Add("FORM", "FORM", GedcomVersions.Both, MapFileFormat, single: true)
         .Add("TITL", "TITL", GedcomVersions.Both, static (file, child, scope) =>
         {
-            if (scope.Context.Leaf(child, file, scope, []))
+            if (scope.Context.Leaf(child, file, scope))
             {
                 file.Title = child.Value;
             }
@@ -235,7 +235,7 @@ internal static class NoteCitationMediaMaps
             link.Crop = scope.Context.Element(child, scope, new Crop(), CropMap), single: true, pointer: PointerShape.Empty)
         .Add("TITL", "TITL", GedcomVersions.Both, static (link, child, scope) =>
         {
-            if (!scope.Context.Leaf(child, link, scope, []))
+            if (!scope.Context.Leaf(child, link, scope))
             {
                 return;
             }
@@ -339,21 +339,9 @@ internal static class NoteCitationMediaMaps
     /// </summary>
     internal static bool ReadPhraseScalar(GedcomStructure child, GedcomElement owner, MapScope scope, out string? phrase)
     {
-        phrase = null;
-        if (child.ChildCount == 0)
-        {
-            // With no children Leaf cannot reject the structure; it only records it.
-            return scope.Context.Leaf(child, owner, scope, []);
-        }
-
-        var parts = new PhraseParts();
-        if (!scope.Context.Scalar(child, owner, scope, PhrasePartsMap, parts))
-        {
-            return false;
-        }
-
-        phrase = parts.Phrase;
-        return true;
+        var accepted = scope.Context.Scalar(child, owner, scope, PhrasePartsMap, out var parts);
+        phrase = parts?.Phrase;
+        return accepted;
     }
 
     // Also used by the header, whose single note slot has its own rules (Task 9).
@@ -435,14 +423,6 @@ internal static class NoteCitationMediaMaps
     // substructure (Ruling 3).
     private static void MapFileFormat(MultimediaFile file, GedcomStructure child, MapScope scope)
     {
-        if (child.ChildCount == 0)
-        {
-            // With no children Leaf cannot reject the structure; it only records it.
-            scope.Context.Leaf(child, file, scope, []);
-            file.Format = child.Value;
-            return;
-        }
-
         if (GivesTheMediumTwice(child))
         {
             scope.Context.KeepExtension(child, file, scope.Index);
@@ -450,12 +430,11 @@ internal static class NoteCitationMediaMaps
             return;
         }
 
-        var parts = new MediumParts();
-        if (scope.Context.Scalar(child, file, scope, MediumPartsMap, parts))
+        if (scope.Context.Scalar(child, file, scope, MediumPartsMap, out var parts))
         {
             file.Format = child.Value;
-            file.Medium = parts.Medium;
-            file.MediumPhrase = parts.MediumPhrase;
+            file.Medium = parts?.Medium;
+            file.MediumPhrase = parts?.MediumPhrase;
         }
     }
 

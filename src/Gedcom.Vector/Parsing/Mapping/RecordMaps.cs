@@ -13,7 +13,7 @@ internal static class RecordMaps
     internal static readonly StructureMap<SubmitterRecord> SubmitterMap = new StructureMap<SubmitterRecord>("record-SUBM")
         .Add("NAME", "NAME", GedcomVersions.Both, static (submitter, child, scope) =>
         {
-            if (scope.Context.Leaf(child, submitter, scope, []))
+            if (scope.Context.Leaf(child, submitter, scope))
             {
                 submitter.Name = child.Value;
             }
@@ -21,7 +21,7 @@ internal static class RecordMaps
         .AddAddressAndContact()
         .Add("LANG", "SUBM-LANG", GedcomVersions.Both, static (submitter, child, scope) =>
         {
-            if (scope.Context.Leaf(child, submitter, scope, []))
+            if (scope.Context.Leaf(child, submitter, scope))
             {
                 submitter.Languages.Add(child.Value ?? "");
             }
@@ -33,7 +33,7 @@ internal static class RecordMaps
     internal static readonly StructureMap<RepositoryRecord> RepositoryMap = new StructureMap<RepositoryRecord>("record-REPO")
         .Add("NAME", "NAME", GedcomVersions.Both, static (repository, child, scope) =>
         {
-            if (scope.Context.Leaf(child, repository, scope, []))
+            if (scope.Context.Leaf(child, repository, scope))
             {
                 repository.Name = child.Value;
             }

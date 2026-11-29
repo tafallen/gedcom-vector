@@ -23,49 +23,49 @@ internal static class CommonMaps
     internal static readonly StructureMap<Address> AddressMap = new StructureMap<Address>("ADDR")
         .Add("ADR1", "ADR1", GedcomVersions.Both, static (address, child, scope) =>
         {
-            if (scope.Context.Leaf(child, address, scope, []))
+            if (scope.Context.Leaf(child, address, scope))
             {
                 address.Line1 = child.Value;
             }
         }, single: true)
         .Add("ADR2", "ADR2", GedcomVersions.Both, static (address, child, scope) =>
         {
-            if (scope.Context.Leaf(child, address, scope, []))
+            if (scope.Context.Leaf(child, address, scope))
             {
                 address.Line2 = child.Value;
             }
         }, single: true)
         .Add("ADR3", "ADR3", GedcomVersions.Both, static (address, child, scope) =>
         {
-            if (scope.Context.Leaf(child, address, scope, []))
+            if (scope.Context.Leaf(child, address, scope))
             {
                 address.Line3 = child.Value;
             }
         }, single: true)
         .Add("CITY", "CITY", GedcomVersions.Both, static (address, child, scope) =>
         {
-            if (scope.Context.Leaf(child, address, scope, []))
+            if (scope.Context.Leaf(child, address, scope))
             {
                 address.City = child.Value;
             }
         }, single: true)
         .Add("STAE", "STAE", GedcomVersions.Both, static (address, child, scope) =>
         {
-            if (scope.Context.Leaf(child, address, scope, []))
+            if (scope.Context.Leaf(child, address, scope))
             {
                 address.State = child.Value;
             }
         }, single: true)
         .Add("POST", "POST", GedcomVersions.Both, static (address, child, scope) =>
         {
-            if (scope.Context.Leaf(child, address, scope, []))
+            if (scope.Context.Leaf(child, address, scope))
             {
                 address.PostalCode = child.Value;
             }
         }, single: true)
         .Add("CTRY", "CTRY", GedcomVersions.Both, static (address, child, scope) =>
         {
-            if (scope.Context.Leaf(child, address, scope, []))
+            if (scope.Context.Leaf(child, address, scope))
             {
                 address.Country = child.Value;
             }
@@ -124,24 +124,15 @@ internal static class CommonMaps
     /// </summary>
     internal static GedcomDate? MapDate(GedcomStructure date, GedcomElement owner, MapScope scope)
     {
-        if (date.ChildCount == 0)
-        {
-            // Leaf only records the date here: with no children it cannot reject it, so its result is always true.
-            // A copy of this fast path that allows sub-tags must check the result (or use Scalar, as below).
-            scope.Context.Leaf(date, owner, scope, []);
-            return new GedcomDate(date.Value ?? "");
-        }
-
-        var parts = new DateParts();
-        if (!scope.Context.Scalar(date, owner, scope, DatePartsMap, parts))
+        if (!scope.Context.Scalar(date, owner, scope, DatePartsMap, out var parts))
         {
             return null;
         }
 
         return new GedcomDate(date.Value ?? "")
         {
-            Time = parts.Time is { } time ? new GedcomTime(time) : null,
-            Phrase = parts.Phrase,
+            Time = parts?.Time is { } time ? new GedcomTime(time) : null,
+            Phrase = parts?.Phrase,
         };
     }
 
@@ -160,14 +151,14 @@ internal static class CommonMaps
             return null;
         }
 
-        return scope.Context.Leaf(child, owner, scope, []) ? value : null;
+        return scope.Context.Leaf(child, owner, scope) ? value : null;
     }
 
     private static void MapTime(DateParts parts, GedcomStructure child, MapScope scope) => parts.Time = child.Value ?? "";
 
     private static void MapIdentifierType(Identifier identifier, GedcomStructure child, MapScope scope)
     {
-        if (scope.Context.Leaf(child, identifier, scope, []))
+        if (scope.Context.Leaf(child, identifier, scope))
         {
             identifier.Type = child.Value;
         }
@@ -182,7 +173,7 @@ internal static class CommonMaps
 
         internal static readonly ChildMapper<T> MapPhone = static (owner, child, scope) =>
         {
-            if (scope.Context.Leaf(child, owner, scope, []))
+            if (scope.Context.Leaf(child, owner, scope))
             {
                 (owner.Contact ??= new Contact()).Phones.Add(child.Value ?? "");
             }
@@ -190,7 +181,7 @@ internal static class CommonMaps
 
         internal static readonly ChildMapper<T> MapEmail = static (owner, child, scope) =>
         {
-            if (scope.Context.Leaf(child, owner, scope, []))
+            if (scope.Context.Leaf(child, owner, scope))
             {
                 (owner.Contact ??= new Contact()).Emails.Add(child.Value ?? "");
             }
@@ -198,7 +189,7 @@ internal static class CommonMaps
 
         internal static readonly ChildMapper<T> MapFax = static (owner, child, scope) =>
         {
-            if (scope.Context.Leaf(child, owner, scope, []))
+            if (scope.Context.Leaf(child, owner, scope))
             {
                 (owner.Contact ??= new Contact()).Faxes.Add(child.Value ?? "");
             }
@@ -206,7 +197,7 @@ internal static class CommonMaps
 
         internal static readonly ChildMapper<T> MapWebPage = static (owner, child, scope) =>
         {
-            if (scope.Context.Leaf(child, owner, scope, []))
+            if (scope.Context.Leaf(child, owner, scope))
             {
                 (owner.Contact ??= new Contact()).WebPages.Add(child.Value ?? "");
             }

@@ -38,7 +38,7 @@ internal static class HeaderMaps
         .Add("DATE", "DATE-exact", GedcomVersions.Both, static (data, child, scope) => data.Date = CommonMaps.MapDate(child, data, scope), single: true)
         .Add("COPR", "COPR", GedcomVersions.Both, static (data, child, scope) =>
         {
-            if (scope.Context.Leaf(child, data, scope, []))
+            if (scope.Context.Leaf(child, data, scope))
             {
                 data.Copyright = child.Value;
             }
@@ -48,14 +48,14 @@ internal static class HeaderMaps
     internal static readonly StructureMap<HeaderSource> SourceMap = new StructureMap<HeaderSource>("HEAD-SOUR")
         .Add("VERS", "VERS", GedcomVersions.Both, static (source, child, scope) =>
         {
-            if (scope.Context.Leaf(child, source, scope, []))
+            if (scope.Context.Leaf(child, source, scope))
             {
                 source.Version = child.Value;
             }
         }, single: true)
         .Add("NAME", "NAME", GedcomVersions.Both, static (source, child, scope) =>
         {
-            if (scope.Context.Leaf(child, source, scope, []))
+            if (scope.Context.Leaf(child, source, scope))
             {
                 source.Name = child.Value;
             }
@@ -72,7 +72,7 @@ internal static class HeaderMaps
     internal static readonly StructureMap<GedcomFormat> FormatMap = new StructureMap<GedcomFormat>("GEDC")
         .Add("VERS", "GEDC-VERS", GedcomVersions.Both, static (format, child, scope) =>
         {
-            if (scope.Context.Leaf(child, format, scope, []))
+            if (scope.Context.Leaf(child, format, scope))
             {
                 format.Version = child.Value;
             }
@@ -107,7 +107,7 @@ internal static class HeaderMaps
             header.SourceSystem = scope.Context.Element(child, scope, new HeaderSource { Id = child.Value }, SourceMap), single: true)
         .Add("DEST", "DEST", GedcomVersions.Both, static (header, child, scope) =>
         {
-            if (scope.Context.Leaf(child, header, scope, []))
+            if (scope.Context.Leaf(child, header, scope))
             {
                 header.Destination = child.Value;
             }
@@ -116,7 +116,7 @@ internal static class HeaderMaps
             header.TransmissionDate = CommonMaps.MapDate(child, header, scope), single: true)
         .Add("SUBM", "SUBM", GedcomVersions.Both, static (header, child, scope) =>
         {
-            if (scope.Context.Leaf(child, header, scope, []))
+            if (scope.Context.Leaf(child, header, scope))
             {
                 scope.Context.Pointer(child, scope);
                 header.SubmitterXref = child.Value;
@@ -124,7 +124,7 @@ internal static class HeaderMaps
         }, single: true, pointer: PointerShape.Required, target: RecordKind.Submitter)
         .Add("SUBN", "g551-HEAD-SUBN", GedcomVersions.V551, static (header, child, scope) =>
         {
-            if (scope.Context.Leaf(child, header, scope, []))
+            if (scope.Context.Leaf(child, header, scope))
             {
                 scope.Context.Pointer(child, scope);
                 header.SubmissionXref = child.Value;
@@ -132,14 +132,14 @@ internal static class HeaderMaps
         }, single: true, pointer: PointerShape.Required, target: RecordKind.Submission)
         .Add("FILE", "g551-HEAD-FILE", GedcomVersions.V551, static (header, child, scope) =>
         {
-            if (scope.Context.Leaf(child, header, scope, []))
+            if (scope.Context.Leaf(child, header, scope))
             {
                 header.FileName = child.Value;
             }
         }, single: true)
         .Add("COPR", "COPR", GedcomVersions.Both, static (header, child, scope) =>
         {
-            if (scope.Context.Leaf(child, header, scope, []))
+            if (scope.Context.Leaf(child, header, scope))
             {
                 header.Copyright = child.Value;
             }
@@ -147,7 +147,7 @@ internal static class HeaderMaps
         .Add("CHAR", "g551-CHAR", GedcomVersions.V551, MapChar, single: true)
         .Add("LANG", "HEAD-LANG", GedcomVersions.Both, static (header, child, scope) =>
         {
-            if (scope.Context.Leaf(child, header, scope, []))
+            if (scope.Context.Leaf(child, header, scope))
             {
                 header.Language = child.Value;
             }
@@ -161,7 +161,7 @@ internal static class HeaderMaps
     internal static readonly StructureMap<SubmissionRecord> SubmissionMap = new StructureMap<SubmissionRecord>("g551-record-SUBN")
         .Add("SUBM", "SUBM", GedcomVersions.V551, static (submission, child, scope) =>
         {
-            if (scope.Context.Leaf(child, submission, scope, []))
+            if (scope.Context.Leaf(child, submission, scope))
             {
                 scope.Context.Pointer(child, scope);
                 submission.SubmitterXref = child.Value;
@@ -169,14 +169,14 @@ internal static class HeaderMaps
         }, single: true, pointer: PointerShape.Required, target: RecordKind.Submitter)
         .Add("FAMF", "g551-FAMF", GedcomVersions.V551, static (submission, child, scope) =>
         {
-            if (scope.Context.Leaf(child, submission, scope, []))
+            if (scope.Context.Leaf(child, submission, scope))
             {
                 submission.FamilyFileName = child.Value;
             }
         }, single: true)
         .Add("TEMP", "TEMP", GedcomVersions.V551, static (submission, child, scope) =>
         {
-            if (scope.Context.Leaf(child, submission, scope, []))
+            if (scope.Context.Leaf(child, submission, scope))
             {
                 submission.TempleCode = child.Value;
             }
@@ -187,7 +187,7 @@ internal static class HeaderMaps
             submission.DescendantGenerations = CommonMaps.ReadInteger(child, submission, scope), single: true)
         .Add("ORDI", "g551-ORDI", GedcomVersions.V551, static (submission, child, scope) =>
         {
-            if (scope.Context.Leaf(child, submission, scope, []))
+            if (scope.Context.Leaf(child, submission, scope))
             {
                 submission.OrdinanceProcessFlag = child.Value;
             }
@@ -196,27 +196,18 @@ internal static class HeaderMaps
 
     private static void MapChar(Header header, GedcomStructure child, MapScope scope)
     {
-        if (child.ChildCount == 0)
-        {
-            scope.Context.Leaf(child, header, scope, []);
-            header.CharacterSet = child.Value;
-            return;
-        }
-
-        var parts = new CharParts();
-        if (scope.Context.Scalar(child, header, scope, CharMap, parts))
+        if (scope.Context.Scalar(child, header, scope, CharMap, out var parts))
         {
             header.CharacterSet = child.Value;
-            header.CharacterSetVersion = parts.Version;
+            header.CharacterSetVersion = parts?.Version;
         }
     }
 
     private static void MapPlace(Header header, GedcomStructure child, MapScope scope)
     {
-        var parts = new HeaderPlaceParts();
-        if (scope.Context.Scalar(child, header, scope, PlaceMap, parts))
+        if (scope.Context.Scalar(child, header, scope, PlaceMap, out var parts))
         {
-            header.PlaceForm = parts.Form;
+            header.PlaceForm = parts?.Form;
         }
     }
 
@@ -234,8 +225,7 @@ internal static class HeaderMaps
             }
         }
 
-        var parts = new SchemaParts();
-        if (scope.Context.Scalar(child, header, scope, SchemaMap, parts))
+        if (scope.Context.Scalar(child, header, scope, SchemaMap, out var parts) && parts is not null)
         {
             header.Schema.AddRange(parts.Tags);
         }

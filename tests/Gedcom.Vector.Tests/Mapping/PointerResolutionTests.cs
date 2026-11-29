@@ -66,10 +66,46 @@ public class PointerResolutionTests
     public void VoidPointerIsAccepted()
     {
         var h = new Harness();
-        h.Map("0 @P1@ P\n1 LINK @VOID@\n1 WHO @VOID@\n", RecordKind.Source);
+        h.Map("0 @P1@ P\n1 LINK @VOID@\n1 WHO @VOID@\n1 LINK @F9@\n", RecordKind.Source);
         h.Mapper.Complete();
 
-        Assert.Empty(h.Diagnostics);
+        // The sibling dangling pointer proves Complete checked the queue; the two @VOID@ pointers raise nothing.
+        Assert.Equal(3, h.Context.Pointers.Count);
+        Assert.Equal(4, Single(h, GedcomDiagnosticCode.DanglingPointer).Line);
+        Assert.Single(h.Diagnostics);
+    }
+
+    [Fact]
+    public void LowercaseVoidIsAnOrdinaryDanglingPointer()
+    {
+        var h = new Harness();
+        h.Map("0 @P1@ P\n1 LINK @void@\n", RecordKind.Source);
+        h.Mapper.Complete();
+
+        Assert.Equal(2, Single(h, GedcomDiagnosticCode.DanglingPointer).Line);
+        Assert.Single(h.Diagnostics);
+    }
+
+    [Fact]
+    public void VoidWithSurroundingWhitespaceIsNotAVoidPointer()
+    {
+        // Read from a line, the padded text is not a pointer at all: the rule requires one, so it is kept with 3005.
+        var h = new Harness();
+        var record = h.Map("0 @P1@ P\n1 LINK  @VOID@ \n", RecordKind.Source);
+        h.Mapper.Complete();
+
+        Assert.Empty(record.Links);
+        Assert.Equal("LINK", Assert.Single(record.Extensions).Structure.Tag);
+        Assert.Empty(h.Context.Pointers);
+        Assert.Equal(GedcomDiagnosticCode.InvalidPayload, Assert.Single(h.Diagnostics).Code);
+
+        // Queued as it stands, it is compared exactly, so it names no record.
+        var queued = new Harness();
+        var link = new GedcomStructure { Tag = "LINK", Value = " @VOID@ ", ValueIsPointer = true, SourceLine = 2 };
+        queued.Context.Pointer(link, new MapScope(queued.Context, 0, "P-LINK", RecordKind.Family));
+        queued.Mapper.Complete();
+
+        Assert.Equal(GedcomDiagnosticCode.DanglingPointer, Assert.Single(queued.Diagnostics).Code);
     }
 
     [Fact]
@@ -105,12 +141,14 @@ public class PointerResolutionTests
     public void ForwardPointerResolves()
     {
         var h = new Harness();
-        h.Map("0 @P1@ P\n1 LINK @F1@\n1 WHO @I1@\n", RecordKind.Source);
+        h.Map("0 @P1@ P\n1 LINK @F1@\n1 WHO @I1@\n1 LINK @F9@\n", RecordKind.Source);
         h.Index("0 @F1@ FAM\n", RecordKind.Family);
         h.Index("0 @I1@ INDI\n", RecordKind.Individual);
         h.Mapper.Complete();
 
-        Assert.Empty(h.Diagnostics);
+        // The records indexed after the pointers were queued resolve them; the sibling @F9@ proves the check ran.
+        Assert.Equal(4, Single(h, GedcomDiagnosticCode.DanglingPointer).Line);
+        Assert.Single(h.Diagnostics);
     }
 
     [Fact]
@@ -154,6 +192,20 @@ public class PointerResolutionTests
         Assert.Equal(1, diagnostic.Line);
         Assert.Equal("P", diagnostic.TagPath);
         Assert.Null(diagnostic.RecordXref);
+    }
+
+    [Fact]
+    public void TwoTypedRecordsWithoutXrefsAreNotDuplicates()
+    {
+        var h = new Harness();
+        h.Map("0 P\n", RecordKind.Individual);
+        h.Map("0 P\n", RecordKind.Family);
+        h.Mapper.Complete();
+
+        // Each raises MissingRecordXref; neither is indexed, so the shared empty xref is no DuplicateXref.
+        Assert.Equal(2, h.Diagnostics.Count(d => d.Code == GedcomDiagnosticCode.MissingRecordXref));
+        Assert.DoesNotContain(h.Diagnostics, d => d.Code == GedcomDiagnosticCode.DuplicateXref);
+        Assert.Equal(2, h.Diagnostics.Count);
     }
 
     [Fact]

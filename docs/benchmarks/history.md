@@ -151,3 +151,11 @@ One row per benchmark per checkpoint, appended by `tools/Run-Benchmarks.ps1`. Th
 | 2026-11-25 | e71c720 | Plan 3 Task 13 | CreateTreeContext | 1.234 ms | 1,039,878 B | +28.7% |
 | 2026-11-25 | e71c720 | Plan 3 Task 13 | MeasureReadingStructures | 5.533 ms | 7,158,451 B | -16.3% |
 | 2026-11-25 | e71c720 | Plan 3 Task 13 | MeasureReadingDocument | 18.901 ms | 14,335,583 B | n/a |
+| 2026-11-29 | 7b4b93f | Plan 3 close-out | MeasureParsingGedcomVector | 3.565 ms | 2,681,514 B | +9.6% |
+| 2026-11-29 | 7b4b93f | Plan 3 close-out | MeasureExporting | 1.797 ms | 4,792,971 B | +16.7% |
+| 2026-11-29 | 7b4b93f | Plan 3 close-out | MeasureExportingContext | 1.844 ms | 4,792,769 B | +25.7% |
+| 2026-11-29 | 7b4b93f | Plan 3 close-out | QueryChildrenLinq | 7.441 us | 600 B | -0.4% |
+| 2026-11-29 | 7b4b93f | Plan 3 close-out | QueryChildrenFluent | 23.14 ns | 64 B | +2.2% |
+| 2026-11-29 | 7b4b93f | Plan 3 close-out | CreateTreeContext | 1.241 ms | 1,039,857 B | +29.4% |
+| 2026-11-29 | 7b4b93f | Plan 3 close-out | MeasureReadingStructures | 5.884 ms | 7,158,451 B | -11.0% |
+| 2026-11-29 | 7b4b93f | Plan 3 close-out | MeasureReadingDocument | 19.649 ms | 14,335,562 B | n/a |

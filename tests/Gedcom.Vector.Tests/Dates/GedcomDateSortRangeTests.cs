@@ -32,6 +32,10 @@ public class GedcomDateSortRangeTests
         { "1 JAN 1 B.C.", 1721060, 1721060 },
         { "@#DJULIAN@ 1 JAN 4713 B.C.", 0, 0 },
         { "BET 1910 AND 1900", 2415021, 2419037 },
+        { "@#DHEBREW@ 1 ADR 5784", 2460351, 2460351 },
+        { "@#DHEBREW@ 1 ADS 5784", 2460381, 2460381 },
+        { "BEF 44 B.C.", long.MinValue, 1705719 },
+        { "AFT 1699/00", 2341973, long.MaxValue },
     };
 
     [Theory]

@@ -84,8 +84,7 @@ internal static class CalendarMath
         _ => FrenchRepublicanCalendarMath.DaysInMonth(year, month),
     };
 
-    /// <summary>The Julian Day Number of a valid day.</summary>
-    public static long ToJdn(GedcomCalendar calendar, long year, int month, int day) => calendar switch
+    private static long ToJdn(GedcomCalendar calendar, long year, int month, int day) => calendar switch
     {
         GedcomCalendar.Gregorian => GregorianCalendarMath.ToJdn(year, month, day),
         GedcomCalendar.Julian => JulianCalendarMath.ToJdn(year, month, day),

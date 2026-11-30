@@ -22,7 +22,9 @@ internal sealed class ParsedDate
         ValidIn551 = validIn551;
         ValidIn70 = validIn70;
         IsSortable = kind is not (GedcomDateKind.Empty or GedcomDateKind.PhraseOnly or GedcomDateKind.Unparsed)
+            && start is not null
             && IsSortableDate(start)
+            && (kind is not (GedcomDateKind.Between or GedcomDateKind.FromTo) || end is not null)
             && IsSortableDate(end);
     }
 

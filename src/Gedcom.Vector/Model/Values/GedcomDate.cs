@@ -57,6 +57,16 @@ public sealed record GedcomDate(string Raw)
     /// </summary>
     public string? TextPhrase => Parsed.TextPhrase;
 
+    /// <summary>
+    /// Gets the range of days the date may mean, as Julian Day Numbers, or <see langword="null"/> when the text is not
+    /// sortable (see <see cref="IsSortable"/>). Computed on first access, separately from the parse. Ranges open at one
+    /// end use <see cref="long.MinValue"/> or <see cref="long.MaxValue"/>.
+    /// </summary>
+    public DateSortRange? SortRange => Parsed.SortRange;
+
+    /// <summary>Gets whether <see cref="SortRange"/> is not <see langword="null"/>. This does not compute day numbers.</summary>
+    public bool IsSortable => Parsed.IsSortable;
+
     /// <summary>Gets the parsed form, parsing on first access.</summary>
     internal ParsedDate Parsed => _parsed ??= GedcomDateParser.Parse(Raw, Phrase is not null);
 

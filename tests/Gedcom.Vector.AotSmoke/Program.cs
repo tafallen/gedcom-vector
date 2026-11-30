@@ -284,7 +284,7 @@ static async Task<int> RunModelAsync(string input, string output)
     {
         foreach (var item in record.Events)
         {
-            AppendDate(text, item.Detail.Date, item.Age);
+            AppendDate(text, item.Detail.Date, AgeKind(item.Age));
         }
     }
 
@@ -292,7 +292,7 @@ static async Task<int> RunModelAsync(string input, string output)
     {
         foreach (var item in record.Events)
         {
-            AppendDate(text, item.Detail.Date, item.HusbandAge ?? item.WifeAge);
+            AppendDate(text, item.Detail.Date, AgeKind(item.HusbandAge) + "," + AgeKind(item.WifeAge));
         }
     }
 
@@ -333,14 +333,17 @@ static async Task<int> RunModelAsync(string input, string output)
 static void AppendCount(StringBuilder sb, string list, int count) =>
     AppendLine(sb, "Count", list + " " + count.ToString(CultureInfo.InvariantCulture));
 
-static void AppendDate(StringBuilder sb, GedcomDate? date, GedcomAge? age)
+static string AgeKind(GedcomAge? age) => age is null ? "-" : age.Kind.ToString();
+
+static void AppendDate(StringBuilder sb, GedcomDate? date, string ages)
 {
+    var range = date?.SortRange;
     sb.Append("Date ")
         .Append(date is null ? "-" : date.Kind.ToString()).Append(' ')
         .Append(date?.Start is { } start ? (start.Calendar.IsKnown ? "Known" : "?") : "-").Append(' ')
-        .Append(date?.SortRange is { } range ? range.EarliestJdn.ToString(CultureInfo.InvariantCulture) : "-").Append(' ')
-        .Append(date?.SortRange is { } latest ? latest.LatestJdn.ToString(CultureInfo.InvariantCulture) : "-").Append(' ')
-        .Append(age is null ? "-" : age.Kind.ToString()).Append('\n');
+        .Append(range is { } r1 ? r1.EarliestJdn.ToString(CultureInfo.InvariantCulture) : "-").Append(' ')
+        .Append(range is { } r2 ? r2.LatestJdn.ToString(CultureInfo.InvariantCulture) : "-").Append(' ')
+        .Append(ages).Append('\n');
 }
 
 static void AppendObject(StringBuilder sb, string kind, string xref, GedcomElement element, ref long extensions)

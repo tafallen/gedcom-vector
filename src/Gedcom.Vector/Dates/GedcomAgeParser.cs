@@ -94,7 +94,7 @@ internal static class GedcomAgeParser
                 'd' or 'D' => 3,
                 _ => -1,
             };
-            if (unit <= lastUnit)
+            if (unit < 0 || unit <= lastUnit)
             {
                 return ParsedAge.Unparsed;
             }

@@ -17,19 +17,21 @@ public class GedcomTimeTests
         { "12:34:56.789Z", 12, 34, 56, "789", true, false, true },
         { "12:34Z", 12, 34, null, null, true, false, true },
         { "12:34z", 12, 34, null, null, true, false, false },
+        { " 12:34", 12, 34, null, null, false, false, false },
+        { "12:34:56Z ", 12, 34, 56, null, true, false, false },
+        { " 1:02  ", 1, 2, null, null, false, false, false },
     };
 
     public static TheoryData<string> UnparsedTimeRows => new()
     {
         "",
+        "  ",
         "24:00",
         "12:60",
         "12:5",
         "12:34:60",
         "12:34:56.",
         "noon",
-        " 12:34",
-        "12:34 ",
         "123:45",
         "12:34.5",
         "12:34:56Zx",
@@ -142,5 +144,14 @@ public class GedcomTimeTests
             var time = new GedcomTime(raw);
             _ = time.IsParsed;
         }
+    }
+
+    [Fact]
+    public void ToStringDoesNotParse()
+    {
+        var time = new GedcomTime("12:34");
+
+        Assert.Contains("12:34", time.ToString(), StringComparison.Ordinal);
+        Assert.Null(time.CachedParse);
     }
 }

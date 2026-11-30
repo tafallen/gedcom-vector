@@ -6,12 +6,14 @@ namespace Gedcom.Vector.Dates;
 /// </summary>
 internal static class GedcomTimeParser
 {
-    /// <summary>Parses a time payload. Never throws; text that does not match is <see cref="ParsedTime.Unparsed"/>.</summary>
+    /// <summary>Parses a time payload. Leading and trailing spaces are accepted but make the value valid in neither version. Never throws; text that does not match is <see cref="ParsedTime.Unparsed"/>.</summary>
     /// <param name="raw">The payload text.</param>
     /// <returns>The parsed time.</returns>
     public static ParsedTime Parse(string raw)
     {
-        var text = raw.AsSpan();
+        var padded = raw.AsSpan();
+        var text = padded.Trim(' ');
+        var isPadded = text.Length != padded.Length;
         var pos = 0;
 
         // Hour: 1 or 2 digits, then ':'.
@@ -83,8 +85,8 @@ internal static class GedcomTimeParser
             return ParsedTime.Unparsed;
         }
 
-        var validIn551 = !isUtc;
-        var validIn70 = !isUtc || upperZone;
+        var validIn551 = !isUtc && !isPadded;
+        var validIn70 = (!isUtc || upperZone) && !isPadded;
         return new ParsedTime(true, hour, minute, second, fraction, isUtc, validIn551, validIn70);
     }
 

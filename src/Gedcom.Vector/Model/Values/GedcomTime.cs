@@ -1,3 +1,4 @@
+using System.Text;
 using Gedcom.Vector.Dates;
 
 namespace Gedcom.Vector.Model;
@@ -74,6 +75,13 @@ public sealed record GedcomTime(string Raw)
     /// <returns><see langword="true"/> when the values are equal.</returns>
     public bool Equals(GedcomTime? other) =>
         other is not null && string.Equals(Raw, other.Raw, StringComparison.Ordinal);
+
+    // Prints the stored members only, so ToString neither forces a parse nor shows derived members.
+    private bool PrintMembers(StringBuilder builder)
+    {
+        builder.Append("Raw = ").Append(Raw);
+        return true;
+    }
 
     /// <inheritdoc/>
     public override int GetHashCode() => Raw.GetHashCode(StringComparison.Ordinal);

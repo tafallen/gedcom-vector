@@ -148,4 +148,13 @@ public class GedcomAgeTests
             _ = age.Kind;
         }
     }
+
+    [Fact]
+    public void ToStringDoesNotParse()
+    {
+        var age = new GedcomAge("10y") { Phrase = "p" };
+
+        Assert.Contains("10y", age.ToString(), StringComparison.Ordinal);
+        Assert.Null(age.CachedParse);
+    }
 }

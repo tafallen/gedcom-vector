@@ -221,6 +221,15 @@ public class GedcomDateParsingTests
         Assert.Equal(Greg(1701), results[0].End);
     }
 
+    [Fact]
+    public void ToStringDoesNotParse()
+    {
+        var date = new GedcomDate("ABT 1900") { Phrase = "p" };
+
+        Assert.Contains("ABT 1900", date.ToString(), StringComparison.Ordinal);
+        Assert.Null(date.CachedParse);
+    }
+
     private static DateValue Greg(int year, int? month = null, int? day = null) =>
         new(DefaultGregorian, year, month, day, false, null);
 

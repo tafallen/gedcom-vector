@@ -35,6 +35,11 @@ internal static class DiagnosticMessages
         GedcomDiagnosticCode.DuplicateXref => (GedcomDiagnosticSeverity.Warning, "A " + TagPlaceholder + " record reuses an earlier record's cross-reference identifier; both records were kept."),
         GedcomDiagnosticCode.MissingRecordXref => (GedcomDiagnosticSeverity.Warning, "A " + TagPlaceholder + " record has no cross-reference identifier; it was mapped with an empty one."),
         GedcomDiagnosticCode.RepeatedBeyondCardinality => (GedcomDiagnosticSeverity.Warning, TagPlaceholder + " appeared more often than this GEDCOM version allows here; the extra occurrence was mapped."),
+        GedcomDiagnosticCode.UnparsedDate => (GedcomDiagnosticSeverity.Warning, TagPlaceholder + " is not a date this library can read; it was kept as written."),
+        GedcomDiagnosticCode.UnparsedTime => (GedcomDiagnosticSeverity.Warning, TagPlaceholder + " is not a time this library can read; it was kept as written."),
+        GedcomDiagnosticCode.UnparsedAge => (GedcomDiagnosticSeverity.Warning, TagPlaceholder + " is not an age this library can read; it was kept as written."),
+        GedcomDiagnosticCode.ValueNotValidHere => (GedcomDiagnosticSeverity.Warning, TagPlaceholder + " is not valid in this GEDCOM version or at this position; it was kept as written."),
+        GedcomDiagnosticCode.DateNotSortable => (GedcomDiagnosticSeverity.Info, TagPlaceholder + " uses a calendar or year this library cannot place in time; it has no sort range."),
         GedcomDiagnosticCode.DiagnosticsTruncated => (GedcomDiagnosticSeverity.Warning, "Further diagnostics were suppressed after the configured maximum was reached."),
         _ => throw new ArgumentOutOfRangeException(nameof(code), code, "No message template for this diagnostic code."),
     };

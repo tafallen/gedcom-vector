@@ -9,6 +9,9 @@ internal sealed class DateParts
     /// <summary>Gets or sets the <c>TIME</c> payload.</summary>
     public string? Time { get; set; }
 
+    /// <summary>Gets or sets the <c>TIME</c> structure, so that a diagnostic points at its line.</summary>
+    public GedcomStructure? TimeAt { get; set; }
+
     /// <summary>Gets or sets the 7.0 <c>PHRASE</c> payload.</summary>
     public string? Phrase { get; set; }
 }
@@ -129,11 +132,21 @@ internal static class CommonMaps
             return null;
         }
 
-        return new GedcomDate(date.Value ?? "")
+        var result = new GedcomDate(date.Value ?? "")
         {
             Time = parts?.Time is { } time ? new GedcomTime(time) : null,
             Phrase = parts?.Phrase,
         };
+
+        ValueChecks.CheckDate(result, date, scope.TypeId, scope.Context);
+        if (result.Time is { } checkedTime && parts?.TimeAt is { } timeAt)
+        {
+            scope.Context.PushPath(date.Tag);
+            ValueChecks.CheckTime(checkedTime, timeAt, scope.Context);
+            scope.Context.PopPath();
+        }
+
+        return result;
     }
 
     /// <summary>
@@ -154,7 +167,11 @@ internal static class CommonMaps
         return scope.Context.Leaf(child, owner, scope) ? value : null;
     }
 
-    private static void MapTime(DateParts parts, GedcomStructure child, MapScope scope) => parts.Time = child.Value ?? "";
+    private static void MapTime(DateParts parts, GedcomStructure child, MapScope scope)
+    {
+        parts.Time = child.Value ?? "";
+        parts.TimeAt = child;
+    }
 
     private static void MapIdentifierType(Identifier identifier, GedcomStructure child, MapScope scope)
     {

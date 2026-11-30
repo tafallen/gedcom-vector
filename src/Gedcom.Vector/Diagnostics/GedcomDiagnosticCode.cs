@@ -93,6 +93,24 @@ public enum GedcomDiagnosticCode
     /// </summary>
     RepeatedBeyondCardinality = 3010,
 
+    /// <summary>A <c>DATE</c> payload is not a date this library can read; it was kept as written (Warning).</summary>
+    UnparsedDate = 3011,
+
+    /// <summary>A <c>TIME</c> payload is not a time this library can read; it was kept as written (Warning).</summary>
+    UnparsedTime = 3012,
+
+    /// <summary>An <c>AGE</c> payload is not an age this library can read; it was kept as written (Warning).</summary>
+    UnparsedAge = 3013,
+
+    /// <summary>
+    /// A date, time or age can be read but is not valid in the file's GEDCOM version or at its position (for example
+    /// <c>abt 1900</c>, a 7.0-only form in a 5.5.1 file, or a range in a change date); it was kept as written (Warning).
+    /// </summary>
+    ValueNotValidHere = 3014,
+
+    /// <summary>A date uses a calendar or year this library cannot place in time, so it has no sort range (Info).</summary>
+    DateNotSortable = 3015,
+
     /// <summary>The configured maximum number of diagnostics was reached and further ones were suppressed (Warning).</summary>
     DiagnosticsTruncated = 9001,
 }

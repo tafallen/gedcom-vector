@@ -37,6 +37,11 @@ Gedcom.Vector.Diagnostics.GedcomDiagnosticCode.PointerTargetMismatch = 3007 -> G
 Gedcom.Vector.Diagnostics.GedcomDiagnosticCode.DuplicateXref = 3008 -> Gedcom.Vector.Diagnostics.GedcomDiagnosticCode
 Gedcom.Vector.Diagnostics.GedcomDiagnosticCode.MissingRecordXref = 3009 -> Gedcom.Vector.Diagnostics.GedcomDiagnosticCode
 Gedcom.Vector.Diagnostics.GedcomDiagnosticCode.RepeatedBeyondCardinality = 3010 -> Gedcom.Vector.Diagnostics.GedcomDiagnosticCode
+Gedcom.Vector.Diagnostics.GedcomDiagnosticCode.UnparsedDate = 3011 -> Gedcom.Vector.Diagnostics.GedcomDiagnosticCode
+Gedcom.Vector.Diagnostics.GedcomDiagnosticCode.UnparsedTime = 3012 -> Gedcom.Vector.Diagnostics.GedcomDiagnosticCode
+Gedcom.Vector.Diagnostics.GedcomDiagnosticCode.UnparsedAge = 3013 -> Gedcom.Vector.Diagnostics.GedcomDiagnosticCode
+Gedcom.Vector.Diagnostics.GedcomDiagnosticCode.ValueNotValidHere = 3014 -> Gedcom.Vector.Diagnostics.GedcomDiagnosticCode
+Gedcom.Vector.Diagnostics.GedcomDiagnosticCode.DateNotSortable = 3015 -> Gedcom.Vector.Diagnostics.GedcomDiagnosticCode
 Gedcom.Vector.Diagnostics.GedcomDiagnosticCode.DiagnosticsTruncated = 9001 -> Gedcom.Vector.Diagnostics.GedcomDiagnosticCode
 Gedcom.Vector.Diagnostics.GedcomDiagnosticSeverity
 Gedcom.Vector.Diagnostics.GedcomDiagnosticSeverity.Error = 2 -> Gedcom.Vector.Diagnostics.GedcomDiagnosticSeverity

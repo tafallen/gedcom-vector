@@ -141,7 +141,15 @@ internal static class FamilyMaps
             return null;
         }
 
-        return new GedcomAge(parts?.Age ?? "") { Phrase = parts?.Phrase };
+        var age = new GedcomAge(parts?.Age ?? "") { Phrase = parts?.Phrase };
+        if (parts?.AgeAt is { } ageAt)
+        {
+            scope.Context.PushPath(child.Tag);
+            ValueChecks.CheckAge(age, ageAt, scope.Context);
+            scope.Context.PopPath();
+        }
+
+        return age;
     }
 
     // Generic so that each owner type gets its own cached static delegates, with no casts and no closures.

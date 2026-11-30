@@ -35,6 +35,11 @@ public class DiagnosticSeverityTableTests
         [GedcomDiagnosticCode.DuplicateXref] = GedcomDiagnosticSeverity.Warning,
         [GedcomDiagnosticCode.MissingRecordXref] = GedcomDiagnosticSeverity.Warning,
         [GedcomDiagnosticCode.RepeatedBeyondCardinality] = GedcomDiagnosticSeverity.Warning,
+        [GedcomDiagnosticCode.UnparsedDate] = GedcomDiagnosticSeverity.Warning,
+        [GedcomDiagnosticCode.UnparsedTime] = GedcomDiagnosticSeverity.Warning,
+        [GedcomDiagnosticCode.UnparsedAge] = GedcomDiagnosticSeverity.Warning,
+        [GedcomDiagnosticCode.ValueNotValidHere] = GedcomDiagnosticSeverity.Warning,
+        [GedcomDiagnosticCode.DateNotSortable] = GedcomDiagnosticSeverity.Info,
         [GedcomDiagnosticCode.DiagnosticsTruncated] = GedcomDiagnosticSeverity.Warning,
     };
 

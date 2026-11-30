@@ -24,6 +24,9 @@ internal sealed class PhraseParts
 
     /// <summary>Gets or sets the payload of the <c>AGE</c> under a family event's <c>HUSB</c> or <c>WIFE</c>.</summary>
     public string? Age { get; set; }
+
+    /// <summary>Gets or sets the <c>AGE</c> structure under a <c>HUSB</c> or <c>WIFE</c>, so that a diagnostic points at its line.</summary>
+    public GedcomStructure? AgeAt { get; set; }
 }
 
 /// <summary>
@@ -114,7 +117,11 @@ internal static class NoteCitationMediaMaps
     /// a nested scalar), so the whole spouse is one scalar read into <see cref="PhraseParts.Age"/>.
     /// </summary>
     internal static readonly StructureMap<PhraseParts> PhrasePartsMap = new StructureMap<PhraseParts>("ROLE", "NAME-TYPE", "PEDI", "FAMC-STAT", "AGE", "HUSB", "WIFE")
-        .Add("AGE", "AGE", GedcomVersions.Both, static (parts, child, _) => parts.Age = child.Value ?? "", single: true, under: ["HUSB", "WIFE"])
+        .Add("AGE", "AGE", GedcomVersions.Both, static (parts, child, _) =>
+        {
+            parts.Age = child.Value ?? "";
+            parts.AgeAt = child;
+        }, single: true, under: ["HUSB", "WIFE"])
         .Add(
             "PHRASE",
             "PHRASE",

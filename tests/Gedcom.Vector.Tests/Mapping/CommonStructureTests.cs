@@ -210,10 +210,10 @@ public class CommonStructureTests
     }
 
     [Theory]
-    [InlineData("2 DATE\n", "", null)]
-    [InlineData("2 DATE 1 JAN 2020\n3 TIME\n", "1 JAN 2020", "")]
-    [InlineData("2 DATE\n3 TIME\n", "", "")]
-    public void EmptyDateAndTimePayloadsReadAsEmptyText(string date, string raw, string? time)
+    [InlineData("2 DATE\n", "", null, new[] { GedcomDiagnosticCode.ValueNotValidHere })]
+    [InlineData("2 DATE 1 JAN 2020\n3 TIME\n", "1 JAN 2020", "", new[] { GedcomDiagnosticCode.UnparsedTime })]
+    [InlineData("2 DATE\n3 TIME\n", "", "", new[] { GedcomDiagnosticCode.ValueNotValidHere, GedcomDiagnosticCode.UnparsedTime })]
+    public void EmptyDateAndTimePayloadsReadAsEmptyText(string date, string raw, string? time, GedcomDiagnosticCode[] codes)
     {
         // MappingTestReader asserts full accounting, so the empty lines are recorded as modelled too.
         var document = MappingTestReader.Read("0 @U1@ SUBM\n1 NAME A\n1 CHAN\n" + date, GedcomSpecVersion.Gedcom70).Document;
@@ -221,7 +221,9 @@ public class CommonStructureTests
         var value = Assert.IsType<GedcomDate>(Assert.Single(document.Submitters).Change?.Date);
         Assert.Equal(raw, value.Raw);
         Assert.Equal(time, value.Time?.Raw);
-        Assert.Empty(document.Diagnostics);
+
+        // An empty change date is not an exact date, and an empty TIME is unreadable (Plan 4 rulings 11 and 15).
+        Assert.Equal(codes, Codes(document));
     }
 
     [Fact]

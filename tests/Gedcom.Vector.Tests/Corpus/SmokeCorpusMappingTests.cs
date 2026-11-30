@@ -1,5 +1,6 @@
 using System.Globalization;
 using Gedcom.Vector.Diagnostics;
+using Gedcom.Vector.Model;
 using Gedcom.Vector.Parsing;
 using Xunit;
 using Xunit.Abstractions;
@@ -54,5 +55,78 @@ public class SmokeCorpusMappingTests(ITestOutputHelper output)
             output.WriteLine(
                 $"{name}: mapped {mapped}, extension {document.ExtensionRecords.Count}, diagnostics error {errors} warning {warnings} info {infos}");
         }
+    }
+
+    [Theory]
+    [InlineData("dates-551.ged", 21, 8)]
+    [InlineData("dates-70.ged", 19, 7)]
+    public void DateSmokeFilesAreClean(string fileName, int expectedDates, int expectedAges)
+    {
+        GedcomDocument document;
+        using (var stream = File.OpenRead(CorpusPaths.SmokeFile(fileName)))
+        {
+            document = GedcomDocumentReader.Read(stream, new GedcomReadOptions { MapModel = true }).Document;
+        }
+
+        var codes = new List<int>();
+        foreach (var diagnostic in document.Diagnostics)
+        {
+            codes.Add((int)diagnostic.Code);
+        }
+
+        for (var code = 3011; code <= 3014; code++)
+        {
+            Assert.DoesNotContain(code, codes);
+        }
+
+        Assert.Single(codes, code => code == 3015);
+
+        var dates = 0;
+        var ages = 0;
+        foreach (var individual in document.Individuals)
+        {
+            foreach (var item in individual.Events)
+            {
+                dates += AssertDate(fileName, item.Detail.Date);
+                ages += AssertAge(fileName, item.Age);
+            }
+        }
+
+        foreach (var family in document.Families)
+        {
+            foreach (var item in family.Events)
+            {
+                dates += AssertDate(fileName, item.Detail.Date);
+                ages += AssertAge(fileName, item.HusbandAge);
+                ages += AssertAge(fileName, item.WifeAge);
+            }
+        }
+
+        Assert.Equal(expectedDates, dates);
+        Assert.Equal(expectedAges, ages);
+    }
+
+    private static int AssertDate(string fileName, GedcomDate? date)
+    {
+        if (date is null)
+        {
+            return 0;
+        }
+
+        Assert.True(
+            date.Kind is not (GedcomDateKind.Unparsed or GedcomDateKind.Empty),
+            fileName + ": date kind " + date.Kind);
+        return 1;
+    }
+
+    private static int AssertAge(string fileName, GedcomAge? age)
+    {
+        if (age is null)
+        {
+            return 0;
+        }
+
+        Assert.True(age.Kind != GedcomAgeKind.Unparsed, fileName + ": age kind " + age.Kind);
+        return 1;
     }
 }

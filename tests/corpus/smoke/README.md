@@ -2,7 +2,7 @@
 
 These files are hand-authored for this repository. All people, places and sources are fictional, and no third-party data is included. They are small on purpose: they exist to drive the AOT-versus-JIT comparison in `tools/Compare-AotJit.ps1`, not to test parsing in depth.
 
-Every file has a header, three to five individuals, one family with a marriage, one `OBJE` record, one `SOUR` record and one `_CUSTOM` level-0 record.
+Every file except the two `dates-` files has a header, three to five individuals, one family with a marriage, one `OBJE` record, one `SOUR` record and one `_CUSTOM` level-0 record. The two `dates-` files have a header, four individuals and one family, and instead carry dates, times and ages.
 
 | File | What it exercises |
 | --- | --- |

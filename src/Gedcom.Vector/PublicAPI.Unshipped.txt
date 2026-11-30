@@ -937,3 +937,45 @@ Gedcom.Vector.Model.GedcomCalendar.FrenchRepublican = 3 -> Gedcom.Vector.Model.G
 Gedcom.Vector.Model.GedcomCalendar.Gregorian = 0 -> Gedcom.Vector.Model.GedcomCalendar
 Gedcom.Vector.Model.GedcomCalendar.Hebrew = 2 -> Gedcom.Vector.Model.GedcomCalendar
 Gedcom.Vector.Model.GedcomCalendar.Julian = 1 -> Gedcom.Vector.Model.GedcomCalendar
+Gedcom.Vector.Model.DateValue
+Gedcom.Vector.Model.DateValue.Calendar.get -> Gedcom.Vector.Model.GedcomEnumValue<Gedcom.Vector.Model.GedcomCalendar>
+Gedcom.Vector.Model.DateValue.Calendar.init -> void
+Gedcom.Vector.Model.DateValue.DateValue() -> void
+Gedcom.Vector.Model.DateValue.DateValue(Gedcom.Vector.Model.GedcomEnumValue<Gedcom.Vector.Model.GedcomCalendar> Calendar, int Year, int? Month, int? Day, bool IsBce, int? DualYear) -> void
+Gedcom.Vector.Model.DateValue.Day.get -> int?
+Gedcom.Vector.Model.DateValue.Day.init -> void
+Gedcom.Vector.Model.DateValue.Deconstruct(out Gedcom.Vector.Model.GedcomEnumValue<Gedcom.Vector.Model.GedcomCalendar> Calendar, out int Year, out int? Month, out int? Day, out bool IsBce, out int? DualYear) -> void
+Gedcom.Vector.Model.DateValue.DualYear.get -> int?
+Gedcom.Vector.Model.DateValue.DualYear.init -> void
+Gedcom.Vector.Model.DateValue.Equals(Gedcom.Vector.Model.DateValue other) -> bool
+Gedcom.Vector.Model.DateValue.IsBce.get -> bool
+Gedcom.Vector.Model.DateValue.IsBce.init -> void
+Gedcom.Vector.Model.DateValue.Month.get -> int?
+Gedcom.Vector.Model.DateValue.Month.init -> void
+Gedcom.Vector.Model.DateValue.Year.get -> int
+Gedcom.Vector.Model.DateValue.Year.init -> void
+Gedcom.Vector.Model.GedcomDate.End.get -> Gedcom.Vector.Model.DateValue?
+Gedcom.Vector.Model.GedcomDate.IsValidIn(Gedcom.Vector.GedcomSpecVersion version) -> bool
+Gedcom.Vector.Model.GedcomDate.Kind.get -> Gedcom.Vector.Model.GedcomDateKind
+Gedcom.Vector.Model.GedcomDate.Start.get -> Gedcom.Vector.Model.DateValue?
+Gedcom.Vector.Model.GedcomDate.TextPhrase.get -> string?
+Gedcom.Vector.Model.GedcomDateKind
+Gedcom.Vector.Model.GedcomDateKind.About = 2 -> Gedcom.Vector.Model.GedcomDateKind
+Gedcom.Vector.Model.GedcomDateKind.After = 6 -> Gedcom.Vector.Model.GedcomDateKind
+Gedcom.Vector.Model.GedcomDateKind.Before = 5 -> Gedcom.Vector.Model.GedcomDateKind
+Gedcom.Vector.Model.GedcomDateKind.Between = 7 -> Gedcom.Vector.Model.GedcomDateKind
+Gedcom.Vector.Model.GedcomDateKind.Calculated = 3 -> Gedcom.Vector.Model.GedcomDateKind
+Gedcom.Vector.Model.GedcomDateKind.Empty = 0 -> Gedcom.Vector.Model.GedcomDateKind
+Gedcom.Vector.Model.GedcomDateKind.Estimated = 4 -> Gedcom.Vector.Model.GedcomDateKind
+Gedcom.Vector.Model.GedcomDateKind.Exact = 1 -> Gedcom.Vector.Model.GedcomDateKind
+Gedcom.Vector.Model.GedcomDateKind.From = 8 -> Gedcom.Vector.Model.GedcomDateKind
+Gedcom.Vector.Model.GedcomDateKind.FromTo = 10 -> Gedcom.Vector.Model.GedcomDateKind
+Gedcom.Vector.Model.GedcomDateKind.Interpreted = 11 -> Gedcom.Vector.Model.GedcomDateKind
+Gedcom.Vector.Model.GedcomDateKind.PhraseOnly = 12 -> Gedcom.Vector.Model.GedcomDateKind
+Gedcom.Vector.Model.GedcomDateKind.To = 9 -> Gedcom.Vector.Model.GedcomDateKind
+Gedcom.Vector.Model.GedcomDateKind.Unparsed = 13 -> Gedcom.Vector.Model.GedcomDateKind
+override Gedcom.Vector.Model.DateValue.GetHashCode() -> int
+static Gedcom.Vector.Model.DateValue.operator !=(Gedcom.Vector.Model.DateValue left, Gedcom.Vector.Model.DateValue right) -> bool
+static Gedcom.Vector.Model.DateValue.operator ==(Gedcom.Vector.Model.DateValue left, Gedcom.Vector.Model.DateValue right) -> bool
+~override Gedcom.Vector.Model.DateValue.Equals(object obj) -> bool
+~override Gedcom.Vector.Model.DateValue.ToString() -> string

@@ -1,9 +1,26 @@
+using Gedcom.Vector.Dates;
+
 namespace Gedcom.Vector.Model;
 
-/// <summary>A GEDCOM date value (7.0 <c>DATE</c> payload and its <c>TIME</c> and <c>PHRASE</c> substructures), kept as text.</summary>
+/// <summary>
+/// A GEDCOM date value (7.0 <c>DATE</c> payload and its <c>TIME</c> and <c>PHRASE</c> substructures). The text is kept
+/// exactly as read; its parsed form (<see cref="Kind"/>, <see cref="Start"/>, <see cref="End"/>,
+/// <see cref="TextPhrase"/>) is computed on first access and cached.
+/// </summary>
 /// <param name="Raw">The date text exactly as read.</param>
 public sealed record GedcomDate(string Raw)
 {
+    // Set by a plain reference write. Two threads may both parse; they produce equal results, so either may win.
+    private ParsedDate? _parsed;
+
+    // Used by `with`: copies the text and substructures, never the parse cache, which depends on Phrase.
+    private GedcomDate(GedcomDate original)
+    {
+        Raw = original.Raw;
+        Phrase = original.Phrase;
+        Time = original.Time;
+    }
+
     /// <summary>
     /// Gets the date text exactly as read. <c>""</c> means the <c>DATE</c> line had no payload; a writer emits the tag
     /// with no payload.
@@ -15,4 +32,60 @@ public sealed record GedcomDate(string Raw)
 
     /// <summary>Gets the 7.0 <c>TIME</c> substructure.</summary>
     public GedcomTime? Time { get; init; }
+
+    /// <summary>
+    /// Gets the form of the date. An empty <see cref="Raw"/> is <see cref="GedcomDateKind.Empty"/>, or
+    /// <see cref="GedcomDateKind.PhraseOnly"/> when <see cref="Phrase"/> is set.
+    /// </summary>
+    public GedcomDateKind Kind => Parsed.Kind;
+
+    /// <summary>
+    /// Gets the first or only date, or <see langword="null"/> for <see cref="GedcomDateKind.Empty"/>,
+    /// <see cref="GedcomDateKind.PhraseOnly"/> and <see cref="GedcomDateKind.Unparsed"/>.
+    /// </summary>
+    public DateValue? Start => Parsed.Start;
+
+    /// <summary>
+    /// Gets the second date of <see cref="GedcomDateKind.Between"/> (<c>AND</c>) and <see cref="GedcomDateKind.FromTo"/>
+    /// (<c>TO</c>), otherwise <see langword="null"/>.
+    /// </summary>
+    public DateValue? End => Parsed.End;
+
+    /// <summary>
+    /// Gets the phrase written inside <see cref="Raw"/> by the 5.5.1 <c>INT date (phrase)</c> and <c>(phrase)</c> forms,
+    /// without the parentheses, otherwise <see langword="null"/>. This is separate from the <see cref="Phrase"/> substructure.
+    /// </summary>
+    public string? TextPhrase => Parsed.TextPhrase;
+
+    /// <summary>Gets the parsed form, parsing on first access.</summary>
+    internal ParsedDate Parsed => _parsed ??= GedcomDateParser.Parse(Raw, Phrase is not null);
+
+    /// <summary>Gets the cached parsed form without parsing. For tests.</summary>
+    internal ParsedDate? CachedParse => _parsed;
+
+    /// <summary>
+    /// Returns whether <see cref="Raw"/> is a date value in the strict form of a GEDCOM version: exact case, single
+    /// spaces, and only that version's forms. Text the parser accepts leniently (such as <c>abt 1900</c>) is valid in neither.
+    /// </summary>
+    /// <param name="version">The GEDCOM version.</param>
+    /// <returns><see langword="true"/> when the text conforms to that version's date grammar.</returns>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="version"/> is not a defined version.</exception>
+    public bool IsValidIn(GedcomSpecVersion version) => version switch
+    {
+        GedcomSpecVersion.Gedcom551 => Parsed.ValidIn551,
+        GedcomSpecVersion.Gedcom70 => Parsed.ValidIn70,
+        _ => throw new ArgumentOutOfRangeException(nameof(version)),
+    };
+
+    /// <summary>Compares <see cref="Raw"/> (ordinal), <see cref="Phrase"/> and <see cref="Time"/>. The parse cache is ignored.</summary>
+    /// <param name="other">The date to compare with.</param>
+    /// <returns><see langword="true"/> when the values are equal.</returns>
+    public bool Equals(GedcomDate? other) =>
+        other is not null
+        && string.Equals(Raw, other.Raw, StringComparison.Ordinal)
+        && string.Equals(Phrase, other.Phrase, StringComparison.Ordinal)
+        && Time == other.Time;
+
+    /// <inheritdoc/>
+    public override int GetHashCode() => HashCode.Combine(Raw, Phrase, Time);
 }

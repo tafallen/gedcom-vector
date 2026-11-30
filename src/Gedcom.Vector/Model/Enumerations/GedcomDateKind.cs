@@ -3,7 +3,9 @@ namespace Gedcom.Vector.Model;
 /// <summary>The form of a GEDCOM date value (7.0 <c>DateValue</c>, 5.5.1 <c>DATE_VALUE</c>).</summary>
 public enum GedcomDateKind
 {
-    /// <summary>A 7.0 <c>DATE</c> with no payload and no <c>PHRASE</c>.</summary>
+    /// <summary>
+    /// A <c>DATE</c> with no payload and no <c>PHRASE</c>, read from a file of either version. It is valid in 7.0 only.
+    /// </summary>
     Empty,
 
     /// <summary>A single date with no qualifier (7.0 <c>date</c>, 5.5.1 <c>DATE</c>).</summary>

@@ -45,6 +45,7 @@ public sealed record GedcomAge(string Raw)
     public int? Days => Parsed.Days;
 
     /// <summary>Gets the parsed form, parsing on first access.</summary>
+    // A reference store publishes the immutable parsed object safely, so the race between two first readers is benign.
     internal ParsedAge Parsed => _parsed ??= GedcomAgeParser.Parse(Raw);
 
     /// <summary>Gets the cached parsed form without parsing. For tests.</summary>

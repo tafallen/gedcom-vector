@@ -69,6 +69,7 @@ public sealed record GedcomDate(string Raw)
     public bool IsSortable => Parsed.IsSortable;
 
     /// <summary>Gets the parsed form, parsing on first access.</summary>
+    // A reference store publishes the immutable parsed object safely, so the race between two first readers is benign.
     internal ParsedDate Parsed => _parsed ??= GedcomDateParser.Parse(Raw, Phrase is not null);
 
     /// <summary>Gets the cached parsed form without parsing. For tests.</summary>

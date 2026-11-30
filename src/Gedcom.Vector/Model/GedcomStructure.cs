@@ -124,15 +124,15 @@ public sealed class GedcomStructure
     /// Parses GEDCOM text holding exactly one top-level structure, the inverse of <see cref="ToGedcomText"/>. The
     /// structure sits at the level of the first line, and deeper lines nest relative to it; the returned structure is a
     /// standalone root. <c>CONC</c> and <c>CONT</c> lines fold into values, a pointer value is flagged from its raw form
-    /// and other values are unescaped (the escape rule is the same in both versions, so <paramref name="version"/>
-    /// does not change decoding; the text is already Unicode, so no ANSEL decoding happens). <see cref="SourceLine"/> counts from 1 within the text. Lenient input is accepted as the
+    /// and other values are unescaped (a value starting <c>@@</c> loses its first <c>@</c>, except in 5.5.1 one
+    /// starting <c>@@#</c>, which stays unchanged; the text is already Unicode, so no ANSEL decoding happens). <see cref="SourceLine"/> counts from 1 within the text. Lenient input is accepted as the
     /// document reader accepts it (blank lines, leading whitespace, extra spaces before the tag, tagless placeholder
     /// lines, misplaced continuations and similar), except for the repairs that reshape or lose data, which throw
     /// instead (see the exceptions). Pass the version given to <see cref="ToGedcomText"/>; the round-trip contract
     /// is stated there.
     /// </summary>
     /// <param name="text">The GEDCOM text.</param>
-    /// <param name="version">The GEDCOM version the text was written for; decoding is the same for both versions.</param>
+    /// <param name="version">The GEDCOM version the text was written for; it decides how a value starting <c>@@#</c> decodes.</param>
     /// <returns>The structure, with its substructures.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="text"/> is <see langword="null"/>.</exception>
     /// <exception cref="FormatException">
@@ -155,7 +155,7 @@ public sealed class GedcomStructure
         using var source = new StringReader(baseLevel == 0 ? text : BuildAncestorLines(baseLevel) + text);
         using var lines = new GedcomLineReader(source);
         var diagnostics = new DiagnosticBag(int.MaxValue);
-        var reader = new GedcomStructureReader(lines, new GedcomStringPool(), diagnostics, null);
+        var reader = new GedcomStructureReader(lines, new GedcomStringPool(), diagnostics, null) { Version = version };
         var first = reader.ReadRecord();
         var second = first is null ? null : reader.ReadRecord();
 

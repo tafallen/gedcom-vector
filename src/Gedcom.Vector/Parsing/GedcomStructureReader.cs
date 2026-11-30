@@ -8,7 +8,7 @@ namespace Gedcom.Vector.Parsing;
 /// Builds one level-0 record tree at a time from tokenized lines: keeps a level stack, folds <c>CONC</c> and
 /// <c>CONT</c> into their parent's value, repairs malformed lines leniently with diagnostics, and records what became
 /// of every line. Each physical line value is unescaped exactly once, on its own, as it is read: a value starting with
-/// <c>@@</c> loses its first <c>@</c>, so folding never creates a new leading <c>@@</c>. The pointer flag is taken from
+/// <c>@@</c> loses its first <c>@</c> (except, in 5.5.1, one starting <c>@@#</c>), so folding never creates a new leading <c>@@</c>. The pointer flag is taken from
 /// the raw value of a structure's own line. Text of a placeholder structure (empty tag) stays verbatim and is never a
 /// pointer. ANSEL conversion is left to the document reader, which runs it on the folded value.
 /// </summary>
@@ -35,6 +35,12 @@ internal sealed class GedcomStructureReader
     private bool _leadingWhitespaceReported;
     private GedcomDiagnostic? _blankDiagnostic;
     private GedcomStructure? _completed;
+
+    /// <summary>
+    /// The version whose escape rule decodes line values; 5.5.1 until the document reader has detected the header's
+    /// version. The header record itself is therefore decoded as 5.5.1.
+    /// </summary>
+    public GedcomSpecVersion Version { get; set; } = GedcomSpecVersion.Gedcom551;
 
     public GedcomStructureReader(GedcomLineReader lines, GedcomStringPool pool, DiagnosticBag diagnostics, LineAccounting? accounting)
     {
@@ -171,7 +177,7 @@ internal sealed class GedcomStructureReader
         {
             Tag = _pool.GetOrAdd(tagSpan),
             Xref = line.Xref.IsEmpty ? null : _pool.GetOrAdd(line.Xref),
-            Value = !line.HasValue ? null : (isPointer || tagless ? line.Value : GedcomValueCodec.DecodeSegment(line.Value)).ToString(),
+            Value = !line.HasValue ? null : (isPointer || tagless ? line.Value : GedcomValueCodec.DecodeSegment(line.Value, Version)).ToString(),
             ValueIsPointer = isPointer,
             SourceLine = _lineNumber,
         };
@@ -214,7 +220,7 @@ internal sealed class GedcomStructureReader
         if (isCont || line.HasValue)
         {
             // Each line value carries its own leading "@@" escape and is decoded here, once. Placeholder text is verbatim.
-            var segment = target.Tag.Length == 0 ? line.Value : GedcomValueCodec.DecodeSegment(line.Value);
+            var segment = target.Tag.Length == 0 ? line.Value : GedcomValueCodec.DecodeSegment(line.Value, Version);
             Append(targetLevel, newline: isCont, segment);
         }
 

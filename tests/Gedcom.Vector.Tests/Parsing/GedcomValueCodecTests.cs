@@ -32,6 +32,8 @@ public class GedcomValueCodecTests
     [InlineData("a@@b", GedcomSpecVersion.Gedcom551, "a@@b")]
     [InlineData("a@@b", GedcomSpecVersion.Gedcom70, "a@@b")]
     [InlineData("@#DJULIAN@ 1700", GedcomSpecVersion.Gedcom551, "@#DJULIAN@ 1700")]
+    [InlineData("@@#DJULIAN@ 1700", GedcomSpecVersion.Gedcom551, "@@#DJULIAN@ 1700")]
+    [InlineData("@@#DJULIAN@ 1700", GedcomSpecVersion.Gedcom70, "@#DJULIAN@ 1700")]
     [InlineData("@I1@", GedcomSpecVersion.Gedcom551, "@I1@")]
     [InlineData("@I1@", GedcomSpecVersion.Gedcom70, "@I1@")]
     [InlineData("@VOID@", GedcomSpecVersion.Gedcom551, "@VOID@")]
@@ -39,6 +41,7 @@ public class GedcomValueCodecTests
     public void DecodesEscapes(string raw, GedcomSpecVersion version, string expected)
     {
         Assert.Equal(expected, GedcomValueCodec.Decode(raw, version));
+        Assert.Equal(expected, GedcomValueCodec.DecodeSegment(raw, version).ToString());
     }
 
     [Theory]
@@ -47,6 +50,8 @@ public class GedcomValueCodecTests
     [InlineData("a@@b", GedcomSpecVersion.Gedcom551)]
     [InlineData("a@@b", GedcomSpecVersion.Gedcom70)]
     [InlineData("@#DJULIAN@ 1700", GedcomSpecVersion.Gedcom551)]
+    [InlineData("@@#DJULIAN@ 1700", GedcomSpecVersion.Gedcom551)]
+    [InlineData("@@#DJULIAN@ 1700", GedcomSpecVersion.Gedcom70)]
     [InlineData("@I1@", GedcomSpecVersion.Gedcom551)]
     [InlineData("@I1@", GedcomSpecVersion.Gedcom70)]
     [InlineData("@VOID@", GedcomSpecVersion.Gedcom551)]
@@ -63,6 +68,7 @@ public class GedcomValueCodecTests
     [Theory]
     [InlineData("@#DJULIAN@ 1700", GedcomSpecVersion.Gedcom70, "@@#DJULIAN@ 1700")]
     [InlineData("@#DJULIAN@ 1700", GedcomSpecVersion.Gedcom551, "@#DJULIAN@ 1700")]
+    [InlineData("@@#DJULIAN@ 1700", GedcomSpecVersion.Gedcom551, "@@#DJULIAN@ 1700")]
     [InlineData("@I1@", GedcomSpecVersion.Gedcom70, "@@I1@")]
     [InlineData("x@y", GedcomSpecVersion.Gedcom70, "x@y")]
     public void EncodeEscapesLeadingAtOfNonPointers(string value, GedcomSpecVersion version, string expected)

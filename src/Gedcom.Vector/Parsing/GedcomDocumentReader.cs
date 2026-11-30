@@ -68,6 +68,7 @@ internal static class GedcomDocumentReader
                 {
                     headerChecked = true;
                     version = DetectVersion(record, encoding, diagnostics);
+                    reader.Version = version;
                     if (context is not null)
                     {
                         context.Version = version;

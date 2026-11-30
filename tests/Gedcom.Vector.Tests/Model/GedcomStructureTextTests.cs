@@ -191,17 +191,16 @@ public class GedcomStructureTextTests
     }
 
     [Fact]
-    public void Gedcom551CalendarEscapeComesBackThroughADifferentRawForm()
+    public void LiteralCalendarEscapeTextStaysDistinct()
     {
-        // Raw "@@#DJULIAN@" in 5.5.1 decodes to "@#DJULIAN@", which Encode keeps verbatim for 5.5.1, so the
-        // written raw form differs from the original while the decoded structure is identical.
+        // In 5.5.1 raw "@@#DJULIAN@" is literal text, not a decoded calendar escape, so it is read and written as is.
+        var parsed = GedcomStructure.ParseGedcomText("1 NOTE @@#DJULIAN@\n", GedcomSpecVersion.Gedcom551);
+        Assert.Equal("@@#DJULIAN@", parsed.Value);
+        Assert.Equal("1 NOTE @@#DJULIAN@\n", parsed.ToGedcomText(GedcomSpecVersion.Gedcom551, 1));
+
         var record = Records("0 _X\n1 DATE @@#DJULIAN@ 1 JAN 1700\n")[1];
-        Assert.Equal("@#DJULIAN@ 1 JAN 1700", record.Children[0].Value);
-
-        var text = record.ToGedcomText(GedcomSpecVersion.Gedcom551);
-
-        Assert.Equal("0 _X\n1 DATE @#DJULIAN@ 1 JAN 1700\n", text);
-        StructureAssert.Equal(record, GedcomStructure.ParseGedcomText(text, GedcomSpecVersion.Gedcom551));
+        Assert.Equal("@@#DJULIAN@ 1 JAN 1700", record.Children[0].Value);
+        Assert.Equal("0 _X\n1 DATE @@#DJULIAN@ 1 JAN 1700\n", record.ToGedcomText(GedcomSpecVersion.Gedcom551));
     }
 
     [Fact]

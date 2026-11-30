@@ -39,13 +39,13 @@
 8. **`Start` holds the first or only date. `End` is set only for `Between` and `FromTo`.** So `TO 1900` has `Start` 1900 with kind `To`.
 9. **A date that is impossible in its calendar is unparsed:** `31 FEB 1900`, `ADS` in a Hebrew non-leap year, day or year 0, a 5.5.1 dual year whose two digits are not the next year's, and a dual year outside the Gregorian calendar.
 10. **One grammar for both versions.** A date means the same thing whichever file it came from, and code can build one without naming a version. Version conformance is only `IsValidIn`.
-11. **Position rules are checked by the mapper, not stored.** `DATE-exact` and `HEAD-DATE` (`CHAN`, `CREA` and header dates) must be `Exact` with day and month, in the implied Gregorian calendar, with no epoch and no dual year. `NO-DATE` and `DATA-EVEN-DATE` must be `From`, `To`, `FromTo` or `Empty`. Anything else raises the same Warning as a version mismatch.
+11. **Position rules are checked by the mapper, not stored.** `DATE-exact` and `HEAD-DATE` (`CHAN`, `CREA` and header dates) must be `Exact` with day and month, in the implied Gregorian calendar, with no epoch (including an extension epoch) and no dual year. `NO-DATE` and `DATA-EVEN-DATE` must be `From`, `To`, `FromTo` or `Empty`, or a 7.0 empty payload with `PHRASE` (`PhraseOnly` without a `TextPhrase`). Anything else raises the same Warning as a version mismatch.
 12. **New diagnostic codes:**
     - 3011 `UnparsedDate` (Warning).
     - 3012 `UnparsedTime` (Warning).
     - 3013 `UnparsedAge` (Warning).
     - 3014 `ValueNotValidHere` (Warning): the value parses but is not valid in the file's version or at this position.
-    - 3015 `DateNotSortable` (Info): an extension calendar, or a French Republican year outside 1 to 14.
+    - 3015 `DateNotSortable` (Info): an extension calendar, a 7.0 extension epoch, or a French Republican year outside 1 to 14.
 
     Each value raises at most one, in that priority.
 13. **The `@@#` codec fix** (carried from Plan 2). In 5.5.1, a value or continuation segment starting `@@#` is not decoded, and a value starting `@#` or `@@#` is not re-encoded. A literal `@@#DJULIAN@` therefore stays distinct from the calendar escape `@#DJULIAN@`. Cost: raw `@@@#x` reads as `@@#x` and is then stable. That is model-equal across round trips, but not byte-equal to the original.
@@ -291,7 +291,7 @@
        - Calendar: an escape (`@#DGREGORIAN@`, `@#DJULIAN@`, `@#DHEBREW@`, `@#DFRENCH R@`; `@#DUNKNOWN@` and `@#DROMAN@` as extensions), a keyword (`GREGORIAN JULIAN HEBREW FRENCH_R`), or an extension tag `_X`. The default is Gregorian with Raw `""`.
        - Month: the calendar's month codes. `JAN`..`DEC` for Gregorian and Julian, Task 2's codes for the others.
        - Year: digits that fit in `int`. In the Gregorian calendar, a dual year `NNNN/DD` is allowed, where `DD` must equal `(Year + 1) % 100`.
-       - Epoch: `B.C.`, `BC` or `BCE`, Gregorian and Julian only.
+       - Epoch: `B.C.`, `BC` or `BCE`, Gregorian and Julian only; 5.5.1 `B.C.` is valid only on a bare year. A final 7.0 extension tag (`_X`) is an extension epoch for any calendar: valid in 7.0 only, not sortable (final-review fix).
        - The day must pass `CalendarMath.IsValidDay`, using the astronomical year for an epoch date and the later year for a dual year.
     4. Record the validity flags while parsing:
        - 5.5.1 only: escape, dual year, `B.C.`, `INT`, parenthesised phrase.

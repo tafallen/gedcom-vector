@@ -200,7 +200,36 @@ public class GedcomStructureTextTests
 
         var record = Records("0 _X\n1 DATE @@#DJULIAN@ 1 JAN 1700\n")[1];
         Assert.Equal("@@#DJULIAN@ 1 JAN 1700", record.Children[0].Value);
-        Assert.Equal("0 _X\n1 DATE @@#DJULIAN@ 1 JAN 1700\n", record.ToGedcomText(GedcomSpecVersion.Gedcom551));
+        var text = record.ToGedcomText(GedcomSpecVersion.Gedcom551);
+        Assert.Equal("0 _X\n1 DATE @@#DJULIAN@ 1 JAN 1700\n", text);
+        StructureAssert.Equal(record, GedcomStructure.ParseGedcomText(text, GedcomSpecVersion.Gedcom551));
+    }
+
+    [Fact]
+    public void Gedcom70DocumentDecodesLiteralCalendarEscapeText()
+    {
+        var indi = Records("0 @I1@ INDI\n1 NOTE @@#x\n", "7.0")[1];
+
+        Assert.Equal("@#x", indi.Children[0].Value);
+    }
+
+    [Theory]
+    [InlineData("0 _X @@#x\n1 NOTE y\n", "@#x", "y")]
+    [InlineData("0 _X\n1 NOTE @@#x\n", null, "@#x")]
+    public void Gedcom70FirstRecordAfterHeaderDecodesLiteralCalendarEscapeText(string text, string? level0, string level1)
+    {
+        var record = Records(text, "7.0")[1];
+
+        Assert.Equal(level0, record.Value);
+        Assert.Equal(level1, record.Children[0].Value);
+    }
+
+    [Fact]
+    public void Gedcom551FirstRecordAfterHeaderKeepsLiteralCalendarEscapeText()
+    {
+        var record = Records("0 _X @@#x\n", "5.5.1")[1];
+
+        Assert.Equal("@@#x", record.Value);
     }
 
     [Fact]

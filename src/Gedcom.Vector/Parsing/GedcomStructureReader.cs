@@ -37,10 +37,29 @@ internal sealed class GedcomStructureReader
     private GedcomStructure? _completed;
 
     /// <summary>
-    /// The version whose escape rule decodes line values; 5.5.1 until the document reader has detected the header's
-    /// version. The header record itself is therefore decoded as 5.5.1.
+    /// The version whose escape rule decodes line values; 5.5.1 until <see cref="UseVersion"/> is called. The header
+    /// record itself is therefore decoded as 5.5.1.
     /// </summary>
-    public GedcomSpecVersion Version { get; set; } = GedcomSpecVersion.Gedcom551;
+    public GedcomSpecVersion Version { get; private set; } = GedcomSpecVersion.Gedcom551;
+
+    /// <summary>
+    /// Switches decoding to <paramref name="version"/> once the header has been read. Reading a record reads ahead by
+    /// one line: the level-0 line that ends <paramref name="header"/> is already decoded as 5.5.1. Only a value
+    /// starting <c>@@#</c> decodes differently, so that one pending line is corrected here for 7.0.
+    /// </summary>
+    public void UseVersion(GedcomSpecVersion version, GedcomStructure header)
+    {
+        Version = version;
+        if (version == GedcomSpecVersion.Gedcom70
+            && _open.Count > 0
+            && !ReferenceEquals(_open[0], header)
+            && !_open[0].ValueIsPointer
+            && _open[0].Value is { } value
+            && value.StartsWith("@@#", StringComparison.Ordinal))
+        {
+            _open[0].Value = value[1..];
+        }
+    }
 
     public GedcomStructureReader(GedcomLineReader lines, GedcomStringPool pool, DiagnosticBag diagnostics, LineAccounting? accounting)
     {

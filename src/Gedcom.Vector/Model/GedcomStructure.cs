@@ -156,7 +156,7 @@ public sealed class GedcomStructure
         using var lines = new GedcomLineReader(source);
         var diagnostics = new DiagnosticBag(int.MaxValue);
         var reader = new GedcomStructureReader(lines, new GedcomStringPool(), diagnostics, null);
-        reader.UseVersion(version, new GedcomStructure { Tag = "" });
+        reader.UseVersion(version);
         var first = reader.ReadRecord();
         var second = first is null ? null : reader.ReadRecord();
 

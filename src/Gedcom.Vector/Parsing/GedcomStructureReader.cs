@@ -36,6 +36,9 @@ internal sealed class GedcomStructureReader
     private GedcomDiagnostic? _blankDiagnostic;
     private GedcomStructure? _completed;
 
+    // True when the line value of the current level-0 structure was left undecoded by the 5.5.1 "@@#" exemption.
+    private bool _pendingKeptAtAtHash;
+
     /// <summary>
     /// The version whose escape rule decodes line values; 5.5.1 until <see cref="UseVersion"/> is called. The header
     /// record itself is therefore decoded as 5.5.1.
@@ -44,21 +47,22 @@ internal sealed class GedcomStructureReader
 
     /// <summary>
     /// Switches decoding to <paramref name="version"/> once the header has been read. Reading a record reads ahead by
-    /// one line: the level-0 line that ends <paramref name="header"/> is already decoded as 5.5.1. Only a value
-    /// starting <c>@@#</c> decodes differently, so that one pending line is corrected here for 7.0.
+    /// one line: the level-0 line that ends the header is already decoded as 5.5.1. Only a raw value starting
+    /// <c>@@#</c> decodes differently (5.5.1 leaves it unchanged), so when that exemption fired on the one pending
+    /// line, the line is corrected here for 7.0.
     /// </summary>
-    public void UseVersion(GedcomSpecVersion version, GedcomStructure header)
+    public void UseVersion(GedcomSpecVersion version)
     {
         Version = version;
         if (version == GedcomSpecVersion.Gedcom70
+            && _pendingKeptAtAtHash
             && _open.Count > 0
-            && !ReferenceEquals(_open[0], header)
-            && !_open[0].ValueIsPointer
-            && _open[0].Value is { } value
-            && value.StartsWith("@@#", StringComparison.Ordinal))
+            && _open[0].Value is { } value)
         {
             _open[0].Value = value[1..];
         }
+
+        _pendingKeptAtAtHash = false;
     }
 
     public GedcomStructureReader(GedcomLineReader lines, GedcomStringPool pool, DiagnosticBag diagnostics, LineAccounting? accounting)
@@ -144,6 +148,7 @@ internal sealed class GedcomStructureReader
         {
             var placeholder = new GedcomStructure { Tag = "", Value = text.ToString(), SourceLine = _lineNumber };
             _recordXref = null;
+            _pendingKeptAtAtHash = false;
             Push(placeholder);
             _receiverLevel = 0;
             Add(GedcomDiagnosticCode.LineWithoutLevelUnplaced, path, null);
@@ -208,6 +213,11 @@ internal sealed class GedcomStructureReader
         else
         {
             _recordXref = DiagnosticArguments.SafeXref(structure.Xref);
+            _pendingKeptAtAtHash = line.HasValue
+                && !isPointer
+                && !tagless
+                && Version == GedcomSpecVersion.Gedcom551
+                && line.Value.StartsWith("@@#", StringComparison.Ordinal);
         }
 
         Push(structure);

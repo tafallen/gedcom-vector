@@ -216,6 +216,7 @@ public class GedcomStructureTextTests
     [Theory]
     [InlineData("0 _X @@#x\n1 NOTE y\n", "@#x", "y")]
     [InlineData("0 _X\n1 NOTE @@#x\n", null, "@#x")]
+    [InlineData("0 _X @@@#x\n1 NOTE y\n", "@@#x", "y")]
     public void Gedcom70FirstRecordAfterHeaderDecodesLiteralCalendarEscapeText(string text, string? level0, string level1)
     {
         var record = Records(text, "7.0")[1];

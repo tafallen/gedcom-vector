@@ -74,7 +74,9 @@ internal static class ValueChecks
                     && start.Calendar.Raw.Length == 0;
             case "NO-DATE":
             case "DATA-EVEN-DATE":
-                return kind is GedcomDateKind.From or GedcomDateKind.To or GedcomDateKind.FromTo or GedcomDateKind.Empty or GedcomDateKind.PhraseOnly;
+                // PhraseOnly fits only as the 7.0 empty payload with a PHRASE, never as the 5.5.1 "(phrase)" form.
+                return kind is GedcomDateKind.From or GedcomDateKind.To or GedcomDateKind.FromTo or GedcomDateKind.Empty
+                    || (kind == GedcomDateKind.PhraseOnly && date.TextPhrase is null);
             default:
                 return true;
         }

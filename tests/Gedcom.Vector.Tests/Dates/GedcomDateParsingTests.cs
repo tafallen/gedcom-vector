@@ -41,6 +41,11 @@ public class GedcomDateParsingTests
         { "1  JAN 1900", GedcomDateKind.Exact, Greg(1900, 1, 1), null, null, false, false },
         { "BET @#DJULIAN@ 1700 AND 1701", GedcomDateKind.Between, Cal(GedcomCalendar.Julian, "@#DJULIAN@", 1700), Greg(1701), null, true, false },
         { "@#DJULIAN@ 29 FEB 1900", GedcomDateKind.Exact, Cal(GedcomCalendar.Julian, "@#DJULIAN@", 1900, 2, 29), null, null, true, false },
+        { "FROM @#DFRENCH R@ 1 VEND 12 TO @#DJULIAN@ 1 JAN 1805", GedcomDateKind.FromTo, Cal(GedcomCalendar.FrenchRepublican, "@#DFRENCH R@", 12, 1, 1), Cal(GedcomCalendar.Julian, "@#DJULIAN@", 1805, 1, 1), null, true, false },
+        { "BET 1 JAN 1900 AND HEBREW 1 TSH 5784", GedcomDateKind.Between, Greg(1900, 1, 1), Cal(GedcomCalendar.Hebrew, "HEBREW", 5784, 1, 1), null, false, true },
+        { "FROM 1900 to 1910", GedcomDateKind.FromTo, Greg(1900), Greg(1910), null, false, false },
+        { "@#djulian@ 1900", GedcomDateKind.Exact, Cal(GedcomCalendar.Julian, "@#djulian@", 1900), null, null, false, false },
+        { "44 bce", GedcomDateKind.Exact, Greg(44) with { IsBce = true }, null, null, false, false },
     };
 
     [Theory]
@@ -93,6 +98,7 @@ public class GedcomDateParsingTests
     [InlineData("1 JAN 1900 junk")]
     [InlineData("1 JAN 99999999999")]
     [InlineData("GREGORIAN 1 JAN 1900 BCE junk")]
+    [InlineData("1699/00 B.C.")]
     public void RejectsImpossibleOrMalformedText(string raw)
     {
         var date = new GedcomDate(raw);

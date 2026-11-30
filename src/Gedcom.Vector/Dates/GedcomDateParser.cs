@@ -205,6 +205,9 @@ internal static class GedcomDateParser
         return MatchKeyword(token, "TO", ref validity) ? GedcomDateKind.To : GedcomDateKind.Exact;
     }
 
+    // Returns the first token equal to the separator, ignoring case. Deliberately simple: under an extension calendar
+    // the month is any tag, so a month spelt "TO" or "AND" ("FROM _X 1 TO 1900 TO 1910") is taken as the separator
+    // and the date is unparsed. No standard month code is "TO" or "AND", so known calendars are not affected.
     private static int FindKeyword(
         ReadOnlySpan<char> body,
         ReadOnlySpan<Range> tokens,
@@ -267,6 +270,9 @@ internal static class GedcomDateParser
                 }
 
                 i += 3 + close + 1;
+
+                // Deliberately lenient: an escape glued to the next token ("@#DJULIAN@1900") still splits after the
+                // closing '@' and parses, but is valid in neither version.
                 if (i < text.Length && text[i] != ' ')
                 {
                     validity.Neither();
@@ -321,8 +327,11 @@ internal static class GedcomDateParser
             rest = rest[..^1];
         }
 
+        // A dual year with an epoch is rejected: before the common era the "later" year is the smaller number, so
+        // DualYear (Year + 1) would name the wrong year.
         if (rest.IsEmpty || rest.Length > 3
-            || !TryReadYear(body[rest[^1]], calendar.Known == GedcomCalendar.Gregorian, ref validity, out var year, out var dualYear))
+            || !TryReadYear(body[rest[^1]], calendar.Known == GedcomCalendar.Gregorian, ref validity, out var year, out var dualYear)
+            || (isBce && dualYear is not null))
         {
             return false;
         }

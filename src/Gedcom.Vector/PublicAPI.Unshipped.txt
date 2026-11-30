@@ -932,3 +932,8 @@ Gedcom.Vector.Model.SourceRecord.Text.get -> Gedcom.Vector.Model.SourceText?
 Gedcom.Vector.Model.SourceRecord.Text.set -> void
 Gedcom.Vector.Model.SourceRecord.Title.get -> string?
 Gedcom.Vector.Model.SourceRecord.Title.set -> void
+Gedcom.Vector.Model.GedcomCalendar
+Gedcom.Vector.Model.GedcomCalendar.FrenchRepublican = 3 -> Gedcom.Vector.Model.GedcomCalendar
+Gedcom.Vector.Model.GedcomCalendar.Gregorian = 0 -> Gedcom.Vector.Model.GedcomCalendar
+Gedcom.Vector.Model.GedcomCalendar.Hebrew = 2 -> Gedcom.Vector.Model.GedcomCalendar
+Gedcom.Vector.Model.GedcomCalendar.Julian = 1 -> Gedcom.Vector.Model.GedcomCalendar

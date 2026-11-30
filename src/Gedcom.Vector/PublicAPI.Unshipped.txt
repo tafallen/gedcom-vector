@@ -995,3 +995,28 @@ override Gedcom.Vector.Model.DateSortRange.GetHashCode() -> int
 ~override Gedcom.Vector.Model.DateSortRange.ToString() -> string
 static Gedcom.Vector.Model.DateSortRange.operator !=(Gedcom.Vector.Model.DateSortRange left, Gedcom.Vector.Model.DateSortRange right) -> bool
 static Gedcom.Vector.Model.DateSortRange.operator ==(Gedcom.Vector.Model.DateSortRange left, Gedcom.Vector.Model.DateSortRange right) -> bool
+Gedcom.Vector.Model.AgeBound
+Gedcom.Vector.Model.AgeBound.GreaterThan = 2 -> Gedcom.Vector.Model.AgeBound
+Gedcom.Vector.Model.AgeBound.LessThan = 1 -> Gedcom.Vector.Model.AgeBound
+Gedcom.Vector.Model.AgeBound.None = 0 -> Gedcom.Vector.Model.AgeBound
+Gedcom.Vector.Model.GedcomAge.Bound.get -> Gedcom.Vector.Model.AgeBound
+Gedcom.Vector.Model.GedcomAge.Days.get -> int?
+Gedcom.Vector.Model.GedcomAge.IsValidIn(Gedcom.Vector.GedcomSpecVersion version) -> bool
+Gedcom.Vector.Model.GedcomAge.Kind.get -> Gedcom.Vector.Model.GedcomAgeKind
+Gedcom.Vector.Model.GedcomAge.Months.get -> int?
+Gedcom.Vector.Model.GedcomAge.Weeks.get -> int?
+Gedcom.Vector.Model.GedcomAge.Years.get -> int?
+Gedcom.Vector.Model.GedcomAgeKind
+Gedcom.Vector.Model.GedcomAgeKind.Child = 2 -> Gedcom.Vector.Model.GedcomAgeKind
+Gedcom.Vector.Model.GedcomAgeKind.Duration = 1 -> Gedcom.Vector.Model.GedcomAgeKind
+Gedcom.Vector.Model.GedcomAgeKind.Empty = 0 -> Gedcom.Vector.Model.GedcomAgeKind
+Gedcom.Vector.Model.GedcomAgeKind.Infant = 3 -> Gedcom.Vector.Model.GedcomAgeKind
+Gedcom.Vector.Model.GedcomAgeKind.Stillborn = 4 -> Gedcom.Vector.Model.GedcomAgeKind
+Gedcom.Vector.Model.GedcomAgeKind.Unparsed = 5 -> Gedcom.Vector.Model.GedcomAgeKind
+Gedcom.Vector.Model.GedcomTime.Fraction.get -> string?
+Gedcom.Vector.Model.GedcomTime.Hour.get -> int?
+Gedcom.Vector.Model.GedcomTime.IsParsed.get -> bool
+Gedcom.Vector.Model.GedcomTime.IsUtc.get -> bool
+Gedcom.Vector.Model.GedcomTime.IsValidIn(Gedcom.Vector.GedcomSpecVersion version) -> bool
+Gedcom.Vector.Model.GedcomTime.Minute.get -> int?
+Gedcom.Vector.Model.GedcomTime.Second.get -> int?

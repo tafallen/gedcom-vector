@@ -46,6 +46,12 @@ public class GedcomDateParsingTests
         { "FROM 1900 to 1910", GedcomDateKind.FromTo, Greg(1900), Greg(1910), null, false, false },
         { "@#djulian@ 1900", GedcomDateKind.Exact, Cal(GedcomCalendar.Julian, "@#djulian@", 1900), null, null, false, false },
         { "44 bce", GedcomDateKind.Exact, Greg(44) with { IsBce = true }, null, null, false, false },
+        { "_MARTIAN 12 _AE", GedcomDateKind.Exact, Cal(null, "_MARTIAN", 12), null, null, false, true },
+        { "GREGORIAN 1900 _AE", GedcomDateKind.Exact, Cal(GedcomCalendar.Gregorian, "GREGORIAN", 1900), null, null, false, true },
+        { "1 JAN 1900 _AE", GedcomDateKind.Exact, Greg(1900, 1, 1), null, null, false, true },
+        { "1 JAN 44 B.C.", GedcomDateKind.Exact, Greg(44, 1, 1) with { IsBce = true }, null, null, false, false },
+        { "JAN 44 B.C.", GedcomDateKind.Exact, Greg(44, 1) with { IsBce = true }, null, null, false, false },
+        { "1 JAN 44 BCE", GedcomDateKind.Exact, Greg(44, 1, 1) with { IsBce = true }, null, null, false, true },
     };
 
     [Theory]
@@ -141,9 +147,14 @@ public class GedcomDateParsingTests
     [InlineData("BET 1700 AND _X 1701", false)]
     [InlineData("", false)]
     [InlineData("(x)", false)]
+    [InlineData("_MARTIAN 12 _AE", false)]
+    [InlineData("GREGORIAN 1900 _AE", false)]
     public void SortabilityFollowsTheSyntax(string raw, bool sortable)
     {
-        Assert.Equal(sortable, new GedcomDate(raw).Parsed.IsSortable);
+        var date = new GedcomDate(raw);
+
+        Assert.Equal(sortable, date.Parsed.IsSortable);
+        Assert.Equal(sortable, date.SortRange is not null);
     }
 
     [Fact]

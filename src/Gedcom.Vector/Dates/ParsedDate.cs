@@ -13,7 +13,8 @@ internal sealed class ParsedDate
         DateValue? end,
         string? textPhrase,
         bool validIn551,
-        bool validIn70)
+        bool validIn70,
+        bool hasExtensionEpoch)
     {
         Kind = kind;
         Start = start;
@@ -21,7 +22,9 @@ internal sealed class ParsedDate
         TextPhrase = textPhrase;
         ValidIn551 = validIn551;
         ValidIn70 = validIn70;
-        IsSortable = kind is not (GedcomDateKind.Empty or GedcomDateKind.PhraseOnly or GedcomDateKind.Unparsed)
+        HasExtensionEpoch = hasExtensionEpoch;
+        IsSortable = !hasExtensionEpoch
+            && kind is not (GedcomDateKind.Empty or GedcomDateKind.PhraseOnly or GedcomDateKind.Unparsed)
             && start is not null
             && IsSortableDate(start)
             && (kind is not (GedcomDateKind.Between or GedcomDateKind.FromTo) || end is not null)
@@ -29,7 +32,7 @@ internal sealed class ParsedDate
     }
 
     /// <summary>The value for text that does not match the grammar.</summary>
-    public static ParsedDate Unparsed { get; } = new(GedcomDateKind.Unparsed, null, null, null, false, false);
+    public static ParsedDate Unparsed { get; } = new(GedcomDateKind.Unparsed, null, null, null, false, false, false);
 
     public GedcomDateKind Kind { get; }
 
@@ -43,7 +46,13 @@ internal sealed class ParsedDate
 
     public bool ValidIn70 { get; }
 
-    /// <summary>Whether a sort range can be computed: every date has a known calendar and a year that calendar can number.</summary>
+    /// <summary>Whether a date ends in a 7.0 extension epoch (<c>_X</c>). Its year numbering is unknown, so it does not sort.</summary>
+    public bool HasExtensionEpoch { get; }
+
+    /// <summary>
+    /// Whether a sort range can be computed: every date has a known calendar, no extension epoch, and a year that
+    /// calendar can number.
+    /// </summary>
     public bool IsSortable { get; }
 
     /// <summary>Whether the sort range has been computed (including a computed null). For tests.</summary>

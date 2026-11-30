@@ -70,6 +70,7 @@ internal static class ValueChecks
             case "DATE-exact":
             case "HEAD-DATE":
                 return kind == GedcomDateKind.Exact
+                    && !date.Parsed.HasExtensionEpoch
                     && date.Start is { Day: not null, Month: not null, IsBce: false, DualYear: null } start
                     && start.Calendar.Raw.Length == 0;
             case "NO-DATE":

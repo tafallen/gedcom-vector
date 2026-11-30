@@ -46,6 +46,7 @@ internal static class GedcomDateParser
     public static ParsedDate Parse(string raw, bool hasPhrase)
     {
         var validity = Validity.Both;
+        var extensionEpoch = false;
         var text = raw.AsSpan();
         var offset = 0;
         while (offset < text.Length && text[offset] == ' ')
@@ -68,7 +69,7 @@ internal static class GedcomDateParser
         if (body.IsEmpty)
         {
             validity.Only70();
-            return Build(hasPhrase ? GedcomDateKind.PhraseOnly : GedcomDateKind.Empty, null, null, null, validity);
+            return Build(hasPhrase ? GedcomDateKind.PhraseOnly : GedcomDateKind.Empty, null, null, null, validity, false);
         }
 
         if (body[0] == '(')
@@ -79,7 +80,7 @@ internal static class GedcomDateParser
             }
 
             validity.Only551();
-            return Build(GedcomDateKind.PhraseOnly, null, null, raw.Substring(offset + 1, body.Length - 2), validity);
+            return Build(GedcomDateKind.PhraseOnly, null, null, raw.Substring(offset + 1, body.Length - 2), validity, false);
         }
 
         var firstSpace = body.IndexOf(' ');
@@ -104,13 +105,13 @@ internal static class GedcomDateParser
             var separator = FindKeyword(body, tokens, index, kind == GedcomDateKind.Between ? "AND" : "TO", ref validity);
             if (separator >= 0)
             {
-                if (!ParseDate(body, tokens[index..separator], ref validity, out var first)
-                    || !ParseDate(body, tokens[(separator + 1)..], ref validity, out var second))
+                if (!ParseDate(body, tokens[index..separator], ref validity, ref extensionEpoch, out var first)
+                    || !ParseDate(body, tokens[(separator + 1)..], ref validity, ref extensionEpoch, out var second))
                 {
                     return ParsedDate.Unparsed;
                 }
 
-                return Build(kind == GedcomDateKind.From ? GedcomDateKind.FromTo : kind, first, second, null, validity);
+                return Build(kind == GedcomDateKind.From ? GedcomDateKind.FromTo : kind, first, second, null, validity, extensionEpoch);
             }
 
             if (kind == GedcomDateKind.Between)
@@ -119,8 +120,8 @@ internal static class GedcomDateParser
             }
         }
 
-        return ParseDate(body, tokens[index..], ref validity, out var single)
-            ? Build(kind, single, null, null, validity)
+        return ParseDate(body, tokens[index..], ref validity, ref extensionEpoch, out var single)
+            ? Build(kind, single, null, null, validity, extensionEpoch)
             : ParsedDate.Unparsed;
     }
 
@@ -148,13 +149,14 @@ internal static class GedcomDateParser
 
         Span<Range> tokens = stackalloc Range[MaxTokens];
         var count = Tokenize(dateText, tokens, ref validity);
-        if (count <= 0 || !ParseDate(dateText, tokens[..count], ref validity, out var date))
+        var extensionEpoch = false;
+        if (count <= 0 || !ParseDate(dateText, tokens[..count], ref validity, ref extensionEpoch, out var date))
         {
             return ParsedDate.Unparsed;
         }
 
         var phrase = raw.Substring(offset + open + 1, body.Length - open - 2);
-        return Build(GedcomDateKind.Interpreted, date, null, phrase, validity);
+        return Build(GedcomDateKind.Interpreted, date, null, phrase, validity, extensionEpoch);
     }
 
     private static ParsedDate Build(
@@ -162,8 +164,9 @@ internal static class GedcomDateParser
         DateValue? start,
         DateValue? end,
         string? textPhrase,
-        Validity validity) =>
-        new(kind, start, end, textPhrase, validity.In551, validity.In70);
+        Validity validity,
+        bool extensionEpoch) =>
+        new(kind, start, end, textPhrase, validity.In551, validity.In70, extensionEpoch);
 
     private static GedcomDateKind ReadPrefix(ReadOnlySpan<char> token, ref Validity validity)
     {
@@ -297,11 +300,13 @@ internal static class GedcomDateParser
         return count;
     }
 
-    // date = [calendar] [[day] month] year [epoch]
+    // date = [calendar] [[day] month] year [epoch], where the 7.0 epoch is "BCE" or an extTag. Sets extensionEpoch when
+    // the date ends in an extension epoch, which DateValue does not hold.
     private static bool ParseDate(
         ReadOnlySpan<char> body,
         ReadOnlySpan<Range> tokens,
         ref Validity validity,
+        ref bool extensionEpoch,
         out DateValue value)
     {
         value = default;
@@ -319,6 +324,7 @@ internal static class GedcomDateParser
         }
 
         var isBce = false;
+        var hasExtensionEpoch = false;
         if (calendar.Known is GedcomCalendar.Gregorian or GedcomCalendar.Julian
             && rest.Length > 1
             && TryReadEpoch(body[rest[^1]], ref validity))
@@ -326,12 +332,19 @@ internal static class GedcomDateParser
             isBce = true;
             rest = rest[..^1];
         }
+        else if (rest.Length > 1 && body[rest[^1]] is ['_', ..] && IsTag(body[rest[^1]], ref validity))
+        {
+            // A 7.0 extension epoch, allowed after any calendar. Its year numbering is unknown, so the date does not sort.
+            validity.Only70();
+            hasExtensionEpoch = true;
+            rest = rest[..^1];
+        }
 
         // A dual year with an epoch is rejected: before the common era the "later" year is the smaller number, so
-        // DualYear (Year + 1) would name the wrong year.
+        // DualYear (Year + 1) would name the wrong year, and under an extension epoch its meaning is unknown.
         if (rest.IsEmpty || rest.Length > 3
             || !TryReadYear(body[rest[^1]], calendar.Known == GedcomCalendar.Gregorian, ref validity, out var year, out var dualYear)
-            || (isBce && dualYear is not null))
+            || ((isBce || hasExtensionEpoch) && dualYear is not null))
         {
             return false;
         }
@@ -376,6 +389,14 @@ internal static class GedcomDateParser
             }
         }
 
+        // 5.5.1 allows B.C. after a bare year only (DATE_GREG := YEAR_GREG [B.C.] | MONTH YEAR_GREG | DAY MONTH
+        // YEAR_GREG); 7.0 allows BCE after any date.
+        if (isBce && rest.Length > 1)
+        {
+            validity.Only70();
+        }
+
+        extensionEpoch |= hasExtensionEpoch;
         value = new DateValue(calendar, year, month, day, isBce, dualYear);
         return true;
     }

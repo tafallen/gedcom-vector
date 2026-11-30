@@ -54,7 +54,7 @@
     - `CHILD`, `INFANT` and `STILLBORN` are 5.5.1 only.
     - An empty age is valid in 7.0 only.
     - Units must appear at most once each, in `y m w d` order.
-    - A bound (`<`, `>`) may be followed by one space or none, in both versions.
+    - A bound (`<`, `>`) followed by one space is valid in both versions. With no space it is valid in 5.5.1 only, since the 7.0 grammar `[[ageBound D] ageDuration]` needs the space (amended by the final review).
 15. **Time fraction is kept as a digit string** (`Fraction`), so `.05` and `.5` stay distinct. An empty `TIME` payload is unparsed (valid in neither version).
 
 ## Review Focus

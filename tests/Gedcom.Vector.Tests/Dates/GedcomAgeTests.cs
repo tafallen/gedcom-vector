@@ -9,8 +9,11 @@ public class GedcomAgeTests
     {
         { "10y", GedcomAgeKind.Duration, AgeBound.None, 10, null, null, null, true, true },
         { "> 10y 3m", GedcomAgeKind.Duration, AgeBound.GreaterThan, 10, 3, null, null, true, true },
-        { "<1y 2m 3w 4d", GedcomAgeKind.Duration, AgeBound.LessThan, 1, 2, 3, 4, false, true },
-        { "<1y", GedcomAgeKind.Duration, AgeBound.LessThan, 1, null, null, null, true, true },
+        { "<1y 2m 3w 4d", GedcomAgeKind.Duration, AgeBound.LessThan, 1, 2, 3, 4, false, false },
+        { "< 1y 2m 3w 4d", GedcomAgeKind.Duration, AgeBound.LessThan, 1, 2, 3, 4, false, true },
+        { "<1y", GedcomAgeKind.Duration, AgeBound.LessThan, 1, null, null, null, true, false },
+        { "<10y", GedcomAgeKind.Duration, AgeBound.LessThan, 10, null, null, null, true, false },
+        { "< 10y", GedcomAgeKind.Duration, AgeBound.LessThan, 10, null, null, null, true, true },
         { "3w", GedcomAgeKind.Duration, AgeBound.None, null, null, 3, null, false, true },
         { "4d", GedcomAgeKind.Duration, AgeBound.None, null, null, null, 4, true, true },
         { "0y 0m 0d", GedcomAgeKind.Duration, AgeBound.None, 0, 0, null, 0, true, true },

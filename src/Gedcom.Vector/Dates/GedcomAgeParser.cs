@@ -5,7 +5,7 @@ namespace Gedcom.Vector.Dates;
 /// <summary>
 /// Parses GEDCOM 5.5.1 and 7.0 age values with one grammar: an optional bound, an optional space, then units in
 /// <c>y m w d</c> order, or a keyword on its own. Matching is lenient (any case, runs of spaces); the validity flags
-/// record whether the text is in the strict form of each version.
+/// record whether the text is in the strict form of each version. A bound with no space after it is valid in 5.5.1 only.
 /// </summary>
 internal static class GedcomAgeParser
 {
@@ -15,6 +15,9 @@ internal static class GedcomAgeParser
     public static ParsedAge Parse(string raw)
     {
         var strict = true;
+
+        // 7.0 requires a space after a bound ([[ageBound D] ageDuration]); 5.5.1 takes one space or none.
+        var boundUnspaced = false;
         var text = raw.AsSpan();
         var start = 0;
         while (start < text.Length && text[start] == ' ')
@@ -56,6 +59,8 @@ internal static class GedcomAgeParser
             {
                 strict = false;
             }
+
+            boundUnspaced = spaces == 0;
 
             pos += spaces;
         }
@@ -136,7 +141,7 @@ internal static class GedcomAgeParser
             pos += gap;
         }
 
-        var validIn70 = strict;
+        var validIn70 = strict && !boundUnspaced;
         var validIn551 = strict && weeks is null;
         return new ParsedAge(GedcomAgeKind.Duration, bound, years, months, weeks, days, validIn551, validIn70);
     }

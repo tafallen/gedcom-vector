@@ -79,8 +79,8 @@ public sealed class GedcomStructure
     /// </remarks>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="baseLevel"/> is outside 0 to 99.</exception>
     /// <exception cref="InvalidOperationException">
-    /// A structure has <see cref="ValueIsPointer"/> set but a value that is not a pointer; a line would need a level above 999; a <see cref="Tag"/> or <see cref="Xref"/> contains a space or a line
-    /// break; an <see cref="Xref"/> is empty or does not start with <c>@</c>; or a <see cref="Tag"/> starts with
+    /// A structure has <see cref="ValueIsPointer"/> set but a value that is not a pointer; a line would need a
+    /// level above 999; a <see cref="Tag"/> or <see cref="Xref"/> contains a space or a line break; an <see cref="Xref"/> is empty or does not start with <c>@</c>; or a <see cref="Tag"/> starts with
     /// <c>@</c> on a structure without an <see cref="Xref"/> (it would read back as an xref). The message names the tag
     /// path, never a value.
     /// </exception>

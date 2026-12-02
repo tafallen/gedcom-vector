@@ -232,13 +232,15 @@ internal sealed class GedcomLineWriter : IDisposable
         var fold = _maxLineLength > 0 && !isPointer;
         while (true)
         {
-            var escape = GedcomValueCodec.NeedsEscape(text, isPointer, _version);
             var take = text.Length;
             if (fold)
             {
-                var budget = _maxLineLength - used - (escape ? 1 : 0);
-                if (text.Length > budget)
+                var wholeEscape = GedcomValueCodec.NeedsEscape(text, isPointer, _version);
+                if (text.Length + (wholeEscape ? 1 : 0) > _maxLineLength - used)
                 {
+                    // The escape depends on the piece actually taken (a cut inside "@@#" changes it), so a text that
+                    // starts with "@" reserves a character for it.
+                    var budget = _maxLineLength - used - (text[0] == '@' ? 1 : 0);
                     var at = FindFold(text, budget);
                     if (at < 0 || at > budget)
                     {
@@ -249,7 +251,7 @@ internal sealed class GedcomLineWriter : IDisposable
                 }
             }
 
-            if (escape)
+            if (GedcomValueCodec.NeedsEscape(text[..take], isPointer, _version))
             {
                 Append('@');
             }

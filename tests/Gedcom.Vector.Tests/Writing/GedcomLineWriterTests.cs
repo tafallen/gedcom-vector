@@ -137,6 +137,31 @@ public class GedcomLineWriterTests
     }
 
     [Fact]
+    public void FoldInsideTheEscapeExemptionPrefixKeepsTheValue()
+    {
+        // The long xref and tag leave a budget of 2 or less, so the fold can fall inside "@@#".
+        var structure = new GedcomStructure { Tag = "NOTE", Xref = "@" + new string('X', 20) + "@", Value = "@@#" + new string('x', 40) };
+
+        var text = Write(structure, GedcomSpecVersion.Gedcom551, 32);
+
+        Assert.Contains("CONC", text, StringComparison.Ordinal);
+        AssertReadsBack(text, GedcomSpecVersion.Gedcom551, structure.Value);
+    }
+
+    [Fact]
+    public void UnbreakableWordLongerThanTheLineIsFoldedForwardAndReported()
+    {
+        var value = "a" + new string(' ', 50) + new string('w', 100);
+        var observer = new Observer();
+
+        var text = Write(Note(value), GedcomSpecVersion.Gedcom551, 40, observer: observer);
+
+        Assert.Equal(1, observer.LengthExceeded);
+        Assert.Contains(text.Split((char)10), line => line.Length > 40);
+        AssertReadsBack(text, GedcomSpecVersion.Gedcom551, value);
+    }
+
+    [Fact]
     public void PlaceholderSegmentsKeepLeadingSpaces()
     {
         var placeholder = new GedcomStructure { Tag = "", Value = "  x\n  y" };

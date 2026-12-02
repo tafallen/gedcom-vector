@@ -3,6 +3,7 @@ using System.Runtime.InteropServices;
 using System.Text;
 using Gedcom.Vector.Diagnostics;
 using Gedcom.Vector.Parsing;
+using Gedcom.Vector.Writing;
 
 namespace Gedcom.Vector.Model;
 
@@ -78,7 +79,7 @@ public sealed class GedcomStructure
     /// </remarks>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="baseLevel"/> is outside 0 to 99.</exception>
     /// <exception cref="InvalidOperationException">
-    /// A line would need a level above 999; a <see cref="Tag"/> or <see cref="Xref"/> contains a space or a line
+    /// A structure has <see cref="ValueIsPointer"/> set but a value that is not a pointer; a line would need a level above 999; a <see cref="Tag"/> or <see cref="Xref"/> contains a space or a line
     /// break; an <see cref="Xref"/> is empty or does not start with <c>@</c>; or a <see cref="Tag"/> starts with
     /// <c>@</c> on a structure without an <see cref="Xref"/> (it would read back as an xref). The message names the tag
     /// path, never a value.
@@ -88,27 +89,9 @@ public sealed class GedcomStructure
         ArgumentOutOfRangeException.ThrowIfNegative(baseLevel);
         ArgumentOutOfRangeException.ThrowIfGreaterThan(baseLevel, MaxBaseLevel);
 
-        var builder = new StringBuilder(EstimateTextLength());
-        var stack = new Stack<(GedcomStructure Structure, int Level)>();
-        stack.Push((this, baseLevel));
-        while (stack.Count > 0)
-        {
-            var (structure, level) = stack.Pop();
-            if (!structure.IsWritable(level))
-            {
-                throw new InvalidOperationException(
-                    "The structure at " + FindPath(this, structure) + " cannot be written as GEDCOM text: its level is above 999, its xref is empty or does not start with @, its tag starts with @ without an xref, or its tag or xref has a space or a line break.");
-            }
-
-            structure.AppendLines(builder, level, version);
-            var children = structure.ChildSpan;
-            for (var i = children.Length - 1; i >= 0; i--)
-            {
-                stack.Push((children[i], level + 1));
-            }
-        }
-
-        return builder.ToString();
+        using var writer = new GedcomLineWriter(version, GedcomLineEnding.Lf, 0);
+        writer.WriteStructure(this, baseLevel);
+        return string.Create(writer.Length, writer, static (span, w) => w.CopyTo(span));
     }
 
     /// <summary>
@@ -245,95 +228,8 @@ public sealed class GedcomStructure
         return builder.ToString();
     }
 
-    private int EstimateTextLength()
-    {
-        var total = 0;
-        var stack = new Stack<GedcomStructure>();
-        stack.Push(this);
-        while (stack.Count > 0)
-        {
-            var structure = stack.Pop();
-            total += structure.Tag.Length + (structure.Xref?.Length ?? 0) + (structure.Value?.Length ?? 0) + 8;
-            foreach (var child in structure.ChildSpan)
-            {
-                stack.Push(child);
-            }
-        }
-
-        return total;
-    }
-
-    // Writes this structure's own line and the CONT/CONC lines for its value; the children are written by the caller.
-    private void AppendLines(StringBuilder builder, int level, GedcomSpecVersion version)
-    {
-        // Every line value is escaped on its own: the first line with the pointer flag, each CONT segment as text.
-        var value = Value.AsSpan();
-        var newline = value.IndexOfAny('\r', '\n');
-        var first = newline < 0 ? value : value[..newline];
-        var rest = newline < 0 ? default : value[(newline + BreakLength(value, newline))..];
-
-        AppendLevel(builder, level);
-        if (Xref is not null)
-        {
-            builder.Append(' ').Append(Xref);
-        }
-
-        var placeholder = Tag.Length == 0;
-        if (!placeholder)
-        {
-            builder.Append(' ').Append(Tag);
-            if (!first.IsEmpty)
-            {
-                AppendValue(builder.Append(' '), first, ValueIsPointer, version);
-            }
-        }
-
-        builder.Append('\n');
-        if (placeholder && !first.IsEmpty)
-        {
-            AppendLevel(builder, level + 1);
-            // Placeholder text is kept verbatim by the reader, so it is written verbatim, never escaped.
-            builder.Append(" CONC ").Append(first).Append('\n');
-        }
-
-        while (newline >= 0)
-        {
-            newline = rest.IndexOfAny('\r', '\n');
-            var segment = newline < 0 ? rest : rest[..newline];
-            AppendLevel(builder, level + 1);
-            builder.Append(" CONT");
-            if (!segment.IsEmpty)
-            {
-                if (placeholder)
-                {
-                    builder.Append(' ').Append(segment);
-                }
-                else
-                {
-                    AppendValue(builder.Append(' '), segment, isPointer: false, version);
-                }
-            }
-
-            builder.Append('\n');
-            rest = newline < 0 ? default : rest[(newline + BreakLength(rest, newline))..];
-        }
-    }
-
-    private static StringBuilder AppendValue(StringBuilder builder, ReadOnlySpan<char> lineValue, bool isPointer, GedcomSpecVersion version)
-    {
-        if (GedcomValueCodec.NeedsEscape(lineValue, isPointer, version))
-        {
-            builder.Append('@');
-        }
-
-        return builder.Append(lineValue);
-    }
-
-    private static int BreakLength(ReadOnlySpan<char> text, int index) =>
-        text[index] == '\r' && index + 1 < text.Length && text[index + 1] == '\n' ? 2 : 1;
-
     // False when this structure would write an invalid or line-injecting line (see ToGedcomText).
-    private bool IsWritable(int level)
+    internal bool IsWritable(int level)
     {
         if (level > MaxLevel || HasUnsafeCharacter(Tag) || (Xref is not null && (Xref.Length == 0 || HasUnsafeCharacter(Xref))))
         {
@@ -369,7 +265,7 @@ public sealed class GedcomStructure
     }
 
     // Dot-separated tags from root to target, "?" for an empty or unsafe tag, so no value text can leak.
-    private static string FindPath(GedcomStructure root, GedcomStructure target)
+    internal static string FindPath(GedcomStructure root, GedcomStructure target)
     {
         var chain = new List<GedcomStructure>();
         var stack = new Stack<(GedcomStructure Structure, int Depth)>();
@@ -403,20 +299,5 @@ public sealed class GedcomStructure
         }
 
         return path.ToString();
-    }
-
-    private static void AppendLevel(StringBuilder builder, int level)
-    {
-        if (level >= 100)
-        {
-            builder.Append((char)('0' + (level / 100)));
-        }
-
-        if (level >= 10)
-        {
-            builder.Append((char)('0' + (level / 10 % 10)));
-        }
-
-        builder.Append((char)('0' + (level % 10)));
     }
 }

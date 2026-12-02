@@ -563,6 +563,20 @@ public class GedcomStructureTextTests
     }
 
     [Fact]
+    public void ToGedcomTextRejectsPointerFlagOnText()
+    {
+        var structure = new GedcomStructure { Tag = "NOTE", Value = "Smith", ValueIsPointer = true };
+
+        foreach (var version in Versions)
+        {
+            var exception = Assert.Throws<InvalidOperationException>(() => structure.ToGedcomText(version));
+
+            Assert.Contains("NOTE", exception.Message, StringComparison.Ordinal);
+            Assert.DoesNotContain("Smith", exception.Message, StringComparison.Ordinal);
+        }
+    }
+
+    [Fact]
     public void ParseRejectsNull()
     {
         Assert.Throws<ArgumentNullException>(() => GedcomStructure.ParseGedcomText(null!));

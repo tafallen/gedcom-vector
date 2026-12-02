@@ -8,7 +8,8 @@ namespace Gedcom.Vector.Writing;
 /// Writes a <see cref="GedcomDocument"/> as GEDCOM text in its own version, with the mapping rules' write delegates.
 /// The whole document is buffered in pooled chunks first, so an unwritable structure throws before any byte reaches
 /// the stream. Level 0 is <c>HEAD</c> first, then the records and extension records in their order, then <c>0 TRLR</c>
-/// (Ruling 6). <c>HEAD</c> is written last, into its own buffer, after a collect-only dry run of it, so that
+/// (Ruling 6); a <c>HEAD</c> or <c>TRLR</c> the reader kept as an extension record takes the header's or trailer's place
+/// instead of being written in its own, and a repeat of either is reported and not written. <c>HEAD</c> is written last, into its own buffer, after a collect-only dry run of it, so that
 /// <c>HEAD.SCHMA</c> can declare the extension URIs used anywhere.
 /// </summary>
 internal static class GedcomDocumentWriter
@@ -64,6 +65,47 @@ internal static class GedcomDocumentWriter
         return text;
     }
 
+    // A HEAD or TRLR the reader kept as an extension record (a HEAD with an xref or payload, a TRLR with substructures,
+    // or a repeat of either) is never written in place, so the file keeps one header first and one trailer last. The
+    // first kept HEAD stands in for a header that was never read (no SourceOrder: the reader rejected the file's HEAD,
+    // or the model was not mapped); the first kept TRLR stands in for the bare trailer. Any other is reported with
+    // NotWrittenInVersion and not written.
+    private static (GedcomStructure? Header, GedcomStructure? Trailer) FindKeptHeaderAndTrailer(GedcomDocument document, WriteContext context)
+    {
+        var records = document.ExtensionRecordsOrNull;
+        if (records is null)
+        {
+            return (null, null);
+        }
+
+        var headerWasRead = document.Header.SourceOrder is not null;
+        GedcomStructure? header = null;
+        GedcomStructure? trailer = null;
+        foreach (var record in records)
+        {
+            var structure = record.Structure;
+            if (!WriteContext.IsHeaderOrTrailer(structure))
+            {
+                continue;
+            }
+
+            if (structure.Tag == "HEAD" && header is null && !headerWasRead)
+            {
+                header = structure;
+            }
+            else if (structure.Tag == "TRLR" && trailer is null)
+            {
+                trailer = structure;
+            }
+            else
+            {
+                context.ReportNotWritten(structure);
+            }
+        }
+
+        return (header, trailer);
+    }
+
     private static WriteContext Build(GedcomDocument document, GedcomWriteOptions options)
     {
         var version = options.TargetVersion ?? document.SourceVersion;
@@ -87,10 +129,11 @@ internal static class GedcomDocumentWriter
         try
         {
             var header = document.Header;
-            context.WriteHeader(header, HeaderMaps.HeaderMap, dryRun: true);
+            var (keptHeader, keptTrailer) = FindKeptHeaderAndTrailer(document, context);
+            context.WriteHeader(header, HeaderMaps.HeaderMap, keptHeader, dryRun: true);
             RecordMaps.DocumentMap.WriteChildren(document, "", context, 0);
-            context.WriteHeader(header, HeaderMaps.HeaderMap, dryRun: false);
-            context.WriteTrailer();
+            context.WriteHeader(header, HeaderMaps.HeaderMap, keptHeader, dryRun: false);
+            context.WriteTrailer(keptTrailer);
             return context;
         }
         catch

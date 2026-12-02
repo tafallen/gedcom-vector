@@ -86,16 +86,24 @@ internal sealed class WriteContext : ILineWriterObserver, IDisposable
     }
 
     /// <summary>
-    /// Writes <paramref name="header"/> as <c>HEAD</c> into <see cref="Head"/> with <paramref name="map"/>. A dry run
+    /// Writes <paramref name="header"/> as <c>HEAD</c> into <see cref="Head"/> with <paramref name="map"/>, or, when
+    /// <paramref name="kept"/> is set, that <c>HEAD</c> the reader kept as an extension record, verbatim. A dry run
     /// raises no diagnostic and keeps no text; it only collects the extension URIs, so that <c>SCHMA</c> can list them.
     /// </summary>
-    internal void WriteHeader(Header header, StructureMap<Header> map, bool dryRun)
+    internal void WriteHeader(Header header, StructureMap<Header> map, GedcomStructure? kept, bool dryRun)
     {
         _writer = Head;
         _quiet = dryRun;
         try
         {
-            WriteElement(header, "HEAD", "HEAD", map, 0);
+            if (kept is null)
+            {
+                WriteElement(header, "HEAD", "HEAD", map, 0);
+            }
+            else
+            {
+                WriteExtension(kept, 0);
+            }
         }
         finally
         {
@@ -109,12 +117,35 @@ internal sealed class WriteContext : ILineWriterObserver, IDisposable
         }
     }
 
-    /// <summary>Writes <c>0 TRLR</c> at the end of the body.</summary>
-    internal void WriteTrailer()
+    /// <summary>
+    /// Writes the trailer at the end of the body: <paramref name="kept"/>, a <c>TRLR</c> the reader kept as an extension
+    /// record (one with substructures), verbatim, or else <c>0 TRLR</c>.
+    /// </summary>
+    internal void WriteTrailer(GedcomStructure? kept)
     {
+        if (kept is not null)
+        {
+            WriteExtension(kept, 0);
+            return;
+        }
+
         _lineTag = "TRLR";
         _body.WriteLine(0, null, "TRLR", default, isPointer: false);
     }
+
+    /// <summary>
+    /// Raises <see cref="GedcomDiagnosticCode.NotWrittenInVersion"/> for a level-0 extension <paramref name="record"/>
+    /// that is not written: a second <c>HEAD</c> or <c>TRLR</c>, since a file holds one of each (Ruling 6).
+    /// </summary>
+    internal void ReportNotWritten(GedcomStructure record)
+    {
+        BeginRecord(record.Xref);
+        Report(GedcomDiagnosticCode.NotWrittenInVersion, record.Tag);
+    }
+
+    /// <summary>Returns whether a level-0 <paramref name="record"/> is a <c>HEAD</c> or <c>TRLR</c>, which the document writer places itself.</summary>
+    internal static bool IsHeaderOrTrailer(GedcomStructure record) =>
+        string.Equals(record.Tag, "HEAD", StringComparison.Ordinal) || string.Equals(record.Tag, "TRLR", StringComparison.Ordinal);
 
     /// <summary>Returns the text written into the body (for tests).</summary>
     internal string GetText() => string.Create(_body.Length, _body, static (span, body) => body.CopyTo(span));
@@ -151,7 +182,10 @@ internal sealed class WriteContext : ILineWriterObserver, IDisposable
         }
     }
 
-    /// <summary>Queues the level-0 <paramref name="records"/>.</summary>
+    /// <summary>
+    /// Queues the level-0 <paramref name="records"/>, except a kept <c>HEAD</c> or <c>TRLR</c>: the document writer
+    /// writes one header first and one trailer last (Ruling 6).
+    /// </summary>
     internal void EnqueueExtensionRecords(List<ExtensionRecord>? records)
     {
         if (records is null)
@@ -161,7 +195,10 @@ internal sealed class WriteContext : ILineWriterObserver, IDisposable
 
         foreach (var record in records)
         {
-            Enqueue(0, WriteItem.ForExtension(record.Structure, record.SourceOrder));
+            if (!IsHeaderOrTrailer(record.Structure))
+            {
+                Enqueue(0, WriteItem.ForExtension(record.Structure, record.SourceOrder));
+            }
         }
     }
 

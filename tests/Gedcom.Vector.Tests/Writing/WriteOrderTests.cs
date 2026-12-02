@@ -252,6 +252,18 @@ public class WriteOrderTests
     }
 
     [Fact]
+    public void AddTextRejectsAModelThatIsNotAnElement()
+    {
+        var document = new StructureMap<GedcomDocument>("PROBE-DOC");
+        var parts = new StructureMap<DateParts>("PROBE-PARTS");
+
+        Assert.Throws<InvalidOperationException>(() =>
+            document.AddText("NAME", "PROBE-NAME", GedcomVersions.Both, static _ => null, static (_, _) => { }));
+        Assert.Throws<InvalidOperationException>(() =>
+            parts.AddText("NAME", "PROBE-NAME", GedcomVersions.Both, static _ => null, static (_, _) => { }));
+    }
+
+    [Fact]
     public void NestedElementPathsNameTheirTags()
     {
         var inner = new Probe { Crop = Secret };

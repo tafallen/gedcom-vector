@@ -18,6 +18,78 @@ public class GedcomDocumentWriterTests
 
     private static GedcomDocument Document(GedcomSpecVersion version) => new() { SourceVersion = version };
 
+    // The tag of each level-0 line, past an xref if there is one.
+    private static string[] LevelZeroTags(string text) =>
+        [.. LevelZeroLines(text).Select(line => line.Split(' ') is var parts && parts[1].StartsWith('@') ? parts[2] : parts[1])];
+
+    private static GedcomDocument Read(string text, bool mapModel = true)
+    {
+        using var stream = new MemoryStream(new UTF8Encoding(false).GetBytes(text));
+        return GedcomDocumentReader.Read(stream, new GedcomReadOptions { MapModel = mapModel }).Document;
+    }
+
+    // Writes the document, re-reads the output and writes it again; asserts one HEAD first, one TRLR last and a stable
+    // second write. Returns the first write and its diagnostics.
+    private static (string Text, IReadOnlyList<GedcomDiagnostic> Diagnostics) WriteTwice(GedcomDocument document, bool mapModel = true)
+    {
+        var first = GedcomDocumentWriter.WriteToString(document, Lf, out var result);
+        var second = GedcomDocumentWriter.WriteToString(Read(first, mapModel), Lf, out _);
+
+        var tags = LevelZeroTags(first);
+        Assert.Equal("HEAD", tags[0]);
+        Assert.Equal("TRLR", tags[^1]);
+        Assert.Equal(1, tags.Count(tag => tag == "HEAD"));
+        Assert.Equal(1, tags.Count(tag => tag == "TRLR"));
+        Assert.Equal(first, second);
+        return (first, result.Diagnostics);
+    }
+
+    [Fact]
+    public void TrailerWithSubstructureIsWrittenOnceAndLast()
+    {
+        var document = Read("0 HEAD\n1 GEDC\n2 VERS 5.5.1\n0 TRLR\n1 _X y\n0 @I1@ INDI\n");
+        document.Individuals.Add(new Individual { Xref = "@I2@" });
+
+        var (text, _) = WriteTwice(document);
+
+        Assert.EndsWith("\n0 @I1@ INDI\n0 @I2@ INDI\n0 TRLR\n1 _X y\n", text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void HeaderKeptAsExtensionRecordIsWrittenOnceAndFirst()
+    {
+        var document = Read("0 @H1@ HEAD\n1 GEDC\n2 VERS 5.5.1\n1 _Y z\n0 @I1@ INDI\n0 TRLR\n");
+        Assert.Null(document.Header.SourceOrder);
+
+        var (text, _) = WriteTwice(document);
+
+        Assert.Equal("0 @H1@ HEAD\n1 GEDC\n2 VERS 5.5.1\n1 _Y z\n0 @I1@ INDI\n0 TRLR\n", text);
+    }
+
+    [Fact]
+    public void RepeatedHeaderAndTrailerAreWrittenOnce()
+    {
+        var document = Read("0 HEAD\n1 GEDC\n2 VERS 5.5.1\n0 @I1@ INDI\n0 HEAD\n1 _Z " + Secret + "\n0 TRLR\n0 TRLR\n1 _Q q\n");
+
+        var (text, diagnostics) = WriteTwice(document);
+
+        Assert.EndsWith("\n0 @I1@ INDI\n0 TRLR\n1 _Q q\n", text, StringComparison.Ordinal);
+        Assert.DoesNotContain(Secret, text, StringComparison.Ordinal);
+        var dropped = Assert.Single(diagnostics, d => d.Code == GedcomDiagnosticCode.NotWrittenInVersion);
+        Assert.Equal("HEAD", dropped.TagPath);
+        Assert.DoesNotContain(Secret, dropped.ToString(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void UnmappedDocumentRoundTripsExactly()
+    {
+        const string Text = "0 HEAD\n1 GEDC\n2 VERS 5.5.1\n0 @I1@ INDI\n1 NAME A /B/\n0 TRLR\n";
+
+        var (text, _) = WriteTwice(Read(Text, mapModel: false), mapModel: false);
+
+        Assert.Equal(Text, text);
+    }
+
     [Fact]
     public void HeadFirstAndTrailerLast()
     {

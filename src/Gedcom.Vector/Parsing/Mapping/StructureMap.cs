@@ -267,8 +267,9 @@ internal sealed class StructureMap<T> : StructureMap
     // Above this many rules the per-call Single tracking moves from the stack to the heap.
     private const int MaxStackRules = 256;
 
-    private static readonly bool PartsModel =
-        !typeof(GedcomElement).IsAssignableFrom(typeof(T)) && typeof(T) != typeof(GedcomDocument);
+    private static readonly bool ElementModel = typeof(GedcomElement).IsAssignableFrom(typeof(T));
+
+    private static readonly bool PartsModel = !ElementModel && typeof(T) != typeof(GedcomDocument);
 
     private readonly List<ChildRule<T>> _rules = [];
     private FrozenDictionary<string, ChildRule<T>[]>? _byTag;
@@ -328,7 +329,7 @@ internal sealed class StructureMap<T> : StructureMap
     /// <param name="single">Whether the child may appear at most once under one parent.</param>
     /// <param name="under">The parent type ids the rule applies under, or null for every type id the map serves.</param>
     /// <returns>This map.</returns>
-    /// <exception cref="InvalidOperationException">This is a parts map, or the map has already been used for mapping.</exception>
+    /// <exception cref="InvalidOperationException">The model type is not a <see cref="GedcomElement"/>, or the map has already been used for mapping.</exception>
     public StructureMap<T> AddText(
         string tag,
         string typeId,
@@ -340,9 +341,10 @@ internal sealed class StructureMap<T> : StructureMap
     {
         ArgumentNullException.ThrowIfNull(get);
         ArgumentNullException.ThrowIfNull(set);
-        if (PartsModel)
+        if (!ElementModel)
         {
-            throw new InvalidOperationException("The text rule for " + tag + " (" + typeId + ") belongs in an element map; a parts map uses AddPart.");
+            throw new InvalidOperationException(
+                "The text rule for " + tag + " (" + typeId + ") belongs in an element map, whose model type is a GedcomElement; a parts map uses AddPart.");
         }
 
         return Add(

@@ -75,7 +75,7 @@ public class PendingWritersTests
             }
         }
 
-        Assert.True(partsMaps >= 6, "Expected the parts maps (dates, phrases, media, CHAR, header PLAC, SCHMA, ADOP).");
+        Assert.True(partsMaps == 7, "Expected exactly the 7 parts maps (dates, phrases, media, CHAR, header PLAC, SCHMA, ADOP), found " + partsMaps + ".");
     }
 
     [Fact]

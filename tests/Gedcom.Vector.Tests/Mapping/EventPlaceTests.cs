@@ -550,7 +550,7 @@ public class EventPlaceTests
         Assert.Equal(2, translation.SourceOrder);
         Assert.Equal("_V", Assert.Single(translation.Extensions).Structure.Tag);
 
-        var map = Assert.IsType<PlaceCoordinates>(place.Map);
+        var map = Assert.IsType<PlaceCoordinates>(place.Coordinates);
         Assert.Equal(3, map.SourceOrder);
         Assert.Equal("N33.6609", map.Latitude);
         Assert.Equal("W95.5555", map.Longitude);
@@ -600,7 +600,7 @@ public class EventPlaceTests
         Assert.Equal(["Pari", "Paris"], place.Translations.Select(t => t.Name));
         Assert.Equal(["kana", "pinyin"], place.Translations.Select(t => t.Method));
         Assert.All(place.Translations, t => Assert.Null(t.Language));
-        Assert.Equal(33.6609, place.Map?.LatitudeDegrees);
+        Assert.Equal(33.6609, place.Coordinates?.LatitudeDegrees);
         Assert.Equal("place note", Assert.Single(place.Notes).Text);
 
         // 7.0-only children of PLAC are unmodelled standard tags in 5.5.1.
@@ -640,10 +640,10 @@ public class EventPlaceTests
         Assert.Equal("PLAC", Assert.Single(individual.Events[0].Extensions).Structure.Tag);
         var place = individual.Events[1].Detail.Place!;
         Assert.Equal("a", place.Form);
-        Assert.Equal("N1", place.Map?.Latitude);
-        Assert.Equal("E3", place.Map?.Longitude);
+        Assert.Equal("N1", place.Coordinates?.Latitude);
+        Assert.Equal("E3", place.Coordinates?.Longitude);
         Assert.Equal(["FORM", "MAP"], place.Extensions.Select(e => e.Structure.Tag));
-        Assert.Equal("LATI", Assert.Single(place.Map!.Extensions).Structure.Tag);
+        Assert.Equal("LATI", Assert.Single(place.Coordinates!.Extensions).Structure.Tag);
         Assert.Equal("INDI.BIRT.PLAC", Single(document, GedcomDiagnosticCode.InvalidPayload).TagPath);
         Assert.Equal(
             ["INDI.DEAT.PLAC.FORM", "INDI.DEAT.PLAC.MAP.LATI", "INDI.DEAT.PLAC.MAP"],
@@ -793,7 +793,7 @@ public class EventPlaceTests
             GedcomSpecVersion.Gedcom551,
             out var document);
 
-        var map = individual.Events[0].Detail.Place!.Map!;
+        var map = individual.Events[0].Detail.Place!.Coordinates!;
         Assert.Equal("51.5", map.Latitude);
         Assert.Null(map.LatitudeDegrees);
         Assert.Equal(0.12, map.LongitudeDegrees);

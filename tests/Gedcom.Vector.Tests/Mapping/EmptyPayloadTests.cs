@@ -94,7 +94,7 @@ public class EmptyPayloadTests
         var document = Read("0 @I1@ INDI\n1 BIRT\n2 PLAC Town\n3 MAP secret\n4 LATI N1\n4 LONG E1\n", version);
 
         var place = Assert.Single(Assert.Single(document.Individuals).Events).Detail.Place!;
-        Assert.Null(place.Map);
+        Assert.Null(place.Coordinates);
         Assert.Equal("MAP", Assert.Single(place.Extensions).Structure.Tag);
         AssertKeptWithInvalidPayload(document, "INDI.BIRT.PLAC.MAP");
     }

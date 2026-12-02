@@ -45,7 +45,7 @@ public sealed class Place : GedcomElement, INoteOwner
     public List<PlaceVariant> Translations => _translations ??= [];
 
     /// <summary>Gets or sets the map coordinates (<c>MAP</c>, 7.0 <c>MAP</c>, 5.5.1 <c>PLACE_LATITUDE</c> and <c>PLACE_LONGITUDE</c>).</summary>
-    public PlaceCoordinates? Map { get; set; }
+    public PlaceCoordinates? Coordinates { get; set; }
 
     /// <summary>Gets the identifiers of the place in other systems (7.0 <c>EXID</c>), in file order; empty in 5.5.1.</summary>
     public List<Identifier> ExternalIds => _externalIds ??= [];

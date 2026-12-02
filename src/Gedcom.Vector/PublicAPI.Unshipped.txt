@@ -799,8 +799,8 @@ Gedcom.Vector.Model.Place.Form.set -> void
 Gedcom.Vector.Model.Place.Jurisdictions.get -> System.Collections.Generic.IReadOnlyList<string!>!
 Gedcom.Vector.Model.Place.Language.get -> string?
 Gedcom.Vector.Model.Place.Language.set -> void
-Gedcom.Vector.Model.Place.Map.get -> Gedcom.Vector.Model.PlaceCoordinates?
-Gedcom.Vector.Model.Place.Map.set -> void
+Gedcom.Vector.Model.Place.Coordinates.get -> Gedcom.Vector.Model.PlaceCoordinates?
+Gedcom.Vector.Model.Place.Coordinates.set -> void
 Gedcom.Vector.Model.Place.Name.get -> string?
 Gedcom.Vector.Model.Place.Name.set -> void
 Gedcom.Vector.Model.Place.Notes.get -> System.Collections.Generic.List<Gedcom.Vector.Model.NoteStructure!>!

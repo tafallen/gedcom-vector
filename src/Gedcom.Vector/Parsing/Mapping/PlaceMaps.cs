@@ -71,7 +71,7 @@ internal static class PlaceMaps
             place.Translations.Add(scope.Context.Element(
                 child, scope, new PlaceVariant { Kind = NameVariantKind.Romanised, Name = child.Value }, PlaceVariantMap)))
         .Add("MAP", "MAP", GedcomVersions.Both, static (place, child, scope) =>
-            place.Map = scope.Context.Element(child, scope, new PlaceCoordinates(), CoordinatesMap), single: true, pointer: PointerShape.Empty)
+            place.Coordinates = scope.Context.Element(child, scope, new PlaceCoordinates(), CoordinatesMap), single: true, pointer: PointerShape.Empty)
         .Add("EXID", "EXID", GedcomVersions.V70, static (place, child, scope) =>
             place.ExternalIds.Add(scope.Context.Element(
                 child, scope, new Identifier { Kind = IdentifierKind.Exid, Value = child.Value }, CommonMaps.IdentifierMap)))

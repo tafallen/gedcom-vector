@@ -366,18 +366,14 @@ internal sealed class StructureMap<T> : StructureMap
             return;
         }
 
-        if (repeated)
-        {
-            // An overflowing rule maps the repeat into its list. Raised before the delegate runs, so a repeat the delegate
-            // then keeps whole (a piece with a substructure) carries both diagnostics.
-            context.Report(GedcomDiagnosticCode.RepeatedBeyondCardinality, child);
-        }
-        else if (rule.Single)
+        // An overflowing rule maps the repeat into its list; its delegate raises RepeatedBeyondCardinality itself, only
+        // when it maps the repeat (a repeat it keeps whole has its own reason).
+        if (rule.Single && !repeated)
         {
             used[rule.Index] = true;
         }
 
-        rule.Map(target, child, new MapScope(context, index, rule.TypeId, rule.Target));
+        rule.Map(target, child, new MapScope(context, index, rule.TypeId, rule.Target, repeated));
     }
 
     /// <summary>

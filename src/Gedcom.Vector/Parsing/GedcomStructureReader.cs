@@ -36,8 +36,10 @@ internal sealed class GedcomStructureReader
     private GedcomDiagnostic? _blankDiagnostic;
     private GedcomStructure? _completed;
 
-    // True when the line value of the current level-0 structure was left undecoded by the 5.5.1 "@@#" exemption.
-    private bool _pendingKeptAtAtHash;
+    // Where the 5.5.1 "@@#" exemption left a leading "@@" undecoded: the structure and the character offset in its
+    // value of the first "@". One list for the record being read, one for the record just returned.
+    private List<(GedcomStructure Structure, int Offset)> _kept = [];
+    private List<(GedcomStructure Structure, int Offset)> _completedKept = [];
 
     /// <summary>
     /// The version whose escape rule decodes line values; 5.5.1 until <see cref="UseVersion"/> is called. The header
@@ -46,23 +48,35 @@ internal sealed class GedcomStructureReader
     public GedcomSpecVersion Version { get; private set; } = GedcomSpecVersion.Gedcom551;
 
     /// <summary>
-    /// Switches decoding to <paramref name="version"/> once the header has been read. Reading a record reads ahead by
-    /// one line: the level-0 line that ends the header is already decoded as 5.5.1. Only a raw value starting
-    /// <c>@@#</c> decodes differently (5.5.1 leaves it unchanged), so when that exemption fired on the one pending
-    /// line, the line is corrected here for 7.0.
+    /// Switches decoding to <paramref name="version"/> once the header has been read. The header record is already
+    /// returned and the level-0 line that ends it is already read, both decoded as 5.5.1. Only a raw value starting
+    /// <c>@@#</c> decodes differently (5.5.1 leaves it unchanged), so for 7.0 one <c>@</c> is stripped here from every
+    /// first-line value and continuation segment of those two records where that exemption fired.
     /// </summary>
     public void UseVersion(GedcomSpecVersion version)
     {
         Version = version;
-        if (version == GedcomSpecVersion.Gedcom70
-            && _pendingKeptAtAtHash
-            && _open.Count > 0
-            && _open[0].Value is { } value)
+        if (version == GedcomSpecVersion.Gedcom70)
         {
-            _open[0].Value = value[1..];
+            StripKept(_completedKept);
+            StripKept(_kept);
         }
 
-        _pendingKeptAtAtHash = false;
+        _completedKept.Clear();
+        _kept.Clear();
+    }
+
+    // Offsets were recorded in increasing order, so removing from the end keeps the earlier ones valid.
+    private static void StripKept(List<(GedcomStructure Structure, int Offset)> kept)
+    {
+        for (var i = kept.Count - 1; i >= 0; i--)
+        {
+            var (structure, offset) = kept[i];
+            if (structure.Value is { } value && offset < value.Length && value[offset] == '@')
+            {
+                structure.Value = value.Remove(offset, 1);
+            }
+        }
     }
 
     public GedcomStructureReader(GedcomLineReader lines, GedcomStringPool pool, DiagnosticBag diagnostics, LineAccounting? accounting)
@@ -148,7 +162,7 @@ internal sealed class GedcomStructureReader
         {
             var placeholder = new GedcomStructure { Tag = "", Value = text.ToString(), SourceLine = _lineNumber };
             _recordXref = null;
-            _pendingKeptAtAtHash = false;
+            RotateKept();
             Push(placeholder);
             _receiverLevel = 0;
             Add(GedcomDiagnosticCode.LineWithoutLevelUnplaced, path, null);
@@ -192,6 +206,7 @@ internal sealed class GedcomStructureReader
         if (level == 0 && _open.Count > 0)
         {
             _completed = _open[0];
+            RotateKept();
         }
 
         CloseFrom(level);
@@ -213,11 +228,11 @@ internal sealed class GedcomStructureReader
         else
         {
             _recordXref = DiagnosticArguments.SafeXref(structure.Xref);
-            _pendingKeptAtAtHash = line.HasValue
-                && !isPointer
-                && !tagless
-                && Version == GedcomSpecVersion.Gedcom551
-                && line.Value.StartsWith("@@#", StringComparison.Ordinal);
+        }
+
+        if (line.HasValue && !isPointer && !tagless && KeptByExemption(line.Value))
+        {
+            _kept.Add((structure, 0));
         }
 
         Push(structure);
@@ -251,6 +266,10 @@ internal sealed class GedcomStructureReader
             // Each line value carries its own leading "@@" escape and is decoded here, once. Placeholder text is verbatim.
             var segment = target.Tag.Length == 0 ? line.Value : GedcomValueCodec.DecodeSegment(line.Value, Version);
             Append(targetLevel, newline: isCont, segment);
+            if (target.Tag.Length > 0 && KeptByExemption(line.Value))
+            {
+                _kept.Add((target, _builders[targetLevel]!.Length - segment.Length));
+            }
         }
 
         _receiverLevel = targetLevel;
@@ -264,6 +283,16 @@ internal sealed class GedcomStructureReader
         }
 
         Account(LineDispositionKind.Folded, target, null);
+    }
+
+    // True when a raw line value kept its leading "@@" because 5.5.1 does not decode "@@#".
+    private bool KeptByExemption(ReadOnlySpan<char> raw) =>
+        Version == GedcomSpecVersion.Gedcom551 && raw.StartsWith("@@#", StringComparison.Ordinal);
+
+    private void RotateKept()
+    {
+        (_completedKept, _kept) = (_kept, _completedKept);
+        _kept.Clear();
     }
 
     private bool NeedsLeadingWhitespace(GedcomLine line) => line.HadLeadingWhitespace && !_leadingWhitespaceReported;

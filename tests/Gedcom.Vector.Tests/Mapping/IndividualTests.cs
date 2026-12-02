@@ -204,17 +204,28 @@ public class IndividualTests
     }
 
     [Fact]
-    public void RepeatedPieceWithASubstructureIsStillKeptWhole551()
+    public void RepeatedPieceKeptWholeRaisesOnlyUnexpectedSubstructure()
     {
-        // The repeat is mapped like any piece, so a substructure keeps it whole on the name (3003 after 3010).
+        // The repeat has a substructure, so it is kept whole on the name. It was not mapped into the list, so 3010 does
+        // not apply: only 3003 is raised.
         var individual = ReadIndividual("0 @I1@ INDI\n1 NAME A\n2 GIVN x\n2 GIVN y\n3 _X z\n", GedcomSpecVersion.Gedcom551, out var document);
 
         var name = Assert.Single(individual.Names);
         Assert.Equal(["x"], name.Pieces.Givens);
         Assert.Equal("GIVN", Assert.Single(name.Extensions).Structure.Tag);
-        Assert.Equal(
-            [GedcomDiagnosticCode.RepeatedBeyondCardinality, GedcomDiagnosticCode.UnexpectedSubstructure],
-            Codes(document));
+        Assert.Equal([GedcomDiagnosticCode.UnexpectedSubstructure], Codes(document));
+    }
+
+    [Fact]
+    public void RepeatedPieceMappedRaisesRepeatedBeyondCardinality()
+    {
+        var individual = ReadIndividual("0 @I1@ INDI\n1 NAME A\n2 GIVN x\n2 GIVN y\n", GedcomSpecVersion.Gedcom551, out var document);
+
+        var name = Assert.Single(individual.Names);
+        Assert.Equal(["x", "y"], name.Pieces.Givens);
+        Assert.Empty(name.Extensions);
+        Assert.Equal([GedcomDiagnosticCode.RepeatedBeyondCardinality], Codes(document));
+        Assert.Equal(["INDI.NAME.GIVN"], document.Diagnostics.Select(d => d.TagPath));
     }
 
     [Fact]

@@ -8,7 +8,8 @@ namespace Gedcom.Vector.Parsing.Mapping;
 /// <param name="Index">The child's index among its parent's children: its <c>SourceOrder</c>.</param>
 /// <param name="TypeId">The child's structure type id, from its rule.</param>
 /// <param name="Target">The record kind a pointer payload must name, from its rule; null when the rule takes no pointer.</param>
-internal readonly record struct MapScope(MapContext Context, int Index, string TypeId, RecordKind? Target = null);
+/// <param name="Repeated">True when the child repeats a single rule that overflows to a list (<see cref="ChildRule.OverflowsToList"/>): its delegate raises <see cref="GedcomDiagnosticCode.RepeatedBeyondCardinality"/> once it has mapped the repeat.</param>
+internal readonly record struct MapScope(MapContext Context, int Index, string TypeId, RecordKind? Target = null, bool Repeated = false);
 
 /// <summary>A pointer queued while mapping, checked against the record index when the document is complete.</summary>
 /// <param name="Xref">The pointer, verbatim including the <c>@</c> delimiters.</param>
@@ -208,6 +209,19 @@ internal sealed class MapContext
             {
                 ReportPointer(GedcomDiagnosticCode.PointerTargetMismatch, pointer);
             }
+        }
+    }
+
+    /// <summary>
+    /// Raises <see cref="GedcomDiagnosticCode.RepeatedBeyondCardinality"/> for <paramref name="child"/> when its rule
+    /// reported it as a repeat (<see cref="MapScope.Repeated"/>). An overflowing rule's delegate calls this once it has
+    /// mapped the repeat, so a repeat it keeps whole instead raises only that reason.
+    /// </summary>
+    public void ReportRepeated(GedcomStructure child, MapScope scope)
+    {
+        if (scope.Repeated)
+        {
+            Report(GedcomDiagnosticCode.RepeatedBeyondCardinality, child);
         }
     }
 

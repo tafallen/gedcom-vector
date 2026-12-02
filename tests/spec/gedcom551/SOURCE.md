@@ -44,7 +44,8 @@ lineage-linked grammar. An empty superstructure is level 0.
   `SOUR` under `g551-FONE` and `g551-ROMN` use the 7.0 ids of the same structures under `INDI-NAME`.
 - A pair whose payload may be a pointer or not uses the 7.0 id for the tag at that position (`NOTE`, `SOUR`, `OBJE`,
   `REPO`), so a covering rule's type id matches the 7.0 table's. The 5.5.1 `NOTE @N1@` pointer form is the 7.0 `SNOTE`
-  structure renamed: its `pointerTarget` is `optional:record-SNOTE`.
+  structure renamed. The label `optional:record-SNOTE` in the `pointerTarget` column is the 7.0 name of the record kind:
+  in 5.5.1 the `@N1@` it points at is a NOTE record (`g551-record-NOTE`), which the library models as a shared note.
 - The inline forms share the id of their pointer form, and their children are listed under it: `SOUR` holds the
   pointer citation's children (`PAGE`, `EVEN`, `DATA`, `OBJE`, `NOTE`, `QUAY`) and the inline citation's `TEXT` (the
   "systems not using source records" form, whose `OBJE`, `NOTE` and `QUAY` are the same pairs); `OBJE` holds the inline
@@ -52,6 +53,9 @@ lineage-linked grammar. An empty superstructure is level 0.
   and tell them apart at run time by the payload's shape.
 - The tables are closed: every superstructure id other than level 0 is the structure id of some row.
 - `ord-STAT` and its `DATE` (`DATE-exact`) serve all five LDS ordinances, as in 7.0.
+- The `DATE-exact` row `TIME` is a union of the places 5.5.1 prints a time: `CHAN.DATE` and `ord-STAT.DATE` (both
+  CHANGE_DATE) take `TIME`, but `HEAD-SOUR-DATA.DATE` (PUBLICATION_DATE) does not. The table keeps the 7.0 shape, where
+  every `DATE-exact` takes `TIME`, so the check does not tell the two apart.
 
 ### Notes on the grammar as printed
 

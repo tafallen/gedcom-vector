@@ -339,6 +339,29 @@ public class FamilyLdsTests
     }
 
     [Fact]
+    public void RepeatedNchiMappedRaisesRepeatedBeyondCardinality()
+    {
+        // The repeat is mapped with its own substructures (an extension is kept inside it), so only 3010 is raised for it.
+        var family = ReadFamily("0 @F1@ FAM\n1 NCHI 2\n1 NCHI 4\n2 _X y\n", GedcomSpecVersion.Gedcom551, out var document);
+
+        Assert.Equal(["2", "4"], family.Attributes.Select(a => a.Value));
+        Assert.Empty(family.Extensions);
+        Assert.Equal([GedcomDiagnosticCode.RepeatedBeyondCardinality], document.Diagnostics.Select(d => d.Code));
+        Assert.Equal(["FAM.NCHI"], document.Diagnostics.Select(d => d.TagPath));
+    }
+
+    [Fact]
+    public void RepeatedNchiKeptWholeRaisesOnlyInvalidPayload()
+    {
+        // A pointer payload is the wrong shape, so the repeat is kept whole on the family and 3010 does not apply.
+        var family = ReadFamily("0 @F1@ FAM\n1 NCHI 2\n1 NCHI @X1@\n", GedcomSpecVersion.Gedcom551, out var document);
+
+        Assert.Equal(["2"], family.Attributes.Select(a => a.Value));
+        Assert.Equal("NCHI", Assert.Single(family.Extensions).Structure.Tag);
+        Assert.Equal([GedcomDiagnosticCode.InvalidPayload], document.Diagnostics.Select(d => d.Code));
+    }
+
+    [Fact]
     public void Nchi70IsARepeatableFamilyAttributeWithDetail()
     {
         const string body =

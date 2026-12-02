@@ -133,6 +133,28 @@ public class GedcomDocumentReaderTests
     }
 
     [Fact]
+    public void Gedcom70HeadValueStartingAtAtHashDecodes()
+    {
+        var mapped = new GedcomReadOptions();
+        var document = Read(Head("7.0") + "1 NOTE @@#x\n2 CONT @@#y\n0 @I1@ INDI\n1 NOTE @@#z\n0 TRLR\n", options: mapped).Document;
+
+        Assert.Equal("@#x\n@#y", document.Header.Note?.Text);
+        Assert.Equal("@#z", document.Individuals[0].Notes[0].Text);
+
+        // A value that does not start "@@#" and one that does, on the first line and on a CONC segment of the same note.
+        var split = Read(Head("7.0") + "1 NOTE a\n2 CONC @@#b\n2 CONT @@c\n0 TRLR\n", options: mapped).Document;
+        Assert.Equal("a@#b\n@c", split.Header.Note?.Text);
+    }
+
+    [Fact]
+    public void Gedcom551HeadValueStartingAtAtHashStaysVerbatim()
+    {
+        var document = Read(Head("5.5.1") + "1 NOTE @@#x\n2 CONT @@#y\n0 TRLR\n", options: new GedcomReadOptions()).Document;
+
+        Assert.Equal("@@#x\n@@#y", document.Header.Note?.Text);
+    }
+
+    [Fact]
     public void DoesNotReportNonUtf8For551()
     {
         var document = Read(Head("5.5.1", "ANSI") + "0 TRLR\n", Encoding.Latin1).Document;

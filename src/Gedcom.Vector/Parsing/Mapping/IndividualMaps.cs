@@ -226,6 +226,7 @@ internal static class IndividualMaps
             if (scope.Context.Leaf(child, owner, scope))
             {
                 owner.Pieces.Prefixes.Add(child.Value ?? "");
+                scope.Context.ReportRepeated(child, scope);
             }
         };
 
@@ -234,6 +235,7 @@ internal static class IndividualMaps
             if (scope.Context.Leaf(child, owner, scope))
             {
                 owner.Pieces.Givens.Add(child.Value ?? "");
+                scope.Context.ReportRepeated(child, scope);
             }
         };
 
@@ -242,6 +244,7 @@ internal static class IndividualMaps
             if (scope.Context.Leaf(child, owner, scope))
             {
                 owner.Pieces.Nicknames.Add(child.Value ?? "");
+                scope.Context.ReportRepeated(child, scope);
             }
         };
 
@@ -250,6 +253,7 @@ internal static class IndividualMaps
             if (scope.Context.Leaf(child, owner, scope))
             {
                 owner.Pieces.SurnamePrefixes.Add(child.Value ?? "");
+                scope.Context.ReportRepeated(child, scope);
             }
         };
 
@@ -258,6 +262,7 @@ internal static class IndividualMaps
             if (scope.Context.Leaf(child, owner, scope))
             {
                 owner.Pieces.Surnames.Add(child.Value ?? "");
+                scope.Context.ReportRepeated(child, scope);
             }
         };
 
@@ -266,6 +271,7 @@ internal static class IndividualMaps
             if (scope.Context.Leaf(child, owner, scope))
             {
                 owner.Pieces.Suffixes.Add(child.Value ?? "");
+                scope.Context.ReportRepeated(child, scope);
             }
         };
     }

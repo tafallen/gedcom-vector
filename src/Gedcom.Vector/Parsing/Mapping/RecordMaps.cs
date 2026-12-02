@@ -1,5 +1,6 @@
 using Gedcom.Vector.Diagnostics;
 using Gedcom.Vector.Model;
+using Gedcom.Vector.Writing;
 
 namespace Gedcom.Vector.Parsing.Mapping;
 
@@ -48,37 +49,53 @@ internal static class RecordMaps
     /// <see cref="ExtensionRecord"/>; so is one its rule rejects: a payload where the spec gives none (every record but
     /// the shared notes, and <c>HEAD</c> and <c>TRLR</c>), or an xref on <c>HEAD</c> or <c>TRLR</c>.
     /// </summary>
+    /// <remarks>
+    /// On write, each record rule queues its list's records with their xrefs, and the shared-note records carry their
+    /// text on the record line. <c>HEAD</c> and <c>TRLR</c> have empty writers: the document writer places them first
+    /// and last (Ruling 6). The 7.0 <c>SNOTE</c> and 5.5.1 <c>NOTE</c> record rules name each other, since both write
+    /// <see cref="GedcomDocument.SharedNotes"/>.
+    /// </remarks>
     internal static readonly StructureMap<GedcomDocument> DocumentMap = new StructureMap<GedcomDocument>("")
         .Add("HEAD", "HEAD", GedcomVersions.Both, static (document, header, scope) =>
-            document.Header = scope.Context.Element(header, scope, new Header(), HeaderMaps.HeaderMap), single: true, pointer: PointerShape.Empty)
+            document.Header = scope.Context.Element(header, scope, new Header(), HeaderMaps.HeaderMap), single: true, pointer: PointerShape.Empty,
+            write: PlacedByDocumentWriter)
         .Add("FAM", "record-FAM", GedcomVersions.Both, static (document, record, scope) =>
             document.Families.Add(scope.Context.MapRecord(record, scope, new Family(), FamilyMaps.FamilyMap, RecordKind.Family)),
-            pointer: PointerShape.Empty, takesXref: true)
+            pointer: PointerShape.Empty, takesXref: true,
+            write: static (document, scope) => scope.Records(document.FamiliesOrNull, FamilyMaps.FamilyMap))
         .Add("INDI", "record-INDI", GedcomVersions.Both, static (document, record, scope) =>
             document.Individuals.Add(scope.Context.MapRecord(record, scope, new Individual(), IndividualMaps.IndividualMap, RecordKind.Individual)),
-            pointer: PointerShape.Empty, takesXref: true)
+            pointer: PointerShape.Empty, takesXref: true,
+            write: static (document, scope) => scope.Records(document.IndividualsOrNull, IndividualMaps.IndividualMap))
         .Add("OBJE", "record-OBJE", GedcomVersions.Both, static (document, record, scope) =>
             document.Multimedia.Add(scope.Context.MapRecord(record, scope, new MultimediaRecord(), MultimediaMaps.MultimediaMap, RecordKind.Multimedia)),
-            pointer: PointerShape.Empty, takesXref: true)
+            pointer: PointerShape.Empty, takesXref: true,
+            write: static (document, scope) => scope.Records(document.MultimediaOrNull, MultimediaMaps.MultimediaMap))
         .Add("REPO", "record-REPO", GedcomVersions.Both, static (document, record, scope) =>
             document.Repositories.Add(scope.Context.MapRecord(record, scope, new RepositoryRecord(), RepositoryMap, RecordKind.Repository)),
-            pointer: PointerShape.Empty, takesXref: true)
+            pointer: PointerShape.Empty, takesXref: true,
+            write: static (document, scope) => scope.Records(document.RepositoriesOrNull, RepositoryMap))
         .Add("SNOTE", "record-SNOTE", GedcomVersions.V70, static (document, record, scope) =>
             document.SharedNotes.Add(scope.Context.MapRecord(record, scope, new SharedNoteRecord { Text = record.Value }, SharedNoteMaps.SharedNoteMap, RecordKind.SharedNote)),
-            takesXref: true)
+            takesXref: true,
+            write: WriteSharedNotes, writtenInOtherVersionAs: "NOTE")
         .Add("SOUR", "record-SOUR", GedcomVersions.Both, static (document, record, scope) =>
             document.Sources.Add(scope.Context.MapRecord(record, scope, new SourceRecord(), SourceMaps.SourceRecordMap, RecordKind.Source)),
-            pointer: PointerShape.Empty, takesXref: true)
+            pointer: PointerShape.Empty, takesXref: true,
+            write: static (document, scope) => scope.Records(document.SourcesOrNull, SourceMaps.SourceRecordMap))
         .Add("SUBM", "record-SUBM", GedcomVersions.Both, static (document, record, scope) =>
             document.Submitters.Add(scope.Context.MapRecord(record, scope, new SubmitterRecord(), SubmitterMap, RecordKind.Submitter)),
-            pointer: PointerShape.Empty, takesXref: true)
-        .Add("TRLR", "TRLR", GedcomVersions.Both, MapTrailer, single: true, pointer: PointerShape.Empty)
+            pointer: PointerShape.Empty, takesXref: true,
+            write: static (document, scope) => scope.Records(document.SubmittersOrNull, SubmitterMap))
+        .Add("TRLR", "TRLR", GedcomVersions.Both, MapTrailer, single: true, pointer: PointerShape.Empty, write: PlacedByDocumentWriter)
         .Add("NOTE", "g551-record-NOTE", GedcomVersions.V551, static (document, record, scope) =>
             document.SharedNotes.Add(scope.Context.MapRecord(record, scope, new SharedNoteRecord { Text = record.Value }, SharedNoteMaps.SharedNoteMap, RecordKind.SharedNote)),
-            takesXref: true)
+            takesXref: true,
+            write: WriteSharedNotes, writtenInOtherVersionAs: "SNOTE")
         .Add("SUBN", "g551-record-SUBN", GedcomVersions.V551, static (document, record, scope) =>
             document.Submission = scope.Context.MapRecord(record, scope, new SubmissionRecord(), HeaderMaps.SubmissionMap, RecordKind.Submission),
-            single: true, pointer: PointerShape.Empty, takesXref: true);
+            single: true, pointer: PointerShape.Empty, takesXref: true,
+            write: static (document, scope) => scope.Record(document.Submission, HeaderMaps.SubmissionMap));
 
     // The 5.5.1 identifier tags a record allows; 7.0 allows REFN, UID and EXID in every record.
     [Flags]
@@ -177,6 +194,15 @@ internal static class RecordMaps
 
     private static void MapCreation(GedcomRecord record, GedcomStructure child, MapScope scope) =>
         record.Creation = scope.Context.Element(child, scope, new CreationDate(), CommonMaps.CreationDateMap);
+
+    // HEAD and TRLR are written by GedcomDocumentWriter, first and last (Ruling 6), so their rules write nothing here.
+    private static void PlacedByDocumentWriter(GedcomDocument document, WriteScope scope)
+    {
+    }
+
+    // The shared notes carry their text on the record line; the version's rule (7.0 SNOTE, 5.5.1 NOTE) writes them.
+    private static void WriteSharedNotes(GedcomDocument document, WriteScope scope) =>
+        scope.Records(document.SharedNotesOrNull, SharedNoteMaps.SharedNoteMap, static note => note.Text);
 
     // TRLR holds nothing. A payload or an xref is rejected by its rule; one with substructures is kept whole here, so
     // nothing is lost.

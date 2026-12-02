@@ -40,6 +40,10 @@ internal static class DiagnosticMessages
         GedcomDiagnosticCode.UnparsedAge => (GedcomDiagnosticSeverity.Warning, TagPlaceholder + " is not an age this library can read; it was kept as written."),
         GedcomDiagnosticCode.ValueNotValidHere => (GedcomDiagnosticSeverity.Warning, TagPlaceholder + " is not valid in this GEDCOM version or at this position; it was kept as written."),
         GedcomDiagnosticCode.DateNotSortable => (GedcomDiagnosticSeverity.Info, TagPlaceholder + " uses a calendar or year this library cannot place in time; it has no sort range."),
+        GedcomDiagnosticCode.HeaderValueRewritten => (GedcomDiagnosticSeverity.Info, "The header line " + TagPlaceholder + " was added or changed to name the written GEDCOM version or encoding."),
+        GedcomDiagnosticCode.NotWrittenInVersion => (GedcomDiagnosticSeverity.Warning, TagPlaceholder + " holds content this GEDCOM version cannot hold here; it was not written."),
+        GedcomDiagnosticCode.PointerFlagOnText => (GedcomDiagnosticSeverity.Warning, TagPlaceholder + " has its pointer flag set, but its value is not a pointer; it was written as text."),
+        GedcomDiagnosticCode.LineLengthExceeded => (GedcomDiagnosticSeverity.Info, "A line of " + TagPlaceholder + " could not be folded within the maximum line length and was written longer."),
         GedcomDiagnosticCode.DiagnosticsTruncated => (GedcomDiagnosticSeverity.Warning, "Further diagnostics were suppressed after the configured maximum was reached."),
         _ => throw new ArgumentOutOfRangeException(nameof(code), code, "No message template for this diagnostic code."),
     };

@@ -1,0 +1,299 @@
+using System.Globalization;
+using Gedcom.Vector.Diagnostics;
+using Gedcom.Vector.Model;
+using Gedcom.Vector.Parsing.Mapping;
+
+namespace Gedcom.Vector.Writing;
+
+/// <summary>
+/// Writes the children one <see cref="ChildRule"/> holds for <paramref name="parent"/>, through <paramref name="scope"/>:
+/// scalars at once, elements queued to be written in source order. The write side of a <see cref="ChildMapper{T}"/>.
+/// </summary>
+/// <typeparam name="T">The parent model type.</typeparam>
+/// <param name="parent">The model object whose members are written.</param>
+/// <param name="scope">The rule's tag, the level and the write context.</param>
+internal delegate void ChildWriter<in T>(T parent, WriteScope scope);
+
+/// <summary>
+/// What a <see cref="ChildWriter{T}"/> writes through: one rule under one parent, at the level of the rule's lines. In
+/// probe mode (Ruling 5) nothing is written or queued; the context only learns that something would have been.
+/// </summary>
+internal readonly struct WriteScope
+{
+    private readonly WriteContext _context;
+    private readonly ChildRule _rule;
+    private readonly int _level;
+    private readonly bool _probe;
+
+    /// <summary>Creates the scope of <paramref name="rule"/> for lines at <paramref name="level"/>.</summary>
+    internal WriteScope(WriteContext context, ChildRule rule, int level, bool probe)
+    {
+        _context = context;
+        _rule = rule;
+        _level = level;
+        _probe = probe;
+    }
+
+    /// <summary>Gets the rule's tag: the tag of every line this scope writes.</summary>
+    public string Tag => _rule.Tag;
+
+    /// <summary>Gets the rule's structure type id: the type id of every element this scope queues.</summary>
+    public string TypeId => _rule.TypeId;
+
+    /// <summary>Gets the GEDCOM version being written.</summary>
+    public GedcomSpecVersion Version => _context.Version;
+
+    /// <summary>Gets the write context, for the options of the write.</summary>
+    public WriteContext Context => _context;
+
+    /// <summary>Gets the level of the rule's lines.</summary>
+    public int Level => _level;
+
+    /// <summary>Writes one line with <paramref name="value"/>: null writes nothing, and <c>""</c> writes the bare tag.</summary>
+    public void Text(string? value)
+    {
+        if (value is not null)
+        {
+            Emit(value, isPointer: false);
+        }
+    }
+
+    /// <summary>Writes one line per value, in list order.</summary>
+    public void Texts(List<string>? values)
+    {
+        if (values is null)
+        {
+            return;
+        }
+
+        foreach (var value in values)
+        {
+            Text(value);
+        }
+    }
+
+    /// <summary>
+    /// Writes one pointer line: null writes nothing. A value that is not pointer-shaped is written as text with
+    /// <see cref="GedcomDiagnosticCode.PointerFlagOnText"/> (Ruling 9).
+    /// </summary>
+    public void Pointer(string? xref)
+    {
+        if (xref is not null)
+        {
+            Emit(xref, isPointer: true);
+        }
+    }
+
+    /// <summary>Writes one pointer line per xref, in list order.</summary>
+    public void Pointers(List<string>? xrefs)
+    {
+        if (xrefs is null)
+        {
+            return;
+        }
+
+        foreach (var xref in xrefs)
+        {
+            Pointer(xref);
+        }
+    }
+
+    /// <summary>Writes the enumeration value's <see cref="GedcomEnumValue{TEnum}.Raw"/> text verbatim; null writes nothing.</summary>
+    public void Enum<TEnum>(GedcomEnumValue<TEnum>? value)
+        where TEnum : struct, System.Enum
+    {
+        if (value is { } known)
+        {
+            Text(known.Raw);
+        }
+    }
+
+    /// <summary>Writes an integer, formatted invariantly into a stack buffer; null writes nothing.</summary>
+    public void Integer(int? value)
+    {
+        if (value is not { } number)
+        {
+            return;
+        }
+
+        Span<char> buffer = stackalloc char[11];
+        number.TryFormat(buffer, out var written, default, CultureInfo.InvariantCulture);
+        Emit(buffer[..written], isPointer: false);
+    }
+
+    /// <summary>
+    /// Writes one line now, for a scalar with leaf substructures (a <c>DATE</c> with its <c>TIME</c>): its leaves follow
+    /// through <see cref="LineScope.Leaf"/>. Null writes nothing, and the returned scope then writes no leaves.
+    /// </summary>
+    public LineScope Line(string? value, bool isPointer = false)
+    {
+        if (value is null)
+        {
+            return default;
+        }
+
+        if (_probe)
+        {
+            _context.ProbeHit();
+            return default;
+        }
+
+        _context.WriteScalar(_level, _rule.Tag, value, isPointer);
+        return new LineScope(_context, _level, _rule.Tag, outerTag: null);
+    }
+
+    /// <summary>
+    /// Queues <paramref name="element"/> with its <see cref="GedcomElement.SourceOrder"/>, to be written with
+    /// <paramref name="value"/> on its line and its children by <paramref name="map"/>. Null queues nothing.
+    /// </summary>
+    public void Element<TElement>(TElement? element, string? value, StructureMap<TElement> map, bool isPointer = false)
+        where TElement : GedcomElement
+    {
+        if (element is null)
+        {
+            return;
+        }
+
+        if (_probe)
+        {
+            _context.ProbeHit();
+            return;
+        }
+
+        _context.Enqueue(_level, WriteItem.ForElement(element, map, _rule, value, isPointer, xref: null));
+    }
+
+    /// <summary>Queues every element of <paramref name="elements"/>, each with no value on its line.</summary>
+    public void Elements<TElement>(List<TElement>? elements, StructureMap<TElement> map)
+        where TElement : GedcomElement
+    {
+        if (elements is null)
+        {
+            return;
+        }
+
+        foreach (var element in elements)
+        {
+            Element(element, null, map);
+        }
+    }
+
+    /// <summary>Queues every element of <paramref name="elements"/>, each with the value <paramref name="value"/> gives it (a static lambda).</summary>
+    public void Elements<TElement>(List<TElement>? elements, StructureMap<TElement> map, Func<TElement, string?> value, bool isPointer = false)
+        where TElement : GedcomElement
+    {
+        if (elements is null)
+        {
+            return;
+        }
+
+        foreach (var element in elements)
+        {
+            Element(element, value(element), map, isPointer);
+        }
+    }
+
+    /// <summary>
+    /// Queues a level-0 <paramref name="record"/> with its <see cref="GedcomRecord.Xref"/> (none when it is empty) and
+    /// <paramref name="value"/> on its line. Null queues nothing.
+    /// </summary>
+    public void Record<TRecord>(TRecord? record, StructureMap<TRecord> map, string? value = null)
+        where TRecord : GedcomRecord
+    {
+        if (record is null)
+        {
+            return;
+        }
+
+        if (_probe)
+        {
+            _context.ProbeHit();
+            return;
+        }
+
+        _context.Enqueue(_level, WriteItem.ForElement(record, map, _rule, value, isPointer: false, record.Xref.Length == 0 ? null : record.Xref));
+    }
+
+    /// <summary>Queues every record of <paramref name="records"/>, each with the value <paramref name="value"/> gives it (a static lambda), if any.</summary>
+    public void Records<TRecord>(List<TRecord>? records, StructureMap<TRecord> map, Func<TRecord, string?>? value = null)
+        where TRecord : GedcomRecord
+    {
+        if (records is null)
+        {
+            return;
+        }
+
+        foreach (var record in records)
+        {
+            Record(record, map, value?.Invoke(record));
+        }
+    }
+
+    /// <summary>Raises <paramref name="code"/> at this rule's tag path; nothing in probe mode.</summary>
+    public void Report(GedcomDiagnosticCode code)
+    {
+        if (!_probe)
+        {
+            _context.Report(code, _rule.Tag);
+        }
+    }
+
+    private void Emit(ReadOnlySpan<char> value, bool isPointer)
+    {
+        if (_probe)
+        {
+            _context.ProbeHit();
+            return;
+        }
+
+        _context.WriteScalar(_level, _rule.Tag, value, isPointer);
+    }
+}
+
+/// <summary>A line <see cref="WriteScope.Line"/> wrote (or did not), for writing its leaf substructures.</summary>
+internal readonly struct LineScope
+{
+    private readonly WriteContext? _context;
+    private readonly int _level;
+    private readonly string? _tag;
+    private readonly string? _outerTag;
+
+    internal LineScope(WriteContext context, int level, string tag, string? outerTag)
+    {
+        _context = context;
+        _level = level;
+        _tag = tag;
+        _outerTag = outerTag;
+    }
+
+    /// <summary>Gets a value indicating whether the line was written; only then are its leaves.</summary>
+    public bool IsWritten => _context is not null;
+
+    /// <summary>
+    /// Writes one leaf at the next level when this line was written and <paramref name="value"/> is not null, and returns
+    /// its scope, so a leaf can have leaves of its own (<c>FORM.MEDI.PHRASE</c>). A diagnostic at a leaf names its
+    /// line's tag and, for a nested leaf, the tag above it.
+    /// </summary>
+    public LineScope Leaf(string tag, string? value, bool isPointer = false)
+    {
+        if (_context is null || value is null)
+        {
+            return default;
+        }
+
+        if (_outerTag is not null)
+        {
+            _context.PushPath(_outerTag);
+        }
+
+        _context.PushPath(_tag!);
+        _context.WriteScalar(_level + 1, tag, value, isPointer);
+        _context.PopPath();
+        if (_outerTag is not null)
+        {
+            _context.PopPath();
+        }
+
+        return new LineScope(_context, _level + 1, tag, _tag);
+    }
+}

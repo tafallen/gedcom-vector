@@ -1,0 +1,237 @@
+using System.Text;
+using Gedcom.Vector.Diagnostics;
+using Gedcom.Vector.Model;
+using Gedcom.Vector.Parsing;
+using Gedcom.Vector.Writing;
+using Xunit;
+
+namespace Gedcom.Vector.Tests.Writing;
+
+public class GedcomDocumentWriterTests
+{
+    private const string Secret = "PRIVATE-SENTINEL-93b2";
+
+    private static readonly GedcomWriteOptions Lf = new() { LineEnding = GedcomLineEnding.Lf };
+
+    private static string[] LevelZeroLines(string text) =>
+        [.. text.Split('\n', StringSplitOptions.RemoveEmptyEntries).Where(line => line.StartsWith("0 ", StringComparison.Ordinal))];
+
+    private static GedcomDocument Document(GedcomSpecVersion version) => new() { SourceVersion = version };
+
+    [Fact]
+    public void HeadFirstAndTrailerLast()
+    {
+        var document = Document(GedcomSpecVersion.Gedcom551);
+        document.Header.SourceOrder = 2;
+        document.ExtensionRecords.Add(new ExtensionRecord { Structure = new GedcomStructure { Tag = "_PLAC", Value = "x" }, SourceOrder = 0 });
+        document.Families.Add(new Family { Xref = "@F1@", SourceOrder = 1 });
+        document.Individuals.Add(new Individual { Xref = "@I1@", SourceOrder = 3 });
+        document.Sources.Add(new SourceRecord { Xref = "@S1@" });
+
+        var text = GedcomDocumentWriter.WriteToString(document, Lf, out var result);
+
+        Assert.Equal(["0 HEAD", "0 _PLAC x", "0 @F1@ FAM", "0 @I1@ INDI", "0 @S1@ SOUR", "0 TRLR"], LevelZeroLines(text));
+        Assert.StartsWith("0 HEAD\n", text, StringComparison.Ordinal);
+        Assert.EndsWith("\n0 TRLR\n", text, StringComparison.Ordinal);
+        Assert.DoesNotContain(result.Diagnostics, d => d.Code == GedcomDiagnosticCode.NotWrittenInVersion);
+    }
+
+    [Fact]
+    public void CodeBuiltRecordsFollowInRuleOrder()
+    {
+        var document = Document(GedcomSpecVersion.Gedcom70);
+        document.Submitters.Add(new SubmitterRecord { Xref = "@U1@" });
+        document.Sources.Add(new SourceRecord { Xref = "@S1@" });
+        document.SharedNotes.Add(new SharedNoteRecord { Xref = "@N1@", Text = "shared" });
+        document.Repositories.Add(new RepositoryRecord { Xref = "@R1@" });
+        document.Multimedia.Add(new MultimediaRecord { Xref = "@O1@" });
+        document.Individuals.Add(new Individual { Xref = "@I1@" });
+        document.Families.Add(new Family { Xref = "@F1@" });
+
+        var text = GedcomDocumentWriter.WriteToString(document, Lf, out _);
+
+        Assert.Equal(
+            ["0 HEAD", "0 @F1@ FAM", "0 @I1@ INDI", "0 @O1@ OBJE", "0 @R1@ REPO", "0 @N1@ SNOTE shared", "0 @S1@ SOUR", "0 @U1@ SUBM", "0 TRLR"],
+            LevelZeroLines(text));
+    }
+
+    [Fact]
+    public void SharedNoteRecordsUseTheVersionsTag()
+    {
+        var document = Document(GedcomSpecVersion.Gedcom551);
+        document.SharedNotes.Add(new SharedNoteRecord { Xref = "@N1@", Text = "a\nb" });
+
+        var text = GedcomDocumentWriter.WriteToString(document, Lf, out var result);
+
+        Assert.Contains("\n0 @N1@ NOTE a\n1 CONT b\n", text, StringComparison.Ordinal);
+        Assert.Empty(result.Diagnostics);
+    }
+
+    [Fact]
+    public void SubmissionIn70RaisesNotWrittenInVersion()
+    {
+        var document = Document(GedcomSpecVersion.Gedcom70);
+        document.Submission = new SubmissionRecord { Xref = "@B1@" };
+
+        var text = GedcomDocumentWriter.WriteToString(document, Lf, out var result);
+
+        Assert.DoesNotContain("SUBN", text, StringComparison.Ordinal);
+        var diagnostic = Assert.Single(result.Diagnostics);
+        Assert.Equal(GedcomDiagnosticCode.NotWrittenInVersion, diagnostic.Code);
+        Assert.Equal("SUBN", diagnostic.TagPath);
+    }
+
+    [Fact]
+    public void RecordWithoutXrefIsWrittenWithoutOne()
+    {
+        var document = Document(GedcomSpecVersion.Gedcom551);
+        document.Individuals.Add(new Individual());
+
+        var text = GedcomDocumentWriter.WriteToString(document, Lf, out _);
+
+        Assert.Contains("\n0 INDI\n", text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void DefaultsAreUtf8WithoutBomAndCrLf()
+    {
+        var document = Document(GedcomSpecVersion.Gedcom70);
+        using var stream = new MemoryStream();
+
+        GedcomDocumentWriter.Write(document, stream);
+
+        var bytes = stream.ToArray();
+        Assert.Equal((byte)'0', bytes[0]);
+        Assert.Equal("0 HEAD\r\n", Encoding.UTF8.GetString(bytes)[..8]);
+        Assert.EndsWith("0 TRLR\r\n", Encoding.UTF8.GetString(bytes), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void TargetVersionDifferentFromSourceThrows()
+    {
+        var document = Document(GedcomSpecVersion.Gedcom551);
+        using var stream = new MemoryStream();
+
+        Assert.Throws<NotSupportedException>(() =>
+            GedcomDocumentWriter.Write(document, stream, new GedcomWriteOptions { TargetVersion = GedcomSpecVersion.Gedcom70 }));
+        Assert.Equal(0, stream.Length);
+    }
+
+    [Fact]
+    public void Utf16With70Throws()
+    {
+        var document = Document(GedcomSpecVersion.Gedcom70);
+        using var stream = new MemoryStream();
+
+        Assert.Throws<ArgumentException>(() =>
+            GedcomDocumentWriter.Write(document, stream, new GedcomWriteOptions { Encoding = GedcomOutputEncoding.Utf16 }));
+        Assert.Equal(0, stream.Length);
+    }
+
+    [Fact]
+    public void Utf16Writes551WithBom()
+    {
+        var document = Document(GedcomSpecVersion.Gedcom551);
+        document.Individuals.Add(new Individual { Xref = "@I1@" });
+        var options = new GedcomWriteOptions { Encoding = GedcomOutputEncoding.Utf16 };
+        using var stream = new MemoryStream();
+
+        GedcomDocumentWriter.Write(document, stream, options);
+
+        var bytes = stream.ToArray();
+        Assert.Equal(0xFF, bytes[0]);
+        Assert.Equal(0xFE, bytes[1]);
+        Assert.Equal(GedcomDocumentWriter.WriteToString(document, options, out _), Encoding.Unicode.GetString(bytes, 2, bytes.Length - 2));
+    }
+
+    [Fact]
+    public void ExtensionPointerFlagOnTextRaises4003AndWritesText()
+    {
+        var document = Document(GedcomSpecVersion.Gedcom70);
+        var individual = new Individual { Xref = "@I1@" };
+        individual.Extensions.Add(new GedcomExtension { Structure = new GedcomStructure { Tag = "_X", Value = Secret, ValueIsPointer = true } });
+        document.Individuals.Add(individual);
+
+        var text = GedcomDocumentWriter.WriteToString(document, Lf, out var result);
+
+        Assert.Contains("\n0 @I1@ INDI\n1 _X " + Secret + "\n", text, StringComparison.Ordinal);
+        var diagnostic = Assert.Single(result.Diagnostics);
+        Assert.Equal(GedcomDiagnosticCode.PointerFlagOnText, diagnostic.Code);
+        Assert.Equal(GedcomDiagnosticSeverity.Warning, diagnostic.Severity);
+        Assert.Equal("@I1@", diagnostic.RecordXref);
+        Assert.Equal("INDI._X", diagnostic.TagPath);
+        Assert.Null(diagnostic.Line);
+        Assert.DoesNotContain(Secret, diagnostic.ToString(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void InvalidExtensionTagThrowsBeforeAnyByteIsWritten()
+    {
+        var document = Document(GedcomSpecVersion.Gedcom551);
+        var individual = new Individual { Xref = "@I1@" };
+        individual.Extensions.Add(new GedcomExtension { Structure = new GedcomStructure { Tag = "_A B", Value = Secret } });
+        document.Individuals.Add(individual);
+        using var stream = new MemoryStream();
+
+        var error = Assert.Throws<InvalidOperationException>(() => GedcomDocumentWriter.Write(document, stream));
+
+        Assert.Equal(0, stream.Length);
+        Assert.Contains("INDI", error.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain(Secret, error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void InvalidRecordXrefThrowsBeforeAnyByteIsWritten()
+    {
+        var document = Document(GedcomSpecVersion.Gedcom551);
+        document.Individuals.Add(new Individual { Xref = "@I 1@" });
+        using var stream = new MemoryStream();
+
+        Assert.Throws<InvalidOperationException>(() => GedcomDocumentWriter.Write(document, stream));
+        Assert.Equal(0, stream.Length);
+    }
+
+    [Fact]
+    public void ExtensionRecordIsWrittenVerbatim()
+    {
+        var document = Document(GedcomSpecVersion.Gedcom551);
+        var record = new GedcomStructure { Tag = "_PLAC", Xref = "@P1@", Value = "Here" };
+        record.Children.Add(new GedcomStructure { Tag = "_X", Value = "@I1@", ValueIsPointer = true });
+        document.ExtensionRecords.Add(new ExtensionRecord { Structure = record });
+
+        var text = GedcomDocumentWriter.WriteToString(document, Lf, out var result);
+
+        Assert.Contains("\n0 @P1@ _PLAC Here\n1 _X @I1@\n0 TRLR\n", text, StringComparison.Ordinal);
+        Assert.Empty(result.Diagnostics);
+    }
+
+    [Fact]
+    public void EverySmokeFileWritesWithHeadFirstAndTrailerLast()
+    {
+        foreach (var path in CorpusPaths.SmokeFiles())
+        {
+            using var input = File.OpenRead(path);
+            var document = GedcomDocumentReader.Read(input).Document;
+
+            var text = GedcomDocumentWriter.WriteToString(document, Lf, out _);
+
+            var levelZero = LevelZeroLines(text);
+            Assert.True(levelZero[0] == "0 HEAD", Path.GetFileName(path) + " does not start with HEAD.");
+            Assert.True(levelZero[^1] == "0 TRLR", Path.GetFileName(path) + " does not end with TRLR.");
+            Assert.True(levelZero.Count(line => line == "0 TRLR") == 1, Path.GetFileName(path) + " has more than one TRLR.");
+        }
+    }
+
+    [Fact]
+    public void WritingDoesNotChangeTheDocument()
+    {
+        var document = Document(GedcomSpecVersion.Gedcom551);
+
+        GedcomDocumentWriter.WriteToString(document, Lf, out _);
+
+        Assert.Null(document.IndividualsOrNull);
+        Assert.Null(document.ExtensionRecordsOrNull);
+        Assert.Null(document.DiagnosticsOrNull);
+        Assert.Null(document.Header.ExtensionsOrNull);
+    }
+}

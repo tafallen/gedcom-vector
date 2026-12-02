@@ -111,6 +111,23 @@ public enum GedcomDiagnosticCode
     /// <summary>A date uses a calendar or year this library cannot place in time, so it has no sort range (Info).</summary>
     DateNotSortable = 3015,
 
+    /// <summary>
+    /// The writer added or changed a required header line (<c>GEDC.VERS</c>, the 5.5.1 <c>GEDC.FORM</c> or <c>CHAR</c>) so
+    /// that it names the written version and encoding (Info).
+    /// </summary>
+    HeaderValueRewritten = 4001,
+
+    /// <summary>
+    /// A model member holds content the written GEDCOM version cannot hold at this position; it was not written (Warning).
+    /// </summary>
+    NotWrittenInVersion = 4002,
+
+    /// <summary>A structure has its pointer flag set on a value that is not a pointer; it was written as text (Warning).</summary>
+    PointerFlagOnText = 4003,
+
+    /// <summary>A line could not be folded within the maximum line length and was written longer (Info).</summary>
+    LineLengthExceeded = 4004,
+
     /// <summary>The configured maximum number of diagnostics was reached and further ones were suppressed (Warning).</summary>
     DiagnosticsTruncated = 9001,
 }

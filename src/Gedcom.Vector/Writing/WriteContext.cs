@@ -1,0 +1,384 @@
+using System.Runtime.InteropServices;
+using System.Text;
+using Gedcom.Vector.Diagnostics;
+using Gedcom.Vector.Model;
+using Gedcom.Vector.Parsing;
+using Gedcom.Vector.Parsing.Mapping;
+
+namespace Gedcom.Vector.Writing;
+
+/// <summary>
+/// The state of one document write shared by every <see cref="ChildWriter{T}"/>: the version and options, the line
+/// writers (the body, and the header written last into its own buffer), the diagnostics with the current record xref
+/// and tag path, one pooled queue per level, and the extension URIs written so far. As the line writers' observer it
+/// raises <see cref="GedcomDiagnosticCode.LineLengthExceeded"/> and <see cref="GedcomDiagnosticCode.PointerFlagOnText"/>
+/// at the current path.
+/// </summary>
+internal sealed class WriteContext : ILineWriterObserver, IDisposable
+{
+    private const int MaxDiagnostics = 10_000;
+
+    private readonly List<string> _path = new(16);
+    private readonly List<List<WriteItem>> _queues = [];
+    private readonly DiagnosticBag _diagnostics = new(MaxDiagnostics);
+    private readonly GedcomLineWriter _body;
+    private GedcomLineWriter? _head;
+    private GedcomLineWriter _writer;
+    private Dictionary<string, string>? _uriByTag;
+    private List<KeyValuePair<string, string>>? _uris;
+    private string? _recordXref;
+    private string _lineTag = "";
+    private GedcomStructure? _extensionRoot;
+    private bool _probeHit;
+    private bool _quiet;
+
+    /// <summary>Creates the context of one write in <paramref name="version"/>.</summary>
+    public WriteContext(GedcomSpecVersion version, GedcomWriteOptions options)
+    {
+        ArgumentNullException.ThrowIfNull(options);
+        Version = version;
+        Versions = version == GedcomSpecVersion.Gedcom70 ? GedcomVersions.V70 : GedcomVersions.V551;
+        Options = options;
+        _body = new GedcomLineWriter(version, options.LineEnding, options.MaxLineLength, this);
+        _writer = _body;
+    }
+
+    /// <summary>Gets the GEDCOM version being written.</summary>
+    public GedcomSpecVersion Version { get; }
+
+    /// <summary>Gets <see cref="Version"/> as a rule filter.</summary>
+    public GedcomVersions Versions { get; }
+
+    /// <summary>Gets the options of the write.</summary>
+    public GedcomWriteOptions Options { get; }
+
+    /// <summary>Gets the diagnostics raised so far, in the order raised.</summary>
+    public IReadOnlyList<GedcomDiagnostic> Diagnostics => _diagnostics.Items;
+
+    /// <summary>
+    /// Gets every extension tag written with an <see cref="GedcomStructure.ExtensionUri"/> (including those met in the
+    /// <c>HEAD</c> dry run), in first-seen order with the first URI seen for each tag. Collected for 7.0 writes only,
+    /// for <c>HEAD.SCHMA</c>.
+    /// </summary>
+    internal IReadOnlyList<KeyValuePair<string, string>> ExtensionUris => (IReadOnlyList<KeyValuePair<string, string>>?)_uris ?? [];
+
+    /// <summary>Gets the buffer of everything but the header.</summary>
+    internal GedcomLineWriter Body => _body;
+
+    /// <summary>Gets the buffer the header is written into.</summary>
+    internal GedcomLineWriter Head => _head ??= new GedcomLineWriter(Version, Options.LineEnding, Options.MaxLineLength, this);
+
+    /// <summary>
+    /// Writes <paramref name="element"/> at <paramref name="level"/>: its line (<paramref name="tag"/>, the optional
+    /// <paramref name="xref"/> and <paramref name="value"/>), then its children with <paramref name="map"/> under
+    /// <paramref name="typeId"/>. A level-0 element starts a record: its xref and the tag path are reset.
+    /// </summary>
+    /// <exception cref="InvalidOperationException"><paramref name="xref"/> cannot be written as GEDCOM text.</exception>
+    public void WriteElement<TElement>(TElement element, string tag, string typeId, StructureMap<TElement> map, int level, string? value = null, string? xref = null)
+        where TElement : class
+    {
+        ArgumentNullException.ThrowIfNull(element);
+        ArgumentNullException.ThrowIfNull(map);
+        WriteElementLine(level, xref, tag, value, isPointer: false);
+        _path.Add(tag);
+        map.WriteChildren(element, typeId, this, level + 1);
+        _path.RemoveAt(_path.Count - 1);
+    }
+
+    /// <summary>
+    /// Writes <paramref name="header"/> as <c>HEAD</c> into <see cref="Head"/> with <paramref name="map"/>. A dry run
+    /// raises no diagnostic and keeps no text; it only collects the extension URIs, so that <c>SCHMA</c> can list them.
+    /// </summary>
+    internal void WriteHeader(Header header, StructureMap<Header> map, bool dryRun)
+    {
+        _writer = Head;
+        _quiet = dryRun;
+        try
+        {
+            WriteElement(header, "HEAD", "HEAD", map, 0);
+        }
+        finally
+        {
+            _quiet = false;
+            _writer = _body;
+            if (dryRun)
+            {
+                // Dispose returns the chunks and empties the writer, which stays usable for the real header.
+                _head?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>Writes <c>0 TRLR</c> at the end of the body.</summary>
+    internal void WriteTrailer()
+    {
+        _lineTag = "TRLR";
+        _body.WriteLine(0, null, "TRLR", default, isPointer: false);
+    }
+
+    /// <summary>Returns the text written into the body (for tests).</summary>
+    internal string GetText() => string.Create(_body.Length, _body, static (span, body) => body.CopyTo(span));
+
+    /// <summary>Returns the empty queue for children at <paramref name="level"/>; one list per level, reused.</summary>
+    internal void OpenQueue(int level)
+    {
+        while (_queues.Count <= level)
+        {
+            _queues.Add([]);
+        }
+
+        _queues[level].Clear();
+    }
+
+    /// <summary>Queues <paramref name="item"/> among the children at <paramref name="level"/>.</summary>
+    internal void Enqueue(int level, WriteItem item)
+    {
+        var queue = _queues[level];
+        queue.Add(item with { Sequence = queue.Count });
+    }
+
+    /// <summary>Queues <paramref name="extensions"/> among the children at <paramref name="level"/>.</summary>
+    internal void EnqueueExtensions(List<GedcomExtension>? extensions, int level)
+    {
+        if (extensions is null)
+        {
+            return;
+        }
+
+        foreach (var extension in extensions)
+        {
+            Enqueue(level, WriteItem.ForExtension(extension.Structure, extension.SourceOrder));
+        }
+    }
+
+    /// <summary>Queues the level-0 <paramref name="records"/>.</summary>
+    internal void EnqueueExtensionRecords(List<ExtensionRecord>? records)
+    {
+        if (records is null)
+        {
+            return;
+        }
+
+        foreach (var record in records)
+        {
+            Enqueue(0, WriteItem.ForExtension(record.Structure, record.SourceOrder));
+        }
+    }
+
+    /// <summary>Writes the children queued at <paramref name="level"/> in <see cref="WriteItem.Compare"/> order and empties the queue.</summary>
+    internal void FlushQueue(int level)
+    {
+        var queue = _queues[level];
+        if (queue.Count > 1 && !WriteItem.IsSorted(CollectionsMarshal.AsSpan(queue)))
+        {
+            queue.Sort(WriteItem.Compare);
+        }
+
+        // Writing an item fills the queues of deeper levels only, so this queue is not changed while it is read.
+        for (var i = 0; i < queue.Count; i++)
+        {
+            WriteQueued(queue[i], level);
+        }
+
+        queue.Clear();
+    }
+
+    /// <summary>
+    /// Writes one scalar line now. A pointer value that is not pointer-shaped is written as text with
+    /// <see cref="GedcomDiagnosticCode.PointerFlagOnText"/> (Ruling 9).
+    /// </summary>
+    internal void WriteScalar(int level, string tag, ReadOnlySpan<char> value, bool isPointer)
+    {
+        if (isPointer && !value.IsEmpty && !GedcomValueCodec.IsPointer(value))
+        {
+            Report(GedcomDiagnosticCode.PointerFlagOnText, tag);
+            isPointer = false;
+        }
+
+        _lineTag = tag;
+        _writer.WriteLine(level, null, tag, value, isPointer);
+    }
+
+    /// <summary>Records that a writer in probe mode would have written something.</summary>
+    internal void ProbeHit() => _probeHit = true;
+
+    /// <summary>Starts a probe (Ruling 5).</summary>
+    internal void BeginProbe() => _probeHit = false;
+
+    /// <summary>Ends a probe and returns whether its writer would have written anything.</summary>
+    internal bool EndProbe()
+    {
+        var hit = _probeHit;
+        _probeHit = false;
+        return hit;
+    }
+
+    /// <summary>Puts <paramref name="tag"/> on the tag path; pair with <see cref="PopPath"/>.</summary>
+    internal void PushPath(string tag) => _path.Add(tag);
+
+    /// <summary>Removes the tag <see cref="PushPath"/> added.</summary>
+    internal void PopPath() => _path.RemoveAt(_path.Count - 1);
+
+    /// <summary>
+    /// Raises <paramref name="code"/> at the tag path plus <paramref name="tag"/>, with the record xref and no line, and
+    /// <paramref name="tag"/> as the message argument. Nothing is raised during the header dry run.
+    /// </summary>
+    internal void Report(GedcomDiagnosticCode code, string tag) => Report(code, DiagnosticArguments.SafeTag(tag) ?? "?", DiagnosticArguments.SafeTag(tag));
+
+    /// <inheritdoc/>
+    void ILineWriterObserver.LineLengthExceeded() => Report(GedcomDiagnosticCode.LineLengthExceeded, _lineTag);
+
+    /// <inheritdoc/>
+    void ILineWriterObserver.PointerFlagOnText(GedcomStructure structure)
+    {
+        if (_quiet)
+        {
+            return;
+        }
+
+        var suffix = _extensionRoot is null ? DiagnosticArguments.SafeTag(structure.Tag) ?? "?" : GedcomStructure.FindPath(_extensionRoot, structure);
+        Report(GedcomDiagnosticCode.PointerFlagOnText, suffix, DiagnosticArguments.SafeTag(structure.Tag));
+    }
+
+    /// <summary>Returns the line writers' chunks to the pool.</summary>
+    public void Dispose()
+    {
+        _body.Dispose();
+        _head?.Dispose();
+        foreach (var queue in _queues)
+        {
+            queue.Clear();
+        }
+    }
+
+    private static bool IsWritableXref(string xref) =>
+        xref.Length > 0 && xref[0] == '@' && xref.AsSpan().IndexOfAny(' ', '\r', '\n') < 0;
+
+    private void WriteQueued(in WriteItem item, int level)
+    {
+        if (item.Structure is { } structure)
+        {
+            WriteExtension(structure, level);
+            return;
+        }
+
+        var tag = item.Rule!.Tag;
+        WriteElementLine(level, item.Xref, tag, item.Value, item.IsPointer);
+        _path.Add(tag);
+        item.Map!.WriteElement(item.Element!, item.Rule.TypeId, this, level);
+        _path.RemoveAt(_path.Count - 1);
+    }
+
+    private void WriteElementLine(int level, string? xref, string tag, string? value, bool isPointer)
+    {
+        if (level == 0)
+        {
+            BeginRecord(xref);
+        }
+
+        if (xref is not null && !IsWritableXref(xref))
+        {
+            throw new InvalidOperationException(
+                "A " + (DiagnosticArguments.SafeTag(tag) ?? "?") + " record has an xref that cannot be written as GEDCOM text: it is empty, does not start with @, or has a space or a line break.");
+        }
+
+        if (isPointer && !string.IsNullOrEmpty(value) && !GedcomValueCodec.IsPointer(value))
+        {
+            Report(GedcomDiagnosticCode.PointerFlagOnText, tag);
+            isPointer = false;
+        }
+
+        _lineTag = tag;
+        _writer.WriteLine(level, xref, tag, value.AsSpan(), isPointer);
+    }
+
+    private void WriteExtension(GedcomStructure structure, int level)
+    {
+        if (level == 0)
+        {
+            BeginRecord(structure.Xref);
+        }
+
+        if (Version == GedcomSpecVersion.Gedcom70)
+        {
+            CollectUris(structure);
+        }
+
+        _extensionRoot = structure;
+        _lineTag = structure.Tag;
+        try
+        {
+            _writer.WriteStructure(structure, level);
+        }
+        catch (InvalidOperationException exception)
+        {
+            var where = _path.Count == 0 ? "at level 0" : "under " + BuildPath(null);
+            var record = _recordXref is null ? "" : " in record " + _recordXref;
+            throw new InvalidOperationException("An extension " + where + record + " cannot be written. " + exception.Message, exception);
+        }
+        finally
+        {
+            _extensionRoot = null;
+        }
+    }
+
+    private void CollectUris(GedcomStructure structure)
+    {
+        if (structure.ExtensionUri is { } uri)
+        {
+            _uriByTag ??= new Dictionary<string, string>(StringComparer.Ordinal);
+            if (_uriByTag.TryAdd(structure.Tag, uri))
+            {
+                (_uris ??= []).Add(new KeyValuePair<string, string>(structure.Tag, uri));
+            }
+        }
+
+        foreach (var child in structure.ChildSpan)
+        {
+            CollectUris(child);
+        }
+    }
+
+    private void BeginRecord(string? xref)
+    {
+        _recordXref = DiagnosticArguments.SafeXref(xref);
+        _path.Clear();
+    }
+
+    private void Report(GedcomDiagnosticCode code, string suffix, string? tag)
+    {
+        if (_quiet)
+        {
+            return;
+        }
+
+        _diagnostics.Add(code, line: null, _recordXref, _diagnostics.IsFull ? null : BuildPath(suffix), tag);
+    }
+
+    // The dot path of the tag path plus suffix ("?" for an unsafe tag). Built only when a diagnostic is raised.
+    private string BuildPath(string? suffix)
+    {
+        var builder = new StringBuilder();
+        foreach (var segment in _path)
+        {
+            if (builder.Length > 0)
+            {
+                builder.Append('.');
+            }
+
+            builder.Append(DiagnosticArguments.SafeTag(segment) ?? "?");
+        }
+
+        if (suffix is not null)
+        {
+            if (builder.Length > 0)
+            {
+                builder.Append('.');
+            }
+
+            builder.Append(suffix);
+        }
+
+        return builder.ToString();
+    }
+}

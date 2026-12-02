@@ -1,6 +1,7 @@
 using System.Collections.Frozen;
 using Gedcom.Vector.Diagnostics;
 using Gedcom.Vector.Model;
+using Gedcom.Vector.Writing;
 
 namespace Gedcom.Vector.Parsing.Mapping;
 
@@ -46,6 +47,7 @@ internal abstract class ChildRule
         RecordKind? target,
         bool takesXref,
         bool overflowsToList,
+        string? writtenInOtherVersionAs,
         int index)
     {
         ArgumentException.ThrowIfNullOrEmpty(tag);
@@ -74,6 +76,7 @@ internal abstract class ChildRule
         Target = target;
         TakesXref = takesXref;
         OverflowsToList = overflowsToList;
+        WrittenInOtherVersionAs = writtenInOtherVersionAs;
         Index = index;
     }
 
@@ -114,6 +117,16 @@ internal abstract class ChildRule
     /// <see cref="GedcomDiagnosticCode.CardinalityExceeded"/>. <see cref="Single"/> keeps the spec's cardinality.
     /// </summary>
     public bool OverflowsToList { get; }
+
+    /// <summary>
+    /// Gets the tag under which the other GEDCOM version writes this rule's content, when it differs (the 7.0
+    /// <c>SNOTE</c> record and the 5.5.1 <c>NOTE</c> record name each other). While a rule for that tag exists in the
+    /// version being written, this rule is not probed for <see cref="GedcomDiagnosticCode.NotWrittenInVersion"/> (Ruling 5).
+    /// </summary>
+    public string? WrittenInOtherVersionAs { get; }
+
+    /// <summary>Gets a value indicating whether the rule has a write delegate.</summary>
+    public abstract bool HasWriter { get; }
 
     /// <summary>Gets the rule's position in its map, in declaration order.</summary>
     internal int Index { get; }
@@ -182,15 +195,27 @@ internal sealed class ChildRule<T> : ChildRule
         RecordKind? target,
         bool takesXref,
         bool overflowsToList,
+        ChildWriter<T>? write,
+        string? writtenInOtherVersionAs,
         int index)
-        : base(tag, typeId, versions, under, single, pointer, target, takesXref, overflowsToList, index)
+        : base(tag, typeId, versions, under, single, pointer, target, takesXref, overflowsToList, writtenInOtherVersionAs, index)
     {
         ArgumentNullException.ThrowIfNull(map);
         Map = map;
+        Write = write;
     }
 
     /// <summary>Gets the delegate that maps the child. It records the child (and what it consumes) in the accounting, normally through a <see cref="MapContext"/> helper.</summary>
     public ChildMapper<T> Map { get; }
+
+    /// <summary>
+    /// Gets the delegate that writes the parent's members this rule holds, or null when the rule has none yet (Tasks 5
+    /// to 7 add them) or is a rule of a parts map, whose substructures the owning scalar writes.
+    /// </summary>
+    public ChildWriter<T>? Write { get; }
+
+    /// <inheritdoc/>
+    public override bool HasWriter => Write is not null;
 }
 
 /// <summary>The child rules of one or more structure types, and the type ids it serves, for <see cref="MappingRegistry"/>.</summary>
@@ -215,6 +240,20 @@ internal abstract class StructureMap
 
     /// <summary>Returns the rule for <paramref name="tag"/> in <paramref name="version"/> under a parent of type <paramref name="parentTypeId"/>, if any.</summary>
     public abstract ChildRule? FindRule(string tag, GedcomVersions version, string parentTypeId);
+
+    /// <summary>
+    /// Gets a value indicating whether this is a parts map: one whose model type is neither a <see cref="GedcomElement"/>
+    /// nor the document, so it reads the substructures of one scalar value (a date's <c>TIME</c> and <c>PHRASE</c>).
+    /// Its rules have no writers; the owning scalar's writer writes them through <see cref="LineScope.Leaf"/>.
+    /// </summary>
+    internal abstract bool IsPartsMap { get; }
+
+    /// <summary>
+    /// Writes the children of <paramref name="element"/>, whose own line is at <paramref name="level"/> and whose type id
+    /// is <paramref name="typeId"/>, at <paramref name="level"/> + 1 (see <see cref="StructureMap{T}.WriteChildren"/>).
+    /// </summary>
+    /// <exception cref="InvalidOperationException"><paramref name="element"/> is not of this map's model type.</exception>
+    internal abstract void WriteElement(GedcomElement element, string typeId, WriteContext context, int level);
 }
 
 /// <summary>
@@ -228,6 +267,9 @@ internal sealed class StructureMap<T> : StructureMap
     // Above this many rules the per-call Single tracking moves from the stack to the heap.
     private const int MaxStackRules = 256;
 
+    private static readonly bool PartsModel =
+        !typeof(GedcomElement).IsAssignableFrom(typeof(T)) && typeof(T) != typeof(GedcomDocument);
+
     private readonly List<ChildRule<T>> _rules = [];
     private FrozenDictionary<string, ChildRule<T>[]>? _byTag;
 
@@ -240,6 +282,9 @@ internal sealed class StructureMap<T> : StructureMap
     /// <inheritdoc/>
     public override IReadOnlyList<ChildRule> Rules => _rules;
 
+    /// <inheritdoc/>
+    internal override bool IsPartsMap => PartsModel;
+
     /// <summary>Adds a rule. Rules are declared in the 7.0 grammar's order for the structure, 5.5.1-only rules after them.</summary>
     /// <param name="tag">The child tag.</param>
     /// <param name="typeId">The child's structure type id.</param>
@@ -251,8 +296,10 @@ internal sealed class StructureMap<T> : StructureMap
     /// <param name="under">The parent type ids the rule applies under, or null for every type id the map serves.</param>
     /// <param name="takesXref">Whether the structure may carry an xref: set for the level-0 record rules only.</param>
     /// <param name="overflowsToList">Whether a repeat of a <paramref name="single"/> rule is still mapped into its list member (see <see cref="ChildRule.OverflowsToList"/>).</param>
+    /// <param name="write">The delegate that writes the parent's members this rule holds; a static lambda. Never set on a parts map.</param>
+    /// <param name="writtenInOtherVersionAs">The tag the other version writes this content under (see <see cref="ChildRule.WrittenInOtherVersionAs"/>).</param>
     /// <returns>This map.</returns>
-    /// <exception cref="InvalidOperationException">The map has already been used for mapping.</exception>
+    /// <exception cref="InvalidOperationException">The map has already been used for mapping, or a writer is given to a parts map.</exception>
     public StructureMap<T> Add(
         string tag,
         string typeId,
@@ -263,11 +310,162 @@ internal sealed class StructureMap<T> : StructureMap
         RecordKind? target = null,
         string[]? under = null,
         bool takesXref = false,
-        bool overflowsToList = false) =>
-        AddRule(new ChildRule<T>(tag, typeId, versions, map, under, single, pointer, target, takesXref, overflowsToList, _rules.Count));
+        bool overflowsToList = false,
+        ChildWriter<T>? write = null,
+        string? writtenInOtherVersionAs = null) =>
+        AddRule(new ChildRule<T>(tag, typeId, versions, map, under, single, pointer, target, takesXref, overflowsToList, write, writtenInOtherVersionAs, _rules.Count));
+
+    /// <summary>
+    /// Adds a rule for a leaf holding one string member, the text-rule helper: read with <see cref="MapContext.Leaf"/>
+    /// and then <paramref name="set"/>(parent, payload or <c>""</c>); written with <see cref="WriteScope.Text"/> of
+    /// <paramref name="get"/>(parent), so null writes nothing and <c>""</c> the bare tag.
+    /// </summary>
+    /// <param name="tag">The child tag.</param>
+    /// <param name="typeId">The child's structure type id.</param>
+    /// <param name="versions">The versions that define the tag here.</param>
+    /// <param name="get">Reads the member; a static lambda.</param>
+    /// <param name="set">Sets the member; a static lambda.</param>
+    /// <param name="single">Whether the child may appear at most once under one parent.</param>
+    /// <param name="under">The parent type ids the rule applies under, or null for every type id the map serves.</param>
+    /// <returns>This map.</returns>
+    /// <exception cref="InvalidOperationException">This is a parts map, or the map has already been used for mapping.</exception>
+    public StructureMap<T> AddText(
+        string tag,
+        string typeId,
+        GedcomVersions versions,
+        Func<T, string?> get,
+        Action<T, string> set,
+        bool single = true,
+        string[]? under = null)
+    {
+        ArgumentNullException.ThrowIfNull(get);
+        ArgumentNullException.ThrowIfNull(set);
+        if (PartsModel)
+        {
+            throw new InvalidOperationException("The text rule for " + tag + " (" + typeId + ") belongs in an element map; a parts map uses AddPart.");
+        }
+
+        return Add(
+            tag,
+            typeId,
+            versions,
+            (parent, child, scope) =>
+            {
+                if (scope.Context.Leaf(child, (GedcomElement)(object)parent, scope))
+                {
+                    set(parent, child.Value ?? "");
+                }
+            },
+            single: single,
+            under: under,
+            write: (parent, scope) => scope.Text(get(parent)));
+    }
+
+    /// <summary>
+    /// Adds a rule of a parts map: a substructure of one scalar value, read into the parts object. It has no writer:
+    /// the owning scalar's writer writes it through <see cref="LineScope.Leaf"/>.
+    /// </summary>
+    /// <param name="tag">The child tag.</param>
+    /// <param name="typeId">The child's structure type id.</param>
+    /// <param name="versions">The versions that define the tag here.</param>
+    /// <param name="map">The delegate that reads the child into the parts object; a static lambda.</param>
+    /// <param name="single">Whether the child may appear at most once under one parent.</param>
+    /// <param name="pointer">The payload shape the rule accepts.</param>
+    /// <param name="target">The record kind a pointer must name.</param>
+    /// <param name="under">The parent type ids the rule applies under, or null for every type id the map serves.</param>
+    /// <returns>This map.</returns>
+    /// <exception cref="InvalidOperationException">This is not a parts map, or the map has already been used for mapping.</exception>
+    public StructureMap<T> AddPart(
+        string tag,
+        string typeId,
+        GedcomVersions versions,
+        ChildMapper<T> map,
+        bool single = false,
+        PointerShape pointer = PointerShape.None,
+        RecordKind? target = null,
+        string[]? under = null)
+    {
+        if (!PartsModel)
+        {
+            throw new InvalidOperationException("The parts rule for " + tag + " (" + typeId + ") belongs in a parts map, whose model type is not an element.");
+        }
+
+        return Add(tag, typeId, versions, map, single, pointer, target, under);
+    }
 
     /// <inheritdoc/>
     public override ChildRule? FindRule(string tag, GedcomVersions version, string parentTypeId) => Find(tag, version, parentTypeId);
+
+    /// <inheritdoc/>
+    internal override void WriteElement(GedcomElement element, string typeId, WriteContext context, int level)
+    {
+        if (element is not T parent)
+        {
+            throw new InvalidOperationException("The map for " + ServedTypeIds[0] + " cannot write a " + element.GetType().Name + ".");
+        }
+
+        WriteChildren(parent, typeId, context, level + 1);
+    }
+
+    /// <summary>
+    /// Writes the children of <paramref name="parent"/>, a structure of type <paramref name="typeId"/>, at
+    /// <paramref name="level"/>:
+    /// <list type="number">
+    /// <item>Each rule that applies in the version written under <paramref name="typeId"/> runs its writer, in declaration
+    /// order: scalars are written at once, elements queued.</item>
+    /// <item>A rule that applies only in the other version, whose tag has no rule in the version written and whose
+    /// <see cref="ChildRule.WrittenInOtherVersionAs"/> names no rule there, runs in probe mode; if it would write anything,
+    /// <see cref="GedcomDiagnosticCode.NotWrittenInVersion"/> is raised at its tag and nothing is written (Ruling 5).</item>
+    /// <item>The parent's extensions (for the document, its extension records) are queued.</item>
+    /// <item>The queue is written: items with a <c>SourceOrder</c> in ascending order, ties in queue order, then the items
+    /// without one in queue order.</item>
+    /// </list>
+    /// </summary>
+    internal void WriteChildren(T parent, string typeId, WriteContext context, int level)
+    {
+        var versions = context.Versions;
+        var other = versions ^ GedcomVersions.Both;
+        context.OpenQueue(level);
+        foreach (var rule in _rules)
+        {
+            var write = rule.Write;
+            if (write is null)
+            {
+                continue;
+            }
+
+            if (rule.AppliesTo(versions, typeId))
+            {
+                write(parent, new WriteScope(context, rule, level, probe: false));
+            }
+            else if (rule.AppliesTo(other, typeId) && IsProbed(rule, versions, typeId))
+            {
+                context.BeginProbe();
+                write(parent, new WriteScope(context, rule, level, probe: true));
+                if (context.EndProbe())
+                {
+                    context.Report(GedcomDiagnosticCode.NotWrittenInVersion, rule.Tag);
+                }
+            }
+        }
+
+        if (parent is GedcomElement element)
+        {
+            context.EnqueueExtensions(element.ExtensionsOrNull, level);
+        }
+        else if (parent is GedcomDocument document)
+        {
+            context.EnqueueExtensionRecords(document.ExtensionRecordsOrNull);
+        }
+
+        context.FlushQueue(level);
+    }
+
+    // An other-version rule is probed unless the version written has a rule for its tag, or for the tag it is written
+    // under there.
+    private bool IsProbed(ChildRule<T> rule, GedcomVersions versions, string typeId) =>
+        Find(rule.Tag, versions, typeId) is null
+        && (rule.WrittenInOtherVersionAs is not { } writtenAs || Find(writtenAs, versions, typeId) is null);
 
     /// <summary>
     /// Maps every child of <paramref name="structure"/> into <paramref name="target"/>. A child without a rule for its
@@ -465,6 +663,12 @@ internal sealed class StructureMap<T> : StructureMap
         if (Volatile.Read(ref _byTag) is not null)
         {
             throw new InvalidOperationException("Rules cannot be added to a map that has been used for mapping.");
+        }
+
+        if (PartsModel && rule.Write is not null)
+        {
+            throw new InvalidOperationException(
+                "The rule for " + rule.Tag + " (" + rule.TypeId + ") is a parts rule; the owning scalar's writer writes it, so it takes no writer.");
         }
 
         if (rule.Under is { } under)

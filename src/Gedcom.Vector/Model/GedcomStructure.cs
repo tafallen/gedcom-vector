@@ -35,6 +35,9 @@ public sealed class GedcomStructure
     /// </summary>
     public List<GedcomStructure> Children => _children ??= [];
 
+    /// <summary>Gets the list, or null when it has not been created.</summary>
+    internal List<GedcomStructure>? ChildrenOrNull => _children;
+
     /// <summary>Gets how many substructures this structure has, without creating the list.</summary>
     internal int ChildCount => _children?.Count ?? 0;
 

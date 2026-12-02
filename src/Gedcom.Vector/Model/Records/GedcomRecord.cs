@@ -18,6 +18,9 @@ public abstract class GedcomRecord : GedcomElement, INoteOwner
     /// </summary>
     public List<Identifier> Identifiers => _identifiers ??= [];
 
+    /// <summary>Gets the list, or null when it has not been created.</summary>
+    internal List<Identifier>? IdentifiersOrNull => _identifiers;
+
     /// <summary>Gets or sets the date the record was last changed (<c>CHAN</c>).</summary>
     public ChangeDate? Change { get; set; }
 
@@ -30,4 +33,7 @@ public abstract class GedcomRecord : GedcomElement, INoteOwner
     /// created on first access.
     /// </summary>
     public List<NoteStructure> Notes => _notes ??= [];
+
+    /// <summary>Gets the list, or null when it has not been created.</summary>
+    internal List<NoteStructure>? NotesOrNull => _notes;
 }

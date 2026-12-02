@@ -44,14 +44,23 @@ public sealed class Place : GedcomElement, INoteOwner
     /// <summary>Gets the translations of the name: the 7.0 <c>TRAN</c> (<see cref="NameVariantKind.Translation"/>) and the 5.5.1 <c>FONE</c> and <c>ROMN</c> (<see cref="NameVariantKind.Phonetic"/> and <see cref="NameVariantKind.Romanised"/>), in file order.</summary>
     public List<PlaceVariant> Translations => _translations ??= [];
 
+    /// <summary>Gets the list, or null when it has not been created.</summary>
+    internal List<PlaceVariant>? TranslationsOrNull => _translations;
+
     /// <summary>Gets or sets the map coordinates (<c>MAP</c>, 7.0 <c>MAP</c>, 5.5.1 <c>PLACE_LATITUDE</c> and <c>PLACE_LONGITUDE</c>).</summary>
     public PlaceCoordinates? Coordinates { get; set; }
 
     /// <summary>Gets the identifiers of the place in other systems (7.0 <c>EXID</c>), in file order; empty in 5.5.1.</summary>
     public List<Identifier> ExternalIds => _externalIds ??= [];
 
+    /// <summary>Gets the list, or null when it has not been created.</summary>
+    internal List<Identifier>? ExternalIdsOrNull => _externalIds;
+
     /// <summary>Gets the notes on the place (<c>NOTE</c> and the 7.0 <c>SNOTE</c>).</summary>
     public List<NoteStructure> Notes => _notes ??= [];
+
+    /// <summary>Gets the list, or null when it has not been created.</summary>
+    internal List<NoteStructure>? NotesOrNull => _notes;
 
     private static System.Collections.ObjectModel.ReadOnlyCollection<string> SplitJurisdictions(string? name)
     {

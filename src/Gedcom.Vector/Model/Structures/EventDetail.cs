@@ -48,15 +48,30 @@ public sealed class EventDetail
     /// <summary>Gets the associations with other individuals (7.0 <c>ASSO</c>), in file order; empty in 5.5.1, whose events have none.</summary>
     public List<Association> Associations => _associations ??= [];
 
+    /// <summary>Gets the list, or null when it has not been created.</summary>
+    internal List<Association>? AssociationsOrNull => _associations;
+
     /// <summary>Gets the notes (<c>NOTE</c> and the 7.0 <c>SNOTE</c>), in file order.</summary>
     public List<NoteStructure> Notes => _notes ??= [];
+
+    /// <summary>Gets the list, or null when it has not been created.</summary>
+    internal List<NoteStructure>? NotesOrNull => _notes;
 
     /// <summary>Gets the source citations (<c>SOUR</c>), in file order.</summary>
     public List<SourceCitation> Citations => _citations ??= [];
 
+    /// <summary>Gets the list, or null when it has not been created.</summary>
+    internal List<SourceCitation>? CitationsOrNull => _citations;
+
     /// <summary>Gets the multimedia links (<c>OBJE</c>), in file order.</summary>
     public List<MultimediaLink> Media => _media ??= [];
 
+    /// <summary>Gets the list, or null when it has not been created.</summary>
+    internal List<MultimediaLink>? MediaOrNull => _media;
+
     /// <summary>Gets the globally unique identifiers (7.0 <c>UID</c>), in file order; empty in 5.5.1, whose events have none.</summary>
     public List<string> Uids => _uids ??= [];
+
+    /// <summary>Gets the list, or null when it has not been created.</summary>
+    internal List<string>? UidsOrNull => _uids;
 }

@@ -16,4 +16,7 @@ public sealed class CitationData : GedcomElement
     /// created on first access.
     /// </summary>
     public List<SourceText> Texts => _texts ??= [];
+
+    /// <summary>Gets the list, or null when it has not been created.</summary>
+    internal List<SourceText>? TextsOrNull => _texts;
 }

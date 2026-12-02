@@ -38,11 +38,20 @@ public sealed class PersonalName : GedcomElement, INoteOwner, ICitationOwner, IN
     /// </summary>
     public List<NameVariant> Translations => _translations ??= [];
 
+    /// <summary>Gets the list, or null when it has not been created.</summary>
+    internal List<NameVariant>? TranslationsOrNull => _translations;
+
     /// <summary>Gets the notes on the name (<c>NOTE</c> and the 7.0 <c>SNOTE</c>). The list is created on first access.</summary>
     public List<NoteStructure> Notes => _notes ??= [];
 
+    /// <summary>Gets the list, or null when it has not been created.</summary>
+    internal List<NoteStructure>? NotesOrNull => _notes;
+
     /// <summary>Gets the citations of the name (<c>SOUR</c>). The list is created on first access.</summary>
     public List<SourceCitation> Citations => _citations ??= [];
+
+    /// <summary>Gets the list, or null when it has not been created.</summary>
+    internal List<SourceCitation>? CitationsOrNull => _citations;
 
     /// <summary>
     /// Gets the given name: the entries of <see cref="NamePieces.Givens"/> joined with a space when any is non-empty,

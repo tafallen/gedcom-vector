@@ -34,9 +34,15 @@ public sealed class SourceRecord : GedcomRecord, IMediaOwner
     /// </summary>
     public List<RepositoryCitation> RepositoryCitations => _repositoryCitations ??= [];
 
+    /// <summary>Gets the list, or null when it has not been created.</summary>
+    internal List<RepositoryCitation>? RepositoryCitationsOrNull => _repositoryCitations;
+
     /// <summary>
     /// Gets the multimedia linked to the source (<c>OBJE</c>, 7.0 <c>OBJE</c>, 5.5.1 <c>MULTIMEDIA_LINK</c>). The list is
     /// created on first access.
     /// </summary>
     public List<MultimediaLink> Media => _media ??= [];
+
+    /// <summary>Gets the list, or null when it has not been created.</summary>
+    internal List<MultimediaLink>? MediaOrNull => _media;
 }

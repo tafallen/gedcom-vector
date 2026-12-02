@@ -16,6 +16,9 @@ public sealed class SourceDataEvent : GedcomElement
     /// </summary>
     public List<GedcomEnumValue<EventAttributeType>> Types => _types ??= [];
 
+    /// <summary>Gets the list, or null when it has not been created.</summary>
+    internal List<GedcomEnumValue<EventAttributeType>>? TypesOrNull => _types;
+
     /// <summary>Gets or sets the period the events were recorded in (<c>DATE</c>, 7.0 <c>DATA-EVEN-DATE</c>, 5.5.1 <c>DATE_PERIOD</c>), with its 7.0 <c>PHRASE</c>.</summary>
     public GedcomDate? Date { get; set; }
 

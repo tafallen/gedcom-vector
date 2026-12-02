@@ -18,9 +18,15 @@ public sealed class SubmitterRecord : GedcomRecord, IContactOwner, IMediaOwner
     /// <summary>Gets the languages the submitter prefers (<c>LANG</c>, 7.0 <c>SUBM-LANG</c>), in file order. The list is created on first access.</summary>
     public List<string> Languages => _languages ??= [];
 
+    /// <summary>Gets the list, or null when it has not been created.</summary>
+    internal List<string>? LanguagesOrNull => _languages;
+
     /// <summary>
     /// Gets the multimedia linked to the submitter, such as a photograph (<c>OBJE</c>, 7.0 <c>OBJE</c>, 5.5.1
     /// <c>MULTIMEDIA_LINK</c>). The list is created on first access.
     /// </summary>
     public List<MultimediaLink> Media => _media ??= [];
+
+    /// <summary>Gets the list, or null when it has not been created.</summary>
+    internal List<MultimediaLink>? MediaOrNull => _media;
 }

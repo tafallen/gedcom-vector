@@ -38,6 +38,12 @@ public sealed class NameVariant : GedcomElement, INoteOwner, ICitationOwner, INa
     /// <summary>Gets the notes on a 5.5.1 variation (<c>NOTE</c>); a 7.0 translation has none. The list is created on first access.</summary>
     public List<NoteStructure> Notes => _notes ??= [];
 
+    /// <summary>Gets the list, or null when it has not been created.</summary>
+    internal List<NoteStructure>? NotesOrNull => _notes;
+
     /// <summary>Gets the citations of a 5.5.1 variation (<c>SOUR</c>); a 7.0 translation has none. The list is created on first access.</summary>
     public List<SourceCitation> Citations => _citations ??= [];
+
+    /// <summary>Gets the list, or null when it has not been created.</summary>
+    internal List<SourceCitation>? CitationsOrNull => _citations;
 }

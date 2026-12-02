@@ -33,6 +33,9 @@ public sealed class SourceCitation : GedcomElement, INoteOwner, IMediaOwner
     /// </summary>
     public List<SourceText> InlineTexts => _inlineTexts ??= [];
 
+    /// <summary>Gets the list, or null when it has not been created.</summary>
+    internal List<SourceText>? InlineTextsOrNull => _inlineTexts;
+
     /// <summary>Gets or sets where in the source the cited information is (<c>PAGE</c>, 7.0 <c>PAGE</c>, 5.5.1 <c>WHERE_WITHIN_SOURCE</c>).</summary>
     public string? Page { get; set; }
 
@@ -48,9 +51,15 @@ public sealed class SourceCitation : GedcomElement, INoteOwner, IMediaOwner
     /// <summary>Gets the notes on the citation (<c>NOTE</c> and the 7.0 <c>SNOTE</c>). The list is created on first access.</summary>
     public List<NoteStructure> Notes => _notes ??= [];
 
+    /// <summary>Gets the list, or null when it has not been created.</summary>
+    internal List<NoteStructure>? NotesOrNull => _notes;
+
     /// <summary>
     /// Gets the multimedia linked to the citation (<c>OBJE</c>, 7.0 <c>OBJE</c>, 5.5.1 <c>MULTIMEDIA_LINK</c>). The list
     /// is created on first access.
     /// </summary>
     public List<MultimediaLink> Media => _media ??= [];
+
+    /// <summary>Gets the list, or null when it has not been created.</summary>
+    internal List<MultimediaLink>? MediaOrNull => _media;
 }

@@ -28,4 +28,7 @@ public sealed class MultimediaFile : GedcomElement
 
     /// <summary>Gets the other formats of the file (7.0 <c>TRAN</c>, structure <c>FILE-TRAN</c>). The list is created on first access.</summary>
     public List<MultimediaFileTranslation> Translations => _translations ??= [];
+
+    /// <summary>Gets the list, or null when it has not been created.</summary>
+    internal List<MultimediaFileTranslation>? TranslationsOrNull => _translations;
 }

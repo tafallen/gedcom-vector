@@ -21,6 +21,9 @@ public abstract class GedcomElement
     /// </summary>
     public List<GedcomExtension> Extensions => _extensions ??= [];
 
+    /// <summary>Gets the list, or null when it has not been created.</summary>
+    internal List<GedcomExtension>? ExtensionsOrNull => _extensions;
+
     /// <summary>Gets how many extensions the element has, without creating the list.</summary>
     internal int ExtensionCount => _extensions?.Count ?? 0;
 }

@@ -15,9 +15,15 @@ public sealed class MultimediaRecord : GedcomRecord, ICitationOwner
     /// <summary>Gets the object's files (<c>FILE</c>, 7.0 <c>FILE</c>, 5.5.1 <c>MULTIMEDIA_FILE_REFN</c>), in file order. The list is created on first access.</summary>
     public List<MultimediaFile> Files => _files ??= [];
 
+    /// <summary>Gets the list, or null when it has not been created.</summary>
+    internal List<MultimediaFile>? FilesOrNull => _files;
+
     /// <summary>
     /// Gets the sources the object cites (<c>SOUR</c>, 7.0 <c>SOUR</c>, 5.5.1 <c>SOURCE_CITATION</c>). The list is created
     /// on first access.
     /// </summary>
     public List<SourceCitation> Citations => _citations ??= [];
+
+    /// <summary>Gets the list, or null when it has not been created.</summary>
+    internal List<SourceCitation>? CitationsOrNull => _citations;
 }

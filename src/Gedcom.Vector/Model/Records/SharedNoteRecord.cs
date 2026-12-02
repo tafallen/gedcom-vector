@@ -22,9 +22,15 @@ public sealed class SharedNoteRecord : GedcomRecord, ICitationOwner
     /// <summary>Gets the translations of the note (7.0 <c>TRAN</c>, structure <c>NOTE-TRAN</c>). The list is created on first access.</summary>
     public List<NoteTranslation> Translations => _translations ??= [];
 
+    /// <summary>Gets the list, or null when it has not been created.</summary>
+    internal List<NoteTranslation>? TranslationsOrNull => _translations;
+
     /// <summary>
     /// Gets the sources the note cites (<c>SOUR</c>, 7.0 <c>SOUR</c>, 5.5.1 <c>SOURCE_CITATION</c>). The list is created
     /// on first access.
     /// </summary>
     public List<SourceCitation> Citations => _citations ??= [];
+
+    /// <summary>Gets the list, or null when it has not been created.</summary>
+    internal List<SourceCitation>? CitationsOrNull => _citations;
 }

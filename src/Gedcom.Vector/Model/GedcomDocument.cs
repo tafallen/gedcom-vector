@@ -27,23 +27,44 @@ public sealed class GedcomDocument
     /// <summary>Gets the individual records (<c>INDI</c>). The list is created on first access.</summary>
     public List<Individual> Individuals => _individuals ??= [];
 
+    /// <summary>Gets the list, or null when it has not been created.</summary>
+    internal List<Individual>? IndividualsOrNull => _individuals;
+
     /// <summary>Gets the family records (<c>FAM</c>). The list is created on first access.</summary>
     public List<Family> Families => _families ??= [];
+
+    /// <summary>Gets the list, or null when it has not been created.</summary>
+    internal List<Family>? FamiliesOrNull => _families;
 
     /// <summary>Gets the source records (<c>SOUR</c>). The list is created on first access.</summary>
     public List<SourceRecord> Sources => _sources ??= [];
 
+    /// <summary>Gets the list, or null when it has not been created.</summary>
+    internal List<SourceRecord>? SourcesOrNull => _sources;
+
     /// <summary>Gets the repository records (<c>REPO</c>). The list is created on first access.</summary>
     public List<RepositoryRecord> Repositories => _repositories ??= [];
+
+    /// <summary>Gets the list, or null when it has not been created.</summary>
+    internal List<RepositoryRecord>? RepositoriesOrNull => _repositories;
 
     /// <summary>Gets the shared note records (7.0 <c>SNOTE</c>, 5.5.1 <c>NOTE</c> record). The list is created on first access.</summary>
     public List<SharedNoteRecord> SharedNotes => _sharedNotes ??= [];
 
+    /// <summary>Gets the list, or null when it has not been created.</summary>
+    internal List<SharedNoteRecord>? SharedNotesOrNull => _sharedNotes;
+
     /// <summary>Gets the multimedia records (<c>OBJE</c>). The list is created on first access.</summary>
     public List<MultimediaRecord> Multimedia => _multimedia ??= [];
 
+    /// <summary>Gets the list, or null when it has not been created.</summary>
+    internal List<MultimediaRecord>? MultimediaOrNull => _multimedia;
+
     /// <summary>Gets the submitter records (<c>SUBM</c>). The list is created on first access.</summary>
     public List<SubmitterRecord> Submitters => _submitters ??= [];
+
+    /// <summary>Gets the list, or null when it has not been created.</summary>
+    internal List<SubmitterRecord>? SubmittersOrNull => _submitters;
 
     /// <summary>Gets or sets the submission record (5.5.1 <c>SUBN</c>).</summary>
     public SubmissionRecord? Submission { get; set; }
@@ -54,6 +75,12 @@ public sealed class GedcomDocument
     /// </summary>
     public List<ExtensionRecord> ExtensionRecords => _extensionRecords ??= [];
 
+    /// <summary>Gets the list, or null when it has not been created.</summary>
+    internal List<ExtensionRecord>? ExtensionRecordsOrNull => _extensionRecords;
+
     /// <summary>Gets the diagnostics raised while reading the file. The list is created on first access.</summary>
     public List<GedcomDiagnostic> Diagnostics => _diagnostics ??= [];
+
+    /// <summary>Gets the list, or null when it has not been created.</summary>
+    internal List<GedcomDiagnostic>? DiagnosticsOrNull => _diagnostics;
 }

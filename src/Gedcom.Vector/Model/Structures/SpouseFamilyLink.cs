@@ -10,4 +10,7 @@ public sealed class SpouseFamilyLink : GedcomElement, INoteOwner
 
     /// <summary>Gets the notes on the link (<c>NOTE</c> and the 7.0 <c>SNOTE</c>). The list is created on first access.</summary>
     public List<NoteStructure> Notes => _notes ??= [];
+
+    /// <summary>Gets the list, or null when it has not been created.</summary>
+    internal List<NoteStructure>? NotesOrNull => _notes;
 }

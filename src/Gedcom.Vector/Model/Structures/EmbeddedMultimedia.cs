@@ -15,6 +15,9 @@ public sealed class EmbeddedMultimedia
     /// <summary>Gets the files (<c>FILE</c>, 5.5.1 <c>MULTIMEDIA_FILE_REFN</c>). The list is created on first access.</summary>
     public List<MultimediaFile> Files => _files ??= [];
 
+    /// <summary>Gets the list, or null when it has not been created.</summary>
+    internal List<MultimediaFile>? FilesOrNull => _files;
+
     /// <summary>
     /// Gets or sets the title (<c>TITL</c>, 5.5.1 <c>DESCRIPTIVE_TITLE</c>): the <c>TITL</c> of a link in the embedded
     /// form, wherever it appears among the link's lines.

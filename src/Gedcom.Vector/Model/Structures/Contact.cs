@@ -16,12 +16,24 @@ public sealed class Contact
     /// <summary>Gets the phone numbers (<c>PHON</c>), in file order. The list is created on first access.</summary>
     public List<string> Phones => _phones ??= [];
 
+    /// <summary>Gets the list, or null when it has not been created.</summary>
+    internal List<string>? PhonesOrNull => _phones;
+
     /// <summary>Gets the email addresses (<c>EMAIL</c>), in file order. The list is created on first access.</summary>
     public List<string> Emails => _emails ??= [];
+
+    /// <summary>Gets the list, or null when it has not been created.</summary>
+    internal List<string>? EmailsOrNull => _emails;
 
     /// <summary>Gets the fax numbers (<c>FAX</c>), in file order. The list is created on first access.</summary>
     public List<string> Faxes => _faxes ??= [];
 
+    /// <summary>Gets the list, or null when it has not been created.</summary>
+    internal List<string>? FaxesOrNull => _faxes;
+
     /// <summary>Gets the web page addresses (<c>WWW</c>), in file order. The list is created on first access.</summary>
     public List<string> WebPages => _webPages ??= [];
+
+    /// <summary>Gets the list, or null when it has not been created.</summary>
+    internal List<string>? WebPagesOrNull => _webPages;
 }

@@ -24,6 +24,12 @@ public sealed class Association : GedcomElement, INoteOwner, ICitationOwner
     /// <summary>Gets the notes on the association (<c>NOTE</c> and the 7.0 <c>SNOTE</c>). The list is created on first access.</summary>
     public List<NoteStructure> Notes => _notes ??= [];
 
+    /// <summary>Gets the list, or null when it has not been created.</summary>
+    internal List<NoteStructure>? NotesOrNull => _notes;
+
     /// <summary>Gets the citations of the association (<c>SOUR</c>). The list is created on first access.</summary>
     public List<SourceCitation> Citations => _citations ??= [];
+
+    /// <summary>Gets the list, or null when it has not been created.</summary>
+    internal List<SourceCitation>? CitationsOrNull => _citations;
 }

@@ -59,4 +59,7 @@ public sealed class Header : GedcomElement
     /// or kept whole as an extension. The list is created on first access.
     /// </summary>
     public List<SchemaTag> Schema => _schema ??= [];
+
+    /// <summary>Gets the list, or null when it has not been created.</summary>
+    internal List<SchemaTag>? SchemaOrNull => _schema;
 }

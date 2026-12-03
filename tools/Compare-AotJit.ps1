@@ -10,8 +10,9 @@ binaries over every selected file in each corpus directory for each export targe
 pipeline (--structures) and the model mapper (--model) over every .ged file, plus four failure-path checks (a missing input must exit 3, a .txt
 input must exit 4, a .gdz input in --structures or --model mode must exit 4). For every run the exit code, the stdout
 summary and the bytes of the output file (compared by SHA-256) must be identical between the two binaries. A corpus
-file must also exit 0, and a --structures run must print RoundTrip=ok (every record's text re-parses to the same
-structure). One line per comparison is printed (file name, target, match or DIFF); file contents are never
+file must also exit 0, a --structures run must print RoundTrip=ok (every record's text re-parses to the same
+structure), and a --model run must print RoundTrip=ok (the same-version export, read back and exported again, is
+byte-identical; the output file is that export). One line per comparison is printed (file name, target, match or DIFF); file contents are never
 printed. stderr must also be identical. The script exits 0 only if everything matches and the AOT publish logged no IL warnings.
 
 .PARAMETER Rid
@@ -180,9 +181,9 @@ foreach ($run in $runs) {
     if ($a.Stdout -cne $j.Stdout) { $problems.Add('stdout differs') }
     if ($a.Stderr -cne $j.Stderr) { $problems.Add('stderr differs') }
     if ($a.Hash -ne $j.Hash) { $problems.Add('output bytes differ') }
-    if ($run.Structures -and $run.Expected -eq 0) {
+    if (($run.Structures -or $run.Model) -and $run.Expected -eq 0) {
         foreach ($result in @($a, $j)) {
-            if ($result.Stdout -notmatch '(?m)^RoundTrip=ok$') { $problems.Add('structure text did not round-trip') ; break }
+            if ($result.Stdout -notmatch '(?m)^RoundTrip=ok$') { $problems.Add($(if ($run.Model) { 'exported text did not round-trip' } else { 'structure text did not round-trip' })) ; break }
         }
     }
 

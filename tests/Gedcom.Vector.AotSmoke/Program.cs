@@ -6,10 +6,12 @@ using Gedcom.Vector;
 using Gedcom.Vector.Gedzip;
 using Gedcom.Vector.Model;
 using Gedcom.Vector.Parsing;
+using Gedcom.Vector.Writing;
 
 const int ExitUsage = 2;
 const int ExitUnreadable = 3;
 const int ExitUnknownExtension = 4;
+const int ExitRoundTrip = 5;
 
 if (args.Length < 2 || args.Length > 4 || (args.Length == 3 && args[2] != "--structures" && args[2] != "--model"))
 {
@@ -224,60 +226,9 @@ static async Task<int> RunModelAsync(string input, string output)
         return ExitUnreadable;
     }
 
-    // One line per mapped object in document order: kind, xref ('-' when none), SourceOrder ('-' when null), extension
-    // count. Never a value. The extension total walks the public model with plain loops; for now that is the
-    // record-level and header-level Extensions plus ExtensionRecords (nested elements are not walked yet).
     var text = new StringBuilder();
-    long extensions = 0;
-    AppendObject(text, "Header", "-", document.Header, ref extensions);
-    foreach (var record in document.Individuals)
-    {
-        AppendObject(text, "Individual", record.Xref, record, ref extensions);
-    }
 
-    foreach (var record in document.Families)
-    {
-        AppendObject(text, "Family", record.Xref, record, ref extensions);
-    }
-
-    foreach (var record in document.Sources)
-    {
-        AppendObject(text, "Source", record.Xref, record, ref extensions);
-    }
-
-    foreach (var record in document.Repositories)
-    {
-        AppendObject(text, "Repository", record.Xref, record, ref extensions);
-    }
-
-    foreach (var record in document.SharedNotes)
-    {
-        AppendObject(text, "SharedNote", record.Xref, record, ref extensions);
-    }
-
-    foreach (var record in document.Multimedia)
-    {
-        AppendObject(text, "Multimedia", record.Xref, record, ref extensions);
-    }
-
-    foreach (var record in document.Submitters)
-    {
-        AppendObject(text, "Submitter", record.Xref, record, ref extensions);
-    }
-
-    if (document.Submission is { } submission)
-    {
-        AppendObject(text, "Submission", submission.Xref, submission, ref extensions);
-    }
-
-    foreach (var record in document.ExtensionRecords)
-    {
-        AppendObject(text, "Extension", "-", record, ref extensions);
-    }
-
-    extensions += document.ExtensionRecords.Count;
-
-    // One line per individual and family event in document order, after the object lines: date kind, whether the
+    // One line per individual and family event in document order: date kind, whether the
     // first calendar is known ('?' for an extension calendar, '-' when there is no date value), the sort range
     // bounds and the age kind. Derived numbers and kinds only, never Raw.
     foreach (var record in document.Individuals)
@@ -296,9 +247,30 @@ static async Task<int> RunModelAsync(string input, string output)
         }
     }
 
+    // The same-version export is the output file. It is read back and exported again, and the two exports must be
+    // byte-identical (a first export may reorder substructures; the second must be stable).
+    byte[] first;
+    string roundTrip = "ok";
     try
     {
-        File.WriteAllBytes(output, new UTF8Encoding(false).GetBytes(text.ToString()));
+        first = Export(document);
+        using var again = new MemoryStream(first, writable: false);
+        byte[] second = Export(GedcomDocumentReader.Read(again, new GedcomReadOptions { MapModel = true }).Document);
+        if (!first.AsSpan().SequenceEqual(second))
+        {
+            roundTrip = "failed";
+        }
+    }
+    catch (Exception ex) when (ex is InvalidOperationException or NotSupportedException or ArgumentException or FormatException)
+    {
+        // Report the exception type only, never its message (it can name a value).
+        await Console.Error.WriteLineAsync("Export failed: " + ex.GetType().Name);
+        return ExitRoundTrip;
+    }
+
+    try
+    {
+        File.WriteAllBytes(output, first);
     }
     catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
     {
@@ -306,7 +278,7 @@ static async Task<int> RunModelAsync(string input, string output)
         return ExitUsage;
     }
 
-    var summary = new StringBuilder();
+    var summary = new StringBuilder(text.ToString());
     AppendLine(summary, "SourceVersion", document.SourceVersion.ToString());
     AppendCount(summary, "Individuals", document.Individuals.Count);
     AppendCount(summary, "Families", document.Families.Count);
@@ -317,17 +289,25 @@ static async Task<int> RunModelAsync(string input, string output)
     AppendCount(summary, "Submitters", document.Submitters.Count);
     AppendCount(summary, "Submission", document.Submission is null ? 0 : 1);
     AppendCount(summary, "ExtensionRecords", document.ExtensionRecords.Count);
-    AppendLine(summary, "Extensions", extensions.ToString(CultureInfo.InvariantCulture));
     foreach (var diagnostic in document.Diagnostics)
     {
         string line = diagnostic.Line is { } n ? " line " + n.ToString(CultureInfo.InvariantCulture) : "";
         AppendLine(summary, "Diagnostic", "GV" + ((int)diagnostic.Code).ToString(CultureInfo.InvariantCulture) + line);
     }
 
+    AppendLine(summary, "RoundTrip", roundTrip);
+
     using var stdout = Console.OpenStandardOutput();
     byte[] bytes = new UTF8Encoding(false).GetBytes(summary.ToString());
     stdout.Write(bytes, 0, bytes.Length);
-    return 0;
+    return roundTrip == "ok" ? 0 : ExitRoundTrip;
+}
+
+static byte[] Export(GedcomDocument document)
+{
+    using var stream = new MemoryStream();
+    GedcomDocumentWriter.Write(document, stream);
+    return stream.ToArray();
 }
 
 static void AppendCount(StringBuilder sb, string list, int count) =>
@@ -344,15 +324,6 @@ static void AppendDate(StringBuilder sb, GedcomDate? date, string ages)
         .Append(range is { } r1 ? r1.EarliestJdn.ToString(CultureInfo.InvariantCulture) : "-").Append(' ')
         .Append(range is { } r2 ? r2.LatestJdn.ToString(CultureInfo.InvariantCulture) : "-").Append(' ')
         .Append(ages).Append('\n');
-}
-
-static void AppendObject(StringBuilder sb, string kind, string xref, GedcomElement element, ref long extensions)
-{
-    sb.Append(kind).Append(' ')
-        .Append(xref.Length == 0 ? "-" : xref).Append(' ')
-        .Append(element.SourceOrder is { } order ? order.ToString(CultureInfo.InvariantCulture) : "-").Append(' ')
-        .Append(element.ExtensionCount.ToString(CultureInfo.InvariantCulture)).Append('\n');
-    extensions += element.ExtensionCount;
 }
 
 // The ToGedcomText round-trip contract: tags, xrefs, values, pointer flags and children match (ExtensionUri and

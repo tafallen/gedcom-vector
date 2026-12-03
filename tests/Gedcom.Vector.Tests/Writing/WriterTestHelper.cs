@@ -18,14 +18,45 @@ internal static class WriterTestHelper
         return GedcomDocumentReader.Read(stream, new GedcomReadOptions()).Document;
     }
 
-    /// <summary>Writes <paramref name="document"/>, re-reads the output and asserts that a second write is identical.</summary>
+    /// <summary>
+    /// Writes <paramref name="document"/>, re-reads the output, asserts that <see cref="GedcomDocumentComparer"/> finds
+    /// no difference (apart from the header lines the write rewrote, Ruling 7) and that a second write is identical.
+    /// </summary>
     internal static (string Text, IReadOnlyList<GedcomDiagnostic> Diagnostics, GedcomDocument Reread) WriteAndReread(GedcomDocument document, GedcomWriteOptions? options = null)
     {
         var text = GedcomDocumentWriter.WriteToString(document, options ?? Lf, out var result);
         var reread = Read(text);
+        var differences = GedcomDocumentComparer.Compare(document, reread).Where(d => !IsRewrittenHeader(d, result.Diagnostics)).ToList();
+        Assert.True(differences.Count == 0, GedcomDocumentComparer.Describe(differences));
         var second = GedcomDocumentWriter.WriteToString(reread, options ?? Lf, out _);
         Assert.Equal(text, second);
         return (text, result.Diagnostics, reread);
+    }
+
+    // A difference in a header member the write rewrote and reported with 4001 (Ruling 7): GEDC under Header.Format,
+    // CHAR under Header.CharacterSet and Header.CharacterSetVersion.
+    private static bool IsRewrittenHeader(string difference, IReadOnlyList<GedcomDiagnostic> diagnostics)
+    {
+        foreach (var diagnostic in diagnostics)
+        {
+            if (diagnostic.Code != GedcomDiagnosticCode.HeaderValueRewritten)
+            {
+                continue;
+            }
+
+            var member = diagnostic.TagPath switch
+            {
+                "HEAD.CHAR" => "Header.CharacterSet",
+                { } path when path.StartsWith("HEAD.GEDC", StringComparison.Ordinal) => "Header.Format",
+                _ => null,
+            };
+            if (member is not null && difference.StartsWith(member, StringComparison.Ordinal))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /// <summary>Asserts that reading <paramref name="input"/> and writing it again gives it back exactly, with no diagnostic from the write.</summary>

@@ -1,4 +1,3 @@
-using System.Runtime.InteropServices;
 using System.Text;
 using Gedcom.Vector.Diagnostics;
 using Gedcom.Vector.Model;
@@ -19,7 +18,7 @@ internal sealed class WriteContext : ILineWriterObserver, IDisposable
     private const int MaxDiagnostics = 10_000;
 
     private readonly List<string> _path = new(16);
-    private readonly List<List<WriteItem>> _queues = [];
+    private readonly List<WriteQueue> _queues = [];
     private readonly DiagnosticBag _diagnostics = new(MaxDiagnostics);
     private readonly GedcomLineWriter _body;
     private GedcomLineWriter? _head;
@@ -150,22 +149,21 @@ internal sealed class WriteContext : ILineWriterObserver, IDisposable
     /// <summary>Returns the text written into the body (for tests).</summary>
     internal string GetText() => string.Create(_body.Length, _body, static (span, body) => body.CopyTo(span));
 
-    /// <summary>Returns the empty queue for children at <paramref name="level"/>; one list per level, reused.</summary>
+    /// <summary>Empties the queue for children at <paramref name="level"/>; one pooled queue per level, reused.</summary>
     internal void OpenQueue(int level)
     {
         while (_queues.Count <= level)
         {
-            _queues.Add([]);
+            _queues.Add(new WriteQueue());
         }
 
         _queues[level].Clear();
     }
 
     /// <summary>Queues <paramref name="item"/> among the children at <paramref name="level"/>.</summary>
-    internal void Enqueue(int level, WriteItem item)
+    internal void Enqueue(int level, in WriteItem item)
     {
-        var queue = _queues[level];
-        queue.Add(item with { Sequence = queue.Count });
+        _queues[level].Add(item);
     }
 
     /// <summary>Queues <paramref name="extensions"/> among the children at <paramref name="level"/>.</summary>
@@ -206,9 +204,9 @@ internal sealed class WriteContext : ILineWriterObserver, IDisposable
     internal void FlushQueue(int level)
     {
         var queue = _queues[level];
-        if (queue.Count > 1 && !WriteItem.IsSorted(CollectionsMarshal.AsSpan(queue)))
+        if (queue.Count > 1 && !WriteItem.IsSorted(queue.Items))
         {
-            queue.Sort(WriteItem.Compare);
+            queue.Sort();
         }
 
         // Writing an item fills the queues of deeper levels only, so this queue is not changed while it is read.
@@ -284,7 +282,7 @@ internal sealed class WriteContext : ILineWriterObserver, IDisposable
         _head?.Dispose();
         foreach (var queue in _queues)
         {
-            queue.Clear();
+            queue.Dispose();
         }
     }
 

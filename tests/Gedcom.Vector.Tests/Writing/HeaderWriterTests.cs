@@ -194,13 +194,46 @@ public class HeaderWriterTests
         var (text, _, reread) = WriteAndReread(document);
 
         var expectedStart = version == GedcomSpecVersion.Gedcom70
-            ? "0 HEAD\n1 GEDC\n2 VERS 7.0\n"
-            : "0 HEAD\n1 GEDC\n2 VERS 5.5.1\n2 FORM LINEAGE-LINKED\n";
+            ? "0 HEAD\n1 GEDC\n2 VERS 7.0\n1 DATE 1 JAN 2000\n2 TIME 01:02:03\n1 SUBM @U1@\n1 LANG English\n0 "
+            : "0 HEAD\n1 GEDC\n2 VERS 5.5.1\n2 FORM LINEAGE-LINKED\n1 DATE 1 JAN 2000\n2 TIME 01:02:03\n1 SUBM @U1@\n1 CHAR UTF-8\n1 LANG English\n0 ";
         Assert.StartsWith(expectedStart, text, StringComparison.Ordinal);
         Assert.EndsWith("\n0 TRLR\n", text, StringComparison.Ordinal);
+        var tags = text.Split('\n', StringSplitOptions.RemoveEmptyEntries)
+            .Where(line => line.StartsWith("0 ", StringComparison.Ordinal))
+            .Select(line => line.Split(' ') is var parts && parts[1].StartsWith('@') ? parts[2] : parts[1])
+            .ToList();
+        Assert.Equal(
+            version == GedcomSpecVersion.Gedcom70
+                ? ["HEAD", "INDI", "REPO", "SNOTE", "SUBM", "TRLR"]
+                : ["HEAD", "INDI", "REPO", "SUBM", "NOTE", "TRLR"],
+            tags);
         Assert.DoesNotContain(reread.Diagnostics, d => d.Severity == GedcomDiagnosticSeverity.Error);
         Assert.Equal(version, reread.SourceVersion);
         Assert.Equal("@U1@", reread.Header.SubmitterXref);
         Assert.Equal("01:02:03", reread.Header.TransmissionDate?.Time?.Raw);
+    }
+
+    [Fact]
+    public void CharacterSetVersionWithoutCharacterSetIsReportedIn70()
+    {
+        var document = Read("0 HEAD\n1 GEDC\n2 VERS 7.0\n0 TRLR\n");
+        document.Header.CharacterSetVersion = "1.0";
+
+        var text = GedcomDocumentWriter.WriteToString(document, Lf, out var result);
+
+        Assert.DoesNotContain("CHAR", text, StringComparison.Ordinal);
+        Assert.Equal("HEAD.CHAR", Single(result.Diagnostics, GedcomDiagnosticCode.NotWrittenInVersion).TagPath);
+    }
+
+    [Fact]
+    public void PlaceWithoutFormIsNotWrittenBack()
+    {
+        // The model holds only PlaceForm, so a bare "1 PLAC" has no trace and cannot be written back.
+        var document = Read("0 HEAD\n1 GEDC\n2 VERS 7.0\n1 PLAC\n0 TRLR\n");
+        Assert.Null(document.Header.PlaceForm);
+
+        var text = GedcomDocumentWriter.WriteToString(document, Lf, out _);
+
+        Assert.Equal("0 HEAD\n1 GEDC\n2 VERS 7.0\n0 TRLR\n", text);
     }
 }

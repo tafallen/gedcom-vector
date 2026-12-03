@@ -93,6 +93,57 @@ public class CommonWriterTests
     }
 
     [Fact]
+    public void SharedNoteMembersOf70AreReportedIn551()
+    {
+        const string Secret = "PRIVATE-SENTINEL-71c4";
+        string[] expected = ["NOTE.MIME", "NOTE.LANG", "NOTE.TRAN", "NOTE.UID", "NOTE.EXID", "NOTE.CREA"];
+        var document = Read(Head551 + "0 @N1@ NOTE text\n0 TRLR\n");
+        var note = document.SharedNotes[0];
+        note.MimeType = Secret;
+        note.Language = Secret;
+        note.Translations.Add(new NoteTranslation { Text = Secret });
+        note.Identifiers.Add(new Identifier { Kind = IdentifierKind.Uid, Value = Secret });
+        note.Identifiers.Add(new Identifier { Kind = IdentifierKind.Exid, Value = Secret });
+        note.Creation = new CreationDate { Date = new GedcomDate("1 JAN 2000") };
+
+        var text = GedcomDocumentWriter.WriteToString(document, Lf, out var result);
+
+        Assert.DoesNotContain(Secret, text, StringComparison.Ordinal);
+        var raised = result.Diagnostics.Where(d => d.Code == GedcomDiagnosticCode.NotWrittenInVersion).ToList();
+        Assert.Equal(expected.Order(StringComparer.Ordinal), raised.Select(d => d.TagPath!).Order(StringComparer.Ordinal));
+        Assert.All(raised, d => Assert.DoesNotContain(Secret, d.ToString(), StringComparison.Ordinal));
+        Assert.All(raised, d => Assert.Equal("@N1@", d.RecordXref));
+    }
+
+    [Fact]
+    public void SharedNoteMembersOf551AreReportedIn70()
+    {
+        const string Secret = "PRIVATE-SENTINEL-71c4";
+        var document = Read(Head70 + "0 @N1@ SNOTE text\n0 TRLR\n");
+        document.SharedNotes[0].Identifiers.Add(new Identifier { Kind = IdentifierKind.Rin, Value = Secret });
+
+        var text = GedcomDocumentWriter.WriteToString(document, Lf, out var result);
+
+        Assert.DoesNotContain(Secret, text, StringComparison.Ordinal);
+        var diagnostic = Single(result.Diagnostics, GedcomDiagnosticCode.NotWrittenInVersion);
+        Assert.Equal("SNOTE.RIN", diagnostic.TagPath);
+        Assert.DoesNotContain(Secret, diagnostic.ToString(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void SharedNoteContentBothVersionsHoldRaisesNothing()
+    {
+        var document = Read(Head551 + "0 @N1@ NOTE text\n0 TRLR\n");
+        document.SharedNotes[0].Identifiers.Add(new Identifier { Kind = IdentifierKind.Refn, Value = "r" });
+        document.SharedNotes[0].Change = new ChangeDate { Date = new GedcomDate("1 JAN 2000") };
+
+        var text = GedcomDocumentWriter.WriteToString(document, Lf, out var result);
+
+        Assert.Contains("1 REFN r\n1 CHAN\n2 DATE 1 JAN 2000\n", text, StringComparison.Ordinal);
+        Assert.DoesNotContain(result.Diagnostics, d => d.Code == GedcomDiagnosticCode.NotWrittenInVersion);
+    }
+
+    [Fact]
     public void SubmissionRecordRoundTrips()
     {
         AssertRoundTrip(

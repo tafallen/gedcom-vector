@@ -302,7 +302,7 @@ internal sealed class WriteContext : ILineWriterObserver, IDisposable
         var tag = item.Rule!.Tag;
         WriteElementLine(level, item.Xref, tag, item.Value, item.IsPointer);
         _path.Add(tag);
-        item.Map!.WriteElement(item.Element!, item.Rule.TypeId, this, level);
+        item.Map!.WriteElement(item.Element!, item.Rule.TypeId, item.Rule.PairedTypeId, this, level);
         _path.RemoveAt(_path.Count - 1);
     }
 

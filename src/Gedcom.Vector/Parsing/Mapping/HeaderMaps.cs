@@ -222,7 +222,7 @@ internal static class HeaderMaps
     // (Ruling 7, 4001).
     private static void WriteCharacterSet(Header header, WriteScope scope)
     {
-        if (scope.IsProbe && header.CharacterSet is null)
+        if (scope.IsProbe && header.CharacterSet is null && header.CharacterSetVersion is null)
         {
             return;
         }

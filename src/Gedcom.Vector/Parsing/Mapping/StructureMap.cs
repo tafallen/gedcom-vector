@@ -128,6 +128,14 @@ internal abstract class ChildRule
     /// <summary>Gets a value indicating whether the rule has a write delegate.</summary>
     public abstract bool HasWriter { get; }
 
+    /// <summary>
+    /// Gets the structure type id the other version gives the content this rule writes, when its
+    /// <see cref="WrittenInOtherVersionAs"/> names a rule of the same map with another type id (<c>record-SNOTE</c> for
+    /// <c>g551-record-NOTE</c>); null otherwise. Set once, when the owning map is frozen. The element this rule queues is
+    /// probed for members of the other version under both type ids (Ruling 5).
+    /// </summary>
+    internal string? PairedTypeId { get; set; }
+
     /// <summary>Gets the rule's position in its map, in declaration order.</summary>
     internal int Index { get; }
 
@@ -253,7 +261,7 @@ internal abstract class StructureMap
     /// is <paramref name="typeId"/>, at <paramref name="level"/> + 1 (see <see cref="StructureMap{T}.WriteChildren"/>).
     /// </summary>
     /// <exception cref="InvalidOperationException"><paramref name="element"/> is not of this map's model type.</exception>
-    internal abstract void WriteElement(GedcomElement element, string typeId, WriteContext context, int level);
+    internal abstract void WriteElement(GedcomElement element, string typeId, string? pairedTypeId, WriteContext context, int level);
 }
 
 /// <summary>
@@ -399,14 +407,14 @@ internal sealed class StructureMap<T> : StructureMap
     public override ChildRule? FindRule(string tag, GedcomVersions version, string parentTypeId) => Find(tag, version, parentTypeId);
 
     /// <inheritdoc/>
-    internal override void WriteElement(GedcomElement element, string typeId, WriteContext context, int level)
+    internal override void WriteElement(GedcomElement element, string typeId, string? pairedTypeId, WriteContext context, int level)
     {
         if (element is not T parent)
         {
             throw new InvalidOperationException("The map for " + ServedTypeIds[0] + " cannot write a " + element.GetType().Name + ".");
         }
 
-        WriteChildren(parent, typeId, context, level + 1);
+        WriteChildren(parent, typeId, context, level + 1, pairedTypeId);
     }
 
     /// <summary>
@@ -423,8 +431,9 @@ internal sealed class StructureMap<T> : StructureMap
     /// without one in queue order.</item>
     /// </list>
     /// </summary>
-    internal void WriteChildren(T parent, string typeId, WriteContext context, int level)
+    internal void WriteChildren(T parent, string typeId, WriteContext context, int level, string? pairedTypeId = null)
     {
+        _ = Volatile.Read(ref _byTag) ?? Freeze();
         var versions = context.Versions;
         var other = versions ^ GedcomVersions.Both;
         context.OpenQueue(level);
@@ -440,7 +449,7 @@ internal sealed class StructureMap<T> : StructureMap
             {
                 write(parent, new WriteScope(context, rule, level, probe: false));
             }
-            else if (rule.AppliesTo(other, typeId) && IsProbed(rule, versions, typeId))
+            else if ((rule.AppliesTo(other, typeId) || (pairedTypeId is not null && rule.AppliesTo(other, pairedTypeId))) && IsProbed(rule, versions, typeId))
             {
                 context.BeginProbe();
                 write(parent, new WriteScope(context, rule, level, probe: true));
@@ -743,6 +752,25 @@ internal sealed class StructureMap<T> : StructureMap
         foreach (var (tag, list) in groups)
         {
             arrays.Add(tag, [.. list]);
+        }
+
+        // A rule that names the tag the other version writes it under pairs its type id with that rule's.
+        foreach (var rule in _rules)
+        {
+            if (rule.WrittenInOtherVersionAs is not { } writtenAs)
+            {
+                continue;
+            }
+
+            var otherVersions = rule.Versions ^ GedcomVersions.Both;
+            foreach (var candidate in _rules)
+            {
+                if (candidate.Tag == writtenAs && (candidate.Versions & otherVersions) != 0 && candidate.TypeId != rule.TypeId)
+                {
+                    rule.PairedTypeId = candidate.TypeId;
+                    break;
+                }
+            }
         }
 
         var frozen = arrays.ToFrozenDictionary(StringComparer.Ordinal);

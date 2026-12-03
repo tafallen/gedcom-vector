@@ -41,6 +41,50 @@ internal static class GedcomDocumentComparer
         return differences;
     }
 
+    /// <summary>Returns the path of every non-empty <c>Extensions</c> list and every extension record in <paramref name="document"/>.</summary>
+    internal static List<string> ExtensionPaths(GedcomDocument document)
+    {
+        ArgumentNullException.ThrowIfNull(document);
+        var paths = new List<string>();
+        FindExtensions(document, "", paths);
+        return paths;
+    }
+
+    private static void FindExtensions(object owner, string path, List<string> paths)
+    {
+        foreach (var property in Properties(owner.GetType()))
+        {
+            var value = property.GetValue(owner);
+            var name = Join(path, property.Name);
+            if (value is List<GedcomExtension> extensions)
+            {
+                if (extensions.Count > 0)
+                {
+                    paths.Add(name);
+                }
+            }
+            else if (value is List<ExtensionRecord> records)
+            {
+                if (records.Count > 0)
+                {
+                    paths.Add(name);
+                }
+            }
+            else if (value is IList list && IsChildList(property.PropertyType))
+            {
+                for (var i = 0; i < list.Count; i++)
+                {
+                    var item = list[i]!;
+                    FindExtensions(item, item is GedcomRecord { Xref.Length: > 0 } record ? RecordLabel(record) : name + "[" + i.ToString(CultureInfo.InvariantCulture) + "]", paths);
+                }
+            }
+            else if (value is not null and not GedcomStructure and not IList && IsDeep(value.GetType()))
+            {
+                FindExtensions(value, name, paths);
+            }
+        }
+    }
+
     /// <summary>Formats at most <paramref name="limit"/> differences, one per line, with the total.</summary>
     internal static string Describe(IReadOnlyList<string> differences, int limit = 20)
     {
@@ -96,7 +140,7 @@ internal static class GedcomDocumentComparer
         for (var i = 0; i < count; i++)
         {
             var item = expected[i];
-            var itemPath = item is GedcomRecord record ? RecordLabel(record) : path + "[" + i.ToString(CultureInfo.InvariantCulture) + "]";
+            var itemPath = item is GedcomRecord { Xref.Length: > 0 } record ? RecordLabel(record) : path + "[" + i.ToString(CultureInfo.InvariantCulture) + "]";
             CompareValue(item, actual[i], item?.GetType() ?? typeof(object), itemPath, differences);
         }
     }
@@ -201,7 +245,7 @@ internal static class GedcomDocumentComparer
                 case IList list when IsChildList(property.PropertyType):
                     for (var i = 0; i < list.Count; i++)
                     {
-                        var itemLabel = list[i] is GedcomRecord record ? RecordLabel(record) : label + "[" + i.ToString(CultureInfo.InvariantCulture) + "]";
+                        var itemLabel = list[i] is GedcomRecord { Xref.Length: > 0 } record ? RecordLabel(record) : label + "[" + i.ToString(CultureInfo.InvariantCulture) + "]";
                         Add(children, list[i] switch
                         {
                             GedcomElement item => item.SourceOrder,

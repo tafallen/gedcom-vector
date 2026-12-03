@@ -48,7 +48,7 @@ public class RoundTripTests
     {
         var output = WriteBytes(original, options, out var result);
         var reread = ReadBytes(output);
-        NormaliseHeader(original, reread, result.Diagnostics);
+        WriterTestHelper.NormaliseRewrittenHeader(original, reread, result.Diagnostics);
         var differences = GedcomDocumentComparer.Compare(original, reread);
         var second = WriteBytes(reread, options, out _);
         return new RoundTripOutcome(output, result.Diagnostics, reread, differences, FirstDifference(output, second));
@@ -100,6 +100,22 @@ public class RoundTripTests
         var actual = WriterTestHelper.Read("0 HEAD\n1 GEDC\n2 VERS 7.0\n0 @I1@ INDI\n1 _UID a\n2 _SUB c\n0 TRLR\n");
 
         Assert.Equal(["INDI @I1@ .Extensions[0].Structure (_UID).Children[0] (_SUB).Value"], GedcomDocumentComparer.Compare(expected, actual));
+    }
+
+    [Fact]
+    public void ComparerLabelsRecordsWithoutXrefByIndex()
+    {
+        static GedcomDocument Build(int firstOrder, int secondOrder, string secondSex)
+        {
+            var document = new GedcomDocument { SourceVersion = GedcomSpecVersion.Gedcom70 };
+            document.Individuals.Add(new Individual { SourceOrder = firstOrder, Sex = GedcomEnumValue.Parse<Sex>("M") });
+            document.Individuals.Add(new Individual { SourceOrder = secondOrder, Sex = GedcomEnumValue.Parse<Sex>(secondSex) });
+            return document;
+        }
+
+        var differences = GedcomDocumentComparer.Compare(Build(1, 2, "F"), Build(2, 1, "U"));
+
+        Assert.Equal(["Individuals[1].Sex", "(child order) Individuals[1] is where Individuals[0] was"], differences);
     }
 
     [Fact]
@@ -167,7 +183,20 @@ public class RoundTripTests
         Assert.Equal(version, document.SourceVersion);
         var problems = document.Diagnostics.Where(d => d.Severity >= GedcomDiagnosticSeverity.Warning).ToList();
         Assert.True(problems.Count == 0, string.Join(Environment.NewLine, problems.Select(Describe)));
-        Assert.Empty(document.ExtensionRecords);
+
+        // Every pair reached a typed member: nothing was kept unmodelled, and the fixture has no underscore tags.
+        var unmodelled = document.Diagnostics.Where(d => d.Code == GedcomDiagnosticCode.UnmodelledStandardTag).ToList();
+        Assert.True(unmodelled.Count == 0, string.Join(Environment.NewLine, unmodelled.Select(Describe)));
+        var extensions = GedcomDocumentComparer.ExtensionPaths(document);
+        Assert.True(extensions.Count == 0, string.Join(Environment.NewLine, extensions));
+    }
+
+    [Fact]
+    public void ExtensionPathsFindsNestedExtensions()
+    {
+        var document = WriterTestHelper.Read("0 HEAD\n1 GEDC\n2 VERS 7.0\n0 @I1@ INDI\n1 BIRT\n2 PLAC p\n3 _X x\n0 _REC\n0 TRLR\n");
+
+        Assert.Equal(["INDI @I1@ .Events[0].Detail.Place.Extensions", "ExtensionRecords"], GedcomDocumentComparer.ExtensionPaths(document));
     }
 
     [Theory]
@@ -183,8 +212,11 @@ public class RoundTripTests
             var outcome = RoundTrip(WriterTestHelper.Read(SpecFixture.Build(version, variant)), options);
 
             AssertHeld(outcome, version + " variant " + variant.ToString(CultureInfo.InvariantCulture) + " " + options.LineEnding + " " + options.Encoding);
-            var warnings = outcome.WriteDiagnostics.Where(d => d.Severity >= GedcomDiagnosticSeverity.Warning).ToList();
-            Assert.True(warnings.Count == 0, string.Join(Environment.NewLine, warnings.Select(Describe)));
+
+            // The fixture header is canonical: a UTF-8 write rewrites nothing, and a UTF-16 write only CHAR (Ruling 7).
+            var expected = options.Encoding == GedcomOutputEncoding.Utf16 ? new[] { "4001 HEAD.CHAR" } : [];
+            var raised = outcome.WriteDiagnostics.Select(d => ((int)d.Code).ToString(CultureInfo.InvariantCulture) + " " + d.TagPath).ToArray();
+            Assert.Equal(expected, raised);
         }
     }
 
@@ -241,62 +273,60 @@ public class RoundTripTests
         var failures = new List<string>();
         for (var i = 0; i < files.Count; i++)
         {
-            var bytes = PrivateCorpus.ReadBytes(files[i], i);
-            var label = "file #" + (i + 1).ToString(CultureInfo.InvariantCulture);
-            foreach (var options in new[] { CrLf, Lf })
+            var path = files[i];
+            var index = i;
+            if (FileFailure(i, () => RoundTripFile(PrivateCorpus.ReadBytes(path, index))) is { } failure)
             {
-                string? failure;
-                try
-                {
-                    failure = RoundTrip(ReadBytes(bytes), options).Failure;
-                }
-                catch (Exception ex) when (ex is InvalidOperationException or NotSupportedException or ArgumentException)
-                {
-                    // The exception text can hold a path or a value: only its type is named.
-                    failure = "the write threw " + ex.GetType().Name;
-                }
-
-                if (failure is not null)
-                {
-                    failures.Add(label + " " + options.LineEnding + ": " + failure);
-                }
+                failures.Add(failure);
             }
         }
 
         Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures));
     }
 
-    // Copies into the original the header lines the write added or changed (Ruling 7): GEDC.VERS, GEDC.FORM and CHAR
-    // (with its VERS), from the re-read document.
-    private static void NormaliseHeader(GedcomDocument original, GedcomDocument reread, IReadOnlyList<GedcomDiagnostic> diagnostics)
+    [Fact]
+    public void FileFailureNamesOnlyTheFileAndTheExceptionType()
     {
-        foreach (var diagnostic in diagnostics)
-        {
-            if (diagnostic.Code != GedcomDiagnosticCode.HeaderValueRewritten)
-            {
-                continue;
-            }
+        var failure = FileFailure(2, () => throw new KeyNotFoundException("Secretvalue at a private path"));
 
-            var header = original.Header;
-            switch (diagnostic.TagPath)
+        Assert.Equal("file #3: threw KeyNotFoundException", failure);
+        Assert.DoesNotContain("Secretvalue", failure, StringComparison.Ordinal);
+        Assert.Null(FileFailure(0, () => null));
+        Assert.Equal("file #1: CrLf: 2 difference(s)", FileFailure(0, () => "CrLf: 2 difference(s)"));
+    }
+
+    /// <summary>
+    /// Runs one private corpus file's round trip and returns its failure as <c>file #N</c> plus the value-free failure
+    /// text, or null when it held. Any exception, from reading, parsing, comparing or writing, is reported by its type
+    /// name only: its message and stack can hold a path or a value.
+    /// </summary>
+    internal static string? FileFailure(int index, Func<string?> roundTrip)
+    {
+        ArgumentNullException.ThrowIfNull(roundTrip);
+        var label = "file #" + (index + 1).ToString(CultureInfo.InvariantCulture);
+        try
+        {
+            return roundTrip() is { } failure ? label + ": " + failure : null;
+        }
+        catch (Exception ex)
+        {
+            return label + ": threw " + ex.GetType().Name;
+        }
+    }
+
+    // Round-trips one file's bytes with CRLF and LF; null when both held, else the failures by line ending.
+    private static string? RoundTripFile(byte[] bytes)
+    {
+        var failures = new List<string>();
+        foreach (var options in new[] { CrLf, Lf })
+        {
+            if (RoundTrip(ReadBytes(bytes), options).Failure is { } failure)
             {
-                case "HEAD.GEDC.VERS" or "HEAD.GEDC.FORM" when header.Format is null:
-                    header.Format = reread.Header.Format;
-                    break;
-                case "HEAD.GEDC.VERS" when header.Format is { } format:
-                    format.Version = reread.Header.Format?.Version;
-                    break;
-                case "HEAD.GEDC.FORM" when header.Format is { } format:
-                    format.Form = reread.Header.Format?.Form;
-                    break;
-                case "HEAD.CHAR":
-                    header.CharacterSet = reread.Header.CharacterSet;
-                    header.CharacterSetVersion = reread.Header.CharacterSetVersion;
-                    break;
-                default:
-                    throw new InvalidOperationException("No normalisation for a rewritten header line at " + diagnostic.TagPath + ".");
+                failures.Add(options.LineEnding + ": " + failure);
             }
         }
+
+        return failures.Count == 0 ? null : string.Join(Environment.NewLine, failures);
     }
 
     private static byte[] WriteBytes(GedcomDocument document, GedcomWriteOptions options, out GedcomWriteResult result)

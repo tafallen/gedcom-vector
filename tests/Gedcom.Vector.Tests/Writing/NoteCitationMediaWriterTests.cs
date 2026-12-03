@@ -87,11 +87,24 @@ public class NoteCitationMediaWriterTests
     }
 
     [Fact]
+    public void CitationInAncestryOrderKeepsApidAndIsStable()
+    {
+        var input = Head551 + "0 @I1@ INDI\n1 SOUR @S1@\n2 PAGE p1\n2 _APID 1,2::3\n2 QUAY 3\n2 DATA\n3 DATE 1 JAN 1900\n0 @S1@ SOUR\n0 TRLR\n";
+        var (first, diagnostics, reread) = WriteAndReread(Read(input));
+
+        Assert.Empty(diagnostics);
+        var second = GedcomDocumentWriter.WriteToString(reread, Lf, out _);
+        Assert.Equal(first, second);
+        Assert.Contains("2 _APID 1,2::3\n", first, StringComparison.Ordinal);
+        Assert.Single(reread.Individuals[0].Citations[0].Extensions);
+    }
+
+    [Fact]
     public void InlineSourceAndEmbeddedMediaRoundTripIn551()
     {
         var reread = AssertRoundTrip(
-            Head551 + "0 @I1@ INDI\n1 SOUR inline description\n2 QUAY 2\n2 NOTE n\n2 TEXT the text\n2 OBJE\n3 FILE c.jpg\n4 FORM jpeg\n5 TYPE photo\n4 TITL ct\n"
-            + "1 SOUR\n2 PAGE only a page\n1 OBJE\n2 TITL Emb\n2 FILE a.jpg\n3 FORM jpeg\n4 TYPE photo\n3 TITL ft\n2 FILE b.png\n3 FORM png\n1 OBJE @M1@\n"
+            Head551 + "0 @I1@ INDI\n1 SOUR inline description\n2 QUAY 2\n2 NOTE n\n2 TEXT the text\n2 OBJE\n3 FILE c.jpg\n4 FORM jpeg\n5 MEDI photo\n4 TITL ct\n"
+            + "1 SOUR\n2 PAGE only a page\n1 OBJE\n2 TITL Emb\n2 FILE a.jpg\n3 FORM jpeg\n4 MEDI photo\n3 TITL ft\n2 FILE b.png\n3 FORM png\n1 OBJE @M1@\n"
             + "0 @M1@ OBJE\n1 FILE m.jpg\n2 FORM jpeg\n0 TRLR\n");
         var individual = reread.Individuals[0];
         Assert.Equal("inline description", individual.Citations[0].InlineDescription);
@@ -101,6 +114,8 @@ public class NoteCitationMediaWriterTests
         Assert.Equal(2, individual.Media[0].Embedded?.Files.Count);
         Assert.Equal("Emb", individual.Media[0].Embedded?.Title);
         Assert.NotNull(individual.Media[1].MultimediaXref);
+        Assert.Equal("photo", individual.Media[0].Embedded?.Files[0].Medium?.Raw);
+        Assert.Equal("photo", individual.Citations[0].Media[0].Embedded?.Files[0].Medium?.Raw);
     }
 
     [Fact]

@@ -408,7 +408,9 @@ internal static class NoteCitationMediaMaps
         }
     }
 
-    // The FORM line with its medium: 7.0 MEDI (with its PHRASE), 5.5.1 TYPE (which has no phrase, so one is reported).
+    // The FORM line with its medium: 7.0 MEDI (with its PHRASE). In 5.5.1 the grammar prints MEDI under an embedded link's
+    // FORM and TYPE under the record's; neither has a phrase, so one is reported. The FORM of a record's FILE is a level 2 line, an
+    // embedded link's is deeper, so the level tells them apart.
     private static void WriteFileFormat(MultimediaFile file, WriteScope scope)
     {
         var line = scope.Line(file.Format);
@@ -417,7 +419,7 @@ internal static class NoteCitationMediaMaps
             return;
         }
 
-        var leaf = line.Leaf(scope.Context.Versions == GedcomVersions.V70 ? "MEDI" : "TYPE", medium.Raw);
+        var leaf = line.Leaf(scope.Context.Versions == GedcomVersions.V70 || scope.Level > 2 ? "MEDI" : "TYPE", medium.Raw);
         CommonMaps.WritePhrase(scope, leaf, file.MediumPhrase);
     }
 

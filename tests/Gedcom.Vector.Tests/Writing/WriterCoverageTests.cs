@@ -77,4 +77,22 @@ public class WriterCoverageTests
             Assert.True(rule.HasWriter, "The level-0 rule " + rule.Tag + " has no writer.");
         }
     }
+
+    [Fact]
+    public void ElementMapRuleWithoutWriterIsRefused()
+    {
+        var map = new StructureMap<SourceText>("TEXT");
+
+        Assert.Throws<InvalidOperationException>(() =>
+            map.Add("MIME", "MIME", GedcomVersions.V70, static (_, _, _) => { }, write: null));
+    }
+
+    [Fact]
+    public void PartsMapRuleWithWriterIsRefused()
+    {
+        var map = new StructureMap<DateParts>("DATE");
+
+        Assert.Throws<InvalidOperationException>(() =>
+            map.Add("TIME", "TIME", GedcomVersions.Both, static (_, _, _) => { }, write: static (_, _) => { }));
+    }
 }

@@ -1,5 +1,6 @@
 using System.Globalization;
 using Gedcom.Vector.Model;
+using Gedcom.Vector.Writing;
 
 namespace Gedcom.Vector.Parsing.Mapping;
 
@@ -24,72 +25,32 @@ internal static class CommonMaps
 {
     /// <summary>The children of <c>ADDR</c>: the address lines and parts, all single leaves.</summary>
     internal static readonly StructureMap<Address> AddressMap = new StructureMap<Address>("ADDR")
-        .Add("ADR1", "ADR1", GedcomVersions.Both, static (address, child, scope) =>
-        {
-            if (scope.Context.Leaf(child, address, scope))
-            {
-                address.Line1 = child.Value ?? "";
-            }
-        }, single: true)
-        .Add("ADR2", "ADR2", GedcomVersions.Both, static (address, child, scope) =>
-        {
-            if (scope.Context.Leaf(child, address, scope))
-            {
-                address.Line2 = child.Value ?? "";
-            }
-        }, single: true)
-        .Add("ADR3", "ADR3", GedcomVersions.Both, static (address, child, scope) =>
-        {
-            if (scope.Context.Leaf(child, address, scope))
-            {
-                address.Line3 = child.Value ?? "";
-            }
-        }, single: true)
-        .Add("CITY", "CITY", GedcomVersions.Both, static (address, child, scope) =>
-        {
-            if (scope.Context.Leaf(child, address, scope))
-            {
-                address.City = child.Value ?? "";
-            }
-        }, single: true)
-        .Add("STAE", "STAE", GedcomVersions.Both, static (address, child, scope) =>
-        {
-            if (scope.Context.Leaf(child, address, scope))
-            {
-                address.State = child.Value ?? "";
-            }
-        }, single: true)
-        .Add("POST", "POST", GedcomVersions.Both, static (address, child, scope) =>
-        {
-            if (scope.Context.Leaf(child, address, scope))
-            {
-                address.PostalCode = child.Value ?? "";
-            }
-        }, single: true)
-        .Add("CTRY", "CTRY", GedcomVersions.Both, static (address, child, scope) =>
-        {
-            if (scope.Context.Leaf(child, address, scope))
-            {
-                address.Country = child.Value ?? "";
-            }
-        }, single: true);
+        .AddText("ADR1", "ADR1", GedcomVersions.Both, static a => a.Line1, static (a, v) => a.Line1 = v)
+        .AddText("ADR2", "ADR2", GedcomVersions.Both, static a => a.Line2, static (a, v) => a.Line2 = v)
+        .AddText("ADR3", "ADR3", GedcomVersions.Both, static a => a.Line3, static (a, v) => a.Line3 = v)
+        .AddText("CITY", "CITY", GedcomVersions.Both, static a => a.City, static (a, v) => a.City = v)
+        .AddText("STAE", "STAE", GedcomVersions.Both, static a => a.State, static (a, v) => a.State = v)
+        .AddText("POST", "POST", GedcomVersions.Both, static a => a.PostalCode, static (a, v) => a.PostalCode = v)
+        .AddText("CTRY", "CTRY", GedcomVersions.Both, static a => a.Country, static (a, v) => a.Country = v);
 
     /// <summary>
     /// The children of every identifier: <c>REFN.TYPE</c> and the 7.0 <c>EXID.TYPE</c>. <c>UID</c>, <c>RIN</c>,
     /// <c>AFN</c> and <c>RFN</c> have none, so any child they have is an extension of the identifier.
     /// </summary>
     internal static readonly StructureMap<Identifier> IdentifierMap = new StructureMap<Identifier>("REFN", "UID", "EXID", "g551-RIN", "g551-AFN", "g551-RFN")
-        .Add("TYPE", "TYPE", GedcomVersions.Both, MapIdentifierType, single: true, under: ["REFN"])
-        .Add("TYPE", "EXID-TYPE", GedcomVersions.V70, MapIdentifierType, single: true, under: ["EXID"]);
+        .AddText("TYPE", "TYPE", GedcomVersions.Both, static i => i.Type, static (i, v) => i.Type = v, under: ["REFN"])
+        .AddText("TYPE", "EXID-TYPE", GedcomVersions.V70, static i => i.Type, static (i, v) => i.Type = v, under: ["EXID"]);
 
     /// <summary>The children of <c>CHAN</c>: its exact <c>DATE</c> and its notes.</summary>
     internal static readonly StructureMap<ChangeDate> ChangeDateMap = new StructureMap<ChangeDate>("CHAN")
-        .Add("DATE", "DATE-exact", GedcomVersions.Both, static (change, child, scope) => change.Date = MapDate(child, change, scope), single: true)
+        .Add("DATE", "DATE-exact", GedcomVersions.Both, static (change, child, scope) => change.Date = MapDate(child, change, scope), single: true,
+            write: static (change, scope) => WriteDate(scope, change.Date, GedcomVersions.Both, 0))
         .AddNotes();
 
     /// <summary>The children of the 7.0 <c>CREA</c>: its exact <c>DATE</c>.</summary>
     internal static readonly StructureMap<CreationDate> CreationDateMap = new StructureMap<CreationDate>("CREA")
-        .Add("DATE", "DATE-exact", GedcomVersions.V70, static (creation, child, scope) => creation.Date = MapDate(child, creation, scope), single: true);
+        .Add("DATE", "DATE-exact", GedcomVersions.V70, static (creation, child, scope) => creation.Date = MapDate(child, creation, scope), single: true,
+            write: static (creation, scope) => WriteDate(scope, creation.Date, GedcomVersions.Both, 0));
 
     /// <summary>
     /// The substructures a date value may carry, read through <see cref="MapContext.Scalar{TParts}"/>. Serves
@@ -99,9 +60,9 @@ internal static class CommonMaps
     /// <c>PHRASE</c> in 7.0, none in 5.5.1); the header date adds its type id.
     /// </summary>
     internal static readonly StructureMap<DateParts> DatePartsMap = new StructureMap<DateParts>("DATE-exact", "DATE", "HEAD-DATE", "SDATE", "NO-DATE", "DATA-EVEN-DATE")
-        .Add("TIME", "TIME", GedcomVersions.Both, MapTime, single: true, under: ["DATE-exact", "HEAD-DATE"])
-        .Add("TIME", "TIME", GedcomVersions.V70, MapTime, single: true, under: ["DATE", "SDATE"])
-        .Add("PHRASE", "PHRASE", GedcomVersions.V70, static (parts, child, _) => parts.Phrase = child.Value ?? "", single: true, under: ["DATE", "SDATE", "NO-DATE", "DATA-EVEN-DATE"]);
+        .AddPart("TIME", "TIME", GedcomVersions.Both, MapTime, single: true, under: ["DATE-exact", "HEAD-DATE"])
+        .AddPart("TIME", "TIME", GedcomVersions.V70, MapTime, single: true, under: ["DATE", "SDATE"])
+        .AddPart("PHRASE", "PHRASE", GedcomVersions.V70, static (parts, child, _) => parts.Phrase = child.Value ?? "", single: true, under: ["DATE", "SDATE", "NO-DATE", "DATA-EVEN-DATE"]);
 
     /// <summary>
     /// Adds the rules for <c>ADDR</c> (single) and the repeatable <c>PHON</c>, <c>EMAIL</c>, <c>FAX</c> and <c>WWW</c>
@@ -113,11 +74,11 @@ internal static class CommonMaps
     /// <returns><paramref name="map"/>.</returns>
     internal static StructureMap<T> AddAddressAndContact<T>(this StructureMap<T> map, string[]? under = null, GedcomVersions versions = GedcomVersions.Both)
         where T : GedcomElement, IContactOwner =>
-        map.Add("ADDR", "ADDR", versions, ContactRules<T>.MapAddress, single: true, under: under)
-            .Add("PHON", "PHON", versions, ContactRules<T>.MapPhone, under: under)
-            .Add("EMAIL", "EMAIL", versions, ContactRules<T>.MapEmail, under: under)
-            .Add("FAX", "FAX", versions, ContactRules<T>.MapFax, under: under)
-            .Add("WWW", "WWW", versions, ContactRules<T>.MapWebPage, under: under);
+        map.Add("ADDR", "ADDR", versions, ContactRules<T>.MapAddress, single: true, under: under, write: ContactRules<T>.WriteAddress)
+            .Add("PHON", "PHON", versions, ContactRules<T>.MapPhone, under: under, write: ContactRules<T>.WritePhones)
+            .Add("EMAIL", "EMAIL", versions, ContactRules<T>.MapEmail, under: under, write: ContactRules<T>.WriteEmails)
+            .Add("FAX", "FAX", versions, ContactRules<T>.MapFax, under: under, write: ContactRules<T>.WriteFaxes)
+            .Add("WWW", "WWW", versions, ContactRules<T>.MapWebPage, under: under, write: ContactRules<T>.WriteWebPages);
 
     /// <summary>
     /// Reads a date structure as a <see cref="GedcomDate"/> with its <c>TIME</c> (and <c>PHRASE</c> where the version
@@ -167,18 +128,58 @@ internal static class CommonMaps
         return scope.Context.Leaf(child, owner, scope) ? value : null;
     }
 
+    /// <summary>
+    /// Writes <paramref name="date"/> as the rule's line: its <see cref="GedcomDate.Raw"/> text, then its <c>TIME</c> and
+    /// <c>PHRASE</c> leaves in <see cref="DatePartsMap"/> order. A leaf the date type or version cannot hold is not
+    /// written and raises <see cref="Diagnostics.GedcomDiagnosticCode.NotWrittenInVersion"/> (Ruling 5). A null date writes nothing.
+    /// </summary>
+    /// <param name="scope">The date rule's scope.</param>
+    /// <param name="date">The date, or null.</param>
+    /// <param name="timeIn">The versions whose tables give this date type a <c>TIME</c> (see <see cref="DatePartsMap"/>).</param>
+    /// <param name="phraseIn">The versions whose tables give this date type a <c>PHRASE</c>.</param>
+    internal static void WriteDate(WriteScope scope, GedcomDate? date, GedcomVersions timeIn, GedcomVersions phraseIn)
+    {
+        if (date is null)
+        {
+            return;
+        }
+
+        var line = scope.Line(date.Raw);
+        if (!line.IsWritten)
+        {
+            return;
+        }
+
+        var version = scope.Context.Versions;
+        if (date.Time is { } time)
+        {
+            if ((timeIn & version) != 0)
+            {
+                line.Leaf("TIME", time.Raw);
+            }
+            else
+            {
+                line.NotWritten("TIME");
+            }
+        }
+
+        if (date.Phrase is { } phrase)
+        {
+            if ((phraseIn & version) != 0)
+            {
+                line.Leaf("PHRASE", phrase);
+            }
+            else
+            {
+                line.NotWritten("PHRASE");
+            }
+        }
+    }
+
     private static void MapTime(DateParts parts, GedcomStructure child, MapScope scope)
     {
         parts.Time = child.Value ?? "";
         parts.TimeAt = child;
-    }
-
-    private static void MapIdentifierType(Identifier identifier, GedcomStructure child, MapScope scope)
-    {
-        if (scope.Context.Leaf(child, identifier, scope))
-        {
-            identifier.Type = child.Value ?? "";
-        }
     }
 
     // Generic so that each owner type gets its own cached static delegates, with no casts and no closures.
@@ -187,6 +188,16 @@ internal static class CommonMaps
     {
         internal static readonly ChildMapper<T> MapAddress = static (owner, child, scope) =>
             owner.Address = scope.Context.Element(child, scope, new Address { Text = child.Value }, AddressMap);
+
+        internal static readonly ChildWriter<T> WriteAddress = static (owner, scope) => scope.Element(owner.Address, owner.Address?.Text, AddressMap);
+
+        internal static readonly ChildWriter<T> WritePhones = static (owner, scope) => scope.Texts(owner.Contact?.PhonesOrNull);
+
+        internal static readonly ChildWriter<T> WriteEmails = static (owner, scope) => scope.Texts(owner.Contact?.EmailsOrNull);
+
+        internal static readonly ChildWriter<T> WriteFaxes = static (owner, scope) => scope.Texts(owner.Contact?.FaxesOrNull);
+
+        internal static readonly ChildWriter<T> WriteWebPages = static (owner, scope) => scope.Texts(owner.Contact?.WebPagesOrNull);
 
         internal static readonly ChildMapper<T> MapPhone = static (owner, child, scope) =>
         {

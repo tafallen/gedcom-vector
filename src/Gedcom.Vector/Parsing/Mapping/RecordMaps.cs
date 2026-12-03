@@ -12,13 +12,7 @@ internal static class RecordMaps
 {
     /// <summary>The children of <c>SUBM</c>.</summary>
     internal static readonly StructureMap<SubmitterRecord> SubmitterMap = new StructureMap<SubmitterRecord>("record-SUBM")
-        .Add("NAME", "NAME", GedcomVersions.Both, static (submitter, child, scope) =>
-        {
-            if (scope.Context.Leaf(child, submitter, scope))
-            {
-                submitter.Name = child.Value ?? "";
-            }
-        }, single: true)
+        .AddText("NAME", "NAME", GedcomVersions.Both, static submitter => submitter.Name, static (submitter, value) => submitter.Name = value)
         .AddAddressAndContact()
         .Add("LANG", "SUBM-LANG", GedcomVersions.Both, static (submitter, child, scope) =>
         {
@@ -26,19 +20,13 @@ internal static class RecordMaps
             {
                 submitter.Languages.Add(child.Value ?? "");
             }
-        })
+        }, write: static (submitter, scope) => scope.Texts(submitter.LanguagesOrNull))
         .AddMediaLinks()
         .AddRecordRules("record-SUBM");
 
     /// <summary>The children of <c>REPO</c>.</summary>
     internal static readonly StructureMap<RepositoryRecord> RepositoryMap = new StructureMap<RepositoryRecord>("record-REPO")
-        .Add("NAME", "NAME", GedcomVersions.Both, static (repository, child, scope) =>
-        {
-            if (scope.Context.Leaf(child, repository, scope))
-            {
-                repository.Name = child.Value ?? "";
-            }
-        }, single: true)
+        .AddText("NAME", "NAME", GedcomVersions.Both, static repository => repository.Name, static (repository, value) => repository.Name = value)
         .AddAddressAndContact()
         .AddRecordRules("record-REPO");
 
@@ -124,20 +112,21 @@ internal static class RecordMaps
     {
         var (versions, identifiers551, notes) = RecordTags(recordTypeId);
         var in70 = versions & GedcomVersions.V70;
+
         var under = new[] { recordTypeId };
         if (notes != 0)
         {
             map.AddNotes(notes, under);
         }
 
-        AddIf(map, "REFN", "REFN", in70 | In551(versions, identifiers551, Identifiers551.Refn), MapRefn, single: false, under);
-        AddIf(map, "UID", "UID", in70, MapUid, single: false, under);
-        AddIf(map, "EXID", "EXID", in70, MapExid, single: false, under);
-        AddIf(map, "RIN", "g551-RIN", In551(versions, identifiers551, Identifiers551.Rin), MapRin, single: true, under);
-        AddIf(map, "AFN", "g551-AFN", In551(versions, identifiers551, Identifiers551.Afn), MapAfn, single: true, under);
-        AddIf(map, "RFN", "g551-RFN", In551(versions, identifiers551, Identifiers551.Rfn), MapRfn, single: true, under);
-        AddIf(map, "CHAN", "CHAN", versions, MapChange, single: true, under, PointerShape.Empty);
-        AddIf(map, "CREA", "CREA", in70, MapCreation, single: true, under, PointerShape.Empty);
+        AddIf(map, "REFN", "REFN", in70 | In551(versions, identifiers551, Identifiers551.Refn), MapRefn, WriteRefn, single: false, under);
+        AddIf(map, "UID", "UID", in70, MapUid, WriteUid, single: false, under);
+        AddIf(map, "EXID", "EXID", in70, MapExid, WriteExid, single: false, under);
+        AddIf(map, "RIN", "g551-RIN", In551(versions, identifiers551, Identifiers551.Rin), MapRin, WriteRin, single: true, under);
+        AddIf(map, "AFN", "g551-AFN", In551(versions, identifiers551, Identifiers551.Afn), MapAfn, WriteAfn, single: true, under);
+        AddIf(map, "RFN", "g551-RFN", In551(versions, identifiers551, Identifiers551.Rfn), MapRfn, WriteRfn, single: true, under);
+        AddIf(map, "CHAN", "CHAN", versions, MapChange, WriteChange, single: true, under, PointerShape.Empty);
+        AddIf(map, "CREA", "CREA", in70, MapCreation, WriteCreation, single: true, under, PointerShape.Empty);
         return map;
     }
 
@@ -163,6 +152,7 @@ internal static class RecordMaps
         string typeId,
         GedcomVersions versions,
         ChildMapper<TRecord> rule,
+        ChildWriter<TRecord> write,
         bool single,
         string[] under,
         PointerShape pointer = PointerShape.None)
@@ -170,7 +160,7 @@ internal static class RecordMaps
     {
         if (versions != 0)
         {
-            map.Add(tag, typeId, versions, rule, single: single, pointer: pointer, under: under);
+            map.Add(tag, typeId, versions, rule, single: single, pointer: pointer, under: under, write: write);
         }
     }
 
@@ -194,6 +184,39 @@ internal static class RecordMaps
 
     private static void MapCreation(GedcomRecord record, GedcomStructure child, MapScope scope) =>
         record.Creation = scope.Context.Element(child, scope, new CreationDate(), CommonMaps.CreationDateMap);
+
+    private static void WriteRefn(GedcomRecord record, WriteScope scope) => WriteIdentifiers(record, scope, IdentifierKind.Refn);
+
+    private static void WriteUid(GedcomRecord record, WriteScope scope) => WriteIdentifiers(record, scope, IdentifierKind.Uid);
+
+    private static void WriteExid(GedcomRecord record, WriteScope scope) => WriteIdentifiers(record, scope, IdentifierKind.Exid);
+
+    private static void WriteRin(GedcomRecord record, WriteScope scope) => WriteIdentifiers(record, scope, IdentifierKind.Rin);
+
+    private static void WriteAfn(GedcomRecord record, WriteScope scope) => WriteIdentifiers(record, scope, IdentifierKind.Afn);
+
+    private static void WriteRfn(GedcomRecord record, WriteScope scope) => WriteIdentifiers(record, scope, IdentifierKind.Rfn);
+
+    // The record's identifiers share one list; each tag's rule writes those of its kind, in list order.
+    private static void WriteIdentifiers(GedcomRecord record, WriteScope scope, IdentifierKind kind)
+    {
+        if (record.IdentifiersOrNull is not { } identifiers)
+        {
+            return;
+        }
+
+        foreach (var identifier in identifiers)
+        {
+            if (identifier.Kind == kind)
+            {
+                scope.Element(identifier, identifier.Value, CommonMaps.IdentifierMap);
+            }
+        }
+    }
+
+    private static void WriteChange(GedcomRecord record, WriteScope scope) => scope.Element(record.Change, null, CommonMaps.ChangeDateMap);
+
+    private static void WriteCreation(GedcomRecord record, WriteScope scope) => scope.Element(record.Creation, null, CommonMaps.CreationDateMap);
 
     // HEAD and TRLR are written by GedcomDocumentWriter, first and last (Ruling 6), so their rules write nothing here.
     private static void PlacedByDocumentWriter(GedcomDocument document, WriteScope scope)

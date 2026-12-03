@@ -16,6 +16,10 @@ public class GedcomDocumentWriterTests
     private static string[] LevelZeroLines(string text) =>
         [.. text.Split('\n', StringSplitOptions.RemoveEmptyEntries).Where(line => line.StartsWith("0 ", StringComparison.Ordinal))];
 
+    // A document built in code has no header format, so every write of it raises the header's 4001s (Ruling 7).
+    private static IEnumerable<GedcomDiagnostic> NotHeader(IReadOnlyList<GedcomDiagnostic> diagnostics) =>
+        diagnostics.Where(d => d.Code != GedcomDiagnosticCode.HeaderValueRewritten);
+
     private static GedcomDocument Document(GedcomSpecVersion version) => new() { SourceVersion = version };
 
     // The tag of each level-0 line, past an xref if there is one.
@@ -136,7 +140,7 @@ public class GedcomDocumentWriterTests
         var text = GedcomDocumentWriter.WriteToString(document, Lf, out var result);
 
         Assert.Contains("\n0 @N1@ NOTE a\n1 CONT b\n", text, StringComparison.Ordinal);
-        Assert.Empty(result.Diagnostics);
+        Assert.Empty(NotHeader(result.Diagnostics));
     }
 
     [Fact]
@@ -148,7 +152,7 @@ public class GedcomDocumentWriterTests
         var text = GedcomDocumentWriter.WriteToString(document, Lf, out var result);
 
         Assert.DoesNotContain("SUBN", text, StringComparison.Ordinal);
-        var diagnostic = Assert.Single(result.Diagnostics);
+        var diagnostic = Assert.Single(NotHeader(result.Diagnostics));
         Assert.Equal(GedcomDiagnosticCode.NotWrittenInVersion, diagnostic.Code);
         Assert.Equal("SUBN", diagnostic.TagPath);
     }
@@ -227,7 +231,7 @@ public class GedcomDocumentWriterTests
         var text = GedcomDocumentWriter.WriteToString(document, Lf, out var result);
 
         Assert.Contains("\n0 @I1@ INDI\n1 _X " + Secret + "\n", text, StringComparison.Ordinal);
-        var diagnostic = Assert.Single(result.Diagnostics);
+        var diagnostic = Assert.Single(NotHeader(result.Diagnostics));
         Assert.Equal(GedcomDiagnosticCode.PointerFlagOnText, diagnostic.Code);
         Assert.Equal(GedcomDiagnosticSeverity.Warning, diagnostic.Severity);
         Assert.Equal("@I1@", diagnostic.RecordXref);
@@ -274,7 +278,7 @@ public class GedcomDocumentWriterTests
         var text = GedcomDocumentWriter.WriteToString(document, Lf, out var result);
 
         Assert.Contains("\n0 @P1@ _PLAC Here\n1 _X @I1@\n0 TRLR\n", text, StringComparison.Ordinal);
-        Assert.Empty(result.Diagnostics);
+        Assert.Empty(NotHeader(result.Diagnostics));
     }
 
     [Fact]

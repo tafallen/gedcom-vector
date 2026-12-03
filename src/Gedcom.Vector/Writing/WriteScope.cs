@@ -46,6 +46,12 @@ internal readonly struct WriteScope
     /// <summary>Gets the write context, for the options of the write.</summary>
     public WriteContext Context => _context;
 
+    /// <summary>
+    /// Gets a value indicating whether this scope only probes (Ruling 5): the rule belongs to the other version, and a
+    /// writer that writes a line whatever the model holds (the 5.5.1 <c>CHAR</c>) checks it to write nothing then.
+    /// </summary>
+    public bool IsProbe => _probe;
+
     /// <summary>Gets the level of the rule's lines.</summary>
     public int Level => _level;
 
@@ -268,6 +274,31 @@ internal readonly struct LineScope
 
     /// <summary>Gets a value indicating whether the line was written; only then are its leaves.</summary>
     public bool IsWritten => _context is not null;
+
+    /// <summary>
+    /// Raises <see cref="GedcomDiagnosticCode.NotWrittenInVersion"/> at the leaf <paramref name="tag"/> of this line, for
+    /// a leaf the version written cannot hold (Ruling 5); nothing when the line was not written.
+    /// </summary>
+    public void NotWritten(string tag)
+    {
+        if (_context is null)
+        {
+            return;
+        }
+
+        if (_outerTag is not null)
+        {
+            _context.PushPath(_outerTag);
+        }
+
+        _context.PushPath(_tag!);
+        _context.Report(GedcomDiagnosticCode.NotWrittenInVersion, tag);
+        _context.PopPath();
+        if (_outerTag is not null)
+        {
+            _context.PopPath();
+        }
+    }
 
     /// <summary>
     /// Writes one leaf at the next level when this line was written and <paramref name="value"/> is not null, and returns

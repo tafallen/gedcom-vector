@@ -1,5 +1,6 @@
 using Gedcom.Vector.Diagnostics;
 using Gedcom.Vector.Model;
+using Gedcom.Vector.Writing;
 
 namespace Gedcom.Vector.Parsing.Mapping;
 
@@ -44,20 +45,20 @@ internal static class FamilyMaps
             {
                 family.Restriction = scope.Context.Enum<Restriction>(child);
             }
-        }, single: true)
-        .Add("ANUL", "ANUL", GedcomVersions.Both, static (f, c, s) => MapEvent(f, c, s, FamilyEventKind.Annulment))
-        .Add("CENS", "FAM-CENS", GedcomVersions.Both, static (f, c, s) => MapEvent(f, c, s, FamilyEventKind.Census))
-        .Add("DIV", "DIV", GedcomVersions.Both, static (f, c, s) => MapEvent(f, c, s, FamilyEventKind.Divorce))
-        .Add("DIVF", "DIVF", GedcomVersions.Both, static (f, c, s) => MapEvent(f, c, s, FamilyEventKind.DivorceFiled))
-        .Add("ENGA", "ENGA", GedcomVersions.Both, static (f, c, s) => MapEvent(f, c, s, FamilyEventKind.Engagement))
-        .Add("MARB", "MARB", GedcomVersions.Both, static (f, c, s) => MapEvent(f, c, s, FamilyEventKind.MarriageBanns))
-        .Add("MARC", "MARC", GedcomVersions.Both, static (f, c, s) => MapEvent(f, c, s, FamilyEventKind.MarriageContract))
-        .Add("MARL", "MARL", GedcomVersions.Both, static (f, c, s) => MapEvent(f, c, s, FamilyEventKind.MarriageLicense))
-        .Add("MARR", "MARR", GedcomVersions.Both, static (f, c, s) => MapEvent(f, c, s, FamilyEventKind.Marriage))
-        .Add("MARS", "MARS", GedcomVersions.Both, static (f, c, s) => MapEvent(f, c, s, FamilyEventKind.MarriageSettlement))
-        .Add("EVEN", "FAM-EVEN", GedcomVersions.Both, static (f, c, s) => MapEvent(f, c, s, FamilyEventKind.Event))
-        .Add("RESI", "FAM-RESI", GedcomVersions.Both, static (f, c, s) => MapAttribute(f, c, s, FamilyAttributeKind.Residence))
-        .Add("FACT", "FAM-FACT", GedcomVersions.V70, static (f, c, s) => MapAttribute(f, c, s, FamilyAttributeKind.Fact))
+        }, single: true, write: static (family, scope) => scope.Enum(family.Restriction))
+        .Add("ANUL", "ANUL", GedcomVersions.Both, static (f, c, s) => MapEvent(f, c, s, FamilyEventKind.Annulment), write: static (f, s) => WriteEvents(f, s, FamilyEventKind.Annulment))
+        .Add("CENS", "FAM-CENS", GedcomVersions.Both, static (f, c, s) => MapEvent(f, c, s, FamilyEventKind.Census), write: static (f, s) => WriteEvents(f, s, FamilyEventKind.Census))
+        .Add("DIV", "DIV", GedcomVersions.Both, static (f, c, s) => MapEvent(f, c, s, FamilyEventKind.Divorce), write: static (f, s) => WriteEvents(f, s, FamilyEventKind.Divorce))
+        .Add("DIVF", "DIVF", GedcomVersions.Both, static (f, c, s) => MapEvent(f, c, s, FamilyEventKind.DivorceFiled), write: static (f, s) => WriteEvents(f, s, FamilyEventKind.DivorceFiled))
+        .Add("ENGA", "ENGA", GedcomVersions.Both, static (f, c, s) => MapEvent(f, c, s, FamilyEventKind.Engagement), write: static (f, s) => WriteEvents(f, s, FamilyEventKind.Engagement))
+        .Add("MARB", "MARB", GedcomVersions.Both, static (f, c, s) => MapEvent(f, c, s, FamilyEventKind.MarriageBanns), write: static (f, s) => WriteEvents(f, s, FamilyEventKind.MarriageBanns))
+        .Add("MARC", "MARC", GedcomVersions.Both, static (f, c, s) => MapEvent(f, c, s, FamilyEventKind.MarriageContract), write: static (f, s) => WriteEvents(f, s, FamilyEventKind.MarriageContract))
+        .Add("MARL", "MARL", GedcomVersions.Both, static (f, c, s) => MapEvent(f, c, s, FamilyEventKind.MarriageLicense), write: static (f, s) => WriteEvents(f, s, FamilyEventKind.MarriageLicense))
+        .Add("MARR", "MARR", GedcomVersions.Both, static (f, c, s) => MapEvent(f, c, s, FamilyEventKind.Marriage), write: static (f, s) => WriteEvents(f, s, FamilyEventKind.Marriage))
+        .Add("MARS", "MARS", GedcomVersions.Both, static (f, c, s) => MapEvent(f, c, s, FamilyEventKind.MarriageSettlement), write: static (f, s) => WriteEvents(f, s, FamilyEventKind.MarriageSettlement))
+        .Add("EVEN", "FAM-EVEN", GedcomVersions.Both, static (f, c, s) => MapEvent(f, c, s, FamilyEventKind.Event), write: static (f, s) => WriteEvents(f, s, FamilyEventKind.Event))
+        .Add("RESI", "FAM-RESI", GedcomVersions.Both, static (f, c, s) => MapAttribute(f, c, s, FamilyAttributeKind.Residence), write: static (f, s) => WriteAttributes(f, s, FamilyAttributeKind.Residence))
+        .Add("FACT", "FAM-FACT", GedcomVersions.V70, static (f, c, s) => MapAttribute(f, c, s, FamilyAttributeKind.Fact), write: static (f, s) => WriteAttributes(f, s, FamilyAttributeKind.Fact))
 
         // NCHI is a single child count in 5.5.1 and a repeatable attribute with full detail in 7.0 (Ruling 7). Attributes is
         // a list, so a 5.5.1 repeat is still mapped, with RepeatedBeyondCardinality.
@@ -65,35 +66,42 @@ internal static class FamilyMaps
         {
             MapAttribute(f, c, s, FamilyAttributeKind.ChildCount);
             s.Context.ReportRepeated(c, s);
-        }, single: true, overflowsToList: true)
-        .Add("NCHI", "FAM-NCHI", GedcomVersions.V70, static (f, c, s) => MapAttribute(f, c, s, FamilyAttributeKind.ChildCount))
+        }, single: true, overflowsToList: true, write: static (f, s) => WriteAttributes(f, s, FamilyAttributeKind.ChildCount))
+        .Add("NCHI", "FAM-NCHI", GedcomVersions.V70, static (f, c, s) => MapAttribute(f, c, s, FamilyAttributeKind.ChildCount), write: static (f, s) => WriteAttributes(f, s, FamilyAttributeKind.ChildCount))
         .Add("NO", "NO", GedcomVersions.V70, static (family, child, scope) =>
             family.NonEvents.Add(scope.Context.Element(
-                child, scope, new NonEvent { Kind = scope.Context.Enum<EventAttributeType>(child) }, EventMaps.NonEventMap)))
+                child, scope, new NonEvent { Kind = scope.Context.Enum<EventAttributeType>(child) }, EventMaps.NonEventMap)),
+            write: static (family, scope) => scope.Elements(family.NonEventsOrNull, EventMaps.NonEventMap, static nonEvent => nonEvent.Kind.Raw))
         .Add("HUSB", "FAM-HUSB", GedcomVersions.Both, static (family, child, scope) =>
         {
             scope.Context.Pointer(child, scope);
             family.Husband = scope.Context.Element(child, scope, new IndividualReference { Xref = child.Value }, IndividualMaps.IndividualReferenceMap);
-        }, single: true, pointer: PointerShape.Required, target: RecordKind.Individual)
+        }, single: true, pointer: PointerShape.Required, target: RecordKind.Individual,
+            write: static (family, scope) => scope.Element(family.Husband, family.Husband?.Xref, IndividualMaps.IndividualReferenceMap, isPointer: true))
         .Add("WIFE", "FAM-WIFE", GedcomVersions.Both, static (family, child, scope) =>
         {
             scope.Context.Pointer(child, scope);
             family.Wife = scope.Context.Element(child, scope, new IndividualReference { Xref = child.Value }, IndividualMaps.IndividualReferenceMap);
-        }, single: true, pointer: PointerShape.Required, target: RecordKind.Individual)
+        }, single: true, pointer: PointerShape.Required, target: RecordKind.Individual,
+            write: static (family, scope) => scope.Element(family.Wife, family.Wife?.Xref, IndividualMaps.IndividualReferenceMap, isPointer: true))
         .Add("CHIL", "CHIL", GedcomVersions.Both, static (family, child, scope) =>
         {
             scope.Context.Pointer(child, scope);
             family.Children.Add(scope.Context.Element(child, scope, new IndividualReference { Xref = child.Value }, IndividualMaps.IndividualReferenceMap));
-        }, pointer: PointerShape.Required, target: RecordKind.Individual)
+        }, pointer: PointerShape.Required, target: RecordKind.Individual,
+            write: static (family, scope) => scope.Elements(family.ChildrenOrNull, IndividualMaps.IndividualReferenceMap, static child => child.Xref, isPointer: true))
         .Add("ASSO", "ASSO", GedcomVersions.V70, static (family, child, scope) =>
         {
             scope.Context.Pointer(child, scope);
             family.Associations.Add(scope.Context.Element(child, scope, new Association { IndividualXref = child.Value }, IndividualMaps.AssociationMap));
-        }, pointer: PointerShape.Required, target: RecordKind.Individual)
+        }, pointer: PointerShape.Required, target: RecordKind.Individual,
+            write: static (family, scope) => scope.Elements(family.AssociationsOrNull, IndividualMaps.AssociationMap, static association => association.IndividualXref, isPointer: true))
         .Add("SUBM", "SUBM", GedcomVersions.Both, static (family, child, scope) =>
-            IndividualMaps.MapSubmitterPointer(family.SubmitterXrefs, family, child, scope), pointer: PointerShape.Required, target: RecordKind.Submitter)
+            IndividualMaps.MapSubmitterPointer(family.SubmitterXrefs, family, child, scope), pointer: PointerShape.Required, target: RecordKind.Submitter,
+            write: static (family, scope) => scope.Pointers(family.SubmitterXrefsOrNull))
         .Add("SLGS", "SLGS", GedcomVersions.Both, static (family, child, scope) =>
-            LdsMaps.MapOrdinance(family.LdsSpouseSealings, child, scope, LdsOrdinanceKind.Slgs), pointer: PointerShape.Empty)
+            LdsMaps.MapOrdinance(family.LdsSpouseSealings, child, scope, LdsOrdinanceKind.Slgs), pointer: PointerShape.Empty,
+            write: static (family, scope) => scope.Elements(family.LdsSpouseSealingsOrNull, LdsMaps.OrdinanceMap))
         .AddCitations()
         .AddMediaLinks()
         .AddRecordRules("record-FAM");
@@ -109,8 +117,8 @@ internal static class FamilyMaps
     /// <returns><paramref name="map"/>.</returns>
     internal static StructureMap<T> AddSpouseAges<T>(this StructureMap<T> map, string[]? under = null, GedcomVersions versions = GedcomVersions.Both)
         where T : GedcomElement, ISpouseAgeOwner =>
-        map.Add("HUSB", "HUSB", versions, SpouseRules<T>.MapHusband, single: true, pointer: PointerShape.Empty, under: under)
-            .Add("WIFE", "WIFE", versions, SpouseRules<T>.MapWife, single: true, pointer: PointerShape.Empty, under: under);
+        map.Add("HUSB", "HUSB", versions, SpouseRules<T>.MapHusband, single: true, pointer: PointerShape.Empty, under: under, write: SpouseRules<T>.WriteHusband)
+            .Add("WIFE", "WIFE", versions, SpouseRules<T>.MapWife, single: true, pointer: PointerShape.Empty, under: under, write: SpouseRules<T>.WriteWife);
 
     // Every family event but the generic EVEN accepts Y or nothing, in both versions (the 5.5.1 grammar gives the Y to
     // MARR only, but a Y on another event is accepted without a warning). Any other payload is still kept as written
@@ -123,6 +131,54 @@ internal static class FamilyMaps
         }
 
         family.Events.Add(scope.Context.Element(child, scope, new FamilyEvent { Kind = kind, Value = child.Value }, FamilyEventMap));
+    }
+
+    // The family's events share one list; each tag's rule writes the events of its kind, in list order.
+    private static void WriteEvents(Family family, WriteScope scope, FamilyEventKind kind)
+    {
+        if (family.EventsOrNull is not { } events)
+        {
+            return;
+        }
+
+        foreach (var familyEvent in events)
+        {
+            if (familyEvent.Kind == kind)
+            {
+                scope.Element(familyEvent, familyEvent.Value, FamilyEventMap);
+            }
+        }
+    }
+
+    // The same for the attributes. The 5.5.1 NCHI rule writes every child count, since a 5.5.1 repeat is still mapped.
+    private static void WriteAttributes(Family family, WriteScope scope, FamilyAttributeKind kind)
+    {
+        if (family.AttributesOrNull is not { } attributes)
+        {
+            return;
+        }
+
+        foreach (var attribute in attributes)
+        {
+            if (attribute.Kind == kind)
+            {
+                scope.Element(attribute, attribute.Value, FamilyAttributeMap);
+            }
+        }
+    }
+
+    // A HUSB or WIFE of an event: no payload, and the AGE (with its 7.0 PHRASE) nested under it. Without an age there is
+    // nothing to write: a bare spouse is not read back as one.
+    private static void WriteSpouseAge(WriteScope scope, GedcomAge? age)
+    {
+        if (age is null)
+        {
+            return;
+        }
+
+        var line = scope.Line(string.Empty);
+        var ageLine = line.Leaf("AGE", age.Raw);
+        CommonMaps.WritePhrase(scope, ageLine, age.Phrase);
     }
 
     private static void MapAttribute(Family family, GedcomStructure child, MapScope scope, FamilyAttributeKind kind) =>
@@ -160,6 +216,10 @@ internal static class FamilyMaps
     private static class SpouseRules<T>
         where T : GedcomElement, ISpouseAgeOwner
     {
+        internal static readonly ChildWriter<T> WriteHusband = static (owner, scope) => WriteSpouseAge(scope, owner.HusbandAge);
+
+        internal static readonly ChildWriter<T> WriteWife = static (owner, scope) => WriteSpouseAge(scope, owner.WifeAge);
+
         internal static readonly ChildMapper<T> MapHusband = static (owner, child, scope) => owner.HusbandAge = ReadSpouseAge(child, owner, scope);
 
         internal static readonly ChildMapper<T> MapWife = static (owner, child, scope) => owner.WifeAge = ReadSpouseAge(child, owner, scope);

@@ -1,5 +1,6 @@
 using Gedcom.Vector.Diagnostics;
 using Gedcom.Vector.Model;
+using Gedcom.Vector.Writing;
 
 namespace Gedcom.Vector.Parsing.Mapping;
 
@@ -19,7 +20,8 @@ internal static class LdsMaps
     /// </summary>
     internal static readonly StructureMap<LdsOrdinance> OrdinanceStatusMap = new StructureMap<LdsOrdinance>("ord-STAT")
         .Add("DATE", "DATE-exact", GedcomVersions.Both, static (ordinance, child, scope) =>
-            ordinance.StatusDate = CommonMaps.MapDate(child, ordinance, scope), single: true);
+            ordinance.StatusDate = CommonMaps.MapDate(child, ordinance, scope), single: true,
+            write: static (ordinance, scope) => CommonMaps.WriteDate(scope, ordinance.StatusDate, GedcomVersions.Both, 0));
 
     /// <summary>
     /// The children of <c>BAPL</c>, <c>CONL</c>, <c>ENDL</c>, <c>SLGC</c> and <c>SLGS</c>: the date, temple, place and
@@ -27,7 +29,8 @@ internal static class LdsMaps
     /// </summary>
     internal static readonly StructureMap<LdsOrdinance> OrdinanceMap = new StructureMap<LdsOrdinance>("BAPL", "CONL", "ENDL", "SLGC", "SLGS")
         .AddOrdinanceDetail(GedcomVersions.Both)
-        .Add("FAMC", "FAMC", GedcomVersions.Both, MapSealingFamily, single: true, pointer: PointerShape.Required, target: RecordKind.Family, under: ["SLGC"]);
+        .Add("FAMC", "FAMC", GedcomVersions.Both, MapSealingFamily, single: true, pointer: PointerShape.Required, target: RecordKind.Family, under: ["SLGC"],
+            write: static (ordinance, scope) => scope.Pointer(ordinance.FamilyXref));
 
     /// <summary>The children of the 7.0 <c>INIL</c>: the same as <see cref="OrdinanceMap"/> without a family. It is a map of its own because 5.5.1 has no <c>INIL</c>.</summary>
     internal static readonly StructureMap<LdsOrdinance> InitiatoryMap = new StructureMap<LdsOrdinance>("INIL")
@@ -35,11 +38,16 @@ internal static class LdsMaps
 
     /// <summary>Adds the rules for the individual's ordinances (<c>BAPL</c>, <c>CONL</c>, <c>ENDL</c>, the 7.0 <c>INIL</c> and <c>SLGC</c>) to the individual record's map.</summary>
     internal static StructureMap<Individual> AddLdsOrdinances(this StructureMap<Individual> map) =>
-        map.Add("BAPL", "BAPL", GedcomVersions.Both, static (i, c, s) => MapOrdinance(i.LdsOrdinances, c, s, LdsOrdinanceKind.Bapl), pointer: PointerShape.Empty)
-            .Add("CONL", "CONL", GedcomVersions.Both, static (i, c, s) => MapOrdinance(i.LdsOrdinances, c, s, LdsOrdinanceKind.Conl), pointer: PointerShape.Empty)
-            .Add("ENDL", "ENDL", GedcomVersions.Both, static (i, c, s) => MapOrdinance(i.LdsOrdinances, c, s, LdsOrdinanceKind.Endl), pointer: PointerShape.Empty)
-            .Add("INIL", "INIL", GedcomVersions.V70, static (i, c, s) => MapOrdinance(i.LdsOrdinances, c, s, LdsOrdinanceKind.Inil), pointer: PointerShape.Empty)
-            .Add("SLGC", "SLGC", GedcomVersions.Both, static (i, c, s) => MapOrdinance(i.LdsOrdinances, c, s, LdsOrdinanceKind.Slgc), pointer: PointerShape.Empty);
+        map.Add("BAPL", "BAPL", GedcomVersions.Both, static (i, c, s) => MapOrdinance(i.LdsOrdinances, c, s, LdsOrdinanceKind.Bapl), pointer: PointerShape.Empty,
+                write: static (i, s) => WriteOrdinances(i, s, LdsOrdinanceKind.Bapl))
+            .Add("CONL", "CONL", GedcomVersions.Both, static (i, c, s) => MapOrdinance(i.LdsOrdinances, c, s, LdsOrdinanceKind.Conl), pointer: PointerShape.Empty,
+                write: static (i, s) => WriteOrdinances(i, s, LdsOrdinanceKind.Conl))
+            .Add("ENDL", "ENDL", GedcomVersions.Both, static (i, c, s) => MapOrdinance(i.LdsOrdinances, c, s, LdsOrdinanceKind.Endl), pointer: PointerShape.Empty,
+                write: static (i, s) => WriteOrdinances(i, s, LdsOrdinanceKind.Endl))
+            .Add("INIL", "INIL", GedcomVersions.V70, static (i, c, s) => MapOrdinance(i.LdsOrdinances, c, s, LdsOrdinanceKind.Inil), pointer: PointerShape.Empty,
+                write: static (i, s) => WriteOrdinances(i, s, LdsOrdinanceKind.Inil))
+            .Add("SLGC", "SLGC", GedcomVersions.Both, static (i, c, s) => MapOrdinance(i.LdsOrdinances, c, s, LdsOrdinanceKind.Slgc), pointer: PointerShape.Empty,
+                write: static (i, s) => WriteOrdinances(i, s, LdsOrdinanceKind.Slgc));
 
     /// <summary>
     /// Maps an ordinance structure into a new <see cref="LdsOrdinance"/> added to <paramref name="list"/>. An ordinance
@@ -50,19 +58,56 @@ internal static class LdsMaps
         list.Add(scope.Context.Element(child, scope, new LdsOrdinance { Kind = kind }, kind == LdsOrdinanceKind.Inil ? InitiatoryMap : OrdinanceMap));
 
     private static StructureMap<LdsOrdinance> AddOrdinanceDetail(this StructureMap<LdsOrdinance> map, GedcomVersions versions) =>
-        map.Add("DATE", "DATE", versions, static (ordinance, child, scope) => ordinance.Date = CommonMaps.MapDate(child, ordinance, scope), single: true)
-            .Add("TEMP", "TEMP", versions, static (ordinance, child, scope) =>
-            {
-                if (scope.Context.Leaf(child, ordinance, scope))
-                {
-                    ordinance.Temple = child.Value ?? "";
-                }
-            }, single: true)
+        map.Add("DATE", "DATE", versions, static (ordinance, child, scope) => ordinance.Date = CommonMaps.MapDate(child, ordinance, scope), single: true,
+                write: static (ordinance, scope) => CommonMaps.WriteDate(scope, ordinance.Date, GedcomVersions.V70, GedcomVersions.V70))
+            .AddText("TEMP", "TEMP", versions, static ordinance => ordinance.Temple, static (ordinance, value) => ordinance.Temple = value)
             .Add("PLAC", "PLAC", versions, static (ordinance, child, scope) =>
-                ordinance.Place = scope.Context.Element(child, scope, new Place { Name = child.Value }, PlaceMaps.PlaceMap), single: true)
-            .Add("STAT", "ord-STAT", versions, MapStatus, single: true)
+                ordinance.Place = scope.Context.Element(child, scope, new Place { Name = child.Value }, PlaceMaps.PlaceMap), single: true,
+                write: static (ordinance, scope) => scope.Element(ordinance.Place, ordinance.Place?.Name, PlaceMaps.PlaceMap))
+            .Add("STAT", "ord-STAT", versions, MapStatus, single: true, write: WriteStatus)
             .AddNotes(versions)
             .AddCitations(versions);
+
+    // The individual's ordinances share one list; each tag's rule writes the ordinances of its kind, in list order. The
+    // 7.0 INIL has a map of its own.
+    private static void WriteOrdinances(Individual individual, WriteScope scope, LdsOrdinanceKind kind)
+    {
+        if (individual.LdsOrdinancesOrNull is not { } ordinances)
+        {
+            return;
+        }
+
+        foreach (var ordinance in ordinances)
+        {
+            if (ordinance.Kind == kind)
+            {
+                scope.Element(ordinance, null, kind == LdsOrdinanceKind.Inil ? InitiatoryMap : OrdinanceMap);
+            }
+        }
+    }
+
+    // STAT is the status value with the date it was set under it (DATE-exact: a TIME, never a PHRASE). The status date
+    // alone writes a bare STAT, which reads back as an empty status. The ordinance is one element for the status and the
+    // date, so this writes both; the rule of OrdinanceStatusMap names the same date for the map's completeness.
+    private static void WriteStatus(LdsOrdinance ordinance, WriteScope scope)
+    {
+        var line = scope.Line(ordinance.Status?.Raw ?? (ordinance.StatusDate is null ? null : string.Empty));
+        if (!line.IsWritten || ordinance.StatusDate is not { } date)
+        {
+            return;
+        }
+
+        var dateLine = line.Leaf("DATE", date.Raw);
+        if (date.Time is { } time)
+        {
+            dateLine.Leaf("TIME", time.Raw);
+        }
+
+        if (date.Phrase is not null)
+        {
+            dateLine.NotWritten("PHRASE");
+        }
+    }
 
     // The family a child was sealed to: a pointer with no standard substructures, so one with any is kept whole.
     private static void MapSealingFamily(LdsOrdinance ordinance, GedcomStructure child, MapScope scope)

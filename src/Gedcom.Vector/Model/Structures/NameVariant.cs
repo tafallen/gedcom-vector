@@ -35,6 +35,9 @@ public sealed class NameVariant : GedcomElement, INoteOwner, ICitationOwner, INa
         set => _pieces = value ?? throw new ArgumentNullException(nameof(value));
     }
 
+    /// <inheritdoc/>
+    NamePieces? INamePiecesOwner.PiecesOrNull => _pieces;
+
     /// <summary>Gets the notes on a 5.5.1 variation (<c>NOTE</c>); a 7.0 translation has none. The list is created on first access.</summary>
     public List<NoteStructure> Notes => _notes ??= [];
 

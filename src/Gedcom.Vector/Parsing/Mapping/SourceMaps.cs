@@ -1,5 +1,6 @@
 using Gedcom.Vector.Diagnostics;
 using Gedcom.Vector.Model;
+using Gedcom.Vector.Writing;
 
 namespace Gedcom.Vector.Parsing.Mapping;
 
@@ -15,9 +16,50 @@ internal static class SourceMaps
     /// <summary>The children of <c>DATA.EVEN</c> (7.0 <c>DATA-EVEN</c>): its period <c>DATE</c> and <c>PLAC</c>.</summary>
     internal static readonly StructureMap<SourceDataEvent> DataEventMap = new StructureMap<SourceDataEvent>("DATA-EVEN")
         .Add("DATE", "DATA-EVEN-DATE", GedcomVersions.Both, static (recorded, child, scope) =>
-            recorded.Date = CommonMaps.MapDate(child, recorded, scope), single: true)
+            recorded.Date = CommonMaps.MapDate(child, recorded, scope), single: true,
+            write: static (recorded, scope) => CommonMaps.WriteDate(scope, recorded.Date, 0, GedcomVersions.V70))
         .Add("PLAC", "PLAC", GedcomVersions.Both, static (recorded, child, scope) =>
-            recorded.Place = scope.Context.Element(child, scope, new Place { Name = child.Value }, PlaceMaps.PlaceMap), single: true);
+            recorded.Place = scope.Context.Element(child, scope, new Place { Name = child.Value }, PlaceMaps.PlaceMap), single: true,
+            write: static (recorded, scope) => scope.Element(recorded.Place, recorded.Place?.Name, PlaceMaps.PlaceMap));
+
+    // The line value of a DATA.EVEN: the event types, as read, joined with ", " (Plan 3 Ruling 10). None is the bare tag.
+    // One type is its own text. Several are copied into the one string the line needs, sized first, so there is no
+    // intermediate buffer, builder or array.
+    private static string? JoinTypes(SourceDataEvent recorded)
+    {
+        var types = recorded.TypesOrNull;
+        if (types is null || types.Count == 0)
+        {
+            return null;
+        }
+
+        if (types.Count == 1)
+        {
+            return types[0].Raw;
+        }
+
+        var length = (types.Count - 1) * 2;
+        foreach (var type in types)
+        {
+            length += type.Raw.Length;
+        }
+
+        return string.Create(length, types, static (span, list) =>
+        {
+            var position = 0;
+            for (var i = 0; i < list.Count; i++)
+            {
+                if (i > 0)
+                {
+                    span[position++] = ',';
+                    span[position++] = ' ';
+                }
+
+                list[i].Raw.CopyTo(span[position..]);
+                position += list[i].Raw.Length;
+            }
+        });
+    }
 
     /// <summary>The children of the record's <c>DATA</c>: <c>EVEN</c>, <c>AGNC</c> and notes.</summary>
     internal static readonly StructureMap<SourceData> SourceDataMap = new StructureMap<SourceData>("DATA")
@@ -30,7 +72,7 @@ internal static class SourceMaps
             }
 
             data.Events.Add(scope.Context.Element(child, scope, recorded, DataEventMap));
-        })
+        }, write: static (data, scope) => scope.Elements(data.EventsOrNull, DataEventMap, JoinTypes))
         .Add("AGNC", "AGNC", GedcomVersions.Both, static (data, child, scope) =>
         {
             if (scope.Context.Leaf(child, data, scope))

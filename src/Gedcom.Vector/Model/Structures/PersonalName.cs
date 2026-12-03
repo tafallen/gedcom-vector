@@ -32,6 +32,9 @@ public sealed class PersonalName : GedcomElement, INoteOwner, ICitationOwner, IN
         set => _pieces = value ?? throw new ArgumentNullException(nameof(value));
     }
 
+    /// <inheritdoc/>
+    NamePieces? INamePiecesOwner.PiecesOrNull => _pieces;
+
     /// <summary>
     /// Gets the translations and variations of the name: the 7.0 <c>TRAN</c> and the 5.5.1 <c>FONE</c> and <c>ROMN</c>.
     /// The list is created on first access.

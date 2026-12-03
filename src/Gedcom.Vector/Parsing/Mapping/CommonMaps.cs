@@ -176,6 +176,41 @@ internal static class CommonMaps
         }
     }
 
+    /// <summary>
+    /// Writes a scalar that may carry a 7.0 <c>PHRASE</c> (<c>NAME.TYPE</c>, <c>PEDI</c>, <c>ROLE</c>, <c>AGE</c> and the
+    /// like): the line with <paramref name="raw"/>, then the phrase as a leaf. In 5.5.1 a phrase is not written and raises
+    /// <see cref="Diagnostics.GedcomDiagnosticCode.NotWrittenInVersion"/> at <c>PHRASE</c> (Ruling 5). A null
+    /// <paramref name="raw"/> writes nothing, phrase included.
+    /// </summary>
+    internal static void WritePhrased(WriteScope scope, string? raw, string? phrase)
+    {
+        if (raw is null)
+        {
+            return;
+        }
+
+        var line = scope.Line(raw);
+        WritePhrase(scope, line, phrase);
+    }
+
+    /// <summary>Writes <paramref name="phrase"/> as the <c>PHRASE</c> leaf of <paramref name="line"/> in 7.0, or reports it in 5.5.1; nothing when it is null.</summary>
+    internal static void WritePhrase(WriteScope scope, LineScope line, string? phrase)
+    {
+        if (phrase is null)
+        {
+            return;
+        }
+
+        if (scope.Context.Versions == GedcomVersions.V70)
+        {
+            line.Leaf("PHRASE", phrase);
+        }
+        else
+        {
+            line.NotWritten("PHRASE");
+        }
+    }
+
     private static void MapTime(DateParts parts, GedcomStructure child, MapScope scope)
     {
         parts.Time = child.Value ?? "";

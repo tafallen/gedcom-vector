@@ -8,4 +8,7 @@ internal interface INamePiecesOwner
 {
     /// <summary>Gets the pieces, created on first use.</summary>
     NamePieces Pieces { get; }
+
+    /// <summary>Gets the pieces, or null when none were set, so writing allocates nothing.</summary>
+    NamePieces? PiecesOrNull { get; }
 }

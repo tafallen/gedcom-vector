@@ -1,5 +1,6 @@
 using Gedcom.Vector.Diagnostics;
 using Gedcom.Vector.Model;
+using Gedcom.Vector.Writing;
 
 namespace Gedcom.Vector.Parsing.Mapping;
 
@@ -45,8 +46,8 @@ internal static class EventMaps
     /// model holds the family pointer and the adopter on the event.
     /// </summary>
     internal static readonly StructureMap<AdoptionParts> AdoptionFamilyMap = new StructureMap<AdoptionParts>("ADOP-FAMC", "FAMC-ADOP")
-        .Add("ADOP", "FAMC-ADOP", GedcomVersions.Both, static (parts, child, scope) => parts.AdoptedBy = scope.Context.Enum<AdoptingParent>(child), single: true, under: ["ADOP-FAMC"])
-        .Add("PHRASE", "PHRASE", GedcomVersions.V70, static (parts, child, _) => parts.Phrase = child.Value ?? "", single: true, under: ["FAMC-ADOP"]);
+        .AddPart("ADOP", "FAMC-ADOP", GedcomVersions.Both, static (parts, child, scope) => parts.AdoptedBy = scope.Context.Enum<AdoptingParent>(child), single: true, under: ["ADOP-FAMC"])
+        .AddPart("PHRASE", "PHRASE", GedcomVersions.V70, static (parts, child, _) => parts.Phrase = child.Value ?? "", single: true, under: ["FAMC-ADOP"]);
 
     /// <summary>
     /// The children of an individual event, for the 23 event type ids: the shared detail rules, <c>AGE</c>, and <c>FAMC</c>
@@ -55,8 +56,10 @@ internal static class EventMaps
     internal static readonly StructureMap<IndividualEvent> IndividualEventMap = new StructureMap<IndividualEvent>(IndividualEventIds)
         .AddEventDetail()
         .AddAge()
-        .Add("FAMC", "FAMC", GedcomVersions.Both, MapBirthFamily, single: true, pointer: PointerShape.Required, target: RecordKind.Family, under: ["BIRT", "CHR"])
-        .Add("FAMC", "ADOP-FAMC", GedcomVersions.Both, MapAdoptionFamily, single: true, pointer: PointerShape.Required, target: RecordKind.Family, under: ["ADOP"]);
+        .Add("FAMC", "FAMC", GedcomVersions.Both, MapBirthFamily, single: true, pointer: PointerShape.Required, target: RecordKind.Family, under: ["BIRT", "CHR"],
+            write: static (individualEvent, scope) => scope.Pointer(individualEvent.FamilyXref))
+        .Add("FAMC", "ADOP-FAMC", GedcomVersions.Both, MapAdoptionFamily, single: true, pointer: PointerShape.Required, target: RecordKind.Family, under: ["ADOP"],
+            write: WriteAdoptionFamily);
 
     /// <summary>The children of an individual attribute, for the 14 attribute type ids: the shared detail rules and <c>AGE</c>.</summary>
     internal static readonly StructureMap<IndividualAttributeStructure> IndividualAttributeMap = new StructureMap<IndividualAttributeStructure>(IndividualAttributeIds)
@@ -65,7 +68,8 @@ internal static class EventMaps
 
     /// <summary>The children of the 7.0 <c>NO</c>: its period (<c>NO-DATE</c>), notes and citations.</summary>
     internal static readonly StructureMap<NonEvent> NonEventMap = new StructureMap<NonEvent>("NO")
-        .Add("DATE", "NO-DATE", GedcomVersions.V70, static (nonEvent, child, scope) => nonEvent.Date = CommonMaps.MapDate(child, nonEvent, scope), single: true)
+        .Add("DATE", "NO-DATE", GedcomVersions.V70, static (nonEvent, child, scope) => nonEvent.Date = CommonMaps.MapDate(child, nonEvent, scope), single: true,
+            write: static (nonEvent, scope) => CommonMaps.WriteDate(scope, nonEvent.Date, 0, GedcomVersions.V70))
         .AddNotes(GedcomVersions.V70)
         .AddCitations(GedcomVersions.V70);
 
@@ -74,46 +78,47 @@ internal static class EventMaps
     /// record's map.
     /// </summary>
     internal static StructureMap<Individual> AddEventsAndAttributes(this StructureMap<Individual> map) =>
-        map.Add("ADOP", "ADOP", GedcomVersions.Both, static (i, c, s) => MapEvent(i, c, s, IndividualEventKind.Adoption))
-            .Add("BAPM", "BAPM", GedcomVersions.Both, static (i, c, s) => MapEvent(i, c, s, IndividualEventKind.Baptism))
-            .Add("BARM", "BARM", GedcomVersions.Both, static (i, c, s) => MapEvent(i, c, s, IndividualEventKind.BarMitzvah))
-            .Add("BASM", "BASM", GedcomVersions.Both, static (i, c, s) => MapEvent(i, c, s, IndividualEventKind.BasMitzvah))
-            .Add("BIRT", "BIRT", GedcomVersions.Both, static (i, c, s) => MapEvent(i, c, s, IndividualEventKind.Birth))
-            .Add("BLES", "BLES", GedcomVersions.Both, static (i, c, s) => MapEvent(i, c, s, IndividualEventKind.Blessing))
-            .Add("BURI", "BURI", GedcomVersions.Both, static (i, c, s) => MapEvent(i, c, s, IndividualEventKind.Burial))
-            .Add("CENS", "INDI-CENS", GedcomVersions.Both, static (i, c, s) => MapEvent(i, c, s, IndividualEventKind.Census))
-            .Add("CHR", "CHR", GedcomVersions.Both, static (i, c, s) => MapEvent(i, c, s, IndividualEventKind.Christening))
-            .Add("CHRA", "CHRA", GedcomVersions.Both, static (i, c, s) => MapEvent(i, c, s, IndividualEventKind.AdultChristening))
-            .Add("CONF", "CONF", GedcomVersions.Both, static (i, c, s) => MapEvent(i, c, s, IndividualEventKind.Confirmation))
-            .Add("CREM", "CREM", GedcomVersions.Both, static (i, c, s) => MapEvent(i, c, s, IndividualEventKind.Cremation))
-            .Add("DEAT", "DEAT", GedcomVersions.Both, static (i, c, s) => MapEvent(i, c, s, IndividualEventKind.Death))
-            .Add("EMIG", "EMIG", GedcomVersions.Both, static (i, c, s) => MapEvent(i, c, s, IndividualEventKind.Emigration))
-            .Add("EVEN", "INDI-EVEN", GedcomVersions.Both, static (i, c, s) => MapEvent(i, c, s, IndividualEventKind.Event))
-            .Add("FCOM", "FCOM", GedcomVersions.Both, static (i, c, s) => MapEvent(i, c, s, IndividualEventKind.FirstCommunion))
-            .Add("GRAD", "GRAD", GedcomVersions.Both, static (i, c, s) => MapEvent(i, c, s, IndividualEventKind.Graduation))
-            .Add("IMMI", "IMMI", GedcomVersions.Both, static (i, c, s) => MapEvent(i, c, s, IndividualEventKind.Immigration))
-            .Add("NATU", "NATU", GedcomVersions.Both, static (i, c, s) => MapEvent(i, c, s, IndividualEventKind.Naturalization))
-            .Add("ORDN", "ORDN", GedcomVersions.Both, static (i, c, s) => MapEvent(i, c, s, IndividualEventKind.Ordination))
-            .Add("PROB", "PROB", GedcomVersions.Both, static (i, c, s) => MapEvent(i, c, s, IndividualEventKind.Probate))
-            .Add("RETI", "RETI", GedcomVersions.Both, static (i, c, s) => MapEvent(i, c, s, IndividualEventKind.Retirement))
-            .Add("WILL", "WILL", GedcomVersions.Both, static (i, c, s) => MapEvent(i, c, s, IndividualEventKind.Will))
-            .Add("CAST", "CAST", GedcomVersions.Both, static (i, c, s) => MapAttribute(i, c, s, IndividualAttributeKind.Caste))
-            .Add("DSCR", "DSCR", GedcomVersions.Both, static (i, c, s) => MapAttribute(i, c, s, IndividualAttributeKind.PhysicalDescription))
-            .Add("EDUC", "EDUC", GedcomVersions.Both, static (i, c, s) => MapAttribute(i, c, s, IndividualAttributeKind.Education))
-            .Add("IDNO", "IDNO", GedcomVersions.Both, static (i, c, s) => MapAttribute(i, c, s, IndividualAttributeKind.IdNumber))
-            .Add("NATI", "NATI", GedcomVersions.Both, static (i, c, s) => MapAttribute(i, c, s, IndividualAttributeKind.Nationality))
-            .Add("NCHI", "INDI-NCHI", GedcomVersions.Both, static (i, c, s) => MapAttribute(i, c, s, IndividualAttributeKind.ChildCount))
-            .Add("NMR", "NMR", GedcomVersions.Both, static (i, c, s) => MapAttribute(i, c, s, IndividualAttributeKind.MarriageCount))
-            .Add("OCCU", "OCCU", GedcomVersions.Both, static (i, c, s) => MapAttribute(i, c, s, IndividualAttributeKind.Occupation))
-            .Add("PROP", "PROP", GedcomVersions.Both, static (i, c, s) => MapAttribute(i, c, s, IndividualAttributeKind.Property))
-            .Add("RELI", "INDI-RELI", GedcomVersions.Both, static (i, c, s) => MapAttribute(i, c, s, IndividualAttributeKind.Religion))
-            .Add("RESI", "INDI-RESI", GedcomVersions.Both, static (i, c, s) => MapAttribute(i, c, s, IndividualAttributeKind.Residence))
-            .Add("SSN", "SSN", GedcomVersions.Both, static (i, c, s) => MapAttribute(i, c, s, IndividualAttributeKind.SocialSecurityNumber))
-            .Add("TITL", "INDI-TITL", GedcomVersions.Both, static (i, c, s) => MapAttribute(i, c, s, IndividualAttributeKind.Title))
-            .Add("FACT", "INDI-FACT", GedcomVersions.Both, static (i, c, s) => MapAttribute(i, c, s, IndividualAttributeKind.Fact))
+        map.Add("ADOP", "ADOP", GedcomVersions.Both, static (i, c, s) => MapEvent(i, c, s, IndividualEventKind.Adoption), write: static (i, s) => WriteEvents(i, s, IndividualEventKind.Adoption))
+            .Add("BAPM", "BAPM", GedcomVersions.Both, static (i, c, s) => MapEvent(i, c, s, IndividualEventKind.Baptism), write: static (i, s) => WriteEvents(i, s, IndividualEventKind.Baptism))
+            .Add("BARM", "BARM", GedcomVersions.Both, static (i, c, s) => MapEvent(i, c, s, IndividualEventKind.BarMitzvah), write: static (i, s) => WriteEvents(i, s, IndividualEventKind.BarMitzvah))
+            .Add("BASM", "BASM", GedcomVersions.Both, static (i, c, s) => MapEvent(i, c, s, IndividualEventKind.BasMitzvah), write: static (i, s) => WriteEvents(i, s, IndividualEventKind.BasMitzvah))
+            .Add("BIRT", "BIRT", GedcomVersions.Both, static (i, c, s) => MapEvent(i, c, s, IndividualEventKind.Birth), write: static (i, s) => WriteEvents(i, s, IndividualEventKind.Birth))
+            .Add("BLES", "BLES", GedcomVersions.Both, static (i, c, s) => MapEvent(i, c, s, IndividualEventKind.Blessing), write: static (i, s) => WriteEvents(i, s, IndividualEventKind.Blessing))
+            .Add("BURI", "BURI", GedcomVersions.Both, static (i, c, s) => MapEvent(i, c, s, IndividualEventKind.Burial), write: static (i, s) => WriteEvents(i, s, IndividualEventKind.Burial))
+            .Add("CENS", "INDI-CENS", GedcomVersions.Both, static (i, c, s) => MapEvent(i, c, s, IndividualEventKind.Census), write: static (i, s) => WriteEvents(i, s, IndividualEventKind.Census))
+            .Add("CHR", "CHR", GedcomVersions.Both, static (i, c, s) => MapEvent(i, c, s, IndividualEventKind.Christening), write: static (i, s) => WriteEvents(i, s, IndividualEventKind.Christening))
+            .Add("CHRA", "CHRA", GedcomVersions.Both, static (i, c, s) => MapEvent(i, c, s, IndividualEventKind.AdultChristening), write: static (i, s) => WriteEvents(i, s, IndividualEventKind.AdultChristening))
+            .Add("CONF", "CONF", GedcomVersions.Both, static (i, c, s) => MapEvent(i, c, s, IndividualEventKind.Confirmation), write: static (i, s) => WriteEvents(i, s, IndividualEventKind.Confirmation))
+            .Add("CREM", "CREM", GedcomVersions.Both, static (i, c, s) => MapEvent(i, c, s, IndividualEventKind.Cremation), write: static (i, s) => WriteEvents(i, s, IndividualEventKind.Cremation))
+            .Add("DEAT", "DEAT", GedcomVersions.Both, static (i, c, s) => MapEvent(i, c, s, IndividualEventKind.Death), write: static (i, s) => WriteEvents(i, s, IndividualEventKind.Death))
+            .Add("EMIG", "EMIG", GedcomVersions.Both, static (i, c, s) => MapEvent(i, c, s, IndividualEventKind.Emigration), write: static (i, s) => WriteEvents(i, s, IndividualEventKind.Emigration))
+            .Add("EVEN", "INDI-EVEN", GedcomVersions.Both, static (i, c, s) => MapEvent(i, c, s, IndividualEventKind.Event), write: static (i, s) => WriteEvents(i, s, IndividualEventKind.Event))
+            .Add("FCOM", "FCOM", GedcomVersions.Both, static (i, c, s) => MapEvent(i, c, s, IndividualEventKind.FirstCommunion), write: static (i, s) => WriteEvents(i, s, IndividualEventKind.FirstCommunion))
+            .Add("GRAD", "GRAD", GedcomVersions.Both, static (i, c, s) => MapEvent(i, c, s, IndividualEventKind.Graduation), write: static (i, s) => WriteEvents(i, s, IndividualEventKind.Graduation))
+            .Add("IMMI", "IMMI", GedcomVersions.Both, static (i, c, s) => MapEvent(i, c, s, IndividualEventKind.Immigration), write: static (i, s) => WriteEvents(i, s, IndividualEventKind.Immigration))
+            .Add("NATU", "NATU", GedcomVersions.Both, static (i, c, s) => MapEvent(i, c, s, IndividualEventKind.Naturalization), write: static (i, s) => WriteEvents(i, s, IndividualEventKind.Naturalization))
+            .Add("ORDN", "ORDN", GedcomVersions.Both, static (i, c, s) => MapEvent(i, c, s, IndividualEventKind.Ordination), write: static (i, s) => WriteEvents(i, s, IndividualEventKind.Ordination))
+            .Add("PROB", "PROB", GedcomVersions.Both, static (i, c, s) => MapEvent(i, c, s, IndividualEventKind.Probate), write: static (i, s) => WriteEvents(i, s, IndividualEventKind.Probate))
+            .Add("RETI", "RETI", GedcomVersions.Both, static (i, c, s) => MapEvent(i, c, s, IndividualEventKind.Retirement), write: static (i, s) => WriteEvents(i, s, IndividualEventKind.Retirement))
+            .Add("WILL", "WILL", GedcomVersions.Both, static (i, c, s) => MapEvent(i, c, s, IndividualEventKind.Will), write: static (i, s) => WriteEvents(i, s, IndividualEventKind.Will))
+            .Add("CAST", "CAST", GedcomVersions.Both, static (i, c, s) => MapAttribute(i, c, s, IndividualAttributeKind.Caste), write: static (i, s) => WriteAttributes(i, s, IndividualAttributeKind.Caste))
+            .Add("DSCR", "DSCR", GedcomVersions.Both, static (i, c, s) => MapAttribute(i, c, s, IndividualAttributeKind.PhysicalDescription), write: static (i, s) => WriteAttributes(i, s, IndividualAttributeKind.PhysicalDescription))
+            .Add("EDUC", "EDUC", GedcomVersions.Both, static (i, c, s) => MapAttribute(i, c, s, IndividualAttributeKind.Education), write: static (i, s) => WriteAttributes(i, s, IndividualAttributeKind.Education))
+            .Add("IDNO", "IDNO", GedcomVersions.Both, static (i, c, s) => MapAttribute(i, c, s, IndividualAttributeKind.IdNumber), write: static (i, s) => WriteAttributes(i, s, IndividualAttributeKind.IdNumber))
+            .Add("NATI", "NATI", GedcomVersions.Both, static (i, c, s) => MapAttribute(i, c, s, IndividualAttributeKind.Nationality), write: static (i, s) => WriteAttributes(i, s, IndividualAttributeKind.Nationality))
+            .Add("NCHI", "INDI-NCHI", GedcomVersions.Both, static (i, c, s) => MapAttribute(i, c, s, IndividualAttributeKind.ChildCount), write: static (i, s) => WriteAttributes(i, s, IndividualAttributeKind.ChildCount))
+            .Add("NMR", "NMR", GedcomVersions.Both, static (i, c, s) => MapAttribute(i, c, s, IndividualAttributeKind.MarriageCount), write: static (i, s) => WriteAttributes(i, s, IndividualAttributeKind.MarriageCount))
+            .Add("OCCU", "OCCU", GedcomVersions.Both, static (i, c, s) => MapAttribute(i, c, s, IndividualAttributeKind.Occupation), write: static (i, s) => WriteAttributes(i, s, IndividualAttributeKind.Occupation))
+            .Add("PROP", "PROP", GedcomVersions.Both, static (i, c, s) => MapAttribute(i, c, s, IndividualAttributeKind.Property), write: static (i, s) => WriteAttributes(i, s, IndividualAttributeKind.Property))
+            .Add("RELI", "INDI-RELI", GedcomVersions.Both, static (i, c, s) => MapAttribute(i, c, s, IndividualAttributeKind.Religion), write: static (i, s) => WriteAttributes(i, s, IndividualAttributeKind.Religion))
+            .Add("RESI", "INDI-RESI", GedcomVersions.Both, static (i, c, s) => MapAttribute(i, c, s, IndividualAttributeKind.Residence), write: static (i, s) => WriteAttributes(i, s, IndividualAttributeKind.Residence))
+            .Add("SSN", "SSN", GedcomVersions.Both, static (i, c, s) => MapAttribute(i, c, s, IndividualAttributeKind.SocialSecurityNumber), write: static (i, s) => WriteAttributes(i, s, IndividualAttributeKind.SocialSecurityNumber))
+            .Add("TITL", "INDI-TITL", GedcomVersions.Both, static (i, c, s) => MapAttribute(i, c, s, IndividualAttributeKind.Title), write: static (i, s) => WriteAttributes(i, s, IndividualAttributeKind.Title))
+            .Add("FACT", "INDI-FACT", GedcomVersions.Both, static (i, c, s) => MapAttribute(i, c, s, IndividualAttributeKind.Fact), write: static (i, s) => WriteAttributes(i, s, IndividualAttributeKind.Fact))
             .Add("NO", "NO", GedcomVersions.V70, static (individual, child, scope) =>
                 individual.NonEvents.Add(scope.Context.Element(
-                    child, scope, new NonEvent { Kind = scope.Context.Enum<EventAttributeType>(child) }, NonEventMap)));
+                    child, scope, new NonEvent { Kind = scope.Context.Enum<EventAttributeType>(child) }, NonEventMap)),
+                write: static (individual, scope) => scope.Elements(individual.NonEventsOrNull, NonEventMap, static nonEvent => nonEvent.Kind.Raw));
 
     /// <summary>
     /// Adds the rules every event and attribute shares to <paramref name="map"/>: <c>TYPE</c>, <c>DATE</c>, the 7.0
@@ -133,23 +138,23 @@ internal static class EventMaps
         where T : GedcomElement, IEventDetailOwner
     {
         var v70 = versions & GedcomVersions.V70;
-        map.Add("TYPE", "TYPE", versions, DetailRules<T>.MapType, single: true, under: under)
-            .Add("DATE", "DATE", versions, DetailRules<T>.MapDate, single: true, under: under);
+        map.Add("TYPE", "TYPE", versions, DetailRules<T>.MapType, single: true, under: under, write: DetailRules<T>.WriteType)
+            .Add("DATE", "DATE", versions, DetailRules<T>.MapDate, single: true, under: under, write: DetailRules<T>.WriteDate);
         if (v70 != 0)
         {
-            map.Add("SDATE", "SDATE", v70, DetailRules<T>.MapSortDate, single: true, under: under);
+            map.Add("SDATE", "SDATE", v70, DetailRules<T>.MapSortDate, single: true, under: under, write: DetailRules<T>.WriteSortDate);
         }
 
-        map.Add("PLAC", "PLAC", versions, DetailRules<T>.MapPlace, single: true, under: under)
+        map.Add("PLAC", "PLAC", versions, DetailRules<T>.MapPlace, single: true, under: under, write: DetailRules<T>.WritePlace)
             .AddAddressAndContact(under, versions)
-            .Add("AGNC", "AGNC", versions, DetailRules<T>.MapAgency, single: true, under: under)
-            .Add("RELI", "RELI", versions, DetailRules<T>.MapReligion, single: true, under: under)
-            .Add("CAUS", "CAUS", versions, DetailRules<T>.MapCause, single: true, under: under)
-            .Add("RESN", "RESN", versions, DetailRules<T>.MapRestriction, single: true, under: under);
+            .Add("AGNC", "AGNC", versions, DetailRules<T>.MapAgency, single: true, under: under, write: DetailRules<T>.WriteAgency)
+            .Add("RELI", "RELI", versions, DetailRules<T>.MapReligion, single: true, under: under, write: DetailRules<T>.WriteReligion)
+            .Add("CAUS", "CAUS", versions, DetailRules<T>.MapCause, single: true, under: under, write: DetailRules<T>.WriteCause)
+            .Add("RESN", "RESN", versions, DetailRules<T>.MapRestriction, single: true, under: under, write: DetailRules<T>.WriteRestriction);
         if (v70 != 0)
         {
-            map.Add("ASSO", "ASSO", v70, DetailRules<T>.MapAssociation, pointer: PointerShape.Required, target: RecordKind.Individual, under: under)
-                .Add("UID", "UID", v70, DetailRules<T>.MapUid, under: under);
+            map.Add("ASSO", "ASSO", v70, DetailRules<T>.MapAssociation, pointer: PointerShape.Required, target: RecordKind.Individual, under: under, write: DetailRules<T>.WriteAssociations)
+                .Add("UID", "UID", v70, DetailRules<T>.MapUid, under: under, write: DetailRules<T>.WriteUids);
         }
 
         return map.AddNotes(versions, under)
@@ -163,7 +168,7 @@ internal static class EventMaps
     /// </summary>
     internal static StructureMap<T> AddAge<T>(this StructureMap<T> map, string[]? under = null)
         where T : GedcomElement, IAgeOwner =>
-        map.Add("AGE", "AGE", GedcomVersions.Both, AgeRules<T>.MapAge, single: true, under: under);
+        map.Add("AGE", "AGE", GedcomVersions.Both, AgeRules<T>.MapAge, single: true, under: under, write: AgeRules<T>.WriteAge);
 
     // The payload of every individual event but the generic EVEN is Y or nothing (7.0 and 5.5.1); anything else is still
     // kept as written (Ruling 5), with a warning.
@@ -179,6 +184,54 @@ internal static class EventMaps
 
     private static void MapAttribute(Individual individual, GedcomStructure child, MapScope scope, IndividualAttributeKind kind) =>
         individual.Attributes.Add(scope.Context.Element(child, scope, new IndividualAttributeStructure { Kind = kind, Value = child.Value }, IndividualAttributeMap));
+
+    // The individual's events share one list; each tag's rule writes the events of its kind, in list order.
+    private static void WriteEvents(Individual individual, WriteScope scope, IndividualEventKind kind)
+    {
+        if (individual.EventsOrNull is not { } events)
+        {
+            return;
+        }
+
+        foreach (var individualEvent in events)
+        {
+            if (individualEvent.Kind == kind)
+            {
+                scope.Element(individualEvent, individualEvent.Value, IndividualEventMap);
+            }
+        }
+    }
+
+    // The same for the attributes.
+    private static void WriteAttributes(Individual individual, WriteScope scope, IndividualAttributeKind kind)
+    {
+        if (individual.AttributesOrNull is not { } attributes)
+        {
+            return;
+        }
+
+        foreach (var attribute in attributes)
+        {
+            if (attribute.Kind == kind)
+            {
+                scope.Element(attribute, attribute.Value, IndividualAttributeMap);
+            }
+        }
+    }
+
+    // FAMC under ADOP: the family pointer, with the parent who adopted (ADOP) and its 7.0 PHRASE as nested leaves. No
+    // pointer, no line: the adopter alone has nowhere to go.
+    private static void WriteAdoptionFamily(IndividualEvent individualEvent, WriteScope scope)
+    {
+        var line = scope.Line(individualEvent.FamilyXref, isPointer: true);
+        if (!line.IsWritten || individualEvent.AdoptedBy is not { } adopter)
+        {
+            return;
+        }
+
+        var adopterLine = line.Leaf("ADOP", adopter.Raw);
+        CommonMaps.WritePhrase(scope, adopterLine, individualEvent.AdoptedByPhrase);
+    }
 
     // FAMC under BIRT and CHR: a family pointer with no standard substructures, so one with any is kept whole.
     private static void MapBirthFamily(IndividualEvent individualEvent, GedcomStructure child, MapScope scope)
@@ -209,6 +262,27 @@ internal static class EventMaps
     private static class DetailRules<T>
         where T : GedcomElement, IEventDetailOwner
     {
+        internal static readonly ChildWriter<T> WriteType = static (owner, scope) => scope.Text(owner.Detail.Type);
+
+        internal static readonly ChildWriter<T> WriteDate = static (owner, scope) => CommonMaps.WriteDate(scope, owner.Detail.Date, GedcomVersions.V70, GedcomVersions.V70);
+
+        internal static readonly ChildWriter<T> WriteSortDate = static (owner, scope) => CommonMaps.WriteDate(scope, owner.Detail.SortDate, GedcomVersions.V70, GedcomVersions.V70);
+
+        internal static readonly ChildWriter<T> WritePlace = static (owner, scope) => scope.Element(owner.Detail.Place, owner.Detail.Place?.Name, PlaceMaps.PlaceMap);
+
+        internal static readonly ChildWriter<T> WriteAgency = static (owner, scope) => scope.Text(owner.Detail.Agency);
+
+        internal static readonly ChildWriter<T> WriteReligion = static (owner, scope) => scope.Text(owner.Detail.ReligiousAffiliation);
+
+        internal static readonly ChildWriter<T> WriteCause = static (owner, scope) => scope.Text(owner.Detail.Cause);
+
+        internal static readonly ChildWriter<T> WriteRestriction = static (owner, scope) => scope.Enum(owner.Detail.Restriction);
+
+        internal static readonly ChildWriter<T> WriteAssociations = static (owner, scope) =>
+            scope.Elements(owner.Detail.AssociationsOrNull, IndividualMaps.AssociationMap, static association => association.IndividualXref, isPointer: true);
+
+        internal static readonly ChildWriter<T> WriteUids = static (owner, scope) => scope.Texts(owner.Detail.UidsOrNull);
+
         internal static readonly ChildMapper<T> MapType = static (owner, child, scope) =>
         {
             if (scope.Context.Leaf(child, owner, scope))
@@ -274,6 +348,8 @@ internal static class EventMaps
     private static class AgeRules<T>
         where T : GedcomElement, IAgeOwner
     {
+        internal static readonly ChildWriter<T> WriteAge = static (owner, scope) => CommonMaps.WritePhrased(scope, owner.Age?.Raw, owner.Age?.Phrase);
+
         internal static readonly ChildMapper<T> MapAge = static (owner, child, scope) =>
         {
             if (NoteCitationMediaMaps.ReadPhraseScalar(child, owner, scope, out var phrase))

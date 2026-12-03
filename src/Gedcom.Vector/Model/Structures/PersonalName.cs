@@ -69,4 +69,8 @@ public sealed class PersonalName : GedcomElement, INoteOwner, ICitationOwner, IN
     /// missing). Trimmed; null when absent or empty.
     /// </summary>
     public string? Surname => NameParts.Surname(_pieces, Value);
+
+    List<NoteStructure>? INoteOwner.NotesOrNull => NotesOrNull;
+
+    List<SourceCitation>? ICitationOwner.CitationsOrNull => CitationsOrNull;
 }

@@ -33,4 +33,13 @@ internal interface IEventDetailOwner : IContactOwner, INoteOwner, ICitationOwner
 
     /// <inheritdoc/>
     List<MultimediaLink> IMediaOwner.Media => Detail.Media;
+
+    /// <inheritdoc/>
+    List<NoteStructure>? INoteOwner.NotesOrNull => Detail.NotesOrNull;
+
+    /// <inheritdoc/>
+    List<SourceCitation>? ICitationOwner.CitationsOrNull => Detail.CitationsOrNull;
+
+    /// <inheritdoc/>
+    List<MultimediaLink>? IMediaOwner.MediaOrNull => Detail.MediaOrNull;
 }

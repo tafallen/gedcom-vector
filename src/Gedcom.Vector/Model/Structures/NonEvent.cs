@@ -26,4 +26,8 @@ public sealed class NonEvent : GedcomElement, INoteOwner, ICitationOwner
 
     /// <summary>Gets the list, or null when it has not been created.</summary>
     internal List<SourceCitation>? CitationsOrNull => _citations;
+
+    List<NoteStructure>? INoteOwner.NotesOrNull => NotesOrNull;
+
+    List<SourceCitation>? ICitationOwner.CitationsOrNull => CitationsOrNull;
 }

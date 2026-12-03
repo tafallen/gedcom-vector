@@ -4,14 +4,9 @@ using Xunit;
 
 namespace Gedcom.Vector.Tests.Writing;
 
-/// <summary>
-/// Tracks the rules still without a writer while Tasks 5 to 7 add them. Each area task deletes its maps' rows from
-/// <c>PendingWriters.txt</c>; Task 7 replaces this class with <c>EveryRuleHasAWriter</c>.
-/// </summary>
-public class PendingWritersTests
+/// <summary>Every rule of an element map writes its content (the writer covers the whole model); a parts rule never does.</summary>
+public class WriterCoverageTests
 {
-    private static readonly string PendingFile = FindPendingFile();
-
     // A parts map reads the substructures of one scalar (its T is not a GedcomElement); the document map is not one.
     private static bool IsPartsMap(StructureMap map)
     {
@@ -28,9 +23,10 @@ public class PendingWritersTests
         rule.Under is null ? "-" : string.Join(',', rule.Under));
 
     [Fact]
-    public void PendingWritersMatchRulesWithoutWriter()
+    public void EveryRuleHasAWriter()
     {
-        var expected = new HashSet<string>(StringComparer.Ordinal);
+        var missing = new List<string>();
+        var rules = 0;
         foreach (var map in MappingRegistry.Maps)
         {
             if (IsPartsMap(map))
@@ -40,21 +36,16 @@ public class PendingWritersTests
 
             foreach (var rule in map.Rules)
             {
+                rules++;
                 if (!rule.HasWriter)
                 {
-                    Assert.True(expected.Add(Row(map, rule)), "Duplicate row: " + Row(map, rule));
+                    missing.Add(Row(map, rule));
                 }
             }
         }
 
-        var listed = File.ReadAllLines(PendingFile).Where(line => line.Length > 0).ToList();
-        var listedSet = new HashSet<string>(listed, StringComparer.Ordinal);
-
-        Assert.True(listed.Count == listedSet.Count, "PendingWriters.txt has duplicate rows.");
-        var missing = expected.Except(listedSet, StringComparer.Ordinal).ToList();
-        var stale = listedSet.Except(expected, StringComparer.Ordinal).ToList();
-        Assert.True(missing.Count == 0, "Rules without a writer missing from PendingWriters.txt:\n" + string.Join('\n', missing));
-        Assert.True(stale.Count == 0, "Rows in PendingWriters.txt whose rule has a writer or no longer exists:\n" + string.Join('\n', stale));
+        Assert.True(rules > 300, "Expected the whole registry to be checked, found " + rules + " rules.");
+        Assert.True(missing.Count == 0, "Rules without a writer:\n" + string.Join('\n', missing));
     }
 
     [Fact]
@@ -85,17 +76,5 @@ public class PendingWritersTests
         {
             Assert.True(rule.HasWriter, "The level-0 rule " + rule.Tag + " has no writer.");
         }
-    }
-
-    private static string FindPendingFile()
-    {
-        var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "Gedcom.Vector.sln")))
-        {
-            dir = dir.Parent;
-        }
-
-        Assert.NotNull(dir);
-        return Path.Combine(dir.FullName, "tests", "Gedcom.Vector.Tests", "Writing", "PendingWriters.txt");
     }
 }

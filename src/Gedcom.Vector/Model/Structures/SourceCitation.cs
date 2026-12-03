@@ -62,4 +62,8 @@ public sealed class SourceCitation : GedcomElement, INoteOwner, IMediaOwner
 
     /// <summary>Gets the list, or null when it has not been created.</summary>
     internal List<MultimediaLink>? MediaOrNull => _media;
+
+    List<NoteStructure>? INoteOwner.NotesOrNull => NotesOrNull;
+
+    List<MultimediaLink>? IMediaOwner.MediaOrNull => MediaOrNull;
 }

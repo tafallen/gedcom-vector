@@ -29,4 +29,6 @@ public sealed class SubmitterRecord : GedcomRecord, IContactOwner, IMediaOwner
 
     /// <summary>Gets the list, or null when it has not been created.</summary>
     internal List<MultimediaLink>? MediaOrNull => _media;
+
+    List<MultimediaLink>? IMediaOwner.MediaOrNull => MediaOrNull;
 }

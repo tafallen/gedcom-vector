@@ -1,5 +1,6 @@
 using Gedcom.Vector.Diagnostics;
 using Gedcom.Vector.Model;
+using Gedcom.Vector.Writing;
 
 namespace Gedcom.Vector.Parsing.Mapping;
 
@@ -45,20 +46,8 @@ internal static class NoteCitationMediaMaps
 
     /// <summary>The children of the 7.0 <c>NOTE-TRAN</c>: <c>MIME</c> and <c>LANG</c>.</summary>
     internal static readonly StructureMap<NoteTranslation> NoteTranslationMap = new StructureMap<NoteTranslation>("NOTE-TRAN")
-        .Add("MIME", "MIME", GedcomVersions.V70, static (translation, child, scope) =>
-        {
-            if (scope.Context.Leaf(child, translation, scope))
-            {
-                translation.MimeType = child.Value ?? "";
-            }
-        }, single: true)
-        .Add("LANG", "LANG", GedcomVersions.V70, static (translation, child, scope) =>
-        {
-            if (scope.Context.Leaf(child, translation, scope))
-            {
-                translation.Language = child.Value ?? "";
-            }
-        }, single: true);
+        .AddText("MIME", "MIME", GedcomVersions.V70, static translation => translation.MimeType, static (translation, value) => translation.MimeType = value)
+        .AddText("LANG", "LANG", GedcomVersions.V70, static translation => translation.Language, static (translation, value) => translation.Language = value);
 
     /// <summary>
     /// The children of a note: the 7.0 <c>MIME</c>, <c>LANG</c>, <c>TRAN</c> and <c>SOUR</c> under <c>NOTE</c>. It also
@@ -66,47 +55,26 @@ internal static class NoteCitationMediaMaps
     /// have is an extension of the note.
     /// </summary>
     internal static readonly StructureMap<NoteStructure> NoteMap = new StructureMap<NoteStructure>("NOTE", "SNOTE")
-        .Add("MIME", "MIME", GedcomVersions.V70, static (note, child, scope) =>
-        {
-            if (scope.Context.Leaf(child, note, scope))
-            {
-                note.MimeType = child.Value ?? "";
-            }
-        }, single: true, under: ["NOTE"])
-        .Add("LANG", "LANG", GedcomVersions.V70, static (note, child, scope) =>
-        {
-            if (scope.Context.Leaf(child, note, scope))
-            {
-                note.Language = child.Value ?? "";
-            }
-        }, single: true, under: ["NOTE"])
+        .AddText("MIME", "MIME", GedcomVersions.V70, static note => note.MimeType, static (note, value) => note.MimeType = value, under: ["NOTE"])
+        .AddText("LANG", "LANG", GedcomVersions.V70, static note => note.Language, static (note, value) => note.Language = value, under: ["NOTE"])
         .Add("TRAN", "NOTE-TRAN", GedcomVersions.V70, static (note, child, scope) =>
             note.Translations.Add(scope.Context.Element(child, scope, new NoteTranslation { Text = child.Value }, NoteTranslationMap)),
-            under: ["NOTE"])
+            under: ["NOTE"],
+            write: static (note, scope) => scope.Elements(note.TranslationsOrNull, NoteTranslationMap, static translation => translation.Text))
         .AddCitations(GedcomVersions.V70, ["NOTE"]);
 
     /// <summary>The children of a source extract, <c>TEXT</c>: the 7.0 <c>MIME</c> and <c>LANG</c>.</summary>
     internal static readonly StructureMap<SourceText> SourceTextMap = new StructureMap<SourceText>("TEXT")
-        .Add("MIME", "MIME", GedcomVersions.V70, static (text, child, scope) =>
-        {
-            if (scope.Context.Leaf(child, text, scope))
-            {
-                text.MimeType = child.Value ?? "";
-            }
-        }, single: true)
-        .Add("LANG", "LANG", GedcomVersions.V70, static (text, child, scope) =>
-        {
-            if (scope.Context.Leaf(child, text, scope))
-            {
-                text.Language = child.Value ?? "";
-            }
-        }, single: true);
+        .AddText("MIME", "MIME", GedcomVersions.V70, static text => text.MimeType, static (text, value) => text.MimeType = value)
+        .AddText("LANG", "LANG", GedcomVersions.V70, static text => text.Language, static (text, value) => text.Language = value);
 
     /// <summary>The children of a citation's <c>DATA</c> (7.0 <c>SOUR-DATA</c>): <c>DATE</c> and <c>TEXT</c>.</summary>
     internal static readonly StructureMap<CitationData> CitationDataMap = new StructureMap<CitationData>("SOUR-DATA")
-        .Add("DATE", "DATE", GedcomVersions.Both, static (data, child, scope) => data.Date = CommonMaps.MapDate(child, data, scope), single: true)
+        .Add("DATE", "DATE", GedcomVersions.Both, static (data, child, scope) => data.Date = CommonMaps.MapDate(child, data, scope), single: true,
+            write: static (data, scope) => CommonMaps.WriteDate(scope, data.Date, GedcomVersions.V70, GedcomVersions.V70))
         .Add("TEXT", "TEXT", GedcomVersions.Both, static (data, child, scope) =>
-            data.Texts.Add(scope.Context.Element(child, scope, new SourceText { Text = child.Value }, SourceTextMap)));
+            data.Texts.Add(scope.Context.Element(child, scope, new SourceText { Text = child.Value }, SourceTextMap)),
+            write: static (data, scope) => scope.Elements(data.TextsOrNull, SourceTextMap, static text => text.Text));
 
     /// <summary>
     /// The 7.0 <c>PHRASE</c> of an enumerated scalar, read through <see cref="MapContext.Scalar{TParts}"/>: serves
@@ -117,12 +85,12 @@ internal static class NoteCitationMediaMaps
     /// a nested scalar), so the whole spouse is one scalar read into <see cref="PhraseParts.Age"/>.
     /// </summary>
     internal static readonly StructureMap<PhraseParts> PhrasePartsMap = new StructureMap<PhraseParts>("ROLE", "NAME-TYPE", "PEDI", "FAMC-STAT", "AGE", "HUSB", "WIFE")
-        .Add("AGE", "AGE", GedcomVersions.Both, static (parts, child, _) =>
+        .AddPart("AGE", "AGE", GedcomVersions.Both, static (parts, child, _) =>
         {
             parts.Age = child.Value ?? "";
             parts.AgeAt = child;
         }, single: true, under: ["HUSB", "WIFE"])
-        .Add(
+        .AddPart(
             "PHRASE",
             "PHRASE",
             GedcomVersions.V70,
@@ -132,13 +100,7 @@ internal static class NoteCitationMediaMaps
 
     /// <summary>The children of a citation's <c>EVEN</c> (7.0 <c>SOUR-EVEN</c>): the 7.0 <c>PHRASE</c> and <c>ROLE</c>.</summary>
     internal static readonly StructureMap<CitedEvent> CitedEventMap = new StructureMap<CitedEvent>("SOUR-EVEN")
-        .Add("PHRASE", "PHRASE", GedcomVersions.V70, static (cited, child, scope) =>
-        {
-            if (scope.Context.Leaf(child, cited, scope))
-            {
-                cited.TypePhrase = child.Value ?? "";
-            }
-        }, single: true)
+        .AddText("PHRASE", "PHRASE", GedcomVersions.V70, static cited => cited.TypePhrase, static (cited, value) => cited.TypePhrase = value)
         .Add("ROLE", "ROLE", GedcomVersions.Both, static (cited, child, scope) =>
         {
             if (ReadPhraseScalar(child, cited, scope, out var phrase))
@@ -146,7 +108,8 @@ internal static class NoteCitationMediaMaps
                 cited.Role = scope.Context.Enum<AssociationRole>(child);
                 cited.RolePhrase = phrase;
             }
-        }, single: true);
+        }, single: true,
+        write: static (cited, scope) => CommonMaps.WritePhrased(scope, cited.Role?.Raw, cited.RolePhrase));
 
     /// <summary>
     /// The children of a citation, <c>SOUR</c>, for both 5.5.1 forms (the table lists them under one id): <c>PAGE</c>,
@@ -154,15 +117,10 @@ internal static class NoteCitationMediaMaps
     /// <c>TEXT</c>. A child the table allows is mapped whichever form the citation has.
     /// </summary>
     internal static readonly StructureMap<SourceCitation> CitationMap = new StructureMap<SourceCitation>("SOUR")
-        .Add("PAGE", "PAGE", GedcomVersions.Both, static (citation, child, scope) =>
-        {
-            if (scope.Context.Leaf(child, citation, scope))
-            {
-                citation.Page = child.Value ?? "";
-            }
-        }, single: true)
+        .AddText("PAGE", "PAGE", GedcomVersions.Both, static citation => citation.Page, static (citation, value) => citation.Page = value)
         .Add("DATA", "SOUR-DATA", GedcomVersions.Both, static (citation, child, scope) =>
-            citation.Data = scope.Context.Element(child, scope, new CitationData(), CitationDataMap), single: true, pointer: PointerShape.Empty)
+            citation.Data = scope.Context.Element(child, scope, new CitationData(), CitationDataMap), single: true, pointer: PointerShape.Empty,
+            write: static (citation, scope) => scope.Element(citation.Data, null, CitationDataMap))
         .Add("EVEN", "SOUR-EVEN", GedcomVersions.Both, static (citation, child, scope) =>
         {
             var cited = new CitedEvent();
@@ -172,54 +130,50 @@ internal static class NoteCitationMediaMaps
             }
 
             citation.EventCited = scope.Context.Element(child, scope, cited, CitedEventMap);
-        }, single: true)
+        }, single: true,
+        write: static (citation, scope) => scope.Element(citation.EventCited, citation.EventCited?.Type?.Raw, CitedEventMap))
         .Add("QUAY", "QUAY", GedcomVersions.Both, static (citation, child, scope) =>
         {
             if (scope.Context.Leaf(child, citation, scope))
             {
                 citation.Quality = scope.Context.Enum<DataQuality>(child);
             }
-        }, single: true)
+        }, single: true,
+        write: static (citation, scope) => scope.Enum(citation.Quality))
         .AddMediaLinks()
         .AddNotes()
         .Add("TEXT", "TEXT", GedcomVersions.V551, static (citation, child, scope) =>
-            citation.InlineTexts.Add(scope.Context.Element(child, scope, new SourceText { Text = child.Value }, SourceTextMap)));
+            citation.InlineTexts.Add(scope.Context.Element(child, scope, new SourceText { Text = child.Value }, SourceTextMap)),
+            write: static (citation, scope) => scope.Elements(citation.InlineTextsOrNull, SourceTextMap, static text => text.Text));
 
     /// <summary>The children of the 7.0 <c>CROP</c>: <c>TOP</c>, <c>LEFT</c>, <c>HEIGHT</c> and <c>WIDTH</c>, integers (Ruling 4).</summary>
     internal static readonly StructureMap<Crop> CropMap = new StructureMap<Crop>("CROP")
-        .Add("TOP", "TOP", GedcomVersions.V70, static (crop, child, scope) => crop.Top = CommonMaps.ReadInteger(child, crop, scope), single: true)
-        .Add("LEFT", "LEFT", GedcomVersions.V70, static (crop, child, scope) => crop.Left = CommonMaps.ReadInteger(child, crop, scope), single: true)
-        .Add("HEIGHT", "HEIGHT", GedcomVersions.V70, static (crop, child, scope) => crop.Height = CommonMaps.ReadInteger(child, crop, scope), single: true)
-        .Add("WIDTH", "WIDTH", GedcomVersions.V70, static (crop, child, scope) => crop.Width = CommonMaps.ReadInteger(child, crop, scope), single: true);
+        .Add("TOP", "TOP", GedcomVersions.V70, static (crop, child, scope) => crop.Top = CommonMaps.ReadInteger(child, crop, scope), single: true,
+            write: static (crop, scope) => scope.Integer(crop.Top))
+        .Add("LEFT", "LEFT", GedcomVersions.V70, static (crop, child, scope) => crop.Left = CommonMaps.ReadInteger(child, crop, scope), single: true,
+            write: static (crop, scope) => scope.Integer(crop.Left))
+        .Add("HEIGHT", "HEIGHT", GedcomVersions.V70, static (crop, child, scope) => crop.Height = CommonMaps.ReadInteger(child, crop, scope), single: true,
+            write: static (crop, scope) => scope.Integer(crop.Height))
+        .Add("WIDTH", "WIDTH", GedcomVersions.V70, static (crop, child, scope) => crop.Width = CommonMaps.ReadInteger(child, crop, scope), single: true,
+            write: static (crop, scope) => scope.Integer(crop.Width));
 
     /// <summary>
     /// The children of the 7.0 <c>FILE-TRAN</c>: its <c>FORM</c>, a plain value (the translation has no medium, so a
     /// <c>FORM</c> with any substructure is kept whole).
     /// </summary>
     internal static readonly StructureMap<MultimediaFileTranslation> FileTranslationMap = new StructureMap<MultimediaFileTranslation>("FILE-TRAN")
-        .Add("FORM", "FORM", GedcomVersions.V70, static (translation, child, scope) =>
-        {
-            if (scope.Context.Leaf(child, translation, scope))
-            {
-                translation.Format = child.Value ?? "";
-            }
-        }, single: true);
+        .AddText("FORM", "FORM", GedcomVersions.V70, static translation => translation.Format, static (translation, value) => translation.Format = value);
 
     /// <summary>
     /// The children of a multimedia file, <c>FILE</c> (of a multimedia record, or of a 5.5.1 embedded link): <c>FORM</c>
     /// with its medium, <c>TITL</c> and the 7.0 <c>TRAN</c>.
     /// </summary>
     internal static readonly StructureMap<MultimediaFile> FileMap = new StructureMap<MultimediaFile>("FILE")
-        .Add("FORM", "FORM", GedcomVersions.Both, MapFileFormat, single: true)
-        .Add("TITL", "TITL", GedcomVersions.Both, static (file, child, scope) =>
-        {
-            if (scope.Context.Leaf(child, file, scope))
-            {
-                file.Title = child.Value ?? "";
-            }
-        }, single: true)
+        .Add("FORM", "FORM", GedcomVersions.Both, MapFileFormat, single: true, write: WriteFileFormat)
+        .AddText("TITL", "TITL", GedcomVersions.Both, static file => file.Title, static (file, value) => file.Title = value)
         .Add("TRAN", "FILE-TRAN", GedcomVersions.V70, static (file, child, scope) =>
-            file.Translations.Add(scope.Context.Element(child, scope, new MultimediaFileTranslation { Path = child.Value }, FileTranslationMap)));
+            file.Translations.Add(scope.Context.Element(child, scope, new MultimediaFileTranslation { Path = child.Value }, FileTranslationMap)),
+            write: static (file, scope) => scope.Elements(file.TranslationsOrNull, FileTranslationMap, static translation => translation.Path));
 
     /// <summary>
     /// The substructures of a scalar that carries a medium, read through <see cref="MapContext.Scalar{TParts}"/>: serves
@@ -228,9 +182,9 @@ internal static class NoteCitationMediaMaps
     /// so the call number's <c>MEDI</c> is read as a scalar through this map too (see <c>SourceMaps</c>).
     /// </summary>
     internal static readonly StructureMap<MediumParts> MediumPartsMap = new StructureMap<MediumParts>("FORM", "MEDI")
-        .Add("MEDI", "MEDI", GedcomVersions.Both, MapMedium, single: true, under: ["FORM"])
-        .Add("TYPE", "g551-FORM-TYPE", GedcomVersions.V551, MapMedium, single: true, under: ["FORM"])
-        .Add("PHRASE", "PHRASE", GedcomVersions.V70, static (parts, child, _) => parts.MediumPhrase = child.Value ?? "", single: true, under: ["MEDI"]);
+        .AddPart("MEDI", "MEDI", GedcomVersions.Both, MapMedium, single: true, under: ["FORM"])
+        .AddPart("TYPE", "g551-FORM-TYPE", GedcomVersions.V551, MapMedium, single: true, under: ["FORM"])
+        .AddPart("PHRASE", "PHRASE", GedcomVersions.V70, static (parts, child, _) => parts.MediumPhrase = child.Value ?? "", single: true, under: ["MEDI"]);
 
     /// <summary>
     /// The children of a multimedia link, <c>OBJE</c>: the 7.0 <c>CROP</c>, <c>TITL</c>, and the 5.5.1 embedded form's
@@ -239,7 +193,8 @@ internal static class NoteCitationMediaMaps
     /// </summary>
     internal static readonly StructureMap<MultimediaLink> MediaLinkMap = new StructureMap<MultimediaLink>("OBJE")
         .Add("CROP", "CROP", GedcomVersions.V70, static (link, child, scope) =>
-            link.Crop = scope.Context.Element(child, scope, new Crop(), CropMap), single: true, pointer: PointerShape.Empty)
+            link.Crop = scope.Context.Element(child, scope, new Crop(), CropMap), single: true, pointer: PointerShape.Empty,
+            write: static (link, scope) => scope.Element(link.Crop, null, CropMap))
         .Add("TITL", "TITL", GedcomVersions.Both, static (link, child, scope) =>
         {
             if (!scope.Context.Leaf(child, link, scope))
@@ -255,10 +210,12 @@ internal static class NoteCitationMediaMaps
             {
                 link.Title = child.Value ?? "";
             }
-        }, single: true)
+        }, single: true,
+        write: static (link, scope) => scope.Text(link.Embedded is { } embedded ? embedded.Title : link.Title))
         .Add("FILE", "FILE", GedcomVersions.V551, static (link, child, scope) =>
             (link.Embedded ??= new EmbeddedMultimedia()).Files.Add(
-                scope.Context.Element(child, scope, new MultimediaFile { Path = child.Value }, FileMap)));
+                scope.Context.Element(child, scope, new MultimediaFile { Path = child.Value }, FileMap)),
+            write: static (link, scope) => scope.Elements(link.Embedded?.FilesOrNull, FileMap, static file => file.Path));
 
     /// <summary>
     /// Adds the note rules to <paramref name="map"/>: the 7.0 text <c>NOTE</c> and pointer <c>SNOTE</c>, and the 5.5.1
@@ -275,13 +232,15 @@ internal static class NoteCitationMediaMaps
     {
         if ((versions & GedcomVersions.V70) != 0)
         {
-            map.Add("NOTE", "NOTE", GedcomVersions.V70, NoteRules<T>.MapNote, under: under)
-                .Add("SNOTE", "SNOTE", GedcomVersions.V70, NoteRules<T>.MapNote, pointer: PointerShape.Required, target: RecordKind.SharedNote, under: under);
+            map.Add("NOTE", "NOTE", GedcomVersions.V70, NoteRules<T>.MapNote, under: under, write: NoteRules<T>.WriteInline)
+                .Add("SNOTE", "SNOTE", GedcomVersions.V70, NoteRules<T>.MapNote, pointer: PointerShape.Required, target: RecordKind.SharedNote, under: under,
+                    write: NoteRules<T>.WriteShared, writtenInOtherVersionAs: "NOTE");
         }
 
         if ((versions & GedcomVersions.V551) != 0)
         {
-            map.Add("NOTE", "NOTE", GedcomVersions.V551, NoteRules<T>.MapNote, pointer: PointerShape.Optional, target: RecordKind.SharedNote, under: under);
+            map.Add("NOTE", "NOTE", GedcomVersions.V551, NoteRules<T>.MapNote, pointer: PointerShape.Optional, target: RecordKind.SharedNote, under: under,
+                write: NoteRules<T>.WriteAny);
         }
 
         return map;
@@ -301,12 +260,14 @@ internal static class NoteCitationMediaMaps
     {
         if ((versions & GedcomVersions.V70) != 0)
         {
-            map.Add("SOUR", "SOUR", GedcomVersions.V70, CitationRules<T>.MapCitation, pointer: PointerShape.Required, target: RecordKind.Source, under: under);
+            map.Add("SOUR", "SOUR", GedcomVersions.V70, CitationRules<T>.MapCitation, pointer: PointerShape.Required, target: RecordKind.Source, under: under,
+                write: CitationRules<T>.WritePointers);
         }
 
         if ((versions & GedcomVersions.V551) != 0)
         {
-            map.Add("SOUR", "SOUR", GedcomVersions.V551, CitationRules<T>.MapCitation, pointer: PointerShape.Optional, target: RecordKind.Source, under: under);
+            map.Add("SOUR", "SOUR", GedcomVersions.V551, CitationRules<T>.MapCitation, pointer: PointerShape.Optional, target: RecordKind.Source, under: under,
+                write: CitationRules<T>.WriteAny);
         }
 
         return map;
@@ -327,12 +288,14 @@ internal static class NoteCitationMediaMaps
     {
         if ((versions & GedcomVersions.V70) != 0)
         {
-            map.Add("OBJE", "OBJE", GedcomVersions.V70, MediaRules<T>.MapLink, pointer: PointerShape.Required, target: RecordKind.Multimedia, under: under);
+            map.Add("OBJE", "OBJE", GedcomVersions.V70, MediaRules<T>.MapLink, pointer: PointerShape.Required, target: RecordKind.Multimedia, under: under,
+                write: MediaRules<T>.WritePointers);
         }
 
         if ((versions & GedcomVersions.V551) != 0)
         {
-            map.Add("OBJE", "OBJE", GedcomVersions.V551, MediaRules<T>.MapLink, pointer: PointerShape.Optional, target: RecordKind.Multimedia, under: under);
+            map.Add("OBJE", "OBJE", GedcomVersions.V551, MediaRules<T>.MapLink, pointer: PointerShape.Optional, target: RecordKind.Multimedia, under: under,
+                write: MediaRules<T>.WriteAny);
         }
 
         return map;
@@ -445,6 +408,19 @@ internal static class NoteCitationMediaMaps
         }
     }
 
+    // The FORM line with its medium: 7.0 MEDI (with its PHRASE), 5.5.1 TYPE (which has no phrase, so one is reported).
+    private static void WriteFileFormat(MultimediaFile file, WriteScope scope)
+    {
+        var line = scope.Line(file.Format);
+        if (!line.IsWritten || file.Medium is not { } medium)
+        {
+            return;
+        }
+
+        var leaf = line.Leaf(scope.Context.Versions == GedcomVersions.V70 ? "MEDI" : "TYPE", medium.Raw);
+        CommonMaps.WritePhrase(scope, leaf, file.MediumPhrase);
+    }
+
     private static bool GivesTheMediumTwice(GedcomStructure form)
     {
         var count = 0;
@@ -466,6 +442,54 @@ internal static class NoteCitationMediaMaps
         where T : GedcomElement, INoteOwner
     {
         internal static readonly ChildMapper<T> MapNote = static (owner, child, scope) => owner.Notes.Add(NoteCitationMediaMaps.MapNote(child, scope));
+
+        // 7.0 NOTE: the inline notes, with their text on the line.
+        internal static readonly ChildWriter<T> WriteInline = static (owner, scope) =>
+        {
+            if (owner.NotesOrNull is not { } notes)
+            {
+                return;
+            }
+
+            foreach (var note in notes)
+            {
+                if (note.SharedNoteXref is null)
+                {
+                    scope.Element(note, note.Text, NoteMap);
+                }
+            }
+        };
+
+        // 7.0 SNOTE: the pointers to shared notes.
+        internal static readonly ChildWriter<T> WriteShared = static (owner, scope) =>
+        {
+            if (owner.NotesOrNull is not { } notes)
+            {
+                return;
+            }
+
+            foreach (var note in notes)
+            {
+                if (note.SharedNoteXref is { } xref)
+                {
+                    scope.Element(note, xref, NoteMap, isPointer: true);
+                }
+            }
+        };
+
+        // 5.5.1 NOTE: a pointer or the text, whichever the note holds.
+        internal static readonly ChildWriter<T> WriteAny = static (owner, scope) =>
+        {
+            if (owner.NotesOrNull is not { } notes)
+            {
+                return;
+            }
+
+            foreach (var note in notes)
+            {
+                scope.Element(note, note.SharedNoteXref ?? note.Text, NoteMap, isPointer: note.SharedNoteXref is not null);
+            }
+        };
     }
 
     private static class CitationRules<T>
@@ -473,6 +497,41 @@ internal static class NoteCitationMediaMaps
     {
         internal static readonly ChildMapper<T> MapCitation = static (owner, child, scope) =>
             owner.Citations.Add(NoteCitationMediaMaps.MapCitation(child, scope));
+
+        // 7.0: pointers only. A citation with no xref (a 5.5.1 inline one) has no 7.0 form, so it is reported (Ruling 5).
+        internal static readonly ChildWriter<T> WritePointers = static (owner, scope) =>
+        {
+            if (owner.CitationsOrNull is not { } citations)
+            {
+                return;
+            }
+
+            foreach (var citation in citations)
+            {
+                if (citation.SourceXref is { } xref)
+                {
+                    scope.Element(citation, xref, CitationMap, isPointer: true);
+                }
+                else
+                {
+                    scope.Report(GedcomDiagnosticCode.NotWrittenInVersion);
+                }
+            }
+        };
+
+        // 5.5.1: a pointer, or the inline form with its description on the line.
+        internal static readonly ChildWriter<T> WriteAny = static (owner, scope) =>
+        {
+            if (owner.CitationsOrNull is not { } citations)
+            {
+                return;
+            }
+
+            foreach (var citation in citations)
+            {
+                scope.Element(citation, citation.SourceXref ?? citation.InlineDescription, CitationMap, isPointer: citation.SourceXref is not null);
+            }
+        };
     }
 
     private static class MediaRules<T>
@@ -483,6 +542,41 @@ internal static class NoteCitationMediaMaps
             if (NoteCitationMediaMaps.MapLink(child, owner, scope) is { } link)
             {
                 owner.Media.Add(link);
+            }
+        };
+
+        // 7.0: pointers only. A link with no xref (a 5.5.1 embedded one) has no 7.0 form, so it is reported (Ruling 5).
+        internal static readonly ChildWriter<T> WritePointers = static (owner, scope) =>
+        {
+            if (owner.MediaOrNull is not { } links)
+            {
+                return;
+            }
+
+            foreach (var link in links)
+            {
+                if (link.MultimediaXref is { } xref)
+                {
+                    scope.Element(link, xref, MediaLinkMap, isPointer: true);
+                }
+                else
+                {
+                    scope.Report(GedcomDiagnosticCode.NotWrittenInVersion);
+                }
+            }
+        };
+
+        // 5.5.1: a pointer, or the embedded form (no value on the line).
+        internal static readonly ChildWriter<T> WriteAny = static (owner, scope) =>
+        {
+            if (owner.MediaOrNull is not { } links)
+            {
+                return;
+            }
+
+            foreach (var link in links)
+            {
+                scope.Element(link, link.MultimediaXref, MediaLinkMap, isPointer: link.MultimediaXref is not null);
             }
         };
     }

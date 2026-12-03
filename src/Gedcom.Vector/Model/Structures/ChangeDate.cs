@@ -16,4 +16,6 @@ public sealed class ChangeDate : GedcomElement, INoteOwner
 
     /// <summary>Gets the list, or null when it has not been created.</summary>
     internal List<NoteStructure>? NotesOrNull => _notes;
+
+    List<NoteStructure>? INoteOwner.NotesOrNull => NotesOrNull;
 }

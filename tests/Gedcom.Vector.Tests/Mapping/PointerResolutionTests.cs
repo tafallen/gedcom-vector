@@ -12,17 +12,17 @@ public class PointerResolutionTests
 
     // A test-only record map: a record P with a pointer LINK to a family and a nested SUB holding another LINK.
     private static readonly StructureMap<PRecord> RecordMap = new StructureMap<PRecord>("record-P", "P-SUB")
-        .Add("LINK", "P-LINK", GedcomVersions.Both, static (record, child, scope) =>
+        .AddRead("LINK", "P-LINK", GedcomVersions.Both, static (record, child, scope) =>
         {
             scope.Context.Pointer(child, scope);
             record.Links.Add(child.Value!);
         }, pointer: PointerShape.Required, target: RecordKind.Family)
-        .Add("WHO", "P-WHO", GedcomVersions.Both, static (record, child, scope) =>
+        .AddRead("WHO", "P-WHO", GedcomVersions.Both, static (record, child, scope) =>
         {
             scope.Context.Pointer(child, scope);
             record.Links.Add(child.Value!);
         }, pointer: PointerShape.Required, target: RecordKind.Individual)
-        .Add("SUB", "P-SUB", GedcomVersions.Both, MapSub);
+        .AddRead("SUB", "P-SUB", GedcomVersions.Both, MapSub);
 
     private static void MapSub(PRecord record, GedcomStructure child, MapScope scope) =>
         record.Subs.Add(scope.Context.Element(child, scope, new PRecord(), RecordMap));

@@ -217,8 +217,8 @@ internal sealed class ChildRule<T> : ChildRule
     public ChildMapper<T> Map { get; }
 
     /// <summary>
-    /// Gets the delegate that writes the parent's members this rule holds, or null when the rule has none yet (Tasks 5
-    /// to 7 add them) or is a rule of a parts map, whose substructures the owning scalar writes.
+    /// Gets the delegate that writes the parent's members this rule holds. It is null only for a rule of a parts map,
+    /// whose substructures the owning scalar writes.
     /// </summary>
     public ChildWriter<T>? Write { get; }
 
@@ -305,10 +305,10 @@ internal sealed class StructureMap<T> : StructureMap
     /// <param name="under">The parent type ids the rule applies under, or null for every type id the map serves.</param>
     /// <param name="takesXref">Whether the structure may carry an xref: set for the level-0 record rules only.</param>
     /// <param name="overflowsToList">Whether a repeat of a <paramref name="single"/> rule is still mapped into its list member (see <see cref="ChildRule.OverflowsToList"/>).</param>
-    /// <param name="write">The delegate that writes the parent's members this rule holds; a static lambda. Never set on a parts map.</param>
+    /// <param name="write">The delegate that writes the parent's members this rule holds; a static lambda. Required on an element map, never set on a parts map.</param>
     /// <param name="writtenInOtherVersionAs">The tag the other version writes this content under (see <see cref="ChildRule.WrittenInOtherVersionAs"/>).</param>
     /// <returns>This map.</returns>
-    /// <exception cref="InvalidOperationException">The map has already been used for mapping, or a writer is given to a parts map.</exception>
+    /// <exception cref="InvalidOperationException">The map has already been used for mapping, a writer is given to a parts map, or an element map's rule has none.</exception>
     public StructureMap<T> Add(
         string tag,
         string typeId,
@@ -680,6 +680,12 @@ internal sealed class StructureMap<T> : StructureMap
         {
             throw new InvalidOperationException(
                 "The rule for " + rule.Tag + " (" + rule.TypeId + ") is a parts rule; the owning scalar's writer writes it, so it takes no writer.");
+        }
+
+        if (!PartsModel && rule.Write is null)
+        {
+            throw new InvalidOperationException(
+                "The rule for " + rule.Tag + " (" + rule.TypeId + ") has no writer; every rule of an element map writes its content.");
         }
 
         if (rule.Under is { } under)

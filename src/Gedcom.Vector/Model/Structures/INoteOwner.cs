@@ -8,4 +8,7 @@ internal interface INoteOwner
 {
     /// <summary>Gets the notes, inline and shared, in file order.</summary>
     List<NoteStructure> Notes { get; }
+
+    /// <summary>Gets the notes, or null when none was ever added: writing reads this so it creates no empty list.</summary>
+    List<NoteStructure>? NotesOrNull { get; }
 }

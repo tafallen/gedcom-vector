@@ -41,4 +41,6 @@ public sealed class NoteStructure : GedcomElement, ICitationOwner
 
     /// <summary>Gets a value indicating whether the structure points to a shared note (<see cref="SharedNoteXref"/> is set).</summary>
     public bool IsShared => SharedNoteXref is not null;
+
+    List<SourceCitation>? ICitationOwner.CitationsOrNull => CitationsOrNull;
 }

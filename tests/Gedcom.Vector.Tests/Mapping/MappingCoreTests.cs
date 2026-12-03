@@ -10,29 +10,29 @@ namespace Gedcom.Vector.Tests.Mapping;
 public class MappingCoreTests
 {
     private static readonly StructureMap<Probe> ProbeMap = new StructureMap<Probe>("PROBE", "PROBE-SUB")
-        .Add("NAME", "PROBE-NAME", GedcomVersions.Both, static (probe, child, scope) =>
+        .AddRead("NAME", "PROBE-NAME", GedcomVersions.Both, static (probe, child, scope) =>
         {
             if (scope.Context.Leaf(child, probe, scope))
             {
                 probe.Name = child.Value;
             }
         }, single: true)
-        .Add("SUB", "PROBE-SUB", GedcomVersions.Both, MapSub)
-        .Add("DATE", "PROBE-DATE", GedcomVersions.Both, static (probe, child, scope) =>
+        .AddRead("SUB", "PROBE-SUB", GedcomVersions.Both, MapSub)
+        .AddRead("DATE", "PROBE-DATE", GedcomVersions.Both, static (probe, child, scope) =>
         {
             if (scope.Context.Leaf(child, probe, scope))
             {
                 probe.Date = child.Value;
             }
         }, single: true)
-        .Add("PHRASE", "PHRASE", GedcomVersions.V70, static (probe, child, scope) =>
+        .AddRead("PHRASE", "PHRASE", GedcomVersions.V70, static (probe, child, scope) =>
         {
             if (scope.Context.Leaf(child, probe, scope))
             {
                 probe.Phrase = child.Value;
             }
         }, single: true)
-        .Add("LINK", "PROBE-LINK", GedcomVersions.Both, static (probe, child, scope) =>
+        .AddRead("LINK", "PROBE-LINK", GedcomVersions.Both, static (probe, child, scope) =>
         {
             if (scope.Context.Leaf(child, probe, scope))
             {
@@ -40,7 +40,7 @@ public class MappingCoreTests
                 scope.Context.Pointer(child, scope);
             }
         }, pointer: PointerShape.Required, target: RecordKind.Individual)
-        .Add("HUSB", "PROBE-HUSB", GedcomVersions.Both, static (probe, child, scope) =>
+        .AddRead("HUSB", "PROBE-HUSB", GedcomVersions.Both, static (probe, child, scope) =>
         {
             if (scope.Context.Leaf(child, probe, scope))
             {
@@ -48,35 +48,35 @@ public class MappingCoreTests
                 scope.Context.Pointer(child, scope);
             }
         }, single: true, pointer: PointerShape.Required, target: RecordKind.Individual)
-        .Add("RESN", "RESN", GedcomVersions.Both, static (probe, child, scope) =>
+        .AddRead("RESN", "RESN", GedcomVersions.Both, static (probe, child, scope) =>
         {
             if (scope.Context.Leaf(child, probe, scope))
             {
                 probe.Restrictions.Add(scope.Context.Enum<Restriction>(child));
             }
         })
-        .Add("TEXT", "PROBE-TEXT", GedcomVersions.Both, static (probe, child, scope) =>
+        .AddRead("TEXT", "PROBE-TEXT", GedcomVersions.Both, static (probe, child, scope) =>
         {
             if (scope.Context.Leaf(child, probe, scope))
             {
                 probe.Texts.Add(child.Value);
             }
         })
-        .Add("SEX", "SEX", GedcomVersions.Both, static (probe, child, scope) =>
+        .AddRead("SEX", "SEX", GedcomVersions.Both, static (probe, child, scope) =>
         {
             if (scope.Context.Leaf(child, probe, scope))
             {
                 probe.Sexes.Add(scope.Context.Enum<Sex>(child));
             }
         })
-        .Add("ROLE", "ROLE", GedcomVersions.Both, static (probe, child, scope) =>
+        .AddRead("ROLE", "ROLE", GedcomVersions.Both, static (probe, child, scope) =>
         {
             if (scope.Context.Leaf(child, probe, scope))
             {
                 probe.Roles.Add(scope.Context.Enum<AssociationRole>(child));
             }
         })
-        .Add("ONLY", "PROBE-ONLY", GedcomVersions.Both, static (probe, child, scope) =>
+        .AddRead("ONLY", "PROBE-ONLY", GedcomVersions.Both, static (probe, child, scope) =>
         {
             if (scope.Context.Leaf(child, probe, scope))
             {
@@ -349,10 +349,10 @@ public class MappingCoreTests
     public void UnderMustNameAServedTypeId()
     {
         var map = new StructureMap<Probe>("PROBE", "PROBE-SUB");
-        map.Add("ONLY", "PROBE-ONLY", GedcomVersions.Both, static (_, _, _) => { }, under: ["PROBE-SUB"]);
+        map.AddRead("ONLY", "PROBE-ONLY", GedcomVersions.Both, static (_, _, _) => { }, under: ["PROBE-SUB"]);
 
         var exception = Assert.Throws<InvalidOperationException>(() =>
-            map.Add("ELSE", "PROBE-ELSE", GedcomVersions.Both, static (_, _, _) => { }, under: ["PROBE", "NOT-SERVED"]));
+            map.AddRead("ELSE", "PROBE-ELSE", GedcomVersions.Both, static (_, _, _) => { }, under: ["PROBE", "NOT-SERVED"]));
         Assert.Contains("NOT-SERVED", exception.Message, StringComparison.Ordinal);
         Assert.Single(map.Rules);
     }
@@ -415,7 +415,7 @@ public class MappingCoreTests
         Assert.Equal(1, accounting.Count);
 
         // A model delegate that records a structure itself and then hands it to Leaf trips the same guard.
-        var twice = new StructureMap<Probe>("PROBE").Add("NAME", "PROBE-NAME", GedcomVersions.Both, static (probe, child, scope) =>
+        var twice = new StructureMap<Probe>("PROBE").AddRead("NAME", "PROBE-NAME", GedcomVersions.Both, static (probe, child, scope) =>
         {
             scope.Context.Accounting?.Record(child, MappingDisposition.Modelled);
             scope.Context.Leaf(child, probe, scope);

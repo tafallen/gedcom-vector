@@ -19,6 +19,8 @@ public class NoteCitationMediaTests
     private sealed class CitingProbe : GedcomElement, ICitationOwner
     {
         public List<SourceCitation> Citations { get; } = [];
+
+        public List<SourceCitation>? CitationsOrNull => Citations;
     }
 
     // Maps the children of a level-0 probe structure with the citation rules, asserting full accounting.

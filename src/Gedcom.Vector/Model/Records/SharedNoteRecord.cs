@@ -33,4 +33,6 @@ public sealed class SharedNoteRecord : GedcomRecord, ICitationOwner
 
     /// <summary>Gets the list, or null when it has not been created.</summary>
     internal List<SourceCitation>? CitationsOrNull => _citations;
+
+    List<SourceCitation>? ICitationOwner.CitationsOrNull => CitationsOrNull;
 }

@@ -77,4 +77,6 @@ public sealed class Place : GedcomElement, INoteOwner
 
         return Array.AsReadOnly(parts);
     }
+
+    List<NoteStructure>? INoteOwner.NotesOrNull => NotesOrNull;
 }

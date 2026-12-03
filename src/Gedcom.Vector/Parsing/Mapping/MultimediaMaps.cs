@@ -16,9 +16,11 @@ internal static class MultimediaMaps
             {
                 multimedia.Restriction = scope.Context.Enum<Restriction>(child);
             }
-        }, single: true)
+        }, single: true,
+        write: static (multimedia, scope) => scope.Enum(multimedia.Restriction))
         .Add("FILE", "FILE", GedcomVersions.Both, static (multimedia, child, scope) =>
-            multimedia.Files.Add(scope.Context.Element(child, scope, new MultimediaFile { Path = child.Value }, NoteCitationMediaMaps.FileMap)))
+            multimedia.Files.Add(scope.Context.Element(child, scope, new MultimediaFile { Path = child.Value }, NoteCitationMediaMaps.FileMap)),
+            write: static (multimedia, scope) => scope.Elements(multimedia.FilesOrNull, NoteCitationMediaMaps.FileMap, static file => file.Path))
         .AddCitations()
         .AddRecordRules("record-OBJE");
 }

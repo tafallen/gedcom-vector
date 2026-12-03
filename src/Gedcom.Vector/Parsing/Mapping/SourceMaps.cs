@@ -73,23 +73,19 @@ internal static class SourceMaps
 
             data.Events.Add(scope.Context.Element(child, scope, recorded, DataEventMap));
         }, write: static (data, scope) => scope.Elements(data.EventsOrNull, DataEventMap, JoinTypes))
-        .Add("AGNC", "AGNC", GedcomVersions.Both, static (data, child, scope) =>
-        {
-            if (scope.Context.Leaf(child, data, scope))
-            {
-                data.Agency = child.Value ?? "";
-            }
-        }, single: true)
+        .AddText("AGNC", "AGNC", GedcomVersions.Both, static data => data.Agency, static (data, value) => data.Agency = value)
         .AddNotes();
 
     /// <summary>The children of a call number, <c>CALN</c>: its <c>MEDI</c>.</summary>
     internal static readonly StructureMap<CallNumber> CallNumberMap = new StructureMap<CallNumber>("CALN")
-        .Add("MEDI", "MEDI", GedcomVersions.Both, MapCallNumberMedium, single: true);
+        .Add("MEDI", "MEDI", GedcomVersions.Both, MapCallNumberMedium, single: true,
+            write: static (callNumber, scope) => CommonMaps.WritePhrased(scope, callNumber.Medium?.Raw, callNumber.MediumPhrase));
 
     /// <summary>The children of a repository citation, <c>REPO</c>: the call numbers <c>CALN</c> and notes.</summary>
     internal static readonly StructureMap<RepositoryCitation> RepositoryCitationMap = new StructureMap<RepositoryCitation>("REPO")
         .Add("CALN", "CALN", GedcomVersions.Both, static (citation, child, scope) =>
-            citation.CallNumbers.Add(scope.Context.Element(child, scope, new CallNumber { Value = child.Value }, CallNumberMap)))
+            citation.CallNumbers.Add(scope.Context.Element(child, scope, new CallNumber { Value = child.Value }, CallNumberMap)),
+            write: static (citation, scope) => scope.Elements(citation.CallNumbersOrNull, CallNumberMap, static callNumber => callNumber.Value))
         .AddNotes();
 
     /// <summary>
@@ -99,39 +95,19 @@ internal static class SourceMaps
     /// </summary>
     internal static readonly StructureMap<SourceRecord> SourceRecordMap = new StructureMap<SourceRecord>("record-SOUR")
         .Add("DATA", "DATA", GedcomVersions.Both, static (source, child, scope) =>
-            source.Data = scope.Context.Element(child, scope, new SourceData(), SourceDataMap), single: true, pointer: PointerShape.Empty)
-        .Add("AUTH", "AUTH", GedcomVersions.Both, static (source, child, scope) =>
-        {
-            if (scope.Context.Leaf(child, source, scope))
-            {
-                source.Author = child.Value ?? "";
-            }
-        }, single: true)
-        .Add("TITL", "TITL", GedcomVersions.Both, static (source, child, scope) =>
-        {
-            if (scope.Context.Leaf(child, source, scope))
-            {
-                source.Title = child.Value ?? "";
-            }
-        }, single: true)
-        .Add("ABBR", "ABBR", GedcomVersions.Both, static (source, child, scope) =>
-        {
-            if (scope.Context.Leaf(child, source, scope))
-            {
-                source.Abbreviation = child.Value ?? "";
-            }
-        }, single: true)
-        .Add("PUBL", "PUBL", GedcomVersions.Both, static (source, child, scope) =>
-        {
-            if (scope.Context.Leaf(child, source, scope))
-            {
-                source.Publication = child.Value ?? "";
-            }
-        }, single: true)
+            source.Data = scope.Context.Element(child, scope, new SourceData(), SourceDataMap), single: true, pointer: PointerShape.Empty,
+            write: static (source, scope) => scope.Element(source.Data, null, SourceDataMap))
+        .AddText("AUTH", "AUTH", GedcomVersions.Both, static source => source.Author, static (source, value) => source.Author = value)
+        .AddText("TITL", "TITL", GedcomVersions.Both, static source => source.Title, static (source, value) => source.Title = value)
+        .AddText("ABBR", "ABBR", GedcomVersions.Both, static source => source.Abbreviation, static (source, value) => source.Abbreviation = value)
+        .AddText("PUBL", "PUBL", GedcomVersions.Both, static source => source.Publication, static (source, value) => source.Publication = value)
         .Add("TEXT", "TEXT", GedcomVersions.Both, static (source, child, scope) =>
-            source.Text = scope.Context.Element(child, scope, new SourceText { Text = child.Value }, NoteCitationMediaMaps.SourceTextMap), single: true)
-        .Add("REPO", "REPO", GedcomVersions.V70, MapRepositoryCitation, pointer: PointerShape.Required, target: RecordKind.Repository)
-        .Add("REPO", "REPO", GedcomVersions.V551, MapRepositoryCitation, pointer: PointerShape.Optional, target: RecordKind.Repository)
+            source.Text = scope.Context.Element(child, scope, new SourceText { Text = child.Value }, NoteCitationMediaMaps.SourceTextMap), single: true,
+            write: static (source, scope) => scope.Element(source.Text, source.Text?.Text, NoteCitationMediaMaps.SourceTextMap))
+        .Add("REPO", "REPO", GedcomVersions.V70, MapRepositoryCitation, pointer: PointerShape.Required, target: RecordKind.Repository,
+            write: WriteRepositoryCitationsIn70)
+        .Add("REPO", "REPO", GedcomVersions.V551, MapRepositoryCitation, pointer: PointerShape.Optional, target: RecordKind.Repository,
+            write: WriteRepositoryCitationsIn551)
         .AddMediaLinks()
         .AddRecordRules("record-SOUR");
 
@@ -152,6 +128,41 @@ internal static class SourceMaps
         }
 
         source.RepositoryCitations.Add(scope.Context.Element(child, scope, citation, RepositoryCitationMap));
+    }
+
+    // 7.0: pointers only. A citation with no xref (the 5.5.1 inline form) has no 7.0 form, so it is reported (Ruling 5).
+    private static void WriteRepositoryCitationsIn70(SourceRecord source, WriteScope scope)
+    {
+        if (source.RepositoryCitationsOrNull is not { } citations)
+        {
+            return;
+        }
+
+        foreach (var citation in citations)
+        {
+            if (citation.RepositoryXref is { } xref)
+            {
+                scope.Element(citation, xref, RepositoryCitationMap, isPointer: true);
+            }
+            else
+            {
+                scope.Report(GedcomDiagnosticCode.NotWrittenInVersion);
+            }
+        }
+    }
+
+    // 5.5.1: a pointer, or a bare REPO that carries its call numbers and notes.
+    private static void WriteRepositoryCitationsIn551(SourceRecord source, WriteScope scope)
+    {
+        if (source.RepositoryCitationsOrNull is not { } citations)
+        {
+            return;
+        }
+
+        foreach (var citation in citations)
+        {
+            scope.Element(citation, citation.RepositoryXref, RepositoryCitationMap, isPointer: citation.RepositoryXref is not null);
+        }
     }
 
     // MEDI is one scalar (the medium and its 7.0 PHRASE) read through MediumPartsMap, which owns the MEDI type id. A MEDI

@@ -20,8 +20,7 @@ public class WriteOrderTests
         .Add("LINK", "PROBE-LINK", GedcomVersions.Both, Ignore, pointer: PointerShape.Required, target: RecordKind.Individual, write: static (probe, scope) => scope.Pointers(probe.LinksOrNull))
         .Add("CROP", "PROBE-CROP", GedcomVersions.V70, Ignore, single: true, write: static (probe, scope) => scope.Text(probe.Crop))
         .Add("NEW", "PROBE-NEW", GedcomVersions.V70, Ignore, single: true, write: static (probe, scope) => scope.Text(probe.NewText), writtenInOtherVersionAs: "OLD")
-        .Add("OLD", "PROBE-OLD", GedcomVersions.V551, Ignore, single: true, write: static (probe, scope) => scope.Text(probe.OldText), writtenInOtherVersionAs: "NEW")
-        .Add("PEND", "PROBE-PEND", GedcomVersions.Both, Ignore, single: true);
+        .Add("OLD", "PROBE-OLD", GedcomVersions.V551, Ignore, single: true, write: static (probe, scope) => scope.Text(probe.OldText), writtenInOtherVersionAs: "NEW");
 
     private static void Ignore(Probe probe, GedcomStructure child, MapScope scope)
     {

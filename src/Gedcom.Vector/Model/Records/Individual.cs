@@ -137,4 +137,8 @@ public sealed class Individual : GedcomRecord, ICitationOwner, IMediaOwner
 
     /// <summary>Gets the list, or null when it has not been created.</summary>
     internal List<MultimediaLink>? MediaOrNull => _media;
+
+    List<SourceCitation>? ICitationOwner.CitationsOrNull => CitationsOrNull;
+
+    List<MultimediaLink>? IMediaOwner.MediaOrNull => MediaOrNull;
 }

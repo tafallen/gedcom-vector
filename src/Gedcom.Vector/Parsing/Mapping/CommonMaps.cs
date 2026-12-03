@@ -150,6 +150,15 @@ internal static class CommonMaps
             return;
         }
 
+        WriteDateLeaves(scope, line, date, timeIn, phraseIn);
+    }
+
+    /// <summary>
+    /// Writes the <c>TIME</c> and <c>PHRASE</c> leaves of <paramref name="date"/> under its written <paramref name="line"/>,
+    /// in <see cref="DatePartsMap"/> order; a leaf the date type or version cannot hold is reported instead (Ruling 5).
+    /// </summary>
+    internal static void WriteDateLeaves(WriteScope scope, LineScope line, GedcomDate date, GedcomVersions timeIn, GedcomVersions phraseIn)
+    {
         var version = scope.Context.Versions;
         if (date.Time is { } time)
         {

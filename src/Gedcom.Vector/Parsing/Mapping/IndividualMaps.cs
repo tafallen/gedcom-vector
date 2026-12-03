@@ -18,9 +18,9 @@ internal static class IndividualMaps
     /// </summary>
     internal static readonly StructureMap<NameVariant> NameVariantMap = new StructureMap<NameVariant>("NAME-TRAN", "g551-FONE", "g551-ROMN")
         .AddText("LANG", "LANG", GedcomVersions.V70, static variant => variant.Language, static (variant, value) => variant.Language = value, under: ["NAME-TRAN"])
-        .AddNamePieces(["NAME-TRAN"], ["g551-FONE", "g551-ROMN"])
         .AddText("TYPE", "g551-FONE-TYPE", GedcomVersions.V551, static variant => variant.Method, static (variant, value) => variant.Method = value, under: ["g551-FONE"])
         .AddText("TYPE", "g551-ROMN-TYPE", GedcomVersions.V551, static variant => variant.Method, static (variant, value) => variant.Method = value, under: ["g551-ROMN"])
+        .AddNamePieces(["NAME-TRAN"], ["g551-FONE", "g551-ROMN"])
         .AddNotes(GedcomVersions.V551, ["g551-FONE", "g551-ROMN"])
         .AddCitations(GedcomVersions.V551, ["g551-FONE", "g551-ROMN"]);
 

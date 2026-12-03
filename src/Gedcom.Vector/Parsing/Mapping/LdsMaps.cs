@@ -97,16 +97,7 @@ internal static class LdsMaps
             return;
         }
 
-        var dateLine = line.Leaf("DATE", date.Raw);
-        if (date.Time is { } time)
-        {
-            dateLine.Leaf("TIME", time.Raw);
-        }
-
-        if (date.Phrase is not null)
-        {
-            dateLine.NotWritten("PHRASE");
-        }
+        CommonMaps.WriteDateLeaves(scope, line.Leaf("DATE", date.Raw), date, GedcomVersions.Both, 0);
     }
 
     // The family a child was sealed to: a pointer with no standard substructures, so one with any is kept whole.

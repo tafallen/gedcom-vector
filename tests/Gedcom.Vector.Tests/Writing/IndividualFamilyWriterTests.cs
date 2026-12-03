@@ -25,8 +25,8 @@ public class IndividualFamilyWriterTests
         Assert.Equal(["Jon"], name70.Translations[0].Pieces.Givens);
 
         var r551 = AssertRoundTrip(
-            Head551 + "0 @I1@ INDI\n1 NAME John /Smith/\n2 TYPE birth\n2 GIVN John\n2 SURN Smith\n2 FONE Jon /Smyth/\n3 GIVN Jon\n3 SURN Smyth\n3 TYPE kana\n"
-            + "2 ROMN Jon /Smith/\n3 NSFX Jr.\n3 TYPE romaji\n0 TRLR\n");
+            Head551 + "0 @I1@ INDI\n1 NAME John /Smith/\n2 TYPE birth\n2 GIVN John\n2 SURN Smith\n2 FONE Jon /Smyth/\n3 TYPE kana\n3 GIVN Jon\n3 SURN Smyth\n"
+            + "2 ROMN Jon /Smith/\n3 TYPE romaji\n3 NSFX Jr.\n0 TRLR\n");
         var name551 = r551.Individuals[0].Names[0];
         Assert.Equal(2, name551.Translations.Count);
         Assert.Equal(NameVariantKind.Phonetic, name551.Translations[0].Kind);

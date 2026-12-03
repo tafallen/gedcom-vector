@@ -63,10 +63,11 @@ public class EventPlaceWriterTests
         Assert.Single(r551.Families[0].LdsSpouseSealings);
 
         var r70 = AssertRoundTrip(
-            Head70 + "0 @I1@ INDI\n1 BAPL\n2 DATE 1 JAN 1990\n3 PHRASE new year\n2 TEMP SLAKE\n2 STAT COMPLETED\n3 DATE 2 JAN 1990\n2 PLAC Salt Lake\n"
+            Head70 + "0 @I1@ INDI\n1 BAPL\n2 DATE 1 JAN 1990\n3 PHRASE new year\n2 TEMP SLAKE\n2 STAT COMPLETED\n3 DATE 2 JAN 1990\n4 TIME 10:00\n2 PLAC Salt Lake\n"
             + "1 INIL\n2 DATE 1991\n2 STAT BIC\n1 SLGC\n2 FAMC @F1@\n0 @F1@ FAM\n0 TRLR\n");
         Assert.Equal("new year", r70.Individuals[0].LdsOrdinances[0].Date?.Phrase);
         Assert.Equal(LdsOrdinanceKind.Inil, r70.Individuals[0].LdsOrdinances[1].Kind);
+        Assert.Equal("10:00", r70.Individuals[0].LdsOrdinances[0].StatusDate?.Time?.Raw);
     }
 
     [Fact]
@@ -126,6 +127,12 @@ public class EventPlaceWriterTests
         Assert.Null(document.Individuals[0].EventsOrNull);
         Assert.Null(document.Individuals[0].LdsOrdinancesOrNull);
         Assert.Null(document.Families[0].EventsOrNull);
+
+        var named = Read(Head70 + "0 @I1@ INDI\n1 NAME A /B/\n0 TRLR\n");
+        var name = named.Individuals[0].Names[0];
+        GedcomDocumentWriter.WriteToString(named, Lf, out _);
+        Assert.Null(((INamePiecesOwner)name).PiecesOrNull);
+        Assert.Null(name.TranslationsOrNull);
         Assert.Null(document.Families[0].ChildrenOrNull);
     }
 }

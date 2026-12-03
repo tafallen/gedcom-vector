@@ -1,5 +1,5 @@
-using Gedcom.Vector.Parsing.Mapping;
 using Gedcom.Vector.Model;
+using Gedcom.Vector.Parsing.Mapping;
 
 namespace Gedcom.Vector.Tests.Mapping;
 

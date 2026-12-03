@@ -223,6 +223,21 @@ public class NoteCitationMediaWriterTests
     }
 
     [Fact]
+    public void ProbedContentThatOnlyReportsItselfRaisesNotWrittenInVersion()
+    {
+        const string Secret = "PRIVATE-SENTINEL-5e0b";
+        var document = Read(Head551 + "0 @I1@ INDI\n1 NOTE n\n0 TRLR\n");
+        document.Individuals[0].Notes[0].Citations.Add(new SourceCitation { InlineDescription = Secret });
+
+        var text = GedcomDocumentWriter.WriteToString(document, Lf, out var result);
+
+        Assert.DoesNotContain(Secret, text, StringComparison.Ordinal);
+        var diagnostic = Single(result.Diagnostics, GedcomDiagnosticCode.NotWrittenInVersion);
+        Assert.Equal("INDI.NOTE.SOUR", diagnostic.TagPath);
+        Assert.DoesNotContain(Secret, diagnostic.ToString(), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void MultimediaRecordRoundTrips()
     {
         var r70 = AssertRoundTrip(

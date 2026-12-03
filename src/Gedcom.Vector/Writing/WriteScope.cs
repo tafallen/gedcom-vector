@@ -235,13 +235,19 @@ internal readonly struct WriteScope
         }
     }
 
-    /// <summary>Raises <paramref name="code"/> at this rule's tag path; nothing in probe mode.</summary>
+    /// <summary>
+    /// Raises <paramref name="code"/> at this rule's tag path. In probe mode it counts as a hit instead: content that
+    /// only reports itself is still content the other version holds.
+    /// </summary>
     public void Report(GedcomDiagnosticCode code)
     {
-        if (!_probe)
+        if (_probe)
         {
-            _context.Report(code, _rule.Tag);
+            _context.ProbeHit();
+            return;
         }
+
+        _context.Report(code, _rule.Tag);
     }
 
     private void Emit(ReadOnlySpan<char> value, bool isPointer)

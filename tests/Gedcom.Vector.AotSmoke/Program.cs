@@ -261,7 +261,7 @@ static async Task<int> RunModelAsync(string input, string output)
             roundTrip = "failed";
         }
     }
-    catch (Exception ex) when (ex is InvalidOperationException or NotSupportedException or ArgumentException or FormatException)
+    catch (Exception ex)
     {
         // Report the exception type only, never its message (it can name a value).
         await Console.Error.WriteLineAsync("Export failed: " + ex.GetType().Name);

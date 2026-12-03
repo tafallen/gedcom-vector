@@ -1,8 +1,9 @@
 using System;
 using System.IO;
 using System.Text;
-using Microsoft.Extensions.Logging.Abstractions;
-using Microsoft.Extensions.Options;
+using Gedcom.Vector.Model;
+using Gedcom.Vector.Parsing;
+using Gedcom.Vector.Writing;
 using Xunit;
 
 namespace Gedcom.Vector.Tests;
@@ -11,32 +12,46 @@ namespace Gedcom.Vector.Tests;
 /// Pins the export allocation defect found on 2026-11-22: the 1.3.2 writer allocates about 3.8 times its
 /// output, mostly on the large object heap, costing one Gen2 collection per call and about 40% under
 /// background GC on .NET 10. See docs/benchmarks/2026-11-22-export-gc-investigation.md and design section 8.
+/// The Plan 5 writer (<see cref="GedcomDocumentWriter"/>) must meet both budgets below.
 /// </summary>
 public class ExportAllocationBudgetTests
 {
-    private const string SkipReason =
-        "Fails on the 1.3.2 writer by design; enabled when the Plan 5 writer lands. " +
-        "See docs/benchmarks/2026-11-22-export-gc-investigation.md.";
+    /// <summary>The smallest allocation that goes to the large object heap.</summary>
+    private const long LargeObjectThreshold = 85_000;
 
-    [Fact(Skip = SkipReason)]
+    [Fact]
     public void WriteToStringAllocatesAtMostOneAndAHalfTimesTheReturnedString()
     {
-        var parsed = ParseBenchmarkShapedTree();
-        var writer = new GedcomExportWriter();
-        _ = writer.Write(parsed); // warm-up: JIT and static initialisation are not part of the budget
+        var document = ReadBenchmarkShapedDocument();
+        _ = GedcomDocumentWriter.WriteToString(document, null, out _); // warm-up: JIT and static initialisation are not part of the budget
 
         long before = GC.GetAllocatedBytesForCurrentThread();
-        string output = writer.Write(parsed);
+        string output = GedcomDocumentWriter.WriteToString(document, null, out _);
         long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
 
         long stringBytes = (long)output.Length * sizeof(char);
         Assert.True(
             allocated <= stringBytes * 3 / 2,
-            $"Write allocated {allocated:N0} bytes for a {stringBytes:N0}-byte string ({(double)allocated / stringBytes:F2}x); budget is 1.5x.");
+            $"WriteToString allocated {allocated:N0} bytes for a {stringBytes:N0}-byte string ({(double)allocated / stringBytes:F2}x); budget is 1.5x.");
+    }
+
+    [Fact]
+    public void WriteToStreamAllocatesNoLargeObject()
+    {
+        var document = ReadBenchmarkShapedDocument();
+        _ = GedcomDocumentWriter.Write(document, Stream.Null); // warm-up: JIT, static initialisation and the chunk pool
+
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        _ = GedcomDocumentWriter.Write(document, Stream.Null);
+        long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+
+        Assert.True(
+            allocated < LargeObjectThreshold,
+            $"Write to a stream allocated {allocated:N0} bytes in total; budget is under {LargeObjectThreshold:N0}.");
     }
 
     // Similar shape to ParserBenchmarks (4000 individuals, 2000 families).
-    private static GedcomParseResult ParseBenchmarkShapedTree()
+    private static GedcomDocument ReadBenchmarkShapedDocument()
     {
         var sb = new StringBuilder();
         sb.Append("0 HEAD\n1 GEDC\n2 VERS 5.5.1\n2 FORM LINEAGE-LINKED\n1 CHAR UTF-8\n");
@@ -56,10 +71,7 @@ public class ExportAllocationBudgetTests
         }
         sb.Append("0 TRLR\n");
 
-        var importer = new GedcomImportAdapter(
-            NullLogger<GedcomImportAdapter>.Instance,
-            Options.Create(new GedcomImportOptions { MaxFileSizeBytes = 10_000_000 }));
         using var stream = new MemoryStream(Encoding.UTF8.GetBytes(sb.ToString()));
-        return importer.Parse(stream);
+        return GedcomDocumentReader.Read(stream, new GedcomReadOptions { MapModel = true }).Document;
     }
 }

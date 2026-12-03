@@ -6,6 +6,7 @@ using BenchmarkDotNet.Attributes;
 using Gedcom.Vector;
 using Gedcom.Vector.Model;
 using Gedcom.Vector.Parsing;
+using Gedcom.Vector.Writing;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 
@@ -20,6 +21,7 @@ public class ParserBenchmarks
     private GedcomExportWriter _exportWriter = null!;
     private PersonRecord _targetPerson = null!;
     private GedcomTreeContext _context = null!;
+    private GedcomDocument _document = null!;
 
     [GlobalSetup]
     public void Setup()
@@ -81,6 +83,9 @@ public class ParserBenchmarks
         _exportWriter = new GedcomExportWriter();
         _targetPerson = _parsedResult.Persons.First(p => p.XrefId == "@I50@");
         _context = _parsedResult.ToContext();
+
+        using var documentStream = new MemoryStream(_gedcomBytes);
+        _document = GedcomDocumentReader.Read(documentStream, new GedcomReadOptions { MapModel = true }).Document;
     }
 
     [Benchmark(Baseline = true)]
@@ -177,5 +182,12 @@ public class ParserBenchmarks
         using var stream = new MemoryStream(_gedcomBytes);
         // The same workload as MeasureReadingStructures with the model mapper on.
         return GedcomDocumentReader.Read(stream, new GedcomReadOptions { MapModel = true }).Document;
+    }
+
+    [Benchmark]
+    public string MeasureWritingDocument()
+    {
+        // The Plan 5 writer: the document read once in setup, written in its own version with the default options.
+        return GedcomDocumentWriter.WriteToString(_document, null, out _);
     }
 }

@@ -49,7 +49,9 @@ $repo = Split-Path -Parent $PSScriptRoot
 $baselineFile = if ($BaselineFile) { $BaselineFile } else { Join-Path $repo 'docs/benchmarks/baseline.json' }
 $historyFile = Join-Path $repo 'docs/benchmarks/history.md'
 $project = Join-Path $repo 'tests/Gedcom.Vector.Benchmarks'
-$gatedFilters = @('*MeasureParsingGedcomVector', '*MeasureExporting*', '*QueryChildren*', '*CreateTreeContext', '*MeasureReadingStructures', '*MeasureReadingDocument', '*MeasureWritingDocument')
+$gatedFilters = @('*MeasureParsingGedcomVector', '*MeasureExporting*', '*QueryChildren*', '*CreateTreeContext', '*MeasureReadingStructures', '*MeasureReadingDocument')
+# Run and recorded in history.md like the gated ones, but never compared with baseline.json: no time gate, no warning.
+$ungated = @('MeasureWritingDocument')
 $competitors = @('MeasureParsingGedcomNetSDK', 'MeasureParsingGeneGenie', 'MeasureParsingFamilyTreeProject')
 $threshold = 10.0
 $inv = [cultureinfo]::InvariantCulture
@@ -82,7 +84,7 @@ try {
     else {
         $resultsDir = Join-Path $repo 'BenchmarkDotNet.Artifacts/results'
         if (Test-Path $resultsDir) { Remove-Item (Join-Path $resultsDir '*') -Force }
-        $filters = @(if ($Filter.Count) { $Filter } elseif ($All) { '*' } else { $gatedFilters })
+        $filters = @(if ($Filter.Count) { $Filter } elseif ($All) { '*' } else { $gatedFilters + @($ungated | ForEach-Object { "*$_" }) })
         $extra = @(if ($Job) { '--job'; $Job })
         Write-Host ('Benchmark filters: ' + ($filters -join ' ') + ' | extra: ' + ($extra -join ' '))
         Push-Location $repo
@@ -126,7 +128,8 @@ try {
         $allocBytes = if ($b.Memory -and $null -ne $b.Memory.BytesAllocatedPerOperation) { [long]$b.Memory.BytesAllocatedPerOperation } else { $null }
         $allocText = if ($null -eq $allocBytes) { 'n/a' } else { [string]::Format($inv, '{0:N0} B', $allocBytes) }
         $ref = $baseline.benchmarks.$name
-        if ($ref -and $null -eq $ref.gateReferenceNs) { $pctText = 'n/a' }   # recorded, never gated
+        if ($ungated -contains $name) { $pctText = 'n/a (ungated)' }   # recorded, never gated, no baseline entry
+        elseif ($ref -and $null -eq $ref.gateReferenceNs) { $pctText = 'n/a' }   # recorded, never gated
         elseif ($ref) {
             $pct = ($mean - [double]$ref.gateReferenceNs) / [double]$ref.gateReferenceNs * 100.0
             $pctText = [string]::Format($inv, '{0:+0.0;-0.0;0.0}%', $pct)

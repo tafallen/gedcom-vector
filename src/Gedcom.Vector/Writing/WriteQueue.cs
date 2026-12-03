@@ -1,4 +1,5 @@
 using System.Buffers;
+using System.Diagnostics;
 
 namespace Gedcom.Vector.Writing;
 
@@ -20,8 +21,19 @@ internal sealed class WriteQueue : IDisposable
     /// <summary>Gets the queued items, in queue order until <see cref="Sort"/>.</summary>
     public ReadOnlySpan<WriteItem> Items => _items.AsSpan(0, Count);
 
-    /// <summary>Gets the item at <paramref name="index"/>, which must be below <see cref="Count"/>.</summary>
-    public ref readonly WriteItem this[int index] => ref _items[index];
+    /// <summary>
+    /// Gets the item at <paramref name="index"/>, which must be below <see cref="Count"/>. The reference points into the
+    /// pooled array, so it is valid only while nothing is added to this queue: a flush reads its own level's queue while
+    /// writing fills deeper levels only.
+    /// </summary>
+    public ref readonly WriteItem this[int index]
+    {
+        get
+        {
+            Debug.Assert((uint)index < (uint)Count, "The index is past the queued items.");
+            return ref _items[index];
+        }
+    }
 
     /// <summary>Queues <paramref name="item"/> with its <see cref="WriteItem.Sequence"/> set to its queue position.</summary>
     public void Add(in WriteItem item)

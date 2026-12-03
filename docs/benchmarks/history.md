@@ -200,3 +200,12 @@ One row per benchmark per checkpoint, appended by `tools/Run-Benchmarks.ps1`. Th
 | 2026-12-03 | 2100830 | Plan 5 Task 9 | MeasureReadingStructures | 7.368 ms | 7,158,520 B | +11.4% |
 | 2026-12-03 | 2100830 | Plan 5 Task 9 | MeasureReadingDocument | 28.226 ms | 15,295,703 B | n/a |
 | 2026-12-03 | 2100830 | Plan 5 Task 9 | MeasureWritingDocument | 8.939 ms | 1,452,530 B | no gate reference |
+| 2026-12-03 | ccd4a4c | Plan 5 Task 9 fix | MeasureParsingGedcomVector | 4.897 ms | 2,681,503 B | +50.5% |
+| 2026-12-03 | ccd4a4c | Plan 5 Task 9 fix | MeasureExporting | 2.008 ms | 4,792,812 B | +30.3% |
+| 2026-12-03 | ccd4a4c | Plan 5 Task 9 fix | MeasureExportingContext | 1.942 ms | 4,792,980 B | +32.4% |
+| 2026-12-03 | ccd4a4c | Plan 5 Task 9 fix | QueryChildrenLinq | 10.089 us | 600 B | +35.1% |
+| 2026-12-03 | ccd4a4c | Plan 5 Task 9 fix | QueryChildrenFluent | 31.79 ns | 64 B | +40.5% |
+| 2026-12-03 | ccd4a4c | Plan 5 Task 9 fix | CreateTreeContext | 1.242 ms | 1,039,882 B | +29.5% |
+| 2026-12-03 | ccd4a4c | Plan 5 Task 9 fix | MeasureReadingStructures | 7.230 ms | 7,158,539 B | +9.4% |
+| 2026-12-03 | ccd4a4c | Plan 5 Task 9 fix | MeasureReadingDocument | 23.376 ms | 15,295,870 B | n/a |
+| 2026-12-03 | ccd4a4c | Plan 5 Task 9 fix | MeasureWritingDocument | 8.658 ms | 1,452,752 B | n/a (ungated) |

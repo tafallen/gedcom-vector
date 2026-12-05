@@ -212,3 +212,6 @@ One row per benchmark per checkpoint, appended by `tools/Run-Benchmarks.ps1`. Th
 | 2026-12-05 | 2745fa1 | Review fixes | MeasureReadingStructures | 5.634 ms | 6,761,709 B | -14.8% |
 | 2026-12-05 | 2745fa1 | Review fixes | MeasureReadingDocument | 15.564 ms | 14,160,829 B | n/a |
 | 2026-12-05 | 2745fa1 | Review fixes | MeasureWritingDocument | 4.451 ms | 1,452,741 B | n/a (ungated) |
+| 2026-12-05 | d6f45ca | Review fixes 2 | MeasureReadingStructures | 5.353 ms | 5,634,518 B | -19.0% |
+| 2026-12-05 | d6f45ca | Review fixes 2 | MeasureReadingDocument | 14.480 ms | 13,033,726 B | n/a |
+| 2026-12-05 | d6f45ca | Review fixes 2 | MeasureWritingDocument | 4.590 ms | 1,452,618 B | n/a (ungated) |

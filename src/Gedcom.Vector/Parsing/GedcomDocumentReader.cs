@@ -28,6 +28,17 @@ internal static class GedcomDocumentReader
     private const string NonSeekableMessage =
         "The provided stream must be seekable. For network or compressed streams, please buffer the content into a MemoryStream first.";
 
+    // About one xref or pointer target per this many bytes of input. The benchmark shape has one record per 120 bytes;
+    // sizing the pool up front avoids growing it, which on a large file allocates large-object-heap arrays repeatedly.
+    private const int BytesPerPooledXref = 96;
+    private const int MaxInitialXrefPool = 131_101;
+
+    private static int XrefPoolCapacity(Stream stream)
+    {
+        var remaining = Math.Max(0, stream.Length - stream.Position);
+        return (int)Math.Clamp(remaining / BytesPerPooledXref, 256, MaxInitialXrefPool);
+    }
+
     /// <summary>Reads <paramref name="stream"/>, which must be seekable, from its start.</summary>
     /// <exception cref="ArgumentException">The stream is not seekable.</exception>
     public static GedcomReadResult Read(Stream stream, GedcomReadOptions? options = null)
@@ -57,7 +68,7 @@ internal static class GedcomDocumentReader
         var index = 0;
         using (var lines = new GedcomLineReader(stream, encoding))
         {
-            var reader = new GedcomStructureReader(lines, new GedcomStringPool(), diagnostics, accounting);
+            var reader = new GedcomStructureReader(lines, new GedcomStringPool(XrefPoolCapacity(stream)), diagnostics, accounting);
             for (; reader.ReadRecord() is { } record; index++)
             {
                 // The header is the first record with a tag: placeholder records made from stray text before it do

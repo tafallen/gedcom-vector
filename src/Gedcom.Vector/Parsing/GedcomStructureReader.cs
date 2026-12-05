@@ -18,6 +18,10 @@ internal sealed class GedcomStructureReader
 
     private readonly GedcomLineReader _lines;
     private readonly GedcomStringPool _pool;
+
+    // Tags have their own pool: a file has a few dozen distinct tags, so their table stays small and in cache instead
+    // of sharing the xref pool, which holds one entry per record.
+    private readonly GedcomStringPool _tags = new(64);
     private readonly DiagnosticBag _diagnostics;
     private readonly LineAccounting? _accounting;
 
@@ -217,7 +221,7 @@ internal sealed class GedcomStructureReader
         // ones as well saved about 0.35 MB of model on the benchmark shape but made the raw read about 13% slower.
         var structure = new GedcomStructure
         {
-            Tag = _pool.GetOrAdd(tagSpan),
+            Tag = _tags.GetOrAdd(tagSpan),
             Xref = line.Xref.IsEmpty ? null : _pool.GetOrAdd(line.Xref),
             Value = !line.HasValue ? null : isPointer ? _pool.GetOrAdd(line.Value) : (tagless ? line.Value : GedcomValueCodec.DecodeSegment(line.Value, Version)).ToString(),
             ValueIsPointer = isPointer,

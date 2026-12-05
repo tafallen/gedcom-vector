@@ -209,3 +209,6 @@ One row per benchmark per checkpoint, appended by `tools/Run-Benchmarks.ps1`. Th
 | 2026-12-03 | ccd4a4c | Plan 5 Task 9 fix | MeasureReadingStructures | 7.230 ms | 7,158,539 B | +9.4% |
 | 2026-12-03 | ccd4a4c | Plan 5 Task 9 fix | MeasureReadingDocument | 23.376 ms | 15,295,870 B | n/a |
 | 2026-12-03 | ccd4a4c | Plan 5 Task 9 fix | MeasureWritingDocument | 8.658 ms | 1,452,752 B | n/a (ungated) |
+| 2026-12-05 | 2745fa1 | Review fixes | MeasureReadingStructures | 5.634 ms | 6,761,709 B | -14.8% |
+| 2026-12-05 | 2745fa1 | Review fixes | MeasureReadingDocument | 15.564 ms | 14,160,829 B | n/a |
+| 2026-12-05 | 2745fa1 | Review fixes | MeasureWritingDocument | 4.451 ms | 1,452,741 B | n/a (ungated) |

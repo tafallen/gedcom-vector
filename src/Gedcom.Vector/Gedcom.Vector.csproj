@@ -4,11 +4,11 @@
 
     <!-- NuGet Package Metadata -->
     <PackageId>Gedcom.Vector</PackageId>
-    <Version>1.3.2</Version>
+    <Version>2.0.0-preview.1</Version>
     <Authors>Tim Allen</Authors>
     <Company>tafallen</Company>
     <Product>Gedcom.Vector</Product>
-    <Description>A portable .NET GEDCOM 5.5.1 and GEDCOM 7.0 parser, lexer, encoder, serializer, and GEDZIP (.gdz) container processor. Supports UTF-8, ANSI, ANSEL, and Unicode encodings with zero external dependencies.</Description>
+    <Description>A fast, low-allocation .NET 10 GEDCOM 5.5.1 and GEDCOM 7.0 parser, serializer, and GEDZIP (.gdz) container processor, Native AOT compatible. 2.0 adds a lossless typed model of both specifications with calendar-aware dates and structured diagnostics. Supports UTF-8, UTF-16, ANSI, and ANSEL encodings with no third-party dependencies.</Description>
     <PackageLicenseFile>LICENSE</PackageLicenseFile>
     <PackageProjectUrl>https://github.com/tafallen/gedcom-vector</PackageProjectUrl>
     <RepositoryUrl>https://github.com/tafallen/gedcom-vector</RepositoryUrl>

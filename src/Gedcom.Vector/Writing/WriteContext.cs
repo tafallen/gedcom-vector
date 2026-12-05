@@ -88,10 +88,17 @@ internal sealed class WriteContext : ILineWriterObserver, IDisposable
     /// Writes <paramref name="header"/> as <c>HEAD</c> into <see cref="Head"/> with <paramref name="map"/>, or, when
     /// <paramref name="kept"/> is set, that <c>HEAD</c> the reader kept as an extension record, verbatim. A dry run
     /// raises no diagnostic and keeps no text; it only collects the extension URIs, so that <c>SCHMA</c> can list them.
+    /// With <paramref name="first"/> set the header goes into <see cref="Body"/> instead, which must still be empty: for a
+    /// version without <c>SCHMA</c>, whose header needs nothing from the records.
     /// </summary>
-    internal void WriteHeader(Header header, StructureMap<Header> map, GedcomStructure? kept, bool dryRun)
+    internal void WriteHeader(Header header, StructureMap<Header> map, GedcomStructure? kept, bool dryRun, bool first = false)
     {
-        _writer = Head;
+        if (first && (dryRun || _body.Length > 0))
+        {
+            throw new InvalidOperationException("A header written first goes into the empty body, and is not a dry run.");
+        }
+
+        _writer = first ? _body : Head;
         _quiet = dryRun;
         try
         {

@@ -8,7 +8,8 @@ namespace Gedcom.Vector.Writing;
 /// <summary>
 /// Writes GEDCOM lines into pooled character chunks: the line, its <c>CONT</c> lines for line breaks, each line value
 /// escaped on its own, and (for 5.5.1) <c>CONC</c> folding at a maximum line length. The text is then copied to a
-/// string or encoded to a stream chunk by chunk, so no large buffer is allocated. Dispose returns the chunks.
+/// string or encoded to a stream chunk by chunk, so no large buffer is allocated; or, after <see cref="StreamTo"/>, each
+/// full chunk is encoded to the stream at once and reused. Dispose returns the chunks.
 /// </summary>
 internal sealed class GedcomLineWriter : IDisposable
 {
@@ -22,6 +23,9 @@ internal sealed class GedcomLineWriter : IDisposable
     private readonly List<char[]> _chunks = [];
     private Stack<(GedcomStructure Structure, int Level)>? _stack;
     private char[]? _current;
+    private Stream? _sink;
+    private Encoder? _encoder;
+    private byte[]? _bytes;
     private int _position;
 
     /// <summary>Creates a writer.</summary>
@@ -44,6 +48,9 @@ internal sealed class GedcomLineWriter : IDisposable
 
     /// <summary>Gets the number of characters written so far.</summary>
     public int Length { get; private set; }
+
+    /// <summary>Gets how many pooled chunks the writer holds (a test check: one while streaming).</summary>
+    internal int ChunkCount => _chunks.Count;
 
     /// <summary>
     /// Writes one line and the continuation lines its value needs. An empty <paramref name="tag"/> writes a placeholder:
@@ -168,6 +175,7 @@ internal sealed class GedcomLineWriter : IDisposable
     /// <param name="destination">The target.</param>
     public void CopyTo(Span<char> destination)
     {
+        ThrowIfStreaming();
         var offset = 0;
         for (var i = 0; i < _chunks.Count; i++)
         {
@@ -185,6 +193,7 @@ internal sealed class GedcomLineWriter : IDisposable
     /// <param name="encoding">The encoding.</param>
     public void WriteTo(Stream stream, Encoding encoding)
     {
+        ThrowIfStreaming();
         var encoder = encoding.GetEncoder();
         var buffer = ArrayPool<byte>.Shared.Rent(encoding.GetMaxByteCount(ByteBufferChars));
         try
@@ -192,23 +201,69 @@ internal sealed class GedcomLineWriter : IDisposable
             for (var i = 0; i < _chunks.Count; i++)
             {
                 var count = i == _chunks.Count - 1 ? _position : CharChunkPool.ChunkSize;
-                for (var start = 0; start < count; start += ByteBufferChars)
-                {
-                    var part = _chunks[i].AsSpan(start, Math.Min(ByteBufferChars, count - start));
-                    var bytes = encoder.GetBytes(part, buffer, flush: false);
-                    stream.Write(buffer, 0, bytes);
-                }
+                Encode(_chunks[i].AsSpan(0, count), stream, encoder, buffer, flush: false);
             }
 
-            var tail = encoder.GetBytes(default, buffer, flush: true);
-            if (tail > 0)
-            {
-                stream.Write(buffer, 0, tail);
-            }
+            Encode(default, stream, encoder, buffer, flush: true);
         }
         finally
         {
             ArrayPool<byte>.Shared.Return(buffer);
+        }
+    }
+
+    /// <summary>
+    /// From now on, encodes each chunk to <paramref name="stream"/> as soon as it is full and reuses it, so the writer
+    /// holds one chunk however much is written. Call before anything is written, and <see cref="Flush"/> at the end.
+    /// <see cref="CopyTo"/> and <see cref="WriteTo"/> are then unavailable. No byte-order mark is written.
+    /// </summary>
+    /// <param name="stream">The target.</param>
+    /// <param name="encoding">The encoding.</param>
+    public void StreamTo(Stream stream, Encoding encoding)
+    {
+        if (Length > 0 || _sink is not null)
+        {
+            throw new InvalidOperationException("Streaming must be set up once, before anything is written.");
+        }
+
+        _sink = stream;
+        _encoder = encoding.GetEncoder();
+        _bytes = ArrayPool<byte>.Shared.Rent(encoding.GetMaxByteCount(ByteBufferChars));
+    }
+
+    /// <summary>Encodes what the current chunk holds to the stream set by <see cref="StreamTo"/> and ends the encoding.</summary>
+    public void Flush()
+    {
+        if (_sink is null)
+        {
+            throw new InvalidOperationException("Flush is for a writer that streams; call StreamTo first.");
+        }
+
+        Encode(_current is null ? default : _current.AsSpan(0, _position), _sink, _encoder!, _bytes!, flush: true);
+        _position = 0;
+    }
+
+    // Encodes text in parts that fit the byte buffer, writing each part to the stream.
+    private static void Encode(ReadOnlySpan<char> text, Stream stream, Encoder encoder, byte[] buffer, bool flush)
+    {
+        do
+        {
+            var part = text[..Math.Min(ByteBufferChars, text.Length)];
+            text = text[part.Length..];
+            var bytes = encoder.GetBytes(part, buffer, flush && text.IsEmpty);
+            if (bytes > 0)
+            {
+                stream.Write(buffer, 0, bytes);
+            }
+        }
+        while (!text.IsEmpty);
+    }
+
+    private void ThrowIfStreaming()
+    {
+        if (_sink is not null)
+        {
+            throw new InvalidOperationException("A streaming writer has already sent its text to the stream.");
         }
     }
 
@@ -224,6 +279,14 @@ internal sealed class GedcomLineWriter : IDisposable
         _current = null;
         _position = 0;
         Length = 0;
+        if (_bytes is not null)
+        {
+            ArrayPool<byte>.Shared.Return(_bytes);
+            _bytes = null;
+        }
+
+        _sink = null;
+        _encoder = null;
     }
 
     // Writes one line value (the first line or a CONT segment), escaped, folded with CONC lines where needed.
@@ -352,6 +415,14 @@ internal sealed class GedcomLineWriter : IDisposable
 
     private char[] NextChunk()
     {
+        if (_sink is not null && _current is not null)
+        {
+            // Streaming: the full chunk goes to the stream and is reused.
+            Encode(_current, _sink, _encoder!, _bytes!, flush: false);
+            _position = 0;
+            return _current;
+        }
+
         var chunk = CharChunkPool.Rent();
         _chunks.Add(chunk);
         _current = chunk;

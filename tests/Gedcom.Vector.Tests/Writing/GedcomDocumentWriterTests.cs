@@ -220,6 +220,33 @@ public class GedcomDocumentWriterTests
         Assert.Equal(GedcomDocumentWriter.WriteToString(document, options, out _), Encoding.Unicode.GetString(bytes, 2, bytes.Length - 2));
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void A551StreamMatchesTheStringAcrossManyChunks(bool utf16)
+    {
+        var encoding = utf16 ? GedcomOutputEncoding.Utf16 : GedcomOutputEncoding.Utf8;
+        var document = Document(GedcomSpecVersion.Gedcom551);
+        for (var i = 1; i <= 3000; i++)
+        {
+            var individual = new Individual { Xref = "@I" + i.ToString(System.Globalization.CultureInfo.InvariantCulture) + "@" };
+            individual.Extensions.Add(new GedcomExtension { Structure = new GedcomStructure { Tag = "_N", Value = "café 😀 " + i.ToString(System.Globalization.CultureInfo.InvariantCulture) } });
+            document.Individuals.Add(individual);
+        }
+
+        var options = new GedcomWriteOptions { Encoding = encoding };
+        using var stream = new MemoryStream();
+
+        var result = GedcomDocumentWriter.Write(document, stream, options);
+
+        var text = GedcomDocumentWriter.WriteToString(document, options, out var stringResult);
+        Assert.True(text.Length > 10 * CharChunkPool.ChunkSize);
+        var bytes = stream.ToArray();
+        var decoded = encoding == GedcomOutputEncoding.Utf16 ? Encoding.Unicode.GetString(bytes, 2, bytes.Length - 2) : Encoding.UTF8.GetString(bytes);
+        Assert.Equal(text, decoded);
+        Assert.Equal(stringResult.Diagnostics.Count, result.Diagnostics.Count);
+    }
+
     [Fact]
     public void ExtensionPointerFlagOnTextRaises4003AndWritesText()
     {
@@ -241,9 +268,10 @@ public class GedcomDocumentWriterTests
     }
 
     [Fact]
-    public void InvalidExtensionTagThrowsBeforeAnyByteIsWritten()
+    public void InvalidExtensionTagThrowsBeforeAnyByteIsWrittenIn70()
     {
-        var document = Document(GedcomSpecVersion.Gedcom551);
+        // 7.0 buffers the body for HEAD.SCHMA, so a throw leaves the stream untouched; 5.5.1 streams.
+        var document = Document(GedcomSpecVersion.Gedcom70);
         var individual = new Individual { Xref = "@I1@" };
         individual.Extensions.Add(new GedcomExtension { Structure = new GedcomStructure { Tag = "_A B", Value = Secret } });
         document.Individuals.Add(individual);
@@ -257,9 +285,9 @@ public class GedcomDocumentWriterTests
     }
 
     [Fact]
-    public void InvalidRecordXrefThrowsBeforeAnyByteIsWritten()
+    public void InvalidRecordXrefThrowsBeforeAnyByteIsWrittenIn70()
     {
-        var document = Document(GedcomSpecVersion.Gedcom551);
+        var document = Document(GedcomSpecVersion.Gedcom70);
         document.Individuals.Add(new Individual { Xref = "@I 1@" });
         using var stream = new MemoryStream();
 

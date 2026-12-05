@@ -6,11 +6,13 @@ namespace Gedcom.Vector.Writing;
 
 /// <summary>
 /// Writes a <see cref="GedcomDocument"/> as GEDCOM text in its own version, with the mapping rules' write delegates.
-/// The whole document is buffered in pooled chunks first, so an unwritable structure throws before any byte reaches
-/// the stream. Level 0 is <c>HEAD</c> first, then the records and extension records in their order, then <c>0 TRLR</c>
+/// Level 0 is <c>HEAD</c> first, then the records and extension records in their order, then <c>0 TRLR</c>
 /// (Ruling 6); a <c>HEAD</c> or <c>TRLR</c> the reader kept as an extension record takes the header's or trailer's place
-/// instead of being written in its own, and a repeat of either is reported and not written. <c>HEAD</c> is written last, into its own buffer, after a collect-only dry run of it, so that
-/// <c>HEAD.SCHMA</c> can declare the extension URIs used anywhere.
+/// instead of being written in its own, and a repeat of either is reported and not written. In 7.0 the body is buffered
+/// in pooled chunks and <c>HEAD</c> is written last, into its own buffer, after a collect-only dry run of it, so that
+/// <c>HEAD.SCHMA</c> can declare the extension URIs used anywhere. 5.5.1 has no <c>SCHMA</c>: its header is written
+/// first and, when writing to a stream, the text is streamed through one pooled chunk, so memory does not grow with the
+/// document.
 /// </summary>
 internal static class GedcomDocumentWriter
 {
@@ -21,7 +23,10 @@ internal static class GedcomDocumentWriter
 
     /// <summary>Writes <paramref name="document"/> to <paramref name="stream"/>.</summary>
     /// <param name="document">The document.</param>
-    /// <param name="stream">The target; nothing is written to it when the write throws.</param>
+    /// <param name="stream">
+    /// The target. In 7.0 nothing is written to it when the write throws; in 5.5.1 it is written as the document is, so
+    /// a throw can leave part of the file in it.
+    /// </param>
     /// <param name="options">The options, or null for the defaults.</param>
     /// <returns>The diagnostics of the write.</returns>
     /// <exception cref="NotSupportedException">The target version differs from <see cref="GedcomDocument.SourceVersion"/> (Ruling 1).</exception>
@@ -32,15 +37,24 @@ internal static class GedcomDocumentWriter
         ArgumentNullException.ThrowIfNull(document);
         ArgumentNullException.ThrowIfNull(stream);
         options ??= DefaultOptions;
-        using var context = Build(document, options);
+        var version = Validate(document, options);
         var encoding = options.Encoding == GedcomOutputEncoding.Utf16 ? (Encoding)Utf16LittleEndian : Utf8;
-        if (options.Encoding == GedcomOutputEncoding.Utf16)
+        using var context = new WriteContext(version, options);
+        if (HeaderFirst(version))
         {
-            stream.Write(Utf16ByteOrderMark);
+            WriteBom(stream, options);
+            context.Body.StreamTo(stream, encoding);
+            Fill(document, context, headerFirst: true);
+            context.Body.Flush();
+        }
+        else
+        {
+            Fill(document, context, headerFirst: false);
+            WriteBom(stream, options);
+            context.Head.WriteTo(stream, encoding);
+            context.Body.WriteTo(stream, encoding);
         }
 
-        context.Head.WriteTo(stream, encoding);
-        context.Body.WriteTo(stream, encoding);
         return new GedcomWriteResult(context.Diagnostics);
     }
 
@@ -55,12 +69,18 @@ internal static class GedcomDocumentWriter
     public static string WriteToString(GedcomDocument document, GedcomWriteOptions? options, out GedcomWriteResult result)
     {
         ArgumentNullException.ThrowIfNull(document);
-        using var context = Build(document, options ?? DefaultOptions);
-        var text = string.Create(context.Head.Length + context.Body.Length, context, static (span, c) =>
-        {
-            c.Head.CopyTo(span);
-            c.Body.CopyTo(span[c.Head.Length..]);
-        });
+        options ??= DefaultOptions;
+        var version = Validate(document, options);
+        using var context = new WriteContext(version, options);
+        var headerFirst = HeaderFirst(version);
+        Fill(document, context, headerFirst);
+        var text = headerFirst
+            ? context.GetText()
+            : string.Create(context.Head.Length + context.Body.Length, context, static (span, c) =>
+            {
+                c.Head.CopyTo(span);
+                c.Body.CopyTo(span[c.Head.Length..]);
+            });
         result = new GedcomWriteResult(context.Diagnostics);
         return text;
     }
@@ -106,7 +126,19 @@ internal static class GedcomDocumentWriter
         return (header, trailer);
     }
 
-    private static WriteContext Build(GedcomDocument document, GedcomWriteOptions options)
+    // Only 7.0 has SCHMA, the one header part that depends on the records, so a 5.5.1 header is written first.
+    private static bool HeaderFirst(GedcomSpecVersion version) => version == GedcomSpecVersion.Gedcom551;
+
+    private static void WriteBom(Stream stream, GedcomWriteOptions options)
+    {
+        if (options.Encoding == GedcomOutputEncoding.Utf16)
+        {
+            stream.Write(Utf16ByteOrderMark);
+        }
+    }
+
+    // Checks the options against the document and returns the version to write.
+    private static GedcomSpecVersion Validate(GedcomDocument document, GedcomWriteOptions options)
     {
         var version = options.TargetVersion ?? document.SourceVersion;
         if (version != document.SourceVersion)
@@ -125,21 +157,27 @@ internal static class GedcomDocumentWriter
             throw new ArgumentOutOfRangeException(nameof(options), options.Encoding, "Unknown output encoding.");
         }
 
-        var context = new WriteContext(version, options);
-        try
+        return version;
+    }
+
+    // Writes the header, the records and the trailer: the header first into the body, or last into its own buffer after
+    // a dry run that collects the extension URIs for SCHMA.
+    private static void Fill(GedcomDocument document, WriteContext context, bool headerFirst)
+    {
+        var header = document.Header;
+        var (keptHeader, keptTrailer) = FindKeptHeaderAndTrailer(document, context);
+        if (headerFirst)
         {
-            var header = document.Header;
-            var (keptHeader, keptTrailer) = FindKeptHeaderAndTrailer(document, context);
+            context.WriteHeader(header, HeaderMaps.HeaderMap, keptHeader, dryRun: false, first: true);
+            RecordMaps.DocumentMap.WriteChildren(document, "", context, 0);
+        }
+        else
+        {
             context.WriteHeader(header, HeaderMaps.HeaderMap, keptHeader, dryRun: true);
             RecordMaps.DocumentMap.WriteChildren(document, "", context, 0);
             context.WriteHeader(header, HeaderMaps.HeaderMap, keptHeader, dryRun: false);
-            context.WriteTrailer(keptTrailer);
-            return context;
         }
-        catch
-        {
-            context.Dispose();
-            throw;
-        }
+
+        context.WriteTrailer(keptTrailer);
     }
 }

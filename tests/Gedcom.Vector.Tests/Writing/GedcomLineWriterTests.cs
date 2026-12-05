@@ -324,4 +324,42 @@ public class GedcomLineWriterTests
         Assert.True(writer.Length > 300_000);
         Assert.True(allocated < 85_000, "allocated " + allocated);
     }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void StreamingEncodesTheSameTextAndHoldsOneChunk(bool utf16)
+    {
+        // The emoji's surrogate pair straddles the first chunk boundary ("0 NOTE " is 7 characters).
+        var value = new string('a', CharChunkPool.ChunkSize - 8) + Emoji + "é" + Words(60_000);
+        Encoding encoding = utf16 ? new UnicodeEncoding(false, false) : new UTF8Encoding(false);
+        using var buffered = new GedcomLineWriter(GedcomSpecVersion.Gedcom70, GedcomLineEnding.CrLf, 0);
+        buffered.WriteStructure(Note(value), 0);
+        using var expected = new MemoryStream();
+        buffered.WriteTo(expected, encoding);
+
+        using var streamed = new MemoryStream();
+        using var writer = new GedcomLineWriter(GedcomSpecVersion.Gedcom70, GedcomLineEnding.CrLf, 0);
+        writer.StreamTo(streamed, encoding);
+        writer.WriteStructure(Note(value), 0);
+
+        Assert.Equal(1, writer.ChunkCount);
+        Assert.True(streamed.Length > 0, "nothing was streamed before Flush");
+        writer.Flush();
+        Assert.Equal(expected.ToArray(), streamed.ToArray());
+        Assert.Equal(buffered.Length, writer.Length);
+    }
+
+    [Fact]
+    public void AStreamingWriterRefusesToCopyOrStartTwice()
+    {
+        using var writer = new GedcomLineWriter(GedcomSpecVersion.Gedcom70, GedcomLineEnding.Lf, 0);
+        var encoding = new UTF8Encoding(false);
+        Assert.Throws<InvalidOperationException>(writer.Flush);
+        writer.StreamTo(Stream.Null, encoding);
+
+        Assert.Throws<InvalidOperationException>(() => writer.StreamTo(Stream.Null, encoding));
+        Assert.Throws<InvalidOperationException>(() => writer.WriteTo(Stream.Null, encoding));
+        Assert.Throws<InvalidOperationException>(() => writer.CopyTo(new char[1]));
+    }
 }

@@ -139,6 +139,26 @@ public class DateValueMappingTests
     }
 
     [Fact]
+    public void RepeatedDateTextsShareOneParseAndEachIsStillChecked()
+    {
+        var document = MappingTestReader.Read(
+            "0 @I1@ INDI\n1 BIRT\n2 DATE 1 JAN 1900\n1 DEAT\n2 DATE 1 JAN 1900\n1 BURI\n2 DATE\n1 CHR\n2 DATE\n3 PHRASE unknown\n"
+            + "1 BAPM\n2 DATE not a date\n1 CONF\n2 DATE not a date\n",
+            V70).Document;
+
+        var dates = document.Individuals[0].Events.Select(e => e.Detail.Date!).ToList();
+        Assert.Same(dates[0].CachedParse, dates[1].CachedParse);
+        Assert.Equal(GedcomDateKind.Exact, dates[1].Kind);
+
+        // The phrase changes the kind of an empty date, so the two empty dates do not share a parse.
+        Assert.Equal(GedcomDateKind.Empty, dates[2].Kind);
+        Assert.Equal(GedcomDateKind.PhraseOnly, dates[3].Kind);
+
+        Assert.Same(dates[4].CachedParse, dates[5].CachedParse);
+        Assert.Equal([15, 17], ValueDiagnostics(document).Where(d => d.Code == GedcomDiagnosticCode.UnparsedDate).Select(d => d.Line ?? 0));
+    }
+
+    [Fact]
     public void EmptyPeriodWithPhraseIsQuiet()
     {
         var document = MappingTestReader.Read("0 @I1@ INDI\n1 NO MARR\n2 DATE\n3 PHRASE unknown\n", V70).Document;

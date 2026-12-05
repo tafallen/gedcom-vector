@@ -99,6 +99,7 @@ internal static class CommonMaps
             Phrase = parts?.Phrase,
         };
 
+        scope.Context.ParseDate(result);
         ValueChecks.CheckDate(result, date, scope.TypeId, scope.Context);
         if (result.Time is { } checkedTime && parts?.TimeAt is { } timeAt)
         {

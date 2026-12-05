@@ -1,3 +1,4 @@
+using Gedcom.Vector.Dates;
 using Gedcom.Vector.Diagnostics;
 using Gedcom.Vector.Model;
 
@@ -51,6 +52,14 @@ internal sealed class MapContext
     private readonly Dictionary<string, string> _paths = new(StringComparer.Ordinal);
     private readonly Dictionary<string, string>.AlternateLookup<ReadOnlySpan<char>> _pathLookup;
     private char[] _pathBuffer = new char[128];
+
+    // The most distinct date texts whose parses are kept for reuse; a date beyond it is parsed on its own.
+    private const int MaxCachedDates = 16_384;
+
+    // Parses of date texts already read, without and with a PHRASE (the phrase changes the kind of an empty date).
+    // Real trees repeat many dates, and the mapper parses every one for its checks.
+    private readonly Dictionary<string, ParsedDate> _dates = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, ParsedDate> _phrasedDates = new(StringComparer.Ordinal);
     private GedcomSpecVersion _version;
 
     /// <summary>Creates the context for one read.</summary>
@@ -76,6 +85,29 @@ internal sealed class MapContext
 
     /// <summary>Gets <see cref="Version"/> as a rule filter.</summary>
     public GedcomVersions Versions { get; private set; }
+
+    /// <summary>
+    /// Gives <paramref name="date"/> its parse, from the parses of earlier dates with the same text and phrase presence
+    /// when there is one, so each distinct date text is parsed once per read.
+    /// </summary>
+    /// <param name="date">A date not yet parsed.</param>
+    public void ParseDate(GedcomDate date)
+    {
+        ArgumentNullException.ThrowIfNull(date);
+        var cache = date.Phrase is null ? _dates : _phrasedDates;
+        if (!cache.TryGetValue(date.Raw, out var parsed))
+        {
+            parsed = date.Parsed;
+            if (cache.Count < MaxCachedDates)
+            {
+                cache.Add(date.Raw, parsed);
+            }
+
+            return;
+        }
+
+        date.UseParse(parsed);
+    }
 
     /// <summary>Gets the diagnostics of the read.</summary>
     public DiagnosticBag Diagnostics { get; }

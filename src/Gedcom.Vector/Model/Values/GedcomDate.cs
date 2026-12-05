@@ -76,6 +76,13 @@ public sealed record GedcomDate(string Raw)
     internal ParsedDate? CachedParse => _parsed;
 
     /// <summary>
+    /// Sets the parse of <see cref="Raw"/> from a cache of earlier parses of the same text with the same phrase
+    /// presence. A parse depends on nothing else and is immutable, so one may be shared by many dates.
+    /// </summary>
+    /// <param name="parsed">The parse of <see cref="Raw"/>.</param>
+    internal void UseParse(ParsedDate parsed) => _parsed = parsed;
+
+    /// <summary>
     /// Returns whether <see cref="Raw"/> is a date value in the strict form of a GEDCOM version: exact case, single
     /// spaces, and only that version's forms. Text the parser accepts leniently (such as <c>abt 1900</c>) is valid in neither.
     /// </summary>

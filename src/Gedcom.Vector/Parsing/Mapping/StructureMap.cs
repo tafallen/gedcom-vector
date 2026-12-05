@@ -281,6 +281,7 @@ internal sealed class StructureMap<T> : StructureMap
 
     private readonly List<ChildRule<T>> _rules = [];
     private FrozenDictionary<string, ChildRule<T>[]>? _byTag;
+    private WritePlan[] _writePlans = [];
 
     /// <summary>Creates an empty map serving <paramref name="servedTypeIds"/>.</summary>
     public StructureMap(params string[] servedTypeIds)
@@ -433,30 +434,21 @@ internal sealed class StructureMap<T> : StructureMap
     /// </summary>
     internal void WriteChildren(T parent, string typeId, WriteContext context, int level, string? pairedTypeId = null)
     {
-        _ = Volatile.Read(ref _byTag) ?? Freeze();
-        var versions = context.Versions;
-        var other = versions ^ GedcomVersions.Both;
         context.OpenQueue(level);
-        foreach (var rule in _rules)
+        foreach (var step in GetWritePlan(typeId, pairedTypeId, context.Versions))
         {
-            var write = rule.Write;
-            if (write is null)
+            var rule = step.Rule;
+            if (!step.Probe)
             {
+                rule.Write!(parent, new WriteScope(context, rule, level, probe: false));
                 continue;
             }
 
-            if (rule.AppliesTo(versions, typeId))
+            context.BeginProbe();
+            rule.Write!(parent, new WriteScope(context, rule, level, probe: true));
+            if (context.EndProbe())
             {
-                write(parent, new WriteScope(context, rule, level, probe: false));
-            }
-            else if ((rule.AppliesTo(other, typeId) || (pairedTypeId is not null && rule.AppliesTo(other, pairedTypeId))) && IsProbed(rule, versions, typeId))
-            {
-                context.BeginProbe();
-                write(parent, new WriteScope(context, rule, level, probe: true));
-                if (context.EndProbe())
-                {
-                    context.Report(GedcomDiagnosticCode.NotWrittenInVersion, rule.Tag);
-                }
+                context.Report(GedcomDiagnosticCode.NotWrittenInVersion, rule.Tag);
             }
         }
 
@@ -471,6 +463,56 @@ internal sealed class StructureMap<T> : StructureMap
 
         context.FlushQueue(level);
     }
+
+    // The rules WriteChildren runs for one (typeId, pairedTypeId, versions), in rule order: those that apply are written,
+    // other-version rules that IsProbed keeps are probed, the rest are skipped. All of it depends only on those three
+    // values, so it is worked out once and cached. A cache miss copies the array; two threads may both add the same plan.
+    private WriteStep[] GetWritePlan(string typeId, string? pairedTypeId, GedcomVersions versions)
+    {
+        var plans = Volatile.Read(ref _writePlans);
+        foreach (var plan in plans)
+        {
+            if (plan.Versions == versions
+                && string.Equals(plan.TypeId, typeId, StringComparison.Ordinal)
+                && string.Equals(plan.PairedTypeId, pairedTypeId, StringComparison.Ordinal))
+            {
+                return plan.Steps;
+            }
+        }
+
+        var steps = BuildWritePlan(typeId, pairedTypeId, versions);
+        Volatile.Write(ref _writePlans, [.. plans, new WritePlan(typeId, pairedTypeId, versions, steps)]);
+        return steps;
+    }
+
+    private WriteStep[] BuildWritePlan(string typeId, string? pairedTypeId, GedcomVersions versions)
+    {
+        _ = Volatile.Read(ref _byTag) ?? Freeze();
+        var other = versions ^ GedcomVersions.Both;
+        var steps = new List<WriteStep>();
+        foreach (var rule in _rules)
+        {
+            if (rule.Write is null)
+            {
+                continue;
+            }
+
+            if (rule.AppliesTo(versions, typeId))
+            {
+                steps.Add(new WriteStep(rule, Probe: false));
+            }
+            else if ((rule.AppliesTo(other, typeId) || (pairedTypeId is not null && rule.AppliesTo(other, pairedTypeId))) && IsProbed(rule, versions, typeId))
+            {
+                steps.Add(new WriteStep(rule, Probe: true));
+            }
+        }
+
+        return [.. steps];
+    }
+
+    private readonly record struct WriteStep(ChildRule<T> Rule, bool Probe);
+
+    private sealed record WritePlan(string TypeId, string? PairedTypeId, GedcomVersions Versions, WriteStep[] Steps);
 
     // An other-version rule is probed unless the version written has a rule for its tag, or for the tag it is written
     // under there.

@@ -32,6 +32,9 @@ internal sealed class GedcomStructureReader
     private StringBuilder?[] _builders = new StringBuilder?[8];
     private bool[] _building = new bool[8];
 
+    // Per level: the children read so far for _open[level], stored on it as one exact-size array when it closes.
+    private List<GedcomStructure>?[] _childBuffers = new List<GedcomStructure>?[8];
+
     private string? _recordXref;
     private int _receiverLevel = -1;
     private int _blankRun;
@@ -230,7 +233,7 @@ internal sealed class GedcomStructureReader
 
         if (level > 0)
         {
-            _open[level - 1].Children.Add(structure);
+            (_childBuffers[level - 1] ??= []).Add(structure);
         }
         else
         {
@@ -266,7 +269,7 @@ internal sealed class GedcomStructureReader
         CloseFrom(level);
         var targetLevel = level - 1;
         var target = _open[targetLevel];
-        var afterChildren = target.ChildCount > 0;
+        var afterChildren = _childBuffers[targetLevel] is { Count: > 0 };
         var isCont = line.Tag[3] == 'T';
         if (isCont || line.HasValue)
         {
@@ -361,6 +364,7 @@ internal sealed class GedcomStructureReader
         {
             Array.Resize(ref _builders, _builders.Length * 2);
             Array.Resize(ref _building, _building.Length * 2);
+            Array.Resize(ref _childBuffers, _childBuffers.Length * 2);
         }
 
         _open.Add(structure);
@@ -402,6 +406,12 @@ internal sealed class GedcomStructureReader
                 {
                     _builders[i] = null;
                 }
+            }
+
+            if (_childBuffers[i] is { Count: > 0 } children)
+            {
+                _open[i].SetChildren([.. children]);
+                children.Clear();
             }
         }
 

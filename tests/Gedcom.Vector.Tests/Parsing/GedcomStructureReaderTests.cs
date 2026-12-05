@@ -77,6 +77,34 @@ public class GedcomStructureReaderTests
         Assert.NotSame(first.Children[0].Value, second.Children[0].Value);
     }
 
+    [Fact]
+    public void ReadChildrenStayInOrderAndTheListCreatedOnDemandIsEditable()
+    {
+        var result = Read("0 @I1@ INDI\n1 NAME A /B/\n2 GIVN A\n2 SURN B\n1 SEX M\n1 BIRT\n2 DATE 1900\n1 FAMS @F1@\n1 FAMC @F2@\n1 NOTE x\n");
+
+        var record = result.Records[0];
+        Assert.Equal(6, record.ChildCount);
+        Assert.Equal(["NAME", "SEX", "BIRT", "FAMS", "FAMC", "NOTE"], record.ChildSpan.ToArray().Select(c => c.Tag));
+        Assert.Equal(["GIVN", "SURN"], record.ChildSpan[0].ChildSpan.ToArray().Select(c => c.Tag));
+
+        // The public list is created from the read children once and is then the storage.
+        var children = record.Children;
+        Assert.Same(children, record.Children);
+        Assert.Equal(record.ChildSpan.ToArray(), children);
+        children.Add(new GedcomStructure { Tag = "_X" });
+        Assert.Equal(7, record.ChildCount);
+        Assert.Equal("_X", record.ChildSpan[6].Tag);
+
+        // A childless structure's span is empty without creating a list, and SourceLine keeps null and its values.
+        var leaf = record.ChildSpan[1];
+        Assert.True(leaf.ChildSpan.IsEmpty);
+        Assert.Equal(5, leaf.SourceLine);
+        leaf.SourceLine = null;
+        Assert.Null(leaf.SourceLine);
+        leaf.SourceLine = 0;
+        Assert.Equal(0, leaf.SourceLine);
+    }
+
     private static GedcomStructure FindFirst(IEnumerable<GedcomStructure> structures, string tag)
     {
         foreach (var s in structures)

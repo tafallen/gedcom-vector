@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Globalization;
 using System.Runtime.InteropServices;
 using System.Text;
@@ -10,7 +11,12 @@ namespace Gedcom.Vector.Model;
 /// <summary>A GEDCOM structure (a line and its substructures) kept verbatim; used for extensions and unmodelled content.</summary>
 public sealed class GedcomStructure
 {
-    private List<GedcomStructure>? _children;
+    // Null, an exact-size array the reader set (no list until Children is used), or the list Children created.
+    private object? _children;
+
+    // SourceLine without the nullable wrapper's padding: the node is 64 bytes instead of 72.
+    private int _sourceLine;
+    private bool _hasSourceLine;
 
     /// <summary>Gets or sets the structure tag, for example <c>NOTE</c> or <c>_TAG</c>.</summary>
     public string Tag { get; set; } = "";
@@ -28,25 +34,59 @@ public sealed class GedcomStructure
     public string? ExtensionUri { get; set; }
 
     /// <summary>Gets or sets the 1-based source line the structure was read from, if known.</summary>
-    public int? SourceLine { get; set; }
+    public int? SourceLine
+    {
+        get => _hasSourceLine ? _sourceLine : null;
+        set
+        {
+            _hasSourceLine = value.HasValue;
+            _sourceLine = value.GetValueOrDefault();
+        }
+    }
 
     /// <summary>
     /// Gets the substructures of this structure, in source order. The list is created on first access, so a structure
     /// read without substructures allocates none.
     /// </summary>
-    public List<GedcomStructure> Children => _children ??= [];
+    public List<GedcomStructure> Children
+    {
+        get
+        {
+            if (_children is List<GedcomStructure> list)
+            {
+                return list;
+            }
 
-    /// <summary>Gets the list, or null when it has not been created.</summary>
-    internal List<GedcomStructure>? ChildrenOrNull => _children;
+            list = _children is GedcomStructure[] array ? [.. array] : [];
+            _children = list;
+            return list;
+        }
+    }
 
     /// <summary>Gets how many substructures this structure has, without creating the list.</summary>
-    internal int ChildCount => _children?.Count ?? 0;
+    internal int ChildCount => _children switch
+    {
+        GedcomStructure[] array => array.Length,
+        List<GedcomStructure> list => list.Count,
+        _ => 0,
+    };
 
     /// <summary>
     /// Gets the substructures as a span (empty when there are none), without creating the list. Valid only while the
     /// children are not changed.
     /// </summary>
-    internal ReadOnlySpan<GedcomStructure> ChildSpan => CollectionsMarshal.AsSpan(_children);
+    internal ReadOnlySpan<GedcomStructure> ChildSpan =>
+        _children is GedcomStructure[] array ? array : CollectionsMarshal.AsSpan(_children as List<GedcomStructure>);
+
+    /// <summary>
+    /// Sets the substructures of a structure that has none yet to <paramref name="children"/>, which this structure now
+    /// owns; the reader calls it once per parent, so a read allocates one exact-size array per parent and no list.
+    /// </summary>
+    internal void SetChildren(GedcomStructure[] children)
+    {
+        Debug.Assert(ChildCount == 0, "SetChildren replaces substructures.");
+        _children = children;
+    }
 
     private const int MaxBaseLevel = 99;
     private const int MaxLevel = 999;

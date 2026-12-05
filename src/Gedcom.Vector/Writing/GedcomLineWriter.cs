@@ -158,13 +158,10 @@ internal sealed class GedcomLineWriter : IDisposable
             }
 
             WriteLine(nodeLevel, node.Xref, node.Tag, node.Value.AsSpan(), isPointer);
-            var children = node.ChildrenOrNull;
-            if (children is not null)
+            var children = node.ChildSpan;
+            for (var i = children.Length - 1; i >= 0; i--)
             {
-                for (var i = children.Count - 1; i >= 0; i--)
-                {
-                    stack.Push((children[i], nodeLevel + 1));
-                }
+                stack.Push((children[i], nodeLevel + 1));
             }
         }
 

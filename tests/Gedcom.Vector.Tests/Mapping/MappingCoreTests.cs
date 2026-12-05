@@ -257,7 +257,8 @@ public class MappingCoreTests
         var pointer = Assert.Single(mapped.Context.Pointers);
         Assert.Equal("@I2@", pointer.Xref);
         Assert.Equal(RecordKind.Individual, pointer.Expected);
-        Assert.Same(mapped.Structure.Children[3], pointer.At);
+        Assert.Equal(mapped.Structure.Children[3].SourceLine, pointer.Line);
+        Assert.Equal("LINK", pointer.Tag);
     }
 
     [Fact]
@@ -315,7 +316,7 @@ public class MappingCoreTests
         Assert.DoesNotContain(mapped.Diagnostics, d => d.Code == GedcomDiagnosticCode.CardinalityExceeded);
         var pointer = Assert.Single(mapped.Context.Pointers);
         Assert.Equal(RecordKind.Individual, pointer.Expected);
-        Assert.Same(mapped.Structure.Children[1], pointer.At);
+        Assert.Equal(mapped.Structure.Children[1].SourceLine, pointer.Line);
     }
 
     [Fact]

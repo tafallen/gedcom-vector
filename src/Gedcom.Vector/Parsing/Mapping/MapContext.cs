@@ -14,13 +14,22 @@ internal readonly record struct MapScope(MapContext Context, int Index, string T
 /// <summary>A pointer queued while mapping, checked against the record index when the document is complete.</summary>
 /// <param name="Xref">The pointer, verbatim including the <c>@</c> delimiters.</param>
 /// <param name="Expected">The record kind the pointer must name.</param>
-/// <param name="At">The structure whose payload is the pointer.</param>
+/// <param name="Line">The source line of the structure whose payload is the pointer.</param>
+/// <param name="Tag">That structure's tag, already filtered for diagnostics (null when unsafe).</param>
 /// <param name="RecordXref">The enclosing record's xref, already filtered for diagnostics (null when unsafe or absent).</param>
 /// <param name="Path">
-/// The diagnostic tag path ending in <paramref name="At"/>'s tag, captured when the pointer was queued and shared by every
-/// pointer with the same path; null when the diagnostics were already full then.
+/// The diagnostic tag path ending in that structure's tag, captured when the pointer was queued and shared by every
+/// pointer with the same path; null when the diagnostics were already full then. The structure itself is not kept, so
+/// its record's raw tree can be collected once mapped.
 /// </param>
-internal readonly record struct PendingPointer(string Xref, RecordKind Expected, GedcomStructure At, string? RecordXref, string? Path);
+internal readonly record struct PendingPointer(string Xref, RecordKind Expected, int? Line, string? Tag, string? RecordXref, string? Path);
+
+/// <summary>
+/// What the record index keeps of a level-0 record: its xref, pooled tag, source line (0 when it has none) and kind, for
+/// the DuplicateXref diagnostic. Keeping these values rather than the record lets each record's raw tree be collected as
+/// soon as it is mapped.
+/// </summary>
+internal readonly record struct IndexedRecord(string Xref, string Tag, int Line, RecordKind Kind);
 
 /// <summary>
 /// The state of one document read shared by every map delegate: the version, the diagnostics, the optional model
@@ -36,9 +45,7 @@ internal sealed class MapContext
     private readonly List<string> _path = new(16);
     private readonly ChunkedList<PendingPointer> _pointers = new();
     // Records with an xref, in record order, in fixed-size chunks so that growing never copies or leaves garbage.
-    private const int ChunkSize = 512;
-    private readonly List<(GedcomStructure[] Records, RecordKind[] Kinds)> _indexChunks = [];
-    private int _indexedCount;
+    private readonly ChunkedList<IndexedRecord> _indexed = new();
     private Dictionary<string, RecordKind>? _recordIndex;
     // Diagnostic tag paths, each built once and shared; looked up from _pathBuffer without allocating a key.
     private readonly Dictionary<string, string> _paths = new(StringComparer.Ordinal);
@@ -76,9 +83,6 @@ internal sealed class MapContext
     /// <summary>Gets the model accounting, or null when it is off.</summary>
     public MappingAccounting? Accounting { get; }
 
-    /// <summary>Gets the level-0 record being mapped.</summary>
-    public GedcomStructure? CurrentRecord { get; private set; }
-
     /// <summary>Gets the xref of the record being mapped, filtered for diagnostics.</summary>
     public string? RecordXref { get; private set; }
 
@@ -101,7 +105,6 @@ internal sealed class MapContext
     public void BeginRecord(GedcomStructure record)
     {
         ArgumentNullException.ThrowIfNull(record);
-        CurrentRecord = record;
         RecordXref = DiagnosticArguments.SafeXref(record.Xref);
         _path.Clear();
     }
@@ -154,16 +157,7 @@ internal sealed class MapContext
         ArgumentNullException.ThrowIfNull(record);
         if (!string.IsNullOrEmpty(record.Xref))
         {
-            var slot = _indexedCount % ChunkSize;
-            if (slot == 0)
-            {
-                _indexChunks.Add((new GedcomStructure[ChunkSize], new RecordKind[ChunkSize]));
-            }
-
-            var chunk = _indexChunks[^1];
-            chunk.Records[slot] = record;
-            chunk.Kinds[slot] = kind;
-            _indexedCount++;
+            _indexed.Add(new IndexedRecord(record.Xref, record.Tag, record.SourceLine ?? 0, kind));
         }
     }
 
@@ -171,14 +165,14 @@ internal sealed class MapContext
     private Dictionary<string, RecordKind> BuildRecordIndex()
     {
         RecordIndexBuilds++;
-        var index = new Dictionary<string, RecordKind>(_indexedCount, StringComparer.Ordinal);
-        for (var i = 0; i < _indexedCount; i++)
+        var index = new Dictionary<string, RecordKind>(_indexed.Count, StringComparer.Ordinal);
+        for (var i = 0; i < _indexed.Count; i++)
         {
-            var (records, kinds) = _indexChunks[i / ChunkSize];
-            var record = records[i % ChunkSize];
-            if (!index.TryAdd(record.Xref!, kinds[i % ChunkSize]))
+            ref readonly var record = ref _indexed.ItemAt(i);
+            if (!index.TryAdd(record.Xref, record.Kind))
             {
-                ReportRecord(GedcomDiagnosticCode.DuplicateXref, record);
+                var tag = DiagnosticArguments.SafeTag(record.Tag);
+                Diagnostics.Add(GedcomDiagnosticCode.DuplicateXref, record.Line == 0 ? null : record.Line, DiagnosticArguments.SafeXref(record.Xref), tag ?? "?", tag);
             }
         }
 
@@ -372,7 +366,7 @@ internal sealed class MapContext
             throw new InvalidOperationException("Only a pointer payload can be queued; the rule for " + scope.TypeId + " got another kind.");
         }
 
-        _pointers.Add(new PendingPointer(xref, expected, child, RecordXref, Diagnostics.IsFull ? null : InternPath(child.Tag)));
+        _pointers.Add(new PendingPointer(xref, expected, child.SourceLine, DiagnosticArguments.SafeTag(child.Tag), RecordXref, Diagnostics.IsFull ? null : InternPath(child.Tag)));
     }
 
     /// <summary>
@@ -391,8 +385,7 @@ internal sealed class MapContext
     private void ReportPointer(GedcomDiagnosticCode code, in PendingPointer pointer)
     {
         // The path was captured when the pointer was queued (null when the diagnostics were full then).
-        var at = pointer.At;
-        Diagnostics.Add(code, at.SourceLine, pointer.RecordXref, pointer.Path, DiagnosticArguments.SafeTag(at.Tag));
+        Diagnostics.Add(code, pointer.Line, pointer.RecordXref, pointer.Path, pointer.Tag);
     }
 
     // A 5.5.1 ROLE payload may be a free-text descriptor in parentheses, such as "(Witness)".

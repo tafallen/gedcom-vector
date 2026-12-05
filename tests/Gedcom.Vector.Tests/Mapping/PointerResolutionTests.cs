@@ -46,9 +46,11 @@ public class PointerResolutionTests
 
         public IReadOnlyList<GedcomDiagnostic> Diagnostics => Context.Diagnostics.Items;
 
-        public PRecord Map(string text, RecordKind kind)
+        public PRecord Map(string text, RecordKind kind) =>
+            MapStructure(GedcomStructure.ParseGedcomText(text, GedcomSpecVersion.Gedcom70), kind);
+
+        public PRecord MapStructure(GedcomStructure structure, RecordKind kind)
         {
-            var structure = GedcomStructure.ParseGedcomText(text, GedcomSpecVersion.Gedcom70);
             Context.BeginRecord(structure);
             return Context.MapRecord(structure, new MapScope(Context, _index++, "record-P"), new PRecord(), RecordMap, kind);
         }
@@ -61,6 +63,36 @@ public class PointerResolutionTests
 
     private static GedcomDiagnostic Single(Harness h, GedcomDiagnosticCode code) =>
         Assert.Single(h.Diagnostics, d => d.Code == code);
+
+    [Fact]
+    public void MappedRecordTreesAreNotKeptUntilPointersResolve()
+    {
+        // The index and the pointer queue keep values only, so a record's raw tree can be collected once it is mapped.
+        var h = new Harness();
+        var weak = MapAndForget(h, "0 @P1@ P\n1 LINK @F9@\n1 SUB\n2 SUB\n");
+        MapAndForget(h, "0 @P1@ P\n");
+
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+        GC.Collect();
+        Assert.False(weak.TryGetTarget(out _));
+
+        h.Mapper.Complete();
+        var dangling = Single(h, GedcomDiagnosticCode.DanglingPointer);
+        Assert.Equal((2, "@P1@", "P.LINK"), (dangling.Line, dangling.RecordXref, dangling.TagPath));
+        var duplicate = Single(h, GedcomDiagnosticCode.DuplicateXref);
+        Assert.Equal((1, "@P1@", "P"), (duplicate.Line, duplicate.RecordXref, duplicate.TagPath));
+        Assert.Equal(2, h.Diagnostics.Count);
+    }
+
+    // Not inlined, so no local in the caller's frame keeps the structure alive.
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+    private static WeakReference<GedcomStructure> MapAndForget(Harness h, string text)
+    {
+        var structure = GedcomStructure.ParseGedcomText(text, GedcomSpecVersion.Gedcom70);
+        h.MapStructure(structure, RecordKind.Source);
+        return new WeakReference<GedcomStructure>(structure);
+    }
 
     [Fact]
     public void VoidPointerIsAccepted()
@@ -385,8 +417,10 @@ public class PointerResolutionTests
         // Measured 445,424 B extra for 6,000 extension records (the exact-size index dictionary and its chunks
         // and the mapper per-record work), and 445,928 B after Task 11b (the path and message tables); the limit is
         // that plus about 20%. Typed records add their own objects later, so this input deliberately keeps every
-        // record an extension.
-        Assert.InRange(mapped - raw, long.MinValue, 535_000);
+        // record an extension. Measured 537,600 B once the index kept each record's xref, tag, line and kind instead of
+        // the record itself (so a mapped record's raw tree is no longer held until pointers resolve); the limit is that
+        // plus 20%.
+        Assert.InRange(mapped - raw, long.MinValue, 645_000);
     }
 
     [Fact]

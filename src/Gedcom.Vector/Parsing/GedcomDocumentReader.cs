@@ -196,7 +196,7 @@ internal static class GedcomDocumentReader
             work.RemoveAt(work.Count - 1);
             if (structure.Value is { } value)
             {
-                structure.Value = AnselDecoder.Decode(value.AsSpan());
+                structure.Value = AnselDecoder.Decode(value);
             }
 
             work.AddRange(structure.ChildSpan);

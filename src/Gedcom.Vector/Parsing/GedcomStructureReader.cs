@@ -16,6 +16,10 @@ internal sealed class GedcomStructureReader
 {
     private const int LargeBuilderCapacity = 65536;
 
+    // Line values up to this long go through the string pool, so repeated short values (sexes, flags, enum words,
+    // common dates and places) share one string. Longer values are rarely repeated and are not worth the lookup.
+    internal const int MaxPooledValueLength = 32;
+
     private readonly GedcomLineReader _lines;
     private readonly GedcomStringPool _pool;
     private readonly DiagnosticBag _diagnostics;
@@ -216,7 +220,7 @@ internal sealed class GedcomStructureReader
         {
             Tag = _pool.GetOrAdd(tagSpan),
             Xref = line.Xref.IsEmpty ? null : _pool.GetOrAdd(line.Xref),
-            Value = !line.HasValue ? null : (isPointer || tagless ? line.Value : GedcomValueCodec.DecodeSegment(line.Value, Version)).ToString(),
+            Value = !line.HasValue ? null : isPointer ? _pool.GetOrAdd(line.Value) : PooledValue(tagless ? line.Value : GedcomValueCodec.DecodeSegment(line.Value, Version)),
             ValueIsPointer = isPointer,
             SourceLine = _lineNumber,
         };
@@ -284,6 +288,10 @@ internal sealed class GedcomStructureReader
 
         Account(LineDispositionKind.Folded, target, null);
     }
+
+    // A pointer is an xref, pooled like the record xrefs it names; a short value is pooled; a longer one is copied.
+    private string PooledValue(ReadOnlySpan<char> value) =>
+        value.Length <= MaxPooledValueLength ? _pool.GetOrAdd(value) : value.ToString();
 
     // True when a raw line value kept its leading "@@" because 5.5.1 does not decode "@@#".
     private bool KeptByExemption(ReadOnlySpan<char> raw) =>

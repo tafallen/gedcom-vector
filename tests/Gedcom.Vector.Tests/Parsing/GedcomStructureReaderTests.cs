@@ -64,6 +64,21 @@ public class GedcomStructureReaderTests
         return new ReadResult(records, diagnostics, accounting);
     }
 
+    [Fact]
+    public void PointerAndShortValuesShareOneStringAndLongValuesDoNot()
+    {
+        var longValue = new string('x', GedcomStructureReader.MaxPooledValueLength + 1);
+        var result = Read("0 @I1@ INDI\n1 SEX M\n1 NOTE " + longValue + "\n0 @I2@ INDI\n1 SEX M\n1 NOTE " + longValue + "\n1 ALIA @I1@\n");
+
+        var first = result.Records[0];
+        var second = result.Records[1];
+        Assert.Same(first.Children[0].Value, second.Children[0].Value);
+        Assert.Same(first.Xref, second.Children[2].Value);
+        Assert.True(second.Children[2].ValueIsPointer);
+        Assert.Equal(first.Children[1].Value, second.Children[1].Value);
+        Assert.NotSame(first.Children[1].Value, second.Children[1].Value);
+    }
+
     private static GedcomStructure FindFirst(IEnumerable<GedcomStructure> structures, string tag)
     {
         foreach (var s in structures)

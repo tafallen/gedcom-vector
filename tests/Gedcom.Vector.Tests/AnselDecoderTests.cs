@@ -13,6 +13,14 @@ public class AnselDecoderTests
     }
 
     [Fact]
+    public void DecodeOfAnAsciiStringReturnsTheSameInstance()
+    {
+        var value = new string("John Doe".AsSpan());
+        Assert.Same(value, AnselDecoder.Decode(value));
+        Assert.Equal("é", AnselDecoder.Decode("âe"));
+    }
+
+    [Fact]
     public void DecodeAcuteAccentBeforeEProducesPrecomposedEAcute()
     {
         // ANSEL stores the combining mark BEFORE the base character it modifies.

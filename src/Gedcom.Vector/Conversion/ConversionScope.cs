@@ -1,0 +1,193 @@
+using System.Globalization;
+using Gedcom.Vector.Diagnostics;
+using Gedcom.Vector.Model;
+
+namespace Gedcom.Vector.Conversion;
+
+/// <summary>
+/// The state of one conversion shared by its rows and the <see cref="LossSweep"/>: the level-0 records being converted,
+/// the versions, the strategy, the report and the xrefs in use.
+/// </summary>
+internal sealed class ConversionSession
+{
+    private HashSet<string>? _xrefs;
+
+    public ConversionSession(List<GedcomStructure> records, GedcomSpecVersion source, GedcomSpecVersion target, DowngradeStrategy strategy, ConversionReport report)
+    {
+        ArgumentNullException.ThrowIfNull(records);
+        ArgumentNullException.ThrowIfNull(report);
+        Records = records;
+        Source = source;
+        Target = target;
+        Strategy = strategy;
+        Report = report;
+    }
+
+    /// <summary>Gets the level-0 records, in document order; rows may add to it.</summary>
+    public List<GedcomStructure> Records { get; }
+
+    public GedcomSpecVersion Source { get; }
+
+    public GedcomSpecVersion Target { get; }
+
+    public DowngradeStrategy Strategy { get; }
+
+    public ConversionReport Report { get; }
+
+    /// <summary>Adds an entry for a structure: its message is the code's template with the tags only.</summary>
+    public void AddEntry(string? recordXref, string tagPath, GedcomDiagnosticCode code, ConversionAction action, string? tag, ReadOnlySpan<string> safeArguments)
+    {
+        var message = DiagnosticMessages.Format(DiagnosticMessages.For(code).Template, DiagnosticArguments.SafeTag(tag));
+        for (var i = 0; i < safeArguments.Length; i++)
+        {
+            var placeholder = "{" + i.ToString(CultureInfo.InvariantCulture) + "}";
+            message = message.Replace(placeholder, DiagnosticArguments.SafeTag(safeArguments[i]) ?? "?", StringComparison.Ordinal);
+        }
+
+        Report.Add(new ConversionEntry(recordXref, tagPath, code, message, action));
+    }
+
+    /// <summary>Returns the smallest unused <c>@{prefix}{n}@</c>, n from 1, and marks it used (Ruling 8).</summary>
+    public string NewXref(char prefix)
+    {
+        var xrefs = _xrefs ??= CollectXrefs(Records);
+        for (var n = 1; ; n++)
+        {
+            var xref = "@" + prefix + n.ToString(CultureInfo.InvariantCulture) + "@";
+            if (xrefs.Add(xref))
+            {
+                return xref;
+            }
+        }
+    }
+
+    /// <summary>Adds <paramref name="record"/> to the records, ahead of a trailing <c>TRLR</c>, and marks its xref used.</summary>
+    public void AddRecord(GedcomStructure record)
+    {
+        ArgumentNullException.ThrowIfNull(record);
+        var at = Records.Count > 0 && Records[^1].Tag == "TRLR" ? Records.Count - 1 : Records.Count;
+        Records.Insert(at, record);
+        if (record.Xref is { } xref)
+        {
+            _xrefs?.Add(xref);
+        }
+    }
+
+    /// <summary>Returns the dot path of <paramref name="tags"/>, <c>?</c> for an unsafe tag.</summary>
+    public static string PathOf(List<string> tags)
+    {
+        var safe = new string[tags.Count];
+        for (var i = 0; i < tags.Count; i++)
+        {
+            safe[i] = DiagnosticArguments.SafeTag(tags[i]) ?? "?";
+        }
+
+        return string.Join('.', safe);
+    }
+
+    // Every xref in the document, on records and (malformed) substructures alike.
+    private static HashSet<string> CollectXrefs(List<GedcomStructure> records)
+    {
+        var xrefs = new HashSet<string>(StringComparer.Ordinal);
+        var work = new Stack<GedcomStructure>(records);
+        while (work.Count > 0)
+        {
+            var structure = work.Pop();
+            if (structure.Xref is { } xref)
+            {
+                xrefs.Add(xref);
+            }
+
+            foreach (var child in structure.ChildSpan)
+            {
+                work.Push(child);
+            }
+        }
+
+        return xrefs;
+    }
+}
+
+/// <summary>
+/// What a <see cref="ConversionRow"/> sees of the structure it converts, and what it may do. A row may rename the
+/// structure (set its <c>Tag</c>), rewrite its payload (set its <c>Value</c>), insert or remove substructures (its
+/// <c>Children</c>), drop it (<see cref="Remove"/>) and add level-0 records (<see cref="AddRecord"/>, with an xref from
+/// <see cref="NewXref"/>). Every change is reported with <see cref="Report"/>. Rows run children first: the
+/// substructures a row sees are already converted, and structures a row adds are in the target version's form and are
+/// not converted again (the <see cref="LossSweep"/> still checks them).
+/// </summary>
+internal sealed class ConversionScope
+{
+    private readonly ConversionSession _session;
+
+    internal ConversionScope(ConversionSession session, GedcomStructure node, GedcomStructure? parent, string? recordXref, string tagPath)
+    {
+        _session = session;
+        Node = node;
+        Parent = parent;
+        RecordXref = recordXref;
+        TagPath = tagPath;
+    }
+
+    /// <summary>Gets the structure being converted.</summary>
+    public GedcomStructure Node { get; }
+
+    /// <summary>Gets the structure's parent, or null for a level-0 record.</summary>
+    public GedcomStructure? Parent { get; }
+
+    /// <summary>Gets the enclosing level-0 record's xref, filtered for diagnostics (null when it has none or it is unsafe).</summary>
+    public string? RecordXref { get; }
+
+    /// <summary>Gets the source tag path from the level-0 record to the structure.</summary>
+    public string TagPath { get; }
+
+    /// <summary>Gets the level-0 records being converted, in document order. Add records with <see cref="AddRecord"/>.</summary>
+    public IReadOnlyList<GedcomStructure> Records => _session.Records;
+
+    /// <summary>Gets the version converted from.</summary>
+    public GedcomSpecVersion Source => _session.Source;
+
+    /// <summary>Gets the version converted to.</summary>
+    public GedcomSpecVersion Target => _session.Target;
+
+    /// <summary>Gets what the conversion does with structures the target version cannot hold.</summary>
+    public DowngradeStrategy Strategy => _session.Strategy;
+
+    /// <summary>Gets whether <see cref="Remove"/> was called.</summary>
+    public bool Removed { get; private set; }
+
+    /// <summary>
+    /// Reports what was done with the structure, at its record xref and tag path. The message is the code's template
+    /// with the structure's tag; <c>{0}</c>, <c>{1}</c> and so on in it take <paramref name="safeArguments"/>, which must
+    /// be tags (each is filtered with <see cref="DiagnosticArguments.SafeTag"/>), never payload values.
+    /// </summary>
+    public void Report(GedcomDiagnosticCode code, ConversionAction action, params string[] safeArguments) =>
+        _session.AddEntry(RecordXref, TagPath, code, action, Node.Tag, safeArguments);
+
+    /// <summary>Drops the structure, with its substructures, from its parent (or a level-0 record from the records).</summary>
+    public void Remove()
+    {
+        if (Removed)
+        {
+            return;
+        }
+
+        var siblings = Parent is null ? _session.Records : Parent.Children;
+        for (var i = 0; i < siblings.Count; i++)
+        {
+            if (ReferenceEquals(siblings[i], Node))
+            {
+                siblings.RemoveAt(i);
+                break;
+            }
+        }
+
+        Removed = true;
+    }
+
+    /// <summary>Returns the smallest unused <c>@{prefix}{n}@</c>, n from 1, checked against every xref in the document (Ruling 8).</summary>
+    public string NewXref(char prefix) => _session.NewXref(prefix);
+
+    /// <summary>Adds a level-0 record in the target version's form, ahead of the trailer.</summary>
+    public void AddRecord(GedcomStructure record) => _session.AddRecord(record);
+}

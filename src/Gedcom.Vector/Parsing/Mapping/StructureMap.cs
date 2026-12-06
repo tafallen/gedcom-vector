@@ -262,6 +262,18 @@ internal abstract class StructureMap
     /// </summary>
     /// <exception cref="InvalidOperationException"><paramref name="element"/> is not of this map's model type.</exception>
     internal abstract void WriteElement(GedcomElement element, string typeId, string? pairedTypeId, WriteContext context, int level);
+
+    /// <summary>
+    /// Returns whether the payload of <paramref name="child"/> has the wrong shape for <paramref name="shape"/>: a pointer
+    /// where the rule takes none, no pointer where the rule requires one, or any payload where it takes none.
+    /// </summary>
+    internal static bool IsWrongShape(PointerShape shape, GedcomStructure child) => shape switch
+    {
+        PointerShape.None => child.ValueIsPointer,
+        PointerShape.Empty => !string.IsNullOrEmpty(child.Value),
+        PointerShape.Required => !child.ValueIsPointer,
+        _ => false,
+    };
 }
 
 /// <summary>
@@ -695,15 +707,6 @@ internal sealed class StructureMap<T> : StructureMap
 
         return false;
     }
-
-    // A pointer where the rule takes none, no pointer where the rule requires one, or any payload where it takes none.
-    private static bool IsWrongShape(PointerShape shape, GedcomStructure child) => shape switch
-    {
-        PointerShape.None => child.ValueIsPointer,
-        PointerShape.Empty => !string.IsNullOrEmpty(child.Value),
-        PointerShape.Required => !child.ValueIsPointer,
-        _ => false,
-    };
 
     private static void Keep(T target, GedcomStructure child, int index, MapContext context, Action<T, GedcomExtension> keepExtension)
     {

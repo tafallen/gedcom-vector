@@ -44,6 +44,15 @@ public class DiagnosticSeverityTableTests
         [GedcomDiagnosticCode.NotWrittenInVersion] = GedcomDiagnosticSeverity.Warning,
         [GedcomDiagnosticCode.PointerFlagOnText] = GedcomDiagnosticSeverity.Warning,
         [GedcomDiagnosticCode.LineLengthExceeded] = GedcomDiagnosticSeverity.Info,
+        [GedcomDiagnosticCode.NotInTargetVersion] = GedcomDiagnosticSeverity.Warning,
+        [GedcomDiagnosticCode.KeptAsExtension] = GedcomDiagnosticSeverity.Info,
+        [GedcomDiagnosticCode.RecordCreated] = GedcomDiagnosticSeverity.Info,
+        [GedcomDiagnosticCode.IdentifierConverted] = GedcomDiagnosticSeverity.Info,
+        [GedcomDiagnosticCode.ValueRewritten] = GedcomDiagnosticSeverity.Info,
+        [GedcomDiagnosticCode.PhraseMerged] = GedcomDiagnosticSeverity.Info,
+        [GedcomDiagnosticCode.TagRenamed] = GedcomDiagnosticSeverity.Info,
+        [GedcomDiagnosticCode.ValueNotConvertible] = GedcomDiagnosticSeverity.Warning,
+        [GedcomDiagnosticCode.VoidPointerDropped] = GedcomDiagnosticSeverity.Warning,
         [GedcomDiagnosticCode.DiagnosticsTruncated] = GedcomDiagnosticSeverity.Warning,
     };
 

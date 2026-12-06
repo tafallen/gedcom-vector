@@ -128,6 +128,45 @@ public enum GedcomDiagnosticCode
     /// <summary>A line could not be folded within the maximum line length and was written longer (Info).</summary>
     LineLengthExceeded = 4004,
 
+    /// <summary>
+    /// A structure is not defined in the target GEDCOM version of a conversion; it was dropped with its substructures
+    /// (Warning).
+    /// </summary>
+    NotInTargetVersion = 5001,
+
+    /// <summary>
+    /// A structure not defined in the target GEDCOM version of a conversion was kept as an extension: its tag gained a
+    /// leading underscore and its substructures were kept unchanged (Info).
+    /// </summary>
+    KeptAsExtension = 5002,
+
+    /// <summary>A conversion created a record to hold content the target GEDCOM version keeps in a record (Info).</summary>
+    RecordCreated = 5003,
+
+    /// <summary>A conversion rewrote an identifier structure in the target GEDCOM version's form (Info).</summary>
+    IdentifierConverted = 5004,
+
+    /// <summary>A conversion rewrote a payload in the target GEDCOM version's form (Info).</summary>
+    ValueRewritten = 5005,
+
+    /// <summary>A conversion merged text into a <c>PHRASE</c> or out of one (Info).</summary>
+    PhraseMerged = 5006,
+
+    /// <summary>A conversion gave a structure the tag the target GEDCOM version uses for it (Info).</summary>
+    TagRenamed = 5007,
+
+    /// <summary>
+    /// A payload has no form in the target GEDCOM version of a conversion; the structure or its payload was dropped
+    /// (Warning).
+    /// </summary>
+    ValueNotConvertible = 5008,
+
+    /// <summary>
+    /// A <c>@VOID@</c> pointer, which the target GEDCOM version of a conversion cannot express, was dropped with its
+    /// substructures (Warning).
+    /// </summary>
+    VoidPointerDropped = 5009,
+
     /// <summary>The configured maximum number of diagnostics was reached and further ones were suppressed (Warning).</summary>
     DiagnosticsTruncated = 9001,
 }

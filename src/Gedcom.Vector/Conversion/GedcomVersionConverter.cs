@@ -1,0 +1,138 @@
+using System.Text;
+using Gedcom.Vector.Diagnostics;
+using Gedcom.Vector.Model;
+using Gedcom.Vector.Parsing;
+using Gedcom.Vector.Parsing.Mapping;
+using Gedcom.Vector.Writing;
+
+namespace Gedcom.Vector.Conversion;
+
+/// <summary>
+/// Converts a <see cref="GedcomDocument"/> between GEDCOM 5.5.1 and 7.0 on raw structures (Ruling 2): the document is
+/// written in its own version, read back as raw level-0 trees, each structure with a <see cref="ConversionTable"/> row
+/// for its source type and the target is converted, the <see cref="LossSweep"/> handles what the target cannot hold,
+/// and the trees are mapped into a new document with the target version's rules. The source document is not changed.
+/// </summary>
+internal static class GedcomVersionConverter
+{
+    private static readonly UTF8Encoding Utf8 = new(encoderShouldEmitUTF8Identifier: false);
+
+    /// <summary>Converts <paramref name="document"/> to <paramref name="target"/>; converting to its own version copies it.</summary>
+    /// <param name="document">The document; it is not changed.</param>
+    /// <param name="target">The version to convert to.</param>
+    /// <param name="strategy">What to do with structures the target version cannot hold.</param>
+    /// <returns>A new document in <paramref name="target"/> and the report of what changed.</returns>
+    public static ConversionResult Convert(GedcomDocument document, GedcomSpecVersion target, DowngradeStrategy strategy = DowngradeStrategy.ReportAndDrop)
+    {
+        ArgumentNullException.ThrowIfNull(document);
+        var source = document.SourceVersion;
+        var report = new ConversionReport(source, target);
+        var records = ReadRawRecords(document, source, report);
+        var session = new ConversionSession(records, source, target, strategy, report);
+        ApplyRows(session);
+        LossSweep.Run(session);
+        return new ConversionResult(Map(records, target, report), report);
+    }
+
+    // The document's own-version text, read back without mapping: every level-0 record is kept with its raw tree.
+    private static List<GedcomStructure> ReadRawRecords(GedcomDocument document, GedcomSpecVersion source, ConversionReport report)
+    {
+        var text = GedcomDocumentWriter.WriteToString(
+            document,
+            new GedcomWriteOptions { TargetVersion = source, LineEnding = GedcomLineEnding.Lf, MaxLineLength = 0 },
+            out var written);
+        report.AddDiagnostics(written.Diagnostics);
+
+        GedcomReadResult read;
+        using (var stream = new MemoryStream(Utf8.GetBytes(text), writable: false))
+        {
+            read = GedcomDocumentReader.Read(stream, new GedcomReadOptions { MapModel = false });
+        }
+
+        report.AddDiagnostics(read.Document.Diagnostics);
+        var kept = read.Document.ExtensionRecords;
+        var records = new List<GedcomStructure>(kept.Count + 4);
+        foreach (var record in kept)
+        {
+            records.Add(record.Structure);
+        }
+
+        return records;
+    }
+
+    // Visits every structure the source version's rules know, children first, and applies its row for the target.
+    private static void ApplyRows(ConversionSession session)
+    {
+        var versions = ToVersions(session.Source);
+        var path = new List<string>(16);
+
+        // A snapshot: records a row adds are already in the target's form.
+        foreach (var record in session.Records.ToArray())
+        {
+            Visit(session, record, null, "", versions, path, DiagnosticArguments.SafeXref(record.Xref));
+        }
+    }
+
+    private static void Visit(
+        ConversionSession session,
+        GedcomStructure node,
+        GedcomStructure? parent,
+        string parentTypeId,
+        GedcomVersions versions,
+        List<string> path,
+        string? recordXref)
+    {
+        // A structure the source rules do not model (an extension or an unknown tag) is not walked into.
+        if (!MappingRegistry.Covers(parentTypeId, node.Tag, versions, out var rule) || StructureMap.IsWrongShape(rule.Pointer, node))
+        {
+            return;
+        }
+
+        path.Add(node.Tag);
+        if (node.ChildCount > 0)
+        {
+            // A snapshot: a child's row may remove it or add siblings.
+            foreach (var child in node.ChildSpan.ToArray())
+            {
+                Visit(session, child, node, rule.TypeId, versions, path, recordXref);
+            }
+        }
+
+        if (ConversionTable.TryGetRow(rule.TypeId, session.Target, out var row))
+        {
+            row.Apply(new ConversionScope(session, node, parent, recordXref, ConversionSession.PathOf(path)), node);
+        }
+
+        path.RemoveAt(path.Count - 1);
+    }
+
+    // Maps the converted trees into a new document with the target version's rules, as the reader would. Records
+    // before the first tagged record (placeholders for stray text) are kept without dispatching, as the reader does.
+    private static GedcomDocument Map(List<GedcomStructure> records, GedcomSpecVersion target, ConversionReport report)
+    {
+        var result = new GedcomDocument();
+        var bag = new DiagnosticBag(new GedcomReadOptions().MaxDiagnostics);
+        var mapper = new GedcomModelMapper(result, new MapContext(target, bag, null));
+        var headerSeen = false;
+        for (var i = 0; i < records.Count; i++)
+        {
+            var record = records[i];
+            if (!headerSeen && record.Tag.Length == 0)
+            {
+                mapper.KeepRecord(record, i);
+                continue;
+            }
+
+            headerSeen = true;
+            mapper.MapRecord(record, i);
+        }
+
+        mapper.Complete();
+        result.SourceVersion = target;
+        report.AddDiagnostics(bag.Items);
+        return result;
+    }
+
+    private static GedcomVersions ToVersions(GedcomSpecVersion version) =>
+        version == GedcomSpecVersion.Gedcom70 ? GedcomVersions.V70 : GedcomVersions.V551;
+}

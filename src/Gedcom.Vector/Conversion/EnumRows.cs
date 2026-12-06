@@ -46,7 +46,8 @@ internal static class EnumRows
     {
         if (string.Equals(node.Value, Other, StringComparison.OrdinalIgnoreCase))
         {
-            var phrase = node.Children.Find(static c => c.Tag == "PHRASE");
+            // A PHRASE with substructures stays, for the loss sweep to report with them.
+            var phrase = node.Children.Find(static c => c.Tag == "PHRASE" && c.ChildCount == 0);
             if (!string.IsNullOrEmpty(phrase?.Value))
             {
                 node.Value = phrase.Value;
@@ -191,7 +192,7 @@ internal static class EnumRows
     {
         if (string.Equals(node.Value, Other, StringComparison.OrdinalIgnoreCase))
         {
-            var phrase = node.Children.Find(static c => c.Tag == "PHRASE");
+            var phrase = node.Children.Find(static c => c.Tag == "PHRASE" && c.ChildCount == 0);
             node.Value = "(" + (string.IsNullOrEmpty(phrase?.Value) ? Other : phrase.Value) + ")";
             if (phrase is not null)
             {

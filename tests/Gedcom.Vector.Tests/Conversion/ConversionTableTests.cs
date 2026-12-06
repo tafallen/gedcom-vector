@@ -285,6 +285,32 @@ public class ConversionTableTests
             Head70 + "1 SUBM @U1@\n" + Submitter + "0 @I1@ INDI\n1 SOUR @S1@\n2 EVEN BIRT\n3 ROLE WITN\n0 @S1@ SOUR\n0 TRLR\n",
             [GedcomDiagnosticCode.ValueRewritten]),
 
+        // A consumed leaf that has substructures stays, so the loss sweep reports it with them: nothing is lost silently.
+        new(
+            "role-551",
+            Head70 + "1 SUBM @U1@\n" + Submitter + "0 @I1@ INDI\n1 ASSO @I2@\n2 ROLE OTHER\n3 PHRASE Godfather\n4 _X 1\n0 @I2@ INDI\n0 TRLR\n",
+            GedcomSpecVersion.Gedcom551,
+            Out551 + "1 SUBM @U1@\n1 CHAR UTF-8\n" + Submitter + "0 @I1@ INDI\n1 ASSO @I2@\n2 RELA OTHER\n0 @I2@ INDI\n0 TRLR\n",
+            [GedcomDiagnosticCode.TagRenamed, GedcomDiagnosticCode.NotInTargetVersion]),
+        new(
+            "role-551",
+            Head70 + "1 SUBM @U1@\n" + Submitter + "0 @I1@ INDI\n1 SOUR @S1@\n2 EVEN BIRT\n3 ROLE OTHER\n4 PHRASE Witness\n5 _X 1\n0 @S1@ SOUR\n0 TRLR\n",
+            GedcomSpecVersion.Gedcom551,
+            Out551 + "1 SUBM @U1@\n1 CHAR UTF-8\n" + Submitter + "0 @I1@ INDI\n1 SOUR @S1@\n2 EVEN BIRT\n3 ROLE (OTHER)\n0 @S1@ SOUR\n0 TRLR\n",
+            [GedcomDiagnosticCode.ValueRewritten, GedcomDiagnosticCode.NotInTargetVersion]),
+        new(
+            "name-type-551",
+            Head70 + "1 SUBM @U1@\n" + Submitter + "0 @I1@ INDI\n1 NAME C /D/\n2 TYPE OTHER\n3 PHRASE Stage name\n4 _X 1\n0 TRLR\n",
+            GedcomSpecVersion.Gedcom551,
+            Out551 + "1 SUBM @U1@\n1 CHAR UTF-8\n" + Submitter + "0 @I1@ INDI\n1 NAME C /D/\n2 TYPE OTHER\n0 TRLR\n",
+            [GedcomDiagnosticCode.NotInTargetVersion]),
+        new(
+            "embedded-obje-70",
+            Head551 + "1 SUBM @U1@\n" + Submitter + "0 @I1@ INDI\n1 OBJE\n2 FILE a.png\n3 FORM image/png\n2 TITL Portrait\n3 _X 1\n0 TRLR\n",
+            GedcomSpecVersion.Gedcom70,
+            Head70 + "1 SUBM @U1@\n" + Submitter + "0 @I1@ INDI\n1 OBJE @O1@\n2 TITL Portrait\n3 _X 1\n0 @O1@ OBJE\n1 FILE a.png\n2 FORM image/png\n0 TRLR\n",
+            [GedcomDiagnosticCode.RecordCreated]),
+
         // Ruling 13: ROMN and FONE become TRAN with a LANG; the TYPE text is lost unless it is kana or hangul.
         new(
             "romn-70",

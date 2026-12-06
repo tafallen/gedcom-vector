@@ -52,6 +52,12 @@ internal static class AssociationVariantRows
         var phrase = node.Children.Find(static c => c.Tag == "PHRASE");
         if (string.Equals(node.Value, Other, StringComparison.OrdinalIgnoreCase))
         {
+            // A PHRASE with substructures stays, for the loss sweep to report with them.
+            if (phrase is not null && phrase.ChildCount > 0)
+            {
+                phrase = null;
+            }
+
             node.Value = string.IsNullOrEmpty(phrase?.Value) ? Other : phrase.Value;
             if (phrase is not null)
             {

@@ -100,7 +100,8 @@ internal static class NoteSourceMediaRows
         if (files.Count > 0)
         {
             node.Children.RemoveAll(static c => c.Tag == "FILE");
-            var title = node.Children.Find(static c => c.Tag == "TITL");
+            // A TITL with substructures stays on the link (7.0 has one there), so nothing under it is lost.
+            var title = node.Children.Find(static c => c.Tag == "TITL" && c.ChildCount == 0);
             if (title is not null)
             {
                 node.Children.Remove(title);

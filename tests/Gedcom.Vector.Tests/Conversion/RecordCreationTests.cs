@@ -46,9 +46,9 @@ public class RecordCreationTests
         Assert.Contains("0 @S1@ SOUR\n1 TITL Existing\n", output, StringComparison.Ordinal);
         Assert.Contains("0 @S2@ SOUR\n1 TITL Parish register\n1 TEXT Baptism\n", output, StringComparison.Ordinal);
         Assert.Contains("0 @S3@ SOUR\n1 TITL Census\n", output, StringComparison.Ordinal);
-        Assert.Contains("0 @O1@ OBJE\n1 FILE a.jpg\n2 FORM jpg\n", output, StringComparison.Ordinal);
+        Assert.Contains("0 @O1@ OBJE\n1 FILE a.jpg\n2 FORM image/jpeg\n", output, StringComparison.Ordinal);
         Assert.Equal(
-            ["@O1@ OBJE RecordCreated Transformed", "@S2@ SOUR RecordCreated Transformed", "@S3@ SOUR RecordCreated Transformed"],
+            ["@I1@ INDI.BIRT.SOUR.OBJE.FILE.FORM ValueRewritten Transformed", "@O1@ OBJE RecordCreated Transformed", "@S2@ SOUR RecordCreated Transformed", "@S3@ SOUR RecordCreated Transformed"],
             DescribeLines(report));
 
         var document = Read(output);
@@ -154,7 +154,7 @@ public class RecordCreationTests
 
         Assert.Contains("0 @I1@ INDI\n1 OBJE @O1@\n", output, StringComparison.Ordinal);
         Assert.Contains(
-            "0 @O1@ OBJE\n1 FILE a.jpg\n2 FORM jpg\n2 TITL Portrait\n1 FILE b.jpg\n2 FORM jpg\n2 TITL Back\n0 ",
+            "0 @O1@ OBJE\n1 FILE a.jpg\n2 FORM image/jpeg\n2 TITL Portrait\n1 FILE b.jpg\n2 FORM image/jpeg\n2 TITL Back\n0 ",
             output,
             StringComparison.Ordinal);
         Assert.Single(report.Entries, e => e.Code == GedcomDiagnosticCode.RecordCreated);

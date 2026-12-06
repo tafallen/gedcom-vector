@@ -72,6 +72,18 @@ internal static class ConversionTable
         new("plac-fone-70", "g551-PLAC-FONE", GedcomSpecVersion.Gedcom70, AssociationVariantRows.FoneToTran),
         new("name-tran-551", "NAME-TRAN", GedcomSpecVersion.Gedcom551, AssociationVariantRows.TranTo551),
         new("plac-tran-551", "PLAC-TRAN", GedcomSpecVersion.Gedcom551, AssociationVariantRows.TranTo551),
+        new("name-type-70", "NAME-TYPE", GedcomSpecVersion.Gedcom70, EnumRows.NameTypeTo70),
+        new("name-type-551", "NAME-TYPE", GedcomSpecVersion.Gedcom551, EnumRows.NameTypeTo551),
+        new("pedi-70", "PEDI", GedcomSpecVersion.Gedcom70, EnumRows.PedigreeTo70),
+        new("pedi-551", "PEDI", GedcomSpecVersion.Gedcom551, EnumRows.PedigreeTo551),
+        new("medi-70", "MEDI", GedcomSpecVersion.Gedcom70, EnumRows.MediumTo70),
+        new("medi-551", "MEDI", GedcomSpecVersion.Gedcom551, EnumRows.MediumTo551),
+        new("form-type-70", "g551-FORM-TYPE", GedcomSpecVersion.Gedcom70, EnumRows.FormTypeTo70),
+        new("form-70", "FORM", GedcomSpecVersion.Gedcom70, EnumRows.FormTo70),
+        new("form-551", "FORM", GedcomSpecVersion.Gedcom551, EnumRows.FormTo551),
+        new("resn-70", "RESN", GedcomSpecVersion.Gedcom70, EnumRows.RestrictionTo70),
+        new("resn-551", "RESN", GedcomSpecVersion.Gedcom551, EnumRows.RestrictionTo551),
+        new("even-role-70", "ROLE", GedcomSpecVersion.Gedcom70, EnumRows.EventRoleTo70),
         new("void-pointer-551", NoteSourceMediaRows.VoidPointerTypeIds(), GedcomSpecVersion.Gedcom551, NoteSourceMediaRows.DropVoidPointer, BeforeChildren: true),
     ];
 

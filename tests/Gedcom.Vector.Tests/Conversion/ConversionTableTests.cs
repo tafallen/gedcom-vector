@@ -226,8 +226,8 @@ public class ConversionTableTests
             "embedded-obje-70",
             Head551 + "1 SUBM @U1@\n" + Submitter + "0 @I1@ INDI\n1 OBJE\n2 FILE a.jpg\n3 FORM jpg\n2 TITL Portrait\n0 TRLR\n",
             GedcomSpecVersion.Gedcom70,
-            Head70 + "1 SUBM @U1@\n" + Submitter + "0 @I1@ INDI\n1 OBJE @O1@\n0 @O1@ OBJE\n1 FILE a.jpg\n2 FORM jpg\n2 TITL Portrait\n0 TRLR\n",
-            [GedcomDiagnosticCode.RecordCreated]),
+            Head70 + "1 SUBM @U1@\n" + Submitter + "0 @I1@ INDI\n1 OBJE @O1@\n0 @O1@ OBJE\n1 FILE a.jpg\n2 FORM image/jpeg\n2 TITL Portrait\n0 TRLR\n",
+            [GedcomDiagnosticCode.ValueRewritten, GedcomDiagnosticCode.RecordCreated]),
 
         // Associations: 5.5.1 RELA is free text, 7.0 ROLE OTHER with a PHRASE; an ASSO-level PHRASE is lost for 5.5.1.
         new(
@@ -248,6 +248,14 @@ public class ConversionTableTests
             GedcomSpecVersion.Gedcom551,
             Out551 + "1 SUBM @U1@\n1 CHAR UTF-8\n" + Submitter + "0 @I1@ INDI\n1 ASSO @I2@\n2 RELA FRIEND\n0 @I2@ INDI\n0 TRLR\n",
             [GedcomDiagnosticCode.TagRenamed, GedcomDiagnosticCode.NotInTargetVersion]),
+
+        // A citation event's ROLE shares the role-551 row: OTHER becomes its PHRASE in parentheses, other 7.0 words likewise.
+        new(
+            "role-551",
+            Head70 + "1 SUBM @U1@\n" + Submitter + "0 @I1@ INDI\n1 SOUR @S1@\n2 EVEN BIRT\n3 ROLE OTHER\n4 PHRASE Witness\n1 SOUR @S1@\n2 EVEN BIRT\n3 ROLE HUSB\n1 SOUR @S1@\n2 EVEN BIRT\n3 ROLE WITN\n0 @S1@ SOUR\n0 TRLR\n",
+            GedcomSpecVersion.Gedcom551,
+            Out551 + "1 SUBM @U1@\n1 CHAR UTF-8\n" + Submitter + "0 @I1@ INDI\n1 SOUR @S1@\n2 EVEN BIRT\n3 ROLE (Witness)\n1 SOUR @S1@\n2 EVEN BIRT\n3 ROLE HUSB\n1 SOUR @S1@\n2 EVEN BIRT\n3 ROLE (WITN)\n0 @S1@ SOUR\n0 TRLR\n",
+            [GedcomDiagnosticCode.ValueRewritten, GedcomDiagnosticCode.ValueRewritten]),
 
         // Ruling 13: ROMN and FONE become TRAN with a LANG; the TYPE text is lost unless it is kana or hangul.
         new(
@@ -293,6 +301,83 @@ public class ConversionTableTests
             Out551 + "1 SUBM @U1@\n1 CHAR UTF-8\n" + Submitter + "0 @I1@ INDI\n1 BIRT\n2 PLAC Tokyo\n3 ROMN Toukyou\n4 TYPE ja-Latn\n3 FONE x\n4 TYPE ja-Kana\n0 TRLR\n",
             [GedcomDiagnosticCode.TagRenamed, GedcomDiagnosticCode.TagRenamed]),
 
+        // Ruling 12: enumeration words are respelled (5.5.1 lower case, 7.0 upper case); 5.5.1 free text is OTHER with a PHRASE.
+        new(
+            "name-type-70",
+            Head551 + "1 SUBM @U1@\n" + Submitter + "0 @I1@ INDI\n1 NAME A /B/\n2 TYPE aka\n1 NAME C /D/\n2 TYPE Stage name\n1 NAME E /F/\n2 TYPE MARRIED\n0 TRLR\n",
+            GedcomSpecVersion.Gedcom70,
+            Head70 + "1 SUBM @U1@\n" + Submitter + "0 @I1@ INDI\n1 NAME A /B/\n2 TYPE AKA\n1 NAME C /D/\n2 TYPE OTHER\n3 PHRASE Stage name\n1 NAME E /F/\n2 TYPE MARRIED\n0 TRLR\n",
+            [GedcomDiagnosticCode.ValueRewritten, GedcomDiagnosticCode.PhraseMerged]),
+        new(
+            "name-type-551",
+            Head70 + "1 SUBM @U1@\n" + Submitter + "0 @I1@ INDI\n1 NAME A /B/\n2 TYPE AKA\n1 NAME C /D/\n2 TYPE OTHER\n3 PHRASE Stage name\n1 NAME E /F/\n2 TYPE PROFESSIONAL\n1 NAME G /H/\n2 TYPE OTHER\n0 TRLR\n",
+            GedcomSpecVersion.Gedcom551,
+            Out551 + "1 SUBM @U1@\n1 CHAR UTF-8\n" + Submitter + "0 @I1@ INDI\n1 NAME A /B/\n2 TYPE aka\n1 NAME C /D/\n2 TYPE Stage name\n1 NAME E /F/\n2 TYPE professional\n1 NAME G /H/\n2 TYPE OTHER\n0 TRLR\n",
+            [GedcomDiagnosticCode.ValueRewritten, GedcomDiagnosticCode.PhraseMerged, GedcomDiagnosticCode.ValueRewritten]),
+        new(
+            "pedi-70",
+            Head551 + "1 SUBM @U1@\n" + Submitter + "0 @I1@ INDI\n1 FAMC @F1@\n2 PEDI birth\n1 FAMC @F1@\n2 PEDI FOSTER\n0 @F1@ FAM\n1 CHIL @I1@\n0 TRLR\n",
+            GedcomSpecVersion.Gedcom70,
+            Head70 + "1 SUBM @U1@\n" + Submitter + "0 @I1@ INDI\n1 FAMC @F1@\n2 PEDI BIRTH\n1 FAMC @F1@\n2 PEDI FOSTER\n0 @F1@ FAM\n1 CHIL @I1@\n0 TRLR\n",
+            [GedcomDiagnosticCode.ValueRewritten]),
+        new(
+            "pedi-551",
+            Head70 + "1 SUBM @U1@\n" + Submitter + "0 @I1@ INDI\n1 FAMC @F1@\n2 PEDI BIRTH\n1 FAMC @F1@\n2 PEDI OTHER\n3 PHRASE Guardian\n0 @F1@ FAM\n1 CHIL @I1@\n0 TRLR\n",
+            GedcomSpecVersion.Gedcom551,
+            Out551 + "1 SUBM @U1@\n1 CHAR UTF-8\n" + Submitter + "0 @I1@ INDI\n1 FAMC @F1@\n2 PEDI birth\n1 FAMC @F1@\n0 @F1@ FAM\n1 CHIL @I1@\n0 TRLR\n",
+            [GedcomDiagnosticCode.ValueRewritten, GedcomDiagnosticCode.ValueNotConvertible]),
+        new(
+            "form-type-70",
+            Head551 + "1 SUBM @U1@\n" + Submitter + "0 @O1@ OBJE\n1 FILE a.jpg\n2 FORM jpg\n3 TYPE photo\n0 TRLR\n",
+            GedcomSpecVersion.Gedcom70,
+            Head70 + "1 SUBM @U1@\n" + Submitter + "0 @O1@ OBJE\n1 FILE a.jpg\n2 FORM image/jpeg\n3 MEDI PHOTO\n0 TRLR\n",
+            [GedcomDiagnosticCode.ValueRewritten, GedcomDiagnosticCode.ValueRewritten]),
+        new(
+            "medi-70",
+            Head551 + "1 SUBM @U1@\n" + Submitter + "0 @S1@ SOUR\n1 REPO @R1@\n2 CALN 12\n3 MEDI book\n0 @R1@ REPO\n1 NAME R\n0 TRLR\n",
+            GedcomSpecVersion.Gedcom70,
+            Head70 + "1 SUBM @U1@\n" + Submitter + "0 @S1@ SOUR\n1 REPO @R1@\n2 CALN 12\n3 MEDI BOOK\n0 @R1@ REPO\n1 NAME R\n0 TRLR\n",
+            [GedcomDiagnosticCode.ValueRewritten]),
+        new(
+            "medi-551",
+            Head70 + "1 SUBM @U1@\n" + Submitter + "0 @O1@ OBJE\n1 FILE a.jpg\n2 FORM image/jpeg\n3 MEDI PHOTO\n0 @O2@ OBJE\n1 FILE b.jpg\n2 FORM image/jpeg\n3 MEDI OTHER\n4 PHRASE Daguerreotype\n0 TRLR\n",
+            GedcomSpecVersion.Gedcom551,
+            Out551 + "1 SUBM @U1@\n1 CHAR UTF-8\n" + Submitter + "0 @O1@ OBJE\n1 FILE a.jpg\n2 FORM jpg\n3 TYPE photo\n0 @O2@ OBJE\n1 FILE b.jpg\n2 FORM jpg\n0 TRLR\n",
+            [GedcomDiagnosticCode.ValueRewritten, GedcomDiagnosticCode.ValueRewritten, GedcomDiagnosticCode.ValueNotConvertible, GedcomDiagnosticCode.ValueRewritten]),
+
+        // The 5.5.1 FORM words and the 7.0 media types: a value already in the target's spelling is not reported.
+        new(
+            "form-70",
+            Head551 + "1 SUBM @U1@\n" + Submitter + "0 @O1@ OBJE\n1 FILE a\n2 FORM jpg\n1 FILE b\n2 FORM ole\n1 FILE c\n2 FORM mp4\n1 FILE d\n2 FORM image/png\n1 FILE e\n2 FORM TIF\n0 TRLR\n",
+            GedcomSpecVersion.Gedcom70,
+            Head70 + "1 SUBM @U1@\n" + Submitter + "0 @O1@ OBJE\n1 FILE a\n2 FORM image/jpeg\n1 FILE b\n2 FORM application/x-ole\n1 FILE c\n2 FORM application/x-mp4\n1 FILE d\n2 FORM image/png\n1 FILE e\n2 FORM image/tiff\n0 TRLR\n",
+            [GedcomDiagnosticCode.ValueRewritten, GedcomDiagnosticCode.ValueRewritten, GedcomDiagnosticCode.ValueRewritten, GedcomDiagnosticCode.ValueRewritten]),
+        new(
+            "form-551",
+            Head70 + "1 SUBM @U1@\n" + Submitter + "0 @O1@ OBJE\n1 FILE a\n2 FORM image/jpeg\n1 FILE b\n2 FORM application/x-mp4\n1 FILE c\n2 FORM image/png\n1 FILE d\n2 FORM application/x-ole\n1 FILE e\n2 FORM image/vnd.zbrush.pcx\n0 TRLR\n",
+            GedcomSpecVersion.Gedcom551,
+            Out551 + "1 SUBM @U1@\n1 CHAR UTF-8\n" + Submitter + "0 @O1@ OBJE\n1 FILE a\n2 FORM jpg\n1 FILE b\n2 FORM mp4\n1 FILE c\n2 FORM image/png\n1 FILE d\n2 FORM ole\n1 FILE e\n2 FORM pcx\n0 TRLR\n",
+            [GedcomDiagnosticCode.ValueRewritten, GedcomDiagnosticCode.ValueRewritten, GedcomDiagnosticCode.ValueRewritten, GedcomDiagnosticCode.ValueRewritten]),
+
+        new(
+            "resn-70",
+            Head551 + "1 SUBM @U1@\n" + Submitter + "0 @I1@ INDI\n1 RESN confidential\n0 @I2@ INDI\n1 RESN LOCKED\n0 TRLR\n",
+            GedcomSpecVersion.Gedcom70,
+            Head70 + "1 SUBM @U1@\n" + Submitter + "0 @I1@ INDI\n1 RESN CONFIDENTIAL\n0 @I2@ INDI\n1 RESN LOCKED\n0 TRLR\n",
+            [GedcomDiagnosticCode.ValueRewritten]),
+        new(
+            "resn-551",
+            Head70 + "1 SUBM @U1@\n" + Submitter + "0 @I1@ INDI\n1 RESN CONFIDENTIAL\n0 @I2@ INDI\n1 RESN CONFIDENTIAL, LOCKED\n0 TRLR\n",
+            GedcomSpecVersion.Gedcom551,
+            Out551 + "1 SUBM @U1@\n1 CHAR UTF-8\n" + Submitter + "0 @I1@ INDI\n1 RESN confidential\n0 @I2@ INDI\n1 RESN confidential\n0 TRLR\n",
+            [GedcomDiagnosticCode.ValueRewritten, GedcomDiagnosticCode.ValueRewritten, GedcomDiagnosticCode.ValueNotConvertible]),
+        new(
+            "even-role-70",
+            Head551 + "1 SUBM @U1@\n" + Submitter + "0 @I1@ INDI\n1 SOUR @S1@\n2 EVEN BIRT\n3 ROLE (Witness)\n1 SOUR @S1@\n2 EVEN BIRT\n3 ROLE chil\n0 @S1@ SOUR\n0 TRLR\n",
+            GedcomSpecVersion.Gedcom70,
+            Head70 + "1 SUBM @U1@\n" + Submitter + "0 @I1@ INDI\n1 SOUR @S1@\n2 EVEN BIRT\n3 ROLE OTHER\n4 PHRASE Witness\n1 SOUR @S1@\n2 EVEN BIRT\n3 ROLE CHIL\n0 @S1@ SOUR\n0 TRLR\n",
+            [GedcomDiagnosticCode.ValueRewritten, GedcomDiagnosticCode.ValueRewritten]),
+
         // Ruling 16: a 7.0 @VOID@ pointer is dropped with its subtree for 5.5.1, one entry per pointer.
         new(
             "void-pointer-551",
@@ -306,6 +391,29 @@ public class ConversionTableTests
                 GedcomDiagnosticCode.VoidPointerDropped, GedcomDiagnosticCode.VoidPointerDropped, GedcomDiagnosticCode.VoidPointerDropped,
             ]),
     ];
+
+    // The drop of a value 5.5.1 cannot hold is reported at the dropped structure's own path.
+    [Fact]
+    public void DroppedEnumValueIsReportedAtItsTagPath()
+    {
+        var input = Head70 + "1 SUBM @U1@\n" + Submitter + "0 @I1@ INDI\n1 FAMC @F1@\n2 PEDI OTHER\n0 @F1@ FAM\n1 CHIL @I1@\n0 TRLR\n";
+
+        var (_, report) = Convert(input, GedcomSpecVersion.Gedcom551);
+
+        var entry = Assert.Single(report.Entries);
+        Assert.Equal(GedcomDiagnosticCode.ValueNotConvertible, entry.Code);
+        Assert.Equal("INDI.FAMC.PEDI", entry.TagPath);
+        Assert.Equal("@I1@", entry.RecordXref);
+    }
+
+    [Fact]
+    public void ValueInTargetSpellingIsNotReported()
+    {
+        var (output, report) = Convert(Head551 + "1 SUBM @U1@\n" + Submitter + "0 @I1@ INDI\n1 NAME A /B/\n2 TYPE AKA\n0 TRLR\n", GedcomSpecVersion.Gedcom70);
+
+        Assert.Contains("2 TYPE AKA\n", output, StringComparison.Ordinal);
+        Assert.Empty(report.Entries);
+    }
 
     public static TheoryData<string> RowIds()
     {

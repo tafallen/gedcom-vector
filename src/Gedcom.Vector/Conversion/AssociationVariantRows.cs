@@ -33,10 +33,16 @@ internal static class AssociationVariantRows
     /// 7.0 <c>ASSO.ROLE</c> to 5.5.1 <c>RELA</c>, which is free text: the enumeration word as written, except
     /// <c>OTHER</c>, which becomes its <c>PHRASE</c> (or <c>OTHER</c> without one). A <c>PHRASE</c> under any other
     /// role is dropped and reported with <see cref="GedcomDiagnosticCode.ValueNotConvertible"/>. A <c>ROLE</c> of any
-    /// other parent (a citation's event) is not touched.
+    /// other parent is not touched; a citation event's <c>ROLE</c> goes to <see cref="EnumRows.EventRoleTo551"/>.
     /// </summary>
     public static void RoleToRela(ConversionScope scope, GedcomStructure node)
     {
+        if (scope.Parent?.Tag == "EVEN")
+        {
+            EnumRows.EventRoleTo551(scope, node);
+            return;
+        }
+
         if (scope.Parent?.Tag != "ASSO")
         {
             return;

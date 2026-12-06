@@ -141,13 +141,30 @@ internal sealed class WriteContext : ILineWriterObserver, IDisposable
 
     /// <summary>
     /// Raises <see cref="GedcomDiagnosticCode.NotWrittenInVersion"/> for a level-0 extension <paramref name="record"/>
-    /// that is not written: a second <c>HEAD</c> or <c>TRLR</c>, since a file holds one of each (Ruling 6).
+    /// that is not written: a kept <c>HEAD</c> that gives way to a populated header built in code (Ruling 6).
     /// </summary>
     internal void ReportNotWritten(GedcomStructure record)
     {
         BeginRecord(record.Xref);
         Report(GedcomDiagnosticCode.NotWrittenInVersion, record.Tag);
     }
+
+    /// <summary>
+    /// Raises <see cref="GedcomDiagnosticCode.RepeatedHeaderOrTrailer"/> for a level-0 extension <paramref name="record"/>
+    /// that is not written: a repeated <c>HEAD</c> or <c>TRLR</c>, since a file holds one of each (Ruling 6).
+    /// </summary>
+    internal void ReportRepeated(GedcomStructure record)
+    {
+        BeginRecord(record.Xref);
+        Report(GedcomDiagnosticCode.RepeatedHeaderOrTrailer, record.Tag);
+    }
+
+    /// <summary>
+    /// Raises <see cref="GedcomDiagnosticCode.ContentNotWritable"/> at the current tag path (the element being written),
+    /// with <paramref name="member"/>, the member's tag or property name, as the message argument: content set in code
+    /// that no rule of the version written can write as it stands. Nothing is raised during the header dry run.
+    /// </summary>
+    internal void ReportNotWritable(string member) => Report(GedcomDiagnosticCode.ContentNotWritable, null, DiagnosticArguments.SafeTag(member));
 
     /// <summary>Returns whether a level-0 <paramref name="record"/> is a <c>HEAD</c> or <c>TRLR</c>, which the document writer places itself.</summary>
     internal static bool IsHeaderOrTrailer(GedcomStructure record) =>
@@ -387,7 +404,7 @@ internal sealed class WriteContext : ILineWriterObserver, IDisposable
         _path.Clear();
     }
 
-    private void Report(GedcomDiagnosticCode code, string suffix, string? tag)
+    private void Report(GedcomDiagnosticCode code, string? suffix, string? tag)
     {
         if (_quiet)
         {

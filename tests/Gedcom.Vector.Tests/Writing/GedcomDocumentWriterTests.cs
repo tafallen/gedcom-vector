@@ -79,9 +79,80 @@ public class GedcomDocumentWriterTests
 
         Assert.EndsWith("\n0 @I1@ INDI\n0 TRLR\n1 _Q q\n", text, StringComparison.Ordinal);
         Assert.DoesNotContain(Secret, text, StringComparison.Ordinal);
-        var dropped = Assert.Single(diagnostics, d => d.Code == GedcomDiagnosticCode.NotWrittenInVersion);
+        var dropped = Assert.Single(diagnostics, d => d.Code == GedcomDiagnosticCode.RepeatedHeaderOrTrailer);
         Assert.Equal("HEAD", dropped.TagPath);
         Assert.DoesNotContain(Secret, dropped.ToString(), StringComparison.Ordinal);
+        Assert.DoesNotContain(diagnostics, d => d.Code == GedcomDiagnosticCode.NotWrittenInVersion);
+    }
+
+    [Fact]
+    public void ARepeatedHeadOrTrailerHasItsOwnCode()
+    {
+        var document = Read("0 HEAD\n1 GEDC\n2 VERS 5.5.1\n0 @I1@ INDI\n0 HEAD\n1 _Z " + Secret + "\n0 TRLR\n1 _Q q\n0 TRLR\n1 _R " + Secret + "\n");
+
+        var (text, diagnostics) = WriteTwice(document);
+
+        Assert.EndsWith("\n0 @I1@ INDI\n0 TRLR\n1 _Q q\n", text, StringComparison.Ordinal);
+        Assert.DoesNotContain(Secret, text, StringComparison.Ordinal);
+        var repeated = diagnostics.Where(d => d.Code == GedcomDiagnosticCode.RepeatedHeaderOrTrailer).ToList();
+        Assert.Equal(["HEAD", "TRLR"], repeated.Select(d => d.TagPath).Order(StringComparer.Ordinal));
+        Assert.All(repeated, d => Assert.Equal(GedcomDiagnosticSeverity.Warning, d.Severity));
+        Assert.DoesNotContain(diagnostics, d => d.Code == GedcomDiagnosticCode.NotWrittenInVersion || d.ToString().Contains(Secret, StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void APopulatedHeaderWinsOverAKeptHeadExtension()
+    {
+        var document = Document(GedcomSpecVersion.Gedcom70);
+        document.Header.Copyright = "c";
+        var kept = new GedcomStructure { Tag = "HEAD" };
+        kept.Children.Add(new GedcomStructure { Tag = "_Z", Value = Secret });
+        document.ExtensionRecords.Add(new ExtensionRecord { Structure = kept });
+
+        var text = GedcomDocumentWriter.WriteToString(document, Lf, out var result);
+
+        Assert.StartsWith("0 HEAD\n1 GEDC\n2 VERS 7.0\n1 COPR c\n", text, StringComparison.Ordinal);
+        Assert.DoesNotContain(Secret, text, StringComparison.Ordinal);
+        var dropped = Assert.Single(NotHeader(result.Diagnostics));
+        Assert.Equal(GedcomDiagnosticCode.NotWrittenInVersion, dropped.Code);
+        Assert.Equal("HEAD", dropped.TagPath);
+    }
+
+    [Fact]
+    public void AnEmptyCodeBuiltHeaderGivesWayToAKeptHeadExtension()
+    {
+        var document = Document(GedcomSpecVersion.Gedcom70);
+        var kept = new GedcomStructure { Tag = "HEAD" };
+        kept.Children.Add(new GedcomStructure { Tag = "_Z", Value = "z" });
+        document.ExtensionRecords.Add(new ExtensionRecord { Structure = kept });
+
+        var text = GedcomDocumentWriter.WriteToString(document, Lf, out var result);
+
+        Assert.Equal("0 HEAD\n1 _Z z\n0 TRLR\n", text);
+        Assert.Empty(result.Diagnostics);
+    }
+
+    // IsPopulated compares every member with a new Header(); a member added to Header must be added there too.
+    [Fact]
+    public void IsPopulatedSeesEveryHeaderMember()
+    {
+        var members = typeof(Header).GetProperties().Select(p => p.Name).Order(StringComparer.Ordinal).ToList();
+        Assert.Equal(
+            ["CharacterSet", "CharacterSetVersion", "Copyright", "Destination", "Extensions", "FileName", "Format", "Language", "Note", "PlaceForm",
+                "Schema", "SourceOrder", "SourceSystem", "SubmissionXref", "SubmitterXref", "TransmissionDate"],
+            members);
+
+        Assert.False(GedcomDocumentWriter.IsPopulated(new Header()));
+        Assert.False(GedcomDocumentWriter.IsPopulated(new Header { Schema = { }, Extensions = { } }));
+        Header[] populated =
+        [
+            new() { CharacterSet = "" }, new() { CharacterSetVersion = "" }, new() { Copyright = "" }, new() { Destination = "" },
+            new() { Extensions = { new GedcomExtension { Structure = new GedcomStructure { Tag = "_X" } } } }, new() { FileName = "" },
+            new() { Format = new GedcomFormat() }, new() { Language = "" }, new() { Note = new NoteStructure() }, new() { PlaceForm = "" },
+            new() { Schema = { new SchemaTag("_X", "https://example.com/x") } }, new() { SourceOrder = 0 }, new() { SourceSystem = new HeaderSource() },
+            new() { SubmissionXref = "" }, new() { SubmitterXref = "" }, new() { TransmissionDate = new GedcomDate("") },
+        ];
+        Assert.All(populated, header => Assert.True(GedcomDocumentWriter.IsPopulated(header)));
     }
 
     [Fact]

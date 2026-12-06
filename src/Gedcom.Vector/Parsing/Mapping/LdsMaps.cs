@@ -86,12 +86,23 @@ internal static class LdsMaps
         }
     }
 
-    // STAT is the status value with the date it was set under it (DATE-exact: a TIME, never a PHRASE). The status date
-    // alone writes a bare STAT, which reads back as an empty status. The ordinance is one element for the status and the
-    // date, so this writes both; the rule of OrdinanceStatusMap names the same date for the map's completeness.
+    // STAT is the status value with the date it was set under it (DATE-exact: a TIME, never a PHRASE). The ordinance is
+    // one element for the status and the date, so this writes both; the rule of OrdinanceStatusMap names the same date
+    // for the map's completeness. A bare STAT is valid in neither version (7.0 ord-STAT takes an Enum payload, 5.5.1 an
+    // LDS date status word), so a status date without a status has no form: reported, not written.
     private static void WriteStatus(LdsOrdinance ordinance, WriteScope scope)
     {
-        var line = scope.Line(ordinance.Status?.Raw ?? (ordinance.StatusDate is null ? null : string.Empty));
+        if (ordinance.Status is not { } status)
+        {
+            if (ordinance.StatusDate is not null)
+            {
+                scope.NotWritable("DATE");
+            }
+
+            return;
+        }
+
+        var line = scope.Line(status.Raw);
         if (!line.IsWritten || ordinance.StatusDate is not { } date)
         {
             return;

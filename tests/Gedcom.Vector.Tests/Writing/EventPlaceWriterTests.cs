@@ -73,7 +73,7 @@ public class EventPlaceWriterTests
     [Fact]
     public void OrdinanceMembersOfTheOtherVersionAreReported()
     {
-        var document = Read(Head551 + "0 @I1@ INDI\n1 BAPL\n2 TEMP SLAKE\n0 TRLR\n");
+        var document = Read(Head551 + "0 @I1@ INDI\n1 BAPL\n2 TEMP SLAKE\n2 STAT COMPLETED\n0 TRLR\n");
         var ordinance = document.Individuals[0].LdsOrdinances[0];
         ordinance.Date = new GedcomDate("1990") { Phrase = "p" };
         ordinance.StatusDate = new GedcomDate("1991") { Phrase = "q" };
@@ -83,7 +83,7 @@ public class EventPlaceWriterTests
         Assert.DoesNotContain("PHRASE", text, StringComparison.Ordinal);
         var paths = result.Diagnostics.Where(d => d.Code == GedcomDiagnosticCode.NotWrittenInVersion).Select(d => d.TagPath).Order().ToList();
         Assert.Equal(["INDI.BAPL.DATE.PHRASE", "INDI.BAPL.STAT.DATE.PHRASE"], paths);
-        Assert.Contains("2 STAT\n3 DATE 1991", text, StringComparison.Ordinal);
+        Assert.Contains("2 STAT COMPLETED\n3 DATE 1991", text, StringComparison.Ordinal);
     }
 
     [Fact]

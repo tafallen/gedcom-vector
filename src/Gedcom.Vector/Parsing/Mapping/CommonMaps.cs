@@ -190,12 +190,18 @@ internal static class CommonMaps
     /// Writes a scalar that may carry a 7.0 <c>PHRASE</c> (<c>NAME.TYPE</c>, <c>PEDI</c>, <c>ROLE</c>, <c>AGE</c> and the
     /// like): the line with <paramref name="raw"/>, then the phrase as a leaf. In 5.5.1 a phrase is not written and raises
     /// <see cref="Diagnostics.GedcomDiagnosticCode.NotWrittenInVersion"/> at <c>PHRASE</c> (Ruling 5). A null
-    /// <paramref name="raw"/> writes nothing, phrase included.
+    /// <paramref name="raw"/> writes nothing, phrase included: a phrase without its value has no form, so it raises
+    /// <see cref="Diagnostics.GedcomDiagnosticCode.ContentNotWritable"/>.
     /// </summary>
     internal static void WritePhrased(WriteScope scope, string? raw, string? phrase)
     {
         if (raw is null)
         {
+            if (phrase is not null)
+            {
+                scope.NotWritable("PHRASE");
+            }
+
             return;
         }
 

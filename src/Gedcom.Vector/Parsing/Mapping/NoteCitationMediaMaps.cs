@@ -61,7 +61,15 @@ internal static class NoteCitationMediaMaps
             note.Translations.Add(scope.Context.Element(child, scope, new NoteTranslation { Text = child.Value }, NoteTranslationMap)),
             under: ["NOTE"],
             write: static (note, scope) => scope.Elements(note.TranslationsOrNull, NoteTranslationMap, static translation => translation.Text))
-        .AddCitations(GedcomVersions.V70, ["NOTE"]);
+        .AddCitations(GedcomVersions.V70, ["NOTE"])
+        .CheckWrite(static (note, _, context) =>
+        {
+            // A pointer note's line holds the pointer, so text set beside it has nowhere to go.
+            if (note.SharedNoteXref is not null && note.Text is not null)
+            {
+                context.ReportNotWritable("Text");
+            }
+        });
 
     /// <summary>The children of a source extract, <c>TEXT</c>: the 7.0 <c>MIME</c> and <c>LANG</c>.</summary>
     internal static readonly StructureMap<SourceText> SourceTextMap = new StructureMap<SourceText>("TEXT")
@@ -411,15 +419,42 @@ internal static class NoteCitationMediaMaps
     // The FORM line with its medium: 7.0 MEDI (with its PHRASE). In 5.5.1 the grammar prints MEDI under an embedded link's
     // FORM and TYPE under the record's; neither has a phrase, so one is reported. The FORM of a record's FILE is a level 2 line, an
     // embedded link's is deeper, so the level tells them apart.
+    // The medium hangs on the FORM line and its phrase on the medium, so without the line above each has no form.
     private static void WriteFileFormat(MultimediaFile file, WriteScope scope)
     {
+        var mediumTag = scope.Context.Versions == GedcomVersions.V70 || scope.Level > 2 ? "MEDI" : "TYPE";
         var line = scope.Line(file.Format);
-        if (!line.IsWritten || file.Medium is not { } medium)
+        if (file.Format is null)
+        {
+            if (file.Medium is not null)
+            {
+                scope.NotWritable(mediumTag);
+            }
+
+            if (file.MediumPhrase is not null)
+            {
+                scope.NotWritable("PHRASE");
+            }
+
+            return;
+        }
+
+        if (!line.IsWritten)
         {
             return;
         }
 
-        var leaf = line.Leaf(scope.Context.Versions == GedcomVersions.V70 || scope.Level > 2 ? "MEDI" : "TYPE", medium.Raw);
+        if (file.Medium is not { } medium)
+        {
+            if (file.MediumPhrase is not null)
+            {
+                scope.NotWritable("PHRASE");
+            }
+
+            return;
+        }
+
+        var leaf = line.Leaf(mediumTag, medium.Raw);
         CommonMaps.WritePhrase(scope, leaf, file.MediumPhrase);
     }
 

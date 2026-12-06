@@ -9,8 +9,8 @@ namespace Gedcom.Vector.Writing;
 /// Writes a <see cref="GedcomDocument"/> as GEDCOM text in its own version, or in the other one through
 /// <see cref="GedcomVersionConverter"/> when <see cref="GedcomWriteOptions.TargetVersion"/> differs, with the mapping rules' write delegates.
 /// Level 0 is <c>HEAD</c> first, then the records and extension records in their order, then <c>0 TRLR</c>
-/// (Ruling 6); a <c>HEAD</c> or <c>TRLR</c> the reader kept as an extension record takes the header's or trailer's place
-/// instead of being written in its own, and a repeat of either is reported and not written. In 7.0 the body is buffered
+/// (Ruling 6); a <c>HEAD</c> or <c>TRLR</c> the reader kept as an extension record takes the place of an empty header or
+/// of the bare trailer instead of being written in its own, and a repeat of either is reported and not written. In 7.0 the body is buffered
 /// in pooled chunks and <c>HEAD</c> is written last, into its own buffer, after a collect-only dry run of it, so that
 /// <c>HEAD.SCHMA</c> can declare the extension URIs used anywhere. 5.5.1 has no <c>SCHMA</c>: its header is written
 /// first and, when writing to a stream, the text is streamed through one pooled chunk, so memory does not grow with the
@@ -92,9 +92,11 @@ internal static class GedcomDocumentWriter
 
     // A HEAD or TRLR the reader kept as an extension record (a HEAD with an xref or payload, a TRLR with substructures,
     // or a repeat of either) is never written in place, so the file keeps one header first and one trailer last. The
-    // first kept HEAD stands in for a header that was never read (no SourceOrder: the reader rejected the file's HEAD,
-    // or the model was not mapped); the first kept TRLR stands in for the bare trailer. Any other is reported with
-    // NotWrittenInVersion and not written.
+    // first kept HEAD stands in for a header that is empty (the reader rejected the file's HEAD, or the model was not
+    // mapped, or the document was built in code without one); the first kept TRLR stands in for the bare trailer. A HEAD
+    // that gives way to a populated header built in code (no SourceOrder) is reported with NotWrittenInVersion; a HEAD
+    // beside a header that was read, and any further HEAD or TRLR, is a repeat, reported with RepeatedHeaderOrTrailer.
+    // Neither is written.
     private static (GedcomStructure? Header, GedcomStructure? Trailer) FindKeptHeaderAndTrailer(GedcomDocument document, WriteContext context)
     {
         var records = document.ExtensionRecordsOrNull;
@@ -104,6 +106,8 @@ internal static class GedcomDocumentWriter
         }
 
         var headerWasRead = document.Header.SourceOrder is not null;
+        var headerIsPopulated = IsPopulated(document.Header);
+        var headerSeen = false;
         GedcomStructure? header = null;
         GedcomStructure? trailer = null;
         foreach (var record in records)
@@ -114,9 +118,17 @@ internal static class GedcomDocumentWriter
                 continue;
             }
 
-            if (structure.Tag == "HEAD" && header is null && !headerWasRead)
+            if (structure.Tag == "HEAD" && !headerSeen && !headerWasRead)
             {
-                header = structure;
+                headerSeen = true;
+                if (headerIsPopulated)
+                {
+                    context.ReportNotWritten(structure);
+                }
+                else
+                {
+                    header = structure;
+                }
             }
             else if (structure.Tag == "TRLR" && trailer is null)
             {
@@ -124,12 +136,35 @@ internal static class GedcomDocumentWriter
             }
             else
             {
-                context.ReportNotWritten(structure);
+                context.ReportRepeated(structure);
             }
         }
 
         return (header, trailer);
     }
+
+    /// <summary>
+    /// Returns whether <paramref name="header"/> differs from a new <see cref="Header"/> in any member: one that was read
+    /// (it has a <see cref="GedcomElement.SourceOrder"/>) or one built in code with content. Such a header is written
+    /// rather than a <c>HEAD</c> kept as an extension record.
+    /// </summary>
+    internal static bool IsPopulated(Header header) =>
+        header.SourceOrder is not null
+        || header.SourceSystem is not null
+        || header.Destination is not null
+        || header.TransmissionDate is not null
+        || header.SubmitterXref is not null
+        || header.SubmissionXref is not null
+        || header.FileName is not null
+        || header.Copyright is not null
+        || header.Format is not null
+        || header.CharacterSet is not null
+        || header.CharacterSetVersion is not null
+        || header.Language is not null
+        || header.PlaceForm is not null
+        || header.Note is not null
+        || header.SchemaOrNull is { Count: > 0 }
+        || header.ExtensionCount > 0;
 
     // Only 7.0 has SCHMA, the one header part that depends on the records, so a 5.5.1 header is written first.
     private static bool HeaderFirst(GedcomSpecVersion version) => version == GedcomSpecVersion.Gedcom551;

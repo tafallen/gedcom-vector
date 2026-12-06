@@ -44,6 +44,8 @@ public class DiagnosticSeverityTableTests
         [GedcomDiagnosticCode.NotWrittenInVersion] = GedcomDiagnosticSeverity.Warning,
         [GedcomDiagnosticCode.PointerFlagOnText] = GedcomDiagnosticSeverity.Warning,
         [GedcomDiagnosticCode.LineLengthExceeded] = GedcomDiagnosticSeverity.Info,
+        [GedcomDiagnosticCode.ContentNotWritable] = GedcomDiagnosticSeverity.Warning,
+        [GedcomDiagnosticCode.RepeatedHeaderOrTrailer] = GedcomDiagnosticSeverity.Warning,
         [GedcomDiagnosticCode.NotInTargetVersion] = GedcomDiagnosticSeverity.Warning,
         [GedcomDiagnosticCode.KeptAsExtension] = GedcomDiagnosticSeverity.Info,
         [GedcomDiagnosticCode.RecordCreated] = GedcomDiagnosticSeverity.Info,

@@ -34,6 +34,14 @@ internal enum PointerShape
 /// <param name="scope">The read context, the child's index among its siblings and the child's structure type id.</param>
 internal delegate void ChildMapper<in T>(T parent, GedcomStructure child, MapScope scope);
 
+/// <summary>
+/// Checks, when <paramref name="parent"/> of type <paramref name="typeId"/> is written, for members its rules cannot write
+/// as they stand, and reports each with <see cref="WriteContext.ReportNotWritable"/> at the element's tag path. The
+/// write side of a member that no rule's writer sees (a family pointer on an event type that takes none).
+/// </summary>
+/// <typeparam name="T">The parent model type.</typeparam>
+internal delegate void WriteCheck<in T>(T parent, string typeId, WriteContext context);
+
 /// <summary>One row of a <see cref="StructureMap"/>: a child tag the parent's model holds, and where it applies.</summary>
 internal abstract class ChildRule
 {
@@ -294,6 +302,7 @@ internal sealed class StructureMap<T> : StructureMap
     private readonly List<ChildRule<T>> _rules = [];
     private FrozenDictionary<string, ChildRule<T>[]>? _byTag;
     private WritePlan[] _writePlans = [];
+    private WriteCheck<T>? _writeCheck;
 
     /// <summary>Creates an empty map serving <paramref name="servedTypeIds"/>.</summary>
     public StructureMap(params string[] servedTypeIds)
@@ -416,6 +425,25 @@ internal sealed class StructureMap<T> : StructureMap
         return Add(tag, typeId, versions, map, single, pointer, target, under);
     }
 
+    /// <summary>
+    /// Sets the check <see cref="WriteChildren"/> runs on each element before its rules write it, for members no rule
+    /// can write as they stand (see <see cref="WriteCheck{T}"/>). At most one per map.
+    /// </summary>
+    /// <param name="check">The check; a static lambda.</param>
+    /// <returns>This map.</returns>
+    /// <exception cref="InvalidOperationException">The map already has a check, is a parts map, or has been used.</exception>
+    public StructureMap<T> CheckWrite(WriteCheck<T> check)
+    {
+        ArgumentNullException.ThrowIfNull(check);
+        if (PartsModel || _writeCheck is not null || Volatile.Read(ref _byTag) is not null)
+        {
+            throw new InvalidOperationException("A write check belongs to an element map, one per map, set before the map is used.");
+        }
+
+        _writeCheck = check;
+        return this;
+    }
+
     /// <inheritdoc/>
     public override ChildRule? FindRule(string tag, GedcomVersions version, string parentTypeId) => Find(tag, version, parentTypeId);
 
@@ -434,11 +462,15 @@ internal sealed class StructureMap<T> : StructureMap
     /// Writes the children of <paramref name="parent"/>, a structure of type <paramref name="typeId"/>, at
     /// <paramref name="level"/>:
     /// <list type="number">
+    /// <item>The map's <see cref="CheckWrite">write check</see>, if any, reports members no rule can write as they stand
+    /// (<see cref="GedcomDiagnosticCode.ContentNotWritable"/>).</item>
     /// <item>Each rule that applies in the version written under <paramref name="typeId"/> runs its writer, in declaration
     /// order: scalars are written at once, elements queued.</item>
-    /// <item>A rule that applies only in the other version, whose tag has no rule in the version written and whose
-    /// <see cref="ChildRule.WrittenInOtherVersionAs"/> names no rule there, runs in probe mode; if it would write anything,
-    /// <see cref="GedcomDiagnosticCode.NotWrittenInVersion"/> is raised at its tag and nothing is written (Ruling 5).</item>
+    /// <item>A rule that applies in the other version under <paramref name="typeId"/>, or in either version under
+    /// <paramref name="pairedTypeId"/>, whose tag has no rule in the version written under <paramref name="typeId"/> and
+    /// whose <see cref="ChildRule.WrittenInOtherVersionAs"/> names no rule there, runs in probe mode; if it would write
+    /// anything, <see cref="GedcomDiagnosticCode.NotWrittenInVersion"/> is raised at its tag and nothing is written
+    /// (Ruling 5).</item>
     /// <item>The parent's extensions (for the document, its extension records) are queued.</item>
     /// <item>The queue is written: items with a <c>SourceOrder</c> in ascending order, ties in queue order, then the items
     /// without one in queue order.</item>
@@ -447,6 +479,7 @@ internal sealed class StructureMap<T> : StructureMap
     internal void WriteChildren(T parent, string typeId, WriteContext context, int level, string? pairedTypeId = null)
     {
         context.OpenQueue(level);
+        _writeCheck?.Invoke(parent, typeId, context);
         foreach (var step in GetWritePlan(typeId, pairedTypeId, context.Versions))
         {
             var rule = step.Rule;
@@ -500,7 +533,6 @@ internal sealed class StructureMap<T> : StructureMap
     private WriteStep[] BuildWritePlan(string typeId, string? pairedTypeId, GedcomVersions versions)
     {
         _ = Volatile.Read(ref _byTag) ?? Freeze();
-        var other = versions ^ GedcomVersions.Both;
         var steps = new List<WriteStep>();
         foreach (var rule in _rules)
         {
@@ -513,7 +545,7 @@ internal sealed class StructureMap<T> : StructureMap
             {
                 steps.Add(new WriteStep(rule, Probe: false));
             }
-            else if ((rule.AppliesTo(other, typeId) || (pairedTypeId is not null && rule.AppliesTo(other, pairedTypeId))) && IsProbed(rule, versions, typeId))
+            else if (IsProbed(rule, versions, typeId, pairedTypeId))
             {
                 steps.Add(new WriteStep(rule, Probe: true));
             }
@@ -526,10 +558,13 @@ internal sealed class StructureMap<T> : StructureMap
 
     private sealed record WritePlan(string TypeId, string? PairedTypeId, GedcomVersions Versions, WriteStep[] Steps);
 
-    // An other-version rule is probed unless the version written has a rule for its tag, or for the tag it is written
-    // under there.
-    private bool IsProbed(ChildRule<T> rule, GedcomVersions versions, string typeId) =>
-        Find(rule.Tag, versions, typeId) is null
+    // A rule that does not apply in the version written under typeId is probed when it holds content of this element's
+    // other forms: a rule of the other version under typeId, or a rule of either version under the paired type id (the
+    // 7.0 SNOTE pointer pairs with NOTE, whose 7.0 MIME, LANG, TRAN and SOUR the pointer form cannot hold). It is not
+    // probed when the version written has a rule for its tag here, or for the tag it is written under there.
+    private bool IsProbed(ChildRule<T> rule, GedcomVersions versions, string typeId, string? pairedTypeId) =>
+        (rule.AppliesTo(versions ^ GedcomVersions.Both, typeId) || (pairedTypeId is not null && rule.AppliesTo(GedcomVersions.Both, pairedTypeId)))
+        && Find(rule.Tag, versions, typeId) is null
         && (rule.WrittenInOtherVersionAs is not { } writtenAs || Find(writtenAs, versions, typeId) is null);
 
     /// <summary>

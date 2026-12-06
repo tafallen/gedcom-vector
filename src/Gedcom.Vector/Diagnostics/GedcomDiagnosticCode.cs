@@ -129,6 +129,15 @@ public enum GedcomDiagnosticCode
     LineLengthExceeded = 4004,
 
     /// <summary>
+    /// A model member set in code holds content that no rule of the written GEDCOM version can write as it stands (for
+    /// example a status date without a status, or a medium without a format); it was not written (Warning).
+    /// </summary>
+    ContentNotWritable = 4005,
+
+    /// <summary>A file holds one header and one trailer; a repeated <c>HEAD</c> or <c>TRLR</c> was not written (Warning).</summary>
+    RepeatedHeaderOrTrailer = 4006,
+
+    /// <summary>
     /// A structure is not defined in the target GEDCOM version of a conversion; it was dropped with its substructures
     /// (Warning).
     /// </summary>

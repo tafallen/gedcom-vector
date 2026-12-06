@@ -59,7 +59,8 @@ internal static class EventMaps
         .Add("FAMC", "FAMC", GedcomVersions.Both, MapBirthFamily, single: true, pointer: PointerShape.Required, target: RecordKind.Family, under: ["BIRT", "CHR"],
             write: static (individualEvent, scope) => scope.Pointer(individualEvent.FamilyXref))
         .Add("FAMC", "ADOP-FAMC", GedcomVersions.Both, MapAdoptionFamily, single: true, pointer: PointerShape.Required, target: RecordKind.Family, under: ["ADOP"],
-            write: WriteAdoptionFamily);
+            write: WriteAdoptionFamily)
+        .CheckWrite(CheckFamily);
 
     /// <summary>The children of an individual attribute, for the 14 attribute type ids: the shared detail rules and <c>AGE</c>.</summary>
     internal static readonly StructureMap<IndividualAttributeStructure> IndividualAttributeMap = new StructureMap<IndividualAttributeStructure>(IndividualAttributeIds)
@@ -220,7 +221,7 @@ internal static class EventMaps
     }
 
     // FAMC under ADOP: the family pointer, with the parent who adopted (ADOP) and its 7.0 PHRASE as nested leaves. No
-    // pointer, no line: the adopter alone has nowhere to go.
+    // pointer, no line: the adopter alone has nowhere to go (CheckFamily reports it).
     private static void WriteAdoptionFamily(IndividualEvent individualEvent, WriteScope scope)
     {
         var line = scope.Line(individualEvent.FamilyXref, isPointer: true);
@@ -231,6 +232,28 @@ internal static class EventMaps
 
         var adopterLine = line.Leaf("ADOP", adopter.Raw);
         CommonMaps.WritePhrase(scope, adopterLine, individualEvent.AdoptedByPhrase);
+    }
+
+    // The family pointer is written only where a FAMC rule applies (BIRT, CHR, ADOP), and the adopter and its phrase only
+    // under the ADOP event's FAMC line, so set anywhere else they have no form.
+    private static void CheckFamily(IndividualEvent individualEvent, string typeId, WriteContext context)
+    {
+        var familyRule = individualEvent.FamilyXref is null ? null : IndividualEventMap.FindRule("FAMC", context.Versions, typeId);
+        if (individualEvent.FamilyXref is not null && familyRule is null)
+        {
+            context.ReportNotWritable("FAMC");
+        }
+
+        var adopterLine = familyRule is not null && string.Equals(familyRule.TypeId, "ADOP-FAMC", StringComparison.Ordinal);
+        if (individualEvent.AdoptedBy is not null && !adopterLine)
+        {
+            context.ReportNotWritable("ADOP");
+        }
+
+        if (individualEvent.AdoptedByPhrase is not null && !(adopterLine && individualEvent.AdoptedBy is not null))
+        {
+            context.ReportNotWritable("PHRASE");
+        }
     }
 
     // FAMC under BIRT and CHR: a family pointer with no standard substructures, so one with any is kept whole.

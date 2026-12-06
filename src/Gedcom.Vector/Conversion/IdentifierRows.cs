@@ -48,7 +48,7 @@ internal static class IdentifierRows
         if (tag is not null && node.Value is not null && scope.Parent is { } parent && Allows551(parent.Tag, tag) && !HasChild(parent, tag))
         {
             node.Tag = tag;
-            node.Children.RemoveAll(static c => c.Tag == "TYPE");
+            node.Children.RemoveAll(static c => c.Tag == "TYPE" && c.ChildCount == 0);
             scope.Report(GedcomDiagnosticCode.IdentifierConverted, ConversionAction.Transformed);
             return;
         }

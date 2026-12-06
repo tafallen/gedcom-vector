@@ -20,10 +20,11 @@ internal static class AssociationVariantRows
         var text = node.Value;
         node.Tag = "ROLE";
         node.Value = Other;
-        node.Children.Clear();
+
+        // The PHRASE comes first; RELA's own substructures follow, for the loss sweep to judge.
         if (!string.IsNullOrEmpty(text))
         {
-            node.Children.Add(new GedcomStructure { Tag = "PHRASE", Value = text });
+            node.Children.Insert(0, new GedcomStructure { Tag = "PHRASE", Value = text });
         }
 
         scope.Report(GedcomDiagnosticCode.TagRenamed, ConversionAction.Transformed);
@@ -92,7 +93,7 @@ internal static class AssociationVariantRows
         node.Tag = language is not null && HasLatinScript(language) ? "ROMN" : "FONE";
         if (lang is not null)
         {
-            if (string.IsNullOrEmpty(language))
+            if (string.IsNullOrEmpty(language) && lang.ChildCount == 0)
             {
                 node.Children.Remove(lang);
             }
@@ -117,6 +118,7 @@ internal static class AssociationVariantRows
         }
         else
         {
+            lang.Children.AddRange(type.Children);
             node.Children[node.Children.IndexOf(type)] = lang;
         }
 

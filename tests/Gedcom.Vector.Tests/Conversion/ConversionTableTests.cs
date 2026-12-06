@@ -257,6 +257,34 @@ public class ConversionTableTests
             Out551 + "1 SUBM @U1@\n1 CHAR UTF-8\n" + Submitter + "0 @I1@ INDI\n1 SOUR @S1@\n2 EVEN BIRT\n3 ROLE (Witness)\n1 SOUR @S1@\n2 EVEN BIRT\n3 ROLE HUSB\n1 SOUR @S1@\n2 EVEN BIRT\n3 ROLE (WITN)\n0 @S1@ SOUR\n0 TRLR\n",
             [GedcomDiagnosticCode.ValueRewritten, GedcomDiagnosticCode.ValueRewritten]),
 
+        // An extension under RELA, or under a FONE TYPE, is carried to the new structure and kept, not lost silently.
+        new(
+            "rela-70",
+            Head551 + "1 SUBM @U1@\n" + Submitter + "0 @I1@ INDI\n1 ASSO @I2@\n2 RELA Godfather\n3 _X 1\n0 @I2@ INDI\n0 TRLR\n",
+            GedcomSpecVersion.Gedcom70,
+            Head70 + "1 SUBM @U1@\n" + Submitter + "0 @I1@ INDI\n1 ASSO @I2@\n2 ROLE OTHER\n3 PHRASE Godfather\n3 _X 1\n0 @I2@ INDI\n0 TRLR\n",
+            [GedcomDiagnosticCode.TagRenamed]),
+        new(
+            "fone-70",
+            Head551 + "1 SUBM @U1@\n" + Submitter + "0 @I1@ INDI\n1 NAME Ann /Smith/\n2 FONE a\n3 TYPE kana\n4 _X 1\n0 TRLR\n",
+            GedcomSpecVersion.Gedcom70,
+            Head70 + "1 SUBM @U1@\n" + Submitter + "0 @I1@ INDI\n1 NAME Ann /Smith/\n2 TRAN a\n3 LANG ja-Kana\n4 _X 1\n0 TRLR\n",
+            [GedcomDiagnosticCode.TagRenamed]),
+
+        // 7.0-only words survive a round trip as words, not as OTHER with a PHRASE.
+        new(
+            "name-type-70",
+            Head551 + "1 SUBM @U1@\n" + Submitter + "0 @I1@ INDI\n1 NAME A /B/\n2 TYPE professional\n0 TRLR\n",
+            GedcomSpecVersion.Gedcom70,
+            Head70 + "1 SUBM @U1@\n" + Submitter + "0 @I1@ INDI\n1 NAME A /B/\n2 TYPE PROFESSIONAL\n0 TRLR\n",
+            [GedcomDiagnosticCode.ValueRewritten]),
+        new(
+            "even-role-70",
+            Head551 + "1 SUBM @U1@\n" + Submitter + "0 @I1@ INDI\n1 SOUR @S1@\n2 EVEN BIRT\n3 ROLE (WITN)\n0 @S1@ SOUR\n0 TRLR\n",
+            GedcomSpecVersion.Gedcom70,
+            Head70 + "1 SUBM @U1@\n" + Submitter + "0 @I1@ INDI\n1 SOUR @S1@\n2 EVEN BIRT\n3 ROLE WITN\n0 @S1@ SOUR\n0 TRLR\n",
+            [GedcomDiagnosticCode.ValueRewritten]),
+
         // Ruling 13: ROMN and FONE become TRAN with a LANG; the TYPE text is lost unless it is kana or hangul.
         new(
             "romn-70",

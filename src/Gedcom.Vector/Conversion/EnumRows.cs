@@ -27,6 +27,12 @@ internal static class EnumRows
             return;
         }
 
+        if (EnumSpellingTable.Find(EnumSpellingTable.NameTypes70Only, node.Value) is { } only)
+        {
+            Rewrite(scope, node, only.ToUpperInvariant());
+            return;
+        }
+
         node.Children.Add(new GedcomStructure { Tag = "PHRASE", Value = node.Value });
         node.Value = Other;
         scope.Report(GedcomDiagnosticCode.PhraseMerged, ConversionAction.Transformed);
@@ -161,6 +167,12 @@ internal static class EnumRows
         else if (value.Length >= 2 && value[0] == '(' && value[^1] == ')')
         {
             var text = value[1..^1].Trim();
+            if (EnumSpellingTable.Find(EnumSpellingTable.EventRoles70Only, text) is { } only)
+            {
+                Rewrite(scope, node, only);
+                return;
+            }
+
             node.Value = Other;
             if (text.Length > 0)
             {

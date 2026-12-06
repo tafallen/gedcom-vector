@@ -22,10 +22,10 @@ Gedcom.Vector is the fastest, most efficient GEDCOM library for .NET available t
 | **1.x API** (`GedcomImportAdapter`, `GedcomExportWriter`, `GedcomTreeContext`, `GedcomBuilder`, GEDZIP) | ✅ | ✅ unchanged, apart from the fixes in the [release notes](docs/release-notes/2.0.0.md) |
 | **Typed model** (`Gedcom.Vector.Model`: `GedcomDocument`, `Individual`, `Family`, sources, repositories, notes, media, submitters, LDS ordinances, 7.0 `NO`, ...) | ❌ | ✅ public |
 | **Dates** (four calendars, Julian Day sort ranges), times and ages | ❌ | ✅ public |
-| **Diagnostics** (38 codes with line, record and tag path, never the value) | ❌ | ✅ public |
+| **Diagnostics** (38 codes in preview.1, 49 with conversion; line, record and tag path, never the value) | ❌ | ✅ public |
 | **Raw structures** (`GedcomStructure` with an exact text round trip) | ❌ | ✅ public |
 | **Lossless reader and same-version writer** for the typed model | ❌ | ⏳ built and tested; internal until a later preview |
-| **5.5.1 ↔ 7.0 conversion** of the typed model | ❌ | ⏳ planned |
+| **5.5.1 ↔ 7.0 conversion** of the typed model, with a report of every change and loss | ❌ | ⏳ built and tested after preview.1; internal until a later preview |
 
 Install the preview with:
 
@@ -33,7 +33,7 @@ Install the preview with:
 dotnet add package Gedcom.Vector --prerelease
 ```
 
-The road to 2.0.0: version conversion, then porting `GedcomTreeContext`, the builder and GEDZIP onto the new model and making the new reader and writer public (this is where the breaking changes land), then the corpus and validator work, and a final performance pass. The [release notes](docs/release-notes/2.0.0.md) track every change.
+The road to 2.0.0: version conversion (built, in the next preview), then porting `GedcomTreeContext`, the builder and GEDZIP onto the new model and making the new reader and writer public (this is where the breaking changes land), then the corpus and validator work, and a final performance pass. The [release notes](docs/release-notes/2.0.0.md) track every change.
 
 ---
 
@@ -41,11 +41,11 @@ The road to 2.0.0: version conversion, then porting `GedcomTreeContext`, the bui
 
 | Core Engine | Fluent Relationship Context | Specification & Formats |
 | :--- | :--- | :--- |
-| **SIMD Tokenizer**: `SearchValues<char>` line splitting. | **$O(1)$ Relationship Traversal**: about 300x faster than LINQ scans. | **Dual Spec Support**: GEDCOM 5.5.1 and 7.0 / 7.0.x. |
+| **SIMD Tokenizer**: `SearchValues<char>` line splitting. | **$O(1)$ Relationship Traversal**: about 310x faster than LINQ scans. | **Dual Spec Support**: GEDCOM 5.5.1 and 7.0 / 7.0.x. |
 | **Single-Pass Parser**: Low-allocation level-0 streaming reader. | **$O(1)$ Incremental Mutability**: Instant add, update, and delete. | **GEDZIP (.gdz) Support**: Read and write zip container archives. |
-| **Direct UTF-8 Exporter**: Formats byte spans directly (>2.5M records/sec). | **Span String Pooling**: Deduplicates dates, places, and names. | **Encoding Auto-Detect**: UTF-8, UTF-16, ANSEL, ANSI (Windows-1252). |
+| **Direct UTF-8 Exporter**: Formats byte spans directly (about 3.9M records/sec). | **Span String Pooling**: Deduplicates dates, places, and names. | **Encoding Auto-Detect**: UTF-8, UTF-16, ANSEL, ANSI (Windows-1252). |
 
-**New in 2.0:** a lossless typed model with every GEDCOM 5.5.1 and 7.0 structure, unknown and vendor (`_TAG`) structures kept verbatim in their original position, calendar-aware dates that sort across calendars, and structured diagnostics that are safe to log.
+**New in 2.0:** a lossless typed model with every GEDCOM 5.5.1 and 7.0 structure, unknown and vendor (`_TAG`) structures kept verbatim in their original position, calendar-aware dates that sort across calendars, structured diagnostics that are safe to log, and conversion between 5.5.1 and 7.0 that reports every change and loss.
 
 ---
 
@@ -218,7 +218,7 @@ BenchmarkDotNet results for the `2.0.0-preview.1` code on .NET 10, measured in b
 | Method | Mean | Allocated | Throughput |
 | :--- | ---: | ---: | ---: |
 | **MeasureParsingGedcomVector** | **3.10 ms** | **2.68 MB** | ~1.9M records/sec |
-| **MeasureExporting** | **1.54 ms** | **4.79 MB** | **>2.5M records/sec** |
+| **MeasureExporting** | **1.54 ms** | **4.79 MB** | **~3.9M records/sec** |
 
 The 1.x parser keeps a flat subset of the file (individuals, families, events and media); a parse and export of the benchmark file drops the `GIVN`, `SURN` and header `SOUR` lines.
 

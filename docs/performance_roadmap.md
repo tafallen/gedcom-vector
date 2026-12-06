@@ -35,7 +35,7 @@ Same-session BenchmarkDotNet runs on 2026-12-05 (.NET 10, the `2.0.0-preview.1` 
 | Method | 1.3.2 on .NET 8 | 2.0.0-preview.1 | Allocated | Throughput |
 | :--- | ---: | ---: | ---: | ---: |
 | **MeasureParsingGedcomVector** | 3.06 ms | **3.10 ms** | **2.68 MB** | ~1.9M records/sec |
-| **MeasureExporting** | 1.64 ms | **1.54 ms** | **4.79 MB** | **>2.5M records/sec** |
+| **MeasureExporting** | 1.64 ms | **1.54 ms** | **4.79 MB** | **~3.9M records/sec** |
 
 ### 2. 2.0 Lossless Read & Write (`GedcomDocument`, internal in preview.1)
 

@@ -104,6 +104,67 @@ public class ConversionTableTests
             Out551 + "1 SUBM @U1@\n1 CHAR UTF-8\n" + Submitter + "1 LANG German\n0 TRLR\n",
             [GedcomDiagnosticCode.ValueRewritten, GedcomDiagnosticCode.ValueNotConvertible]),
 
+        // Ruling 5: AFN, RFN and RIN become EXID with a TYPE naming them.
+        new(
+            "afn-70",
+            Head551 + "1 SUBM @U1@\n" + Submitter + "0 @I1@ INDI\n1 AFN 1234\n0 TRLR\n",
+            GedcomSpecVersion.Gedcom70,
+            Head70 + "1 SUBM @U1@\n" + Submitter + "0 @I1@ INDI\n1 EXID 1234\n2 TYPE https://gedcom.io/terms/v7/AFN\n0 TRLR\n",
+            [GedcomDiagnosticCode.IdentifierConverted]),
+        new(
+            "rfn-70",
+            Head551 + "1 SUBM @U1@\n" + Submitter + "1 RFN srv:1\n0 TRLR\n",
+            GedcomSpecVersion.Gedcom70,
+            Head70 + "1 SUBM @U1@\n" + Submitter + "1 EXID srv:1\n2 TYPE https://gedcom.io/terms/v7/RFN\n0 TRLR\n",
+            [GedcomDiagnosticCode.IdentifierConverted]),
+        new(
+            "rfn-70",
+            Head551 + "1 SUBM @U1@\n" + Submitter + "0 @I1@ INDI\n1 RFN srv:2\n0 TRLR\n",
+            GedcomSpecVersion.Gedcom70,
+            Head70 + "1 SUBM @U1@\n" + Submitter + "0 @I1@ INDI\n1 EXID srv:2\n2 TYPE https://gedcom.io/terms/v7/RFN\n0 TRLR\n",
+            [GedcomDiagnosticCode.IdentifierConverted]),
+        new(
+            "rin-70",
+            Head551 + "1 SUBM @U1@\n" + Submitter + "0 @F1@ FAM\n1 RIN 77\n0 @S1@ SOUR\n1 RIN 78\n0 TRLR\n",
+            GedcomSpecVersion.Gedcom70,
+            Head70 + "1 SUBM @U1@\n" + Submitter + "0 @F1@ FAM\n1 EXID 77\n2 TYPE https://gedcom.io/terms/v7/RIN\n0 @S1@ SOUR\n1 EXID 78\n2 TYPE https://gedcom.io/terms/v7/RIN\n0 TRLR\n",
+            [GedcomDiagnosticCode.IdentifierConverted, GedcomDiagnosticCode.IdentifierConverted]),
+
+        // The 5.5.1 submission record has no 7.0 form: its RIN goes with it, reported once by the sweep.
+        new(
+            "rin-70",
+            Head551 + "1 SUBM @U1@\n" + Submitter + "0 @N1@ SUBN\n1 RIN 5\n0 TRLR\n",
+            GedcomSpecVersion.Gedcom70,
+            Head70 + "1 SUBM @U1@\n" + Submitter + "0 TRLR\n",
+            [GedcomDiagnosticCode.NotInTargetVersion]),
+
+        // Ruling 4: an EXID naming AFN, RFN or RIN is that tag again where 5.5.1 has it; any other is _EXID.
+        new(
+            "exid-551",
+            Head70 + "1 SUBM @U1@\n" + Submitter + "0 @I1@ INDI\n1 EXID 1234\n2 TYPE https://gedcom.io/terms/v7/AFN\n1 EXID srv:2\n2 TYPE https://gedcom.io/terms/v7/RFN\n0 TRLR\n",
+            GedcomSpecVersion.Gedcom551,
+            Out551 + "1 SUBM @U1@\n1 CHAR UTF-8\n" + Submitter + "0 @I1@ INDI\n1 AFN 1234\n1 RFN srv:2\n0 TRLR\n",
+            [GedcomDiagnosticCode.IdentifierConverted, GedcomDiagnosticCode.IdentifierConverted]),
+        new(
+            "exid-551",
+            Head70 + "1 SUBM @U1@\n" + Submitter + "0 @F1@ FAM\n1 EXID 77\n2 TYPE https://gedcom.io/terms/v7/RIN\n1 EXID 1234\n2 TYPE https://gedcom.io/terms/v7/AFN\n0 TRLR\n",
+            GedcomSpecVersion.Gedcom551,
+            Out551 + "1 SUBM @U1@\n1 CHAR UTF-8\n" + Submitter + "0 @F1@ FAM\n1 RIN 77\n1 _EXID 1234\n2 TYPE https://gedcom.io/terms/v7/AFN\n0 TRLR\n",
+            [GedcomDiagnosticCode.IdentifierConverted, GedcomDiagnosticCode.KeptAsExtension]),
+        new(
+            "exid-551",
+            Head70 + "1 SUBM @U1@\n" + Submitter + "0 @I1@ INDI\n1 EXID abc\n2 TYPE https://example.com/t\n1 EXID def\n0 TRLR\n",
+            GedcomSpecVersion.Gedcom551,
+            Out551 + "1 SUBM @U1@\n1 CHAR UTF-8\n" + Submitter + "0 @I1@ INDI\n1 _EXID abc\n2 TYPE https://example.com/t\n1 _EXID def\n0 TRLR\n",
+            [GedcomDiagnosticCode.KeptAsExtension, GedcomDiagnosticCode.KeptAsExtension]),
+
+        new(
+            "uid-551",
+            Head70 + "1 SUBM @U1@\n" + Submitter + "0 @I1@ INDI\n1 UID 11111111-2222-3333-4444-555555555555\n1 BIRT\n2 UID 99999999-2222-3333-4444-555555555555\n0 TRLR\n",
+            GedcomSpecVersion.Gedcom551,
+            Out551 + "1 SUBM @U1@\n1 CHAR UTF-8\n" + Submitter + "0 @I1@ INDI\n1 _UID 11111111-2222-3333-4444-555555555555\n1 BIRT\n2 _UID 99999999-2222-3333-4444-555555555555\n0 TRLR\n",
+            [GedcomDiagnosticCode.KeptAsExtension, GedcomDiagnosticCode.KeptAsExtension]),
+
         // Ruling 9: 5.5.1 requires a submitter.
         new(
             "subm-missing-551",

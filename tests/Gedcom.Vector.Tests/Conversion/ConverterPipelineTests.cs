@@ -190,4 +190,57 @@ public class ConverterPipelineTests
         Assert.Contains("CROP", entry.Message, StringComparison.Ordinal);
         Assert.Equal(GedcomDiagnosticSeverity.Warning, DiagnosticMessages.For(entry.Code).Severity);
     }
+
+    [Theory]
+    [InlineData(GedcomSpecVersion.Gedcom551, GedcomSpecVersion.Gedcom70)]
+    [InlineData(GedcomSpecVersion.Gedcom70, GedcomSpecVersion.Gedcom551)]
+    public void RefnWithATypeIsUnchangedAndUnreported(GedcomSpecVersion from, GedcomSpecVersion to)
+    {
+        var header = from == GedcomSpecVersion.Gedcom551
+            ? "0 HEAD\n1 GEDC\n2 VERS 5.5.1\n2 FORM LINEAGE-LINKED\n1 SUBM @U1@\n1 CHAR UTF-8\n"
+            : "0 HEAD\n1 GEDC\n2 VERS 7.0\n1 SUBM @U1@\n";
+        var input = header + "0 @U1@ SUBM\n1 NAME N\n0 @I1@ INDI\n1 REFN R1\n2 TYPE kind\n0 TRLR\n";
+
+        var (output, report) = Convert(input, to);
+
+        Assert.Contains("0 @I1@ INDI\n1 REFN R1\n2 TYPE kind\n", output, StringComparison.Ordinal);
+        Assert.True(report.Entries.Count == 0, Describe(report.Entries));
+    }
+
+    [Fact]
+    public void AfnSurvivesAnUpgradeAndDowngrade()
+    {
+        const string input = "0 HEAD\n1 GEDC\n2 VERS 5.5.1\n2 FORM LINEAGE-LINKED\n1 SUBM @U1@\n1 CHAR UTF-8\n"
+            + "0 @U1@ SUBM\n1 NAME N\n1 RFN srv:1\n0 @I1@ INDI\n1 RIN 9\n1 AFN 1234\n1 RFN srv:2\n0 @F1@ FAM\n1 RIN 8\n0 TRLR\n";
+
+        var up = GedcomVersionConverter.Convert(Read(input), GedcomSpecVersion.Gedcom70);
+        var down = GedcomVersionConverter.Convert(up.Document, GedcomSpecVersion.Gedcom551);
+
+        Assert.Equal(5, up.Report.Entries.Count(e => e.Code == GedcomDiagnosticCode.IdentifierConverted));
+        Assert.Equal(5, down.Report.Entries.Count(e => e.Code == GedcomDiagnosticCode.IdentifierConverted));
+        Assert.DoesNotContain(down.Report.Entries, e => e.Code == GedcomDiagnosticCode.KeptAsExtension);
+        var output = Write(down.Document, GedcomSpecVersion.Gedcom551, out _);
+        Assert.Contains("0 @U1@ SUBM\n1 NAME N\n1 RFN srv:1\n", output, StringComparison.Ordinal);
+        Assert.Contains("0 @I1@ INDI\n1 RIN 9\n1 AFN 1234\n1 RFN srv:2\n", output, StringComparison.Ordinal);
+        Assert.Contains("0 @F1@ FAM\n1 RIN 8\n", output, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void UidAndExidAreKeptAsExtensionsWhateverTheStrategyAndReportedOnce(bool keepAsExtension)
+    {
+        var strategy = keepAsExtension ? DowngradeStrategy.ReportAndKeepAsExtension : DowngradeStrategy.ReportAndDrop;
+        const string input = "0 HEAD\n1 GEDC\n2 VERS 7.0\n1 SUBM @U1@\n0 @U1@ SUBM\n1 NAME N\n"
+            + "0 @I1@ INDI\n1 UID 11111111-2222-3333-4444-555555555555\n1 EXID abc\n2 TYPE https://example.com/t\n0 TRLR\n";
+
+        var (output, report) = Convert(input, GedcomSpecVersion.Gedcom551, strategy);
+
+        Assert.Contains("1 _UID 11111111-2222-3333-4444-555555555555\n", output, StringComparison.Ordinal);
+        Assert.Contains("1 _EXID abc\n2 TYPE https://example.com/t\n", output, StringComparison.Ordinal);
+        Assert.Equal(["@I1@ INDI.UID KeptAsExtension KeptAsExtension", "@I1@ INDI.EXID KeptAsExtension KeptAsExtension"], DescribeLines(report));
+    }
+
+    private static string[] DescribeLines(ConversionReport report) =>
+        report.Entries.Select(e => e.RecordXref + " " + e.TagPath + " " + e.Code + " " + e.Action).ToArray();
 }

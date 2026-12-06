@@ -36,6 +36,11 @@ internal static class ConversionTable
         new("subm-lang-70", "SUBM-LANG", GedcomSpecVersion.Gedcom70, HeaderRows.ConvertLanguage),
         new("subm-lang-551", "SUBM-LANG", GedcomSpecVersion.Gedcom551, HeaderRows.ConvertLanguage),
         new("subm-missing-551", "HEAD", GedcomSpecVersion.Gedcom551, HeaderRows.EnsureSubmitter),
+        new("afn-70", "g551-AFN", GedcomSpecVersion.Gedcom70, IdentifierRows.AfnToExid),
+        new("rfn-70", "g551-RFN", GedcomSpecVersion.Gedcom70, IdentifierRows.RfnToExid),
+        new("rin-70", "g551-RIN", GedcomSpecVersion.Gedcom70, IdentifierRows.RinToExid),
+        new("exid-551", "EXID", GedcomSpecVersion.Gedcom551, IdentifierRows.ExidTo551),
+        new("uid-551", "UID", GedcomSpecVersion.Gedcom551, IdentifierRows.UidTo551),
     ];
 
     private static readonly Dictionary<(string SourceTypeId, GedcomSpecVersion Target), ConversionRow> ByKey = Index(AllRows);

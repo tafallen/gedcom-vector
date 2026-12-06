@@ -183,17 +183,6 @@ public class GedcomDocumentWriterTests
     }
 
     [Fact]
-    public void TargetVersionDifferentFromSourceThrows()
-    {
-        var document = Document(GedcomSpecVersion.Gedcom551);
-        using var stream = new MemoryStream();
-
-        Assert.Throws<NotSupportedException>(() =>
-            GedcomDocumentWriter.Write(document, stream, new GedcomWriteOptions { TargetVersion = GedcomSpecVersion.Gedcom70 }));
-        Assert.Equal(0, stream.Length);
-    }
-
-    [Fact]
     public void Utf16With70Throws()
     {
         var document = Document(GedcomSpecVersion.Gedcom70);

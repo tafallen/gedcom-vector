@@ -1,11 +1,13 @@
 using System.Text;
+using Gedcom.Vector.Conversion;
 using Gedcom.Vector.Model;
 using Gedcom.Vector.Parsing.Mapping;
 
 namespace Gedcom.Vector.Writing;
 
 /// <summary>
-/// Writes a <see cref="GedcomDocument"/> as GEDCOM text in its own version, with the mapping rules' write delegates.
+/// Writes a <see cref="GedcomDocument"/> as GEDCOM text in its own version, or in the other one through
+/// <see cref="GedcomVersionConverter"/> when <see cref="GedcomWriteOptions.TargetVersion"/> differs, with the mapping rules' write delegates.
 /// Level 0 is <c>HEAD</c> first, then the records and extension records in their order, then <c>0 TRLR</c>
 /// (Ruling 6); a <c>HEAD</c> or <c>TRLR</c> the reader kept as an extension record takes the header's or trailer's place
 /// instead of being written in its own, and a repeat of either is reported and not written. In 7.0 the body is buffered
@@ -28,8 +30,10 @@ internal static class GedcomDocumentWriter
     /// a throw can leave part of the file in it.
     /// </param>
     /// <param name="options">The options, or null for the defaults.</param>
-    /// <returns>The diagnostics of the write.</returns>
-    /// <exception cref="NotSupportedException">The target version differs from <see cref="GedcomDocument.SourceVersion"/> (Ruling 1).</exception>
+    /// <returns>
+    /// The diagnostics of the write and, when the target version differs from <see cref="GedcomDocument.SourceVersion"/>
+    /// and the document was converted, the conversion's report.
+    /// </returns>
     /// <exception cref="ArgumentException">UTF-16 is asked for with GEDCOM 7.0.</exception>
     /// <exception cref="InvalidOperationException">A structure cannot be written as GEDCOM text (Ruling 9).</exception>
     public static GedcomWriteResult Write(GedcomDocument document, Stream stream, GedcomWriteOptions? options = null)
@@ -37,6 +41,7 @@ internal static class GedcomDocumentWriter
         ArgumentNullException.ThrowIfNull(document);
         ArgumentNullException.ThrowIfNull(stream);
         options ??= DefaultOptions;
+        var report = ConvertIfNeeded(ref document, options);
         var version = Validate(document, options);
         var encoding = options.Encoding == GedcomOutputEncoding.Utf16 ? (Encoding)Utf16LittleEndian : Utf8;
         using var context = new WriteContext(version, options);
@@ -55,21 +60,21 @@ internal static class GedcomDocumentWriter
             context.Body.WriteTo(stream, encoding);
         }
 
-        return new GedcomWriteResult(context.Diagnostics);
+        return new GedcomWriteResult(context.Diagnostics, report);
     }
 
     /// <summary>Writes <paramref name="document"/> to a string; <see cref="GedcomWriteOptions.Encoding"/> only shapes the header.</summary>
     /// <param name="document">The document.</param>
     /// <param name="options">The options, or null for the defaults.</param>
-    /// <param name="result">The diagnostics of the write.</param>
+    /// <param name="result">The diagnostics of the write and the conversion's report when the document was converted.</param>
     /// <returns>The GEDCOM text.</returns>
-    /// <exception cref="NotSupportedException">The target version differs from <see cref="GedcomDocument.SourceVersion"/> (Ruling 1).</exception>
     /// <exception cref="ArgumentException">UTF-16 is asked for with GEDCOM 7.0.</exception>
     /// <exception cref="InvalidOperationException">A structure cannot be written as GEDCOM text (Ruling 9).</exception>
     public static string WriteToString(GedcomDocument document, GedcomWriteOptions? options, out GedcomWriteResult result)
     {
         ArgumentNullException.ThrowIfNull(document);
         options ??= DefaultOptions;
+        var report = ConvertIfNeeded(ref document, options);
         var version = Validate(document, options);
         using var context = new WriteContext(version, options);
         var headerFirst = HeaderFirst(version);
@@ -81,7 +86,7 @@ internal static class GedcomDocumentWriter
                 c.Head.CopyTo(span);
                 c.Body.CopyTo(span[c.Head.Length..]);
             });
-        result = new GedcomWriteResult(context.Diagnostics);
+        result = new GedcomWriteResult(context.Diagnostics, report);
         return text;
     }
 
@@ -137,16 +142,24 @@ internal static class GedcomDocumentWriter
         }
     }
 
+    // Converts the document when the target version differs from its own; the converted document is in the target
+    // version, so the write that follows takes the same-version path. Returns the report, or null with no conversion.
+    private static ConversionReport? ConvertIfNeeded(ref GedcomDocument document, GedcomWriteOptions options)
+    {
+        if (options.TargetVersion is not { } target || target == document.SourceVersion)
+        {
+            return null;
+        }
+
+        var converted = GedcomVersionConverter.Convert(document, target, options.DowngradeStrategy);
+        document = converted.Document;
+        return converted.Report;
+    }
+
     // Checks the options against the document and returns the version to write.
     private static GedcomSpecVersion Validate(GedcomDocument document, GedcomWriteOptions options)
     {
         var version = options.TargetVersion ?? document.SourceVersion;
-        if (version != document.SourceVersion)
-        {
-            throw new NotSupportedException(
-                "Writing a document in a GEDCOM version other than its SourceVersion needs version conversion, which is not supported yet.");
-        }
-
         if (options.Encoding == GedcomOutputEncoding.Utf16 && version == GedcomSpecVersion.Gedcom70)
         {
             throw new ArgumentException("GEDCOM 7.0 is written as UTF-8 only; UTF-16 is a GEDCOM 5.5.1 encoding.", nameof(options));

@@ -15,9 +15,16 @@ internal sealed class GedcomWriteOptions
 {
     /// <summary>
     /// Gets the GEDCOM version to write, or null for the document's <see cref="Model.GedcomDocument.SourceVersion"/>.
-    /// Until version conversion exists, any other version throws <see cref="NotSupportedException"/>.
+    /// A different version converts the document first (see <see cref="Conversion.GedcomVersionConverter"/>) and the
+    /// result carries the conversion report.
     /// </summary>
     public GedcomSpecVersion? TargetVersion { get; init; }
+
+    /// <summary>
+    /// Gets what to do with structures the target version cannot hold when the document is converted;
+    /// <see cref="Conversion.DowngradeStrategy.ReportAndDrop"/> by default. It has no effect without a conversion.
+    /// </summary>
+    public Conversion.DowngradeStrategy DowngradeStrategy { get; init; } = Conversion.DowngradeStrategy.ReportAndDrop;
 
     /// <summary>Gets the line terminator; CRLF by default.</summary>
     public GedcomLineEnding LineEnding { get; init; } = GedcomLineEnding.CrLf;

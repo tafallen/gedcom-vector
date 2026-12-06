@@ -1,0 +1,645 @@
+using System.Collections;
+using System.Collections.Concurrent;
+using System.Globalization;
+using System.Reflection;
+using Gedcom.Vector.Conversion;
+using Gedcom.Vector.Diagnostics;
+using Gedcom.Vector.Model;
+using Gedcom.Vector.Tests.Corpus;
+using Gedcom.Vector.Tests.Writing;
+using Gedcom.Vector.Writing;
+using Xunit;
+
+namespace Gedcom.Vector.Tests.Conversion;
+
+/// <summary>
+/// Spec 7, test 3: a document converted to the other GEDCOM version and back keeps its model. Every difference the
+/// <see cref="GedcomDocumentComparer"/> then finds must belong to a record that has an entry in one of the two
+/// conversion reports; the header counts as one record, whose entries have no record xref. A record a conversion
+/// created is explained by its <see cref="GedcomDiagnosticCode.RecordCreated"/> entry, and so is the header's pointer
+/// to the submitter of Ruling 9. Before the comparison, the records the upgrade lifted out of inline structures are put
+/// back inline (<see cref="InlineCreatedRecords"/>), since the downgrade does not re-inline them.
+/// </summary>
+public class CrossVersionRoundTripTests
+{
+    private const string HeaderKey = "HEAD";
+    private const string FixturePrefix = "fixture-";
+
+    // The labels GedcomDocumentComparer gives a record in a list: its tag, then its xref.
+    private static readonly string[] RecordTags = ["INDI", "FAM", "SOUR", "REPO", "SNOTE", "OBJE", "SUBM", "SUBN"];
+
+    private static readonly ConcurrentDictionary<Type, PropertyInfo[]> PropertyCache = new();
+
+    // The differences no entry explains that wait for a ruling (Task 10 report), pinned exactly: the test fails when one
+    // goes away or another appears. The fix each would need contradicts a ruling.
+    // - ansel-551.ged and utf16le-551.ged, record Header, HEAD.CHAR: a standard 5.5.1 character set is removed with no
+    //   entry going to 7.0 (Task 3 ruling: 7.0 implies it), and 5.5.1 then declares UTF-8, the 7.0 encoding.
+    // - utf8-70.ged, record INDI @I1@, INDI._TAG: the extension's URI comes from HEAD.SCHMA, which 5.5.1 cannot hold. The
+    //   loss is reported once, at HEAD.SCHMA; the _TAG itself, an extension in the source, is written as it was, unreported.
+    private static readonly (string Input, string Difference)[] AwaitingRuling =
+    [
+        ("ansel-551.ged", "Header.CharacterSet"),
+        ("utf16le-551.ged", "Header.CharacterSet"),
+        ("utf8-70.ged", "INDI @I1@ .Extensions[0].Structure (_TAG).ExtensionUri"),
+    ];
+
+    /// <summary>The two conversions of a round trip: to the other version (<c>There</c>) and back (<c>Back</c>).</summary>
+    internal sealed record RoundTripConversions(ConversionResult There, ConversionResult Back);
+
+    public static TheoryData<string> FiveFiveOneInputs() => Inputs(GedcomSpecVersion.Gedcom551);
+
+    public static TheoryData<string> SevenInputs() => Inputs(GedcomSpecVersion.Gedcom70);
+
+    public static TheoryData<string> AllInputs()
+    {
+        var data = new TheoryData<string>();
+        foreach (var version in new[] { GedcomSpecVersion.Gedcom551, GedcomSpecVersion.Gedcom70 })
+        {
+            foreach (var input in Inputs(version))
+            {
+                data.Add(input);
+            }
+        }
+
+        return data;
+    }
+
+    [Theory]
+    [MemberData(nameof(FiveFiveOneInputs))]
+    public void FiveFiveOneToSevenAndBackKeepsTheModel(string input)
+    {
+        var original = Load(input);
+        Assert.Equal(GedcomSpecVersion.Gedcom551, original.SourceVersion);
+
+        AssertExplained(input, UnexplainedDifferences(original, ConvertThereAndBack(original)));
+    }
+
+    [Theory]
+    [MemberData(nameof(SevenInputs))]
+    public void SevenToFiveFiveOneAndBackKeepsTheModel(string input)
+    {
+        var original = Load(input);
+        Assert.Equal(GedcomSpecVersion.Gedcom70, original.SourceVersion);
+
+        AssertExplained(input, UnexplainedDifferences(original, ConvertThereAndBack(original)));
+    }
+
+    [Theory]
+    [MemberData(nameof(AllInputs))]
+    public void ConvertedOutputReadsBackWithoutErrors(string input)
+    {
+        var errors = ReadBackErrors(ConvertThereAndBack(Load(input)));
+
+        Assert.True(errors.Count == 0, input + ":" + Environment.NewLine + string.Join(Environment.NewLine, errors));
+    }
+
+    [SkippableFact]
+    public void PrivateCorpusConvertsBothWays()
+    {
+        var files = PrivateCorpus.Files();
+        var failures = new List<string>();
+        for (var i = 0; i < files.Count; i++)
+        {
+            var path = files[i];
+            var index = i;
+            if (RoundTripTests.FileFailure(i, () => BothWays(RoundTripTests.ReadBytes(PrivateCorpus.ReadBytes(path, index)))) is { } failure)
+            {
+                failures.Add(failure);
+            }
+        }
+
+        Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures));
+    }
+
+    [Fact]
+    public void AnInlineCitationIsPutBackInline()
+    {
+        const string Input = "0 HEAD\n1 GEDC\n2 VERS 5.5.1\n2 FORM LINEAGE-LINKED\n1 CHAR UTF-8\n1 SUBM @U1@\n0 @U1@ SUBM\n1 NAME N\n"
+            + "0 @S1@ SOUR\n1 TITL Kept\n0 @I1@ INDI\n1 BIRT\n2 SOUR Parish register\n3 TEXT Baptised\n3 PAGE 4\n0 TRLR\n";
+        var original = ConversionTestHelper.Read(Input);
+        var conversions = ConvertThereAndBack(original);
+        Assert.Equal(2, conversions.Back.Document.Sources.Count);
+
+        var holders = InlineCreatedRecords(conversions.Back.Document, conversions.There.Report);
+
+        Assert.Equal("@I1@", Assert.Single(holders, h => h.Key == "@S2@").Value);
+        Assert.Equal("@S1@", Assert.Single(conversions.Back.Document.Sources).Xref);
+        Assert.Empty(GedcomDocumentComparer.Compare(original, conversions.Back.Document));
+    }
+
+    [Fact]
+    public void AnEmbeddedObjectIsPutBackInline()
+    {
+        const string Input = "0 HEAD\n1 GEDC\n2 VERS 5.5.1\n2 FORM LINEAGE-LINKED\n1 CHAR UTF-8\n1 SUBM @U1@\n0 @U1@ SUBM\n1 NAME N\n"
+            + "0 @I1@ INDI\n1 OBJE\n2 FILE a.jpg\n3 FORM jpg\n2 FILE b.jpg\n3 FORM jpg\n2 TITL Portraits\n0 TRLR\n";
+        var original = ConversionTestHelper.Read(Input);
+        var conversions = ConvertThereAndBack(original);
+        Assert.Single(conversions.Back.Document.Multimedia);
+
+        var holders = InlineCreatedRecords(conversions.Back.Document, conversions.There.Report);
+
+        Assert.Equal("@I1@", Assert.Single(holders).Value);
+        Assert.Empty(conversions.Back.Document.Multimedia);
+        Assert.Empty(GedcomDocumentComparer.Compare(original, conversions.Back.Document));
+    }
+
+    [Fact]
+    public void ARecordReferencedTwiceIsLeftAsARecord()
+    {
+        var original = ConversionTestHelper.Read(
+            "0 HEAD\n1 GEDC\n2 VERS 5.5.1\n2 FORM LINEAGE-LINKED\n1 CHAR UTF-8\n1 SUBM @U1@\n0 @U1@ SUBM\n1 NAME N\n"
+            + "0 @I1@ INDI\n1 SOUR Parish register\n0 TRLR\n");
+        var conversions = ConvertThereAndBack(original);
+        var back = conversions.Back.Document;
+        back.Individuals[0].Citations.Add(new SourceCitation { SourceXref = back.Sources[0].Xref });
+
+        Assert.Empty(InlineCreatedRecords(back, conversions.There.Report));
+        Assert.Single(back.Sources);
+    }
+
+    [Fact]
+    public void AnUnexplainedDifferenceNamesItsRecordAndPathOnly()
+    {
+        var original = ConversionTestHelper.Read(
+            "0 HEAD\n1 GEDC\n2 VERS 7.0\n0 @I1@ INDI\n1 NAME Secretvalue /Lee/\n0 @I2@ INDI\n1 SEX M\n1 DEAT\n2 AGE 3w\n0 TRLR\n");
+        var conversions = ConvertThereAndBack(original);
+        conversions.Back.Document.Individuals[0].Names[0].Value = "Changedvalue /Lee/";
+        conversions.Back.Document.Individuals[1].Sex = null;
+
+        var unexplained = UnexplainedDifferences(original, conversions);
+
+        // @I2@ has an entry (the age in weeks), @I1@ has none; the created submitter and its pointer are explained.
+        Assert.Equal(["INDI @I1@ .Names[0].Value"], unexplained);
+        Assert.DoesNotContain(unexplained, d => d.Contains("Secretvalue", StringComparison.Ordinal) || d.Contains("Changedvalue", StringComparison.Ordinal));
+    }
+
+    /// <summary>Converts <paramref name="original"/> to the other version, and the result back to its own version.</summary>
+    internal static RoundTripConversions ConvertThereAndBack(GedcomDocument original)
+    {
+        ArgumentNullException.ThrowIfNull(original);
+        var there = GedcomVersionConverter.Convert(original, Other(original.SourceVersion));
+        return new RoundTripConversions(there, GedcomVersionConverter.Convert(there.Document, original.SourceVersion));
+    }
+
+    /// <summary>
+    /// Puts the records the upgrade lifted back inline in the document converted back (which this changes), compares it
+    /// with <paramref name="original"/> and returns the differences no report entry explains (Task 10 ruling): a
+    /// difference is explained when its record has an entry in either report. The record is the header for a
+    /// <c>Header</c> path (entries without a record xref), the labelled record (<c>INDI @I1@ .Names[0]</c>), the
+    /// submission record, an extension record by its xref, or the records a child-order difference names. A change in
+    /// the count of a record list is explained when each record on one side only has an entry: a
+    /// <see cref="GedcomDiagnosticCode.RecordCreated"/> one for a record the conversions added. The header's pointer to
+    /// a created submitter (Ruling 9) is explained by that submitter's entry. The entries of a record put back inline
+    /// count for the record that now holds its content, except its RecordCreated entry, whose lift was undone.
+    /// </summary>
+    internal static List<string> UnexplainedDifferences(GedcomDocument original, RoundTripConversions conversions)
+    {
+        ArgumentNullException.ThrowIfNull(original);
+        ArgumentNullException.ThrowIfNull(conversions);
+        var (there, back) = conversions;
+        var upgrade = original.SourceVersion == GedcomSpecVersion.Gedcom551 ? there.Report : back.Report;
+        var holders = InlineCreatedRecords(back.Document, upgrade);
+
+        var withEntries = new HashSet<string>(StringComparer.Ordinal);
+        var created = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var entry in there.Report.Entries.Concat(back.Report.Entries))
+        {
+            var key = entry.RecordXref ?? HeaderKey;
+            var isCreation = entry.Code == GedcomDiagnosticCode.RecordCreated;
+            if (isCreation)
+            {
+                created.Add(key);
+            }
+
+            if (!holders.TryGetValue(key, out var holder))
+            {
+                withEntries.Add(key);
+            }
+            else if (!isCreation)
+            {
+                withEntries.Add(holder);
+            }
+        }
+
+        var actual = back.Document;
+        return GedcomDocumentComparer.Compare(original, actual)
+            .Where(difference => !IsExplained(difference, original, actual, withEntries, created))
+            .ToList();
+    }
+
+    /// <summary>
+    /// The error diagnostics of reading back each converted document written in its version with the default options,
+    /// as direction, code, record xref and tag path (no values).
+    /// </summary>
+    internal static List<string> ReadBackErrors(RoundTripConversions conversions)
+    {
+        ArgumentNullException.ThrowIfNull(conversions);
+        var errors = new List<string>();
+        foreach (var (result, direction) in new[] { (conversions.There, "there"), (conversions.Back, "back") })
+        {
+            var version = result.Report.To;
+            using var stream = new MemoryStream();
+            GedcomDocumentWriter.Write(result.Document, stream, new GedcomWriteOptions { TargetVersion = version });
+            foreach (var diagnostic in RoundTripTests.ReadBytes(stream.ToArray()).Diagnostics)
+            {
+                if (diagnostic.Severity >= GedcomDiagnosticSeverity.Error)
+                {
+                    errors.Add(direction + " (" + Name(version) + "): " + ((int)diagnostic.Code).ToString(CultureInfo.InvariantCulture)
+                        + " " + (diagnostic.RecordXref ?? "-") + " " + (diagnostic.TagPath ?? "-"));
+                }
+            }
+        }
+
+        return errors;
+    }
+
+    /// <summary>
+    /// Spec 7's normalisation, for this test only. Each record that <paramref name="upgrade"/> created
+    /// (<see cref="GedcomDiagnosticCode.RecordCreated"/>, <see cref="ConversionAction.Transformed"/>) from an inline
+    /// 5.5.1 citation or an embedded 5.5.1 <c>OBJE</c> (Rulings 6 and 7), that <paramref name="document"/> references
+    /// exactly once and that holds no more than the lift put there, is turned back into the inline form at its
+    /// reference and removed. Returns, for each record put back, the record key of what now holds its content: the
+    /// holding record's xref, or <c>HEAD</c> for the header.
+    /// </summary>
+    /// <remarks>
+    /// The inverse is exact except where the lift merges: several inline <c>TEXT</c>s joined into one record <c>TEXT</c>
+    /// come back as that one, and a link <c>TITL</c> that Ruling 7 copied to every file comes back as the link's title
+    /// with the files' titles cleared, also where a file had its own equal title. What is put back has no source order,
+    /// so the comparer does not compare its position among its new siblings.
+    /// </remarks>
+    internal static Dictionary<string, string> InlineCreatedRecords(GedcomDocument document, ConversionReport upgrade)
+    {
+        ArgumentNullException.ThrowIfNull(document);
+        ArgumentNullException.ThrowIfNull(upgrade);
+        var holders = new Dictionary<string, string>(StringComparer.Ordinal);
+        var references = References(document);
+        foreach (var entry in upgrade.Entries)
+        {
+            if (entry.Code != GedcomDiagnosticCode.RecordCreated
+                || entry.Action != ConversionAction.Transformed
+                || entry.RecordXref is not { } xref
+                || !references.TryGetValue(xref, out var found)
+                || found.Count != 1)
+            {
+                continue;
+            }
+
+            var reference = found[0];
+            var inlined = reference.Owner switch
+            {
+                SourceCitation citation when reference.Property == nameof(SourceCitation.SourceXref)
+                    && document.Sources.Find(s => s.Xref == xref) is { } source => InlineSource(document, source, citation),
+                MultimediaLink link when reference.Property == nameof(MultimediaLink.MultimediaXref)
+                    && document.Multimedia.Find(m => m.Xref == xref) is { } media => InlineMedia(document, media, link),
+                _ => false,
+            };
+
+            if (inlined)
+            {
+                holders[xref] = reference.Holder;
+            }
+        }
+
+        return holders;
+    }
+
+    // Asserts that every difference of the input is explained, but for exactly the ones pinned as awaiting a ruling.
+    private static void AssertExplained(string input, List<string> unexplained)
+    {
+        var pinned = AwaitingRuling.Where(p => p.Input == input).Select(p => p.Difference).ToList();
+        Assert.True(
+            unexplained.SequenceEqual(pinned, StringComparer.Ordinal),
+            input + ": unexplained " + GedcomDocumentComparer.Describe(unexplained, 50) + Environment.NewLine
+            + "awaiting a ruling " + GedcomDocumentComparer.Describe(pinned, 50));
+    }
+
+    // A 5.5.1 inline citation from its lifted SOUR record (Ruling 6): the TITL is the description and the TEXT the text.
+    private static bool InlineSource(GedcomDocument document, SourceRecord record, SourceCitation citation)
+    {
+        var lifted = new SourceRecord { Xref = record.Xref, SourceOrder = record.SourceOrder, Title = record.Title, Text = record.Text };
+        if (citation.InlineDescription is not null || citation.InlineTexts.Count > 0 || !HoldsOnly(record, lifted, static d => d.Sources))
+        {
+            return false;
+        }
+
+        citation.SourceXref = null;
+        citation.InlineDescription = record.Title;
+        if (record.Text is { } text)
+        {
+            text.SourceOrder = null;
+            citation.InlineTexts.Add(text);
+        }
+
+        document.Sources.Remove(record);
+        return true;
+    }
+
+    // A 5.5.1 embedded link from its lifted OBJE record (Ruling 7): the files, and the title. A TITL the lift left on the
+    // link (one with substructures, or a link without files) is the embedded title; otherwise the lift copied the link's
+    // TITL to each file without one, so a title that every file shares is taken as the link's.
+    private static bool InlineMedia(GedcomDocument document, MultimediaRecord record, MultimediaLink link)
+    {
+        var lifted = new MultimediaRecord { Xref = record.Xref, SourceOrder = record.SourceOrder };
+        lifted.Files.AddRange(record.Files);
+        if (link.Embedded is not null || !HoldsOnly(record, lifted, static d => d.Multimedia))
+        {
+            return false;
+        }
+
+        var files = record.Files;
+        var title = link.Title;
+        link.Title = null;
+        if (title is null && files.Count > 0 && files.TrueForAll(f => f.Title is not null && f.Title == files[0].Title))
+        {
+            title = files[0].Title;
+            files.ForEach(static f => f.Title = null);
+        }
+
+        var embedded = new EmbeddedMultimedia { Title = title };
+        foreach (var file in files)
+        {
+            file.SourceOrder = null;
+            embedded.Files.Add(file);
+        }
+
+        link.MultimediaXref = null;
+        link.Embedded = embedded;
+        document.Multimedia.Remove(record);
+        return true;
+    }
+
+    // Whether the record holds only what its lift put there: compared, as the comparer does, with a copy holding just that.
+    private static bool HoldsOnly<T>(T record, T lifted, Func<GedcomDocument, List<T>> list)
+    {
+        var actual = new GedcomDocument();
+        list(actual).Add(record);
+        var expected = new GedcomDocument();
+        list(expected).Add(lifted);
+        return GedcomDocumentComparer.Compare(expected, actual).Count == 0;
+    }
+
+    private static bool IsExplained(string difference, GedcomDocument expected, GedcomDocument actual, HashSet<string> withEntries, HashSet<string> created)
+    {
+        if (difference.StartsWith("Header.SubmitterXref ", StringComparison.Ordinal)
+            && expected.Header.SubmitterXref is null
+            && actual.Header.SubmitterXref is { } submitter
+            && created.Contains(submitter))
+        {
+            return true;
+        }
+
+        if (difference.StartsWith("Header.", StringComparison.Ordinal))
+        {
+            return withEntries.Contains(HeaderKey);
+        }
+
+        if (RecordLabelXref(difference) is { } xref)
+        {
+            return withEntries.Contains(xref);
+        }
+
+        if (difference.StartsWith("Submission", StringComparison.Ordinal))
+        {
+            return (expected.Submission?.Xref ?? actual.Submission?.Xref) is { } submission && withEntries.Contains(submission);
+        }
+
+        if (difference.StartsWith("ExtensionRecords[", StringComparison.Ordinal))
+        {
+            var end = difference.IndexOf(']', StringComparison.Ordinal);
+            var index = int.Parse(difference.AsSpan("ExtensionRecords[".Length, end - "ExtensionRecords[".Length), CultureInfo.InvariantCulture);
+            return index < expected.ExtensionRecords.Count && expected.ExtensionRecords[index].Structure.Xref is { } extension && withEntries.Contains(extension);
+        }
+
+        if (difference.StartsWith("(child order) ", StringComparison.Ordinal))
+        {
+            var named = difference.Split(' ').Where(IsXref).ToList();
+            return named.Count > 0 && named.TrueForAll(withEntries.Contains);
+        }
+
+        if (RecordListCountChange(difference) is { } property)
+        {
+            var before = RecordXrefs(expected, property);
+            var after = RecordXrefs(actual, property);
+            var added = after.Except(before).ToList();
+            var removed = before.Except(after).ToList();
+            return added.Count + removed.Count > 0 && added.TrueForAll(created.Contains) && removed.TrueForAll(withEntries.Contains);
+        }
+
+        return false;
+    }
+
+    // The xref of a difference that starts with a record label ("INDI @I1@ .Names[0]"), else null.
+    private static string? RecordLabelXref(string difference)
+    {
+        var parts = difference.Split(' ', 3);
+        return parts.Length == 3 && Array.IndexOf(RecordTags, parts[0]) >= 0 && IsXref(parts[1]) ? parts[1] : null;
+    }
+
+    private static bool IsXref(string text) => text.Length > 2 && text[0] == '@' && text[^1] == '@';
+
+    // The record list property of a count change at the document level ("Sources count 1 became 2"), else null.
+    private static PropertyInfo? RecordListCountChange(string difference)
+    {
+        var space = difference.IndexOf(' ', StringComparison.Ordinal);
+        if (space < 0 || !difference.AsSpan(space).StartsWith(" count ", StringComparison.Ordinal))
+        {
+            return null;
+        }
+
+        var property = typeof(GedcomDocument).GetProperty(difference[..space]);
+        return property?.GetValue(new GedcomDocument()) is IList ? property : null;
+    }
+
+    // The xrefs of the records in one of the document's record lists (an extension record's by its structure).
+    private static HashSet<string> RecordXrefs(GedcomDocument document, PropertyInfo property)
+    {
+        var xrefs = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var item in (IList)property.GetValue(document)!)
+        {
+            var xref = item switch
+            {
+                GedcomRecord record => record.Xref,
+                ExtensionRecord extension => extension.Structure.Xref,
+                _ => null,
+            };
+            if (xref is not null)
+            {
+                xrefs.Add(xref);
+            }
+        }
+
+        return xrefs;
+    }
+
+    /// <summary>A pointer in the model: the object holding it, its property, and the record key of the record it is in.</summary>
+    private sealed record Reference(object Owner, string Property, string Holder);
+
+    // Every pointer in the document, by the xref it points to: a model member named ...Xref (other than a record's own
+    // Xref) or ...Xrefs, and an extension structure with a pointer payload.
+    private static Dictionary<string, List<Reference>> References(GedcomDocument document)
+    {
+        var references = new Dictionary<string, List<Reference>>(StringComparer.Ordinal);
+        AddReferences(document.Header, HeaderKey, references);
+        foreach (var property in Properties(typeof(GedcomDocument)))
+        {
+            switch (property.GetValue(document))
+            {
+                case SubmissionRecord submission:
+                    AddReferences(submission, submission.Xref, references);
+                    break;
+                case IList list when property.Name != nameof(GedcomDocument.Diagnostics):
+                    foreach (var item in list)
+                    {
+                        switch (item)
+                        {
+                            case GedcomRecord record:
+                                AddReferences(record, record.Xref, references);
+                                break;
+                            case ExtensionRecord extension:
+                                AddReferences(extension, extension.Structure.Xref ?? "", references);
+                                break;
+                        }
+                    }
+
+                    break;
+            }
+        }
+
+        return references;
+    }
+
+    private static void AddReferences(object owner, string holder, Dictionary<string, List<Reference>> references)
+    {
+        if (owner is GedcomStructure structure)
+        {
+            if (structure.ValueIsPointer && structure.Value is { } pointer)
+            {
+                Add(references, pointer, new Reference(structure, nameof(GedcomStructure.Value), holder));
+            }
+
+            foreach (var child in structure.Children)
+            {
+                AddReferences(child, holder, references);
+            }
+
+            return;
+        }
+
+        foreach (var property in Properties(owner.GetType()))
+        {
+            switch (property.GetValue(owner))
+            {
+                case string text when property.Name.EndsWith("Xref", StringComparison.Ordinal) && !(owner is GedcomRecord && property.Name == nameof(GedcomRecord.Xref)):
+                    Add(references, text, new Reference(owner, property.Name, holder));
+                    break;
+                case List<string> texts when property.Name.EndsWith("Xrefs", StringComparison.Ordinal):
+                    foreach (var text in texts)
+                    {
+                        Add(references, text, new Reference(owner, property.Name, holder));
+                    }
+
+                    break;
+                case IList list:
+                    foreach (var item in list)
+                    {
+                        if (item is not null && IsModel(item.GetType()))
+                        {
+                            AddReferences(item, holder, references);
+                        }
+                    }
+
+                    break;
+                case { } value when IsModel(value.GetType()):
+                    AddReferences(value, holder, references);
+                    break;
+            }
+        }
+    }
+
+    private static void Add(Dictionary<string, List<Reference>> references, string xref, Reference reference)
+    {
+        if (!references.TryGetValue(xref, out var list))
+        {
+            references[xref] = list = [];
+        }
+
+        list.Add(reference);
+    }
+
+    private static bool IsModel(Type type) =>
+        !type.IsValueType && type.Namespace?.StartsWith("Gedcom.Vector.Model", StringComparison.Ordinal) == true;
+
+    // The members the comparer compares: public properties with a public setter, and get-only lists.
+    private static PropertyInfo[] Properties(Type type) =>
+        PropertyCache.GetOrAdd(type, static t => t.GetProperties(BindingFlags.Public | BindingFlags.Instance)
+            .Where(p => p.GetIndexParameters().Length == 0)
+            .Where(p => p.SetMethod is { IsPublic: true }
+                || (p.SetMethod is null && p.PropertyType.IsGenericType && p.PropertyType.GetGenericTypeDefinition() == typeof(List<>)))
+            .ToArray());
+
+    // Both directions for one corpus document: its version to the other and back, then the other version's document
+    // (the first conversion) to the first version and back. Null when each held, else what failed by direction: error
+    // diagnostics as code, xref and tag path, and unexplained differences as record labels and paths. No value, name,
+    // date or entry message is ever shown.
+    private static string? BothWays(GedcomDocument document)
+    {
+        var failures = new List<string>();
+        var original = document;
+        for (var direction = 0; direction < 2; direction++)
+        {
+            var conversions = ConvertThereAndBack(original);
+            var label = Name(original.SourceVersion) + " to " + Name(conversions.There.Report.To) + " and back";
+            var errors = ReadBackErrors(conversions);
+            if (errors.Count > 0)
+            {
+                failures.Add(label + ": " + errors.Count.ToString(CultureInfo.InvariantCulture) + " error(s) reading back:"
+                    + Environment.NewLine + string.Join(Environment.NewLine, errors.Take(20)));
+            }
+
+            var unexplained = UnexplainedDifferences(original, conversions);
+            if (unexplained.Count > 0)
+            {
+                failures.Add(label + ": unexplained " + GedcomDocumentComparer.Describe(unexplained));
+            }
+
+            original = conversions.There.Document;
+        }
+
+        return failures.Count == 0 ? null : string.Join(Environment.NewLine, failures);
+    }
+
+    // An input by name: "fixture-551-0" and the like for a generated spec fixture, else a smoke corpus file.
+    private static GedcomDocument Load(string input)
+    {
+        if (input.StartsWith(FixturePrefix, StringComparison.Ordinal))
+        {
+            var parts = input.Split('-');
+            var version = parts[1] == "70" ? GedcomSpecVersion.Gedcom70 : GedcomSpecVersion.Gedcom551;
+            return ConversionTestHelper.Read(SpecFixture.Build(version, int.Parse(parts[2], CultureInfo.InvariantCulture)));
+        }
+
+        return RoundTripTests.ReadBytes(File.ReadAllBytes(CorpusPaths.SmokeFile(input)));
+    }
+
+    // The spec fixture variants of the version, then each smoke corpus file in that version.
+    private static TheoryData<string> Inputs(GedcomSpecVersion version)
+    {
+        var name = version == GedcomSpecVersion.Gedcom70 ? "70" : "551";
+        var data = new TheoryData<string> { FixturePrefix + name + "-0", FixturePrefix + name + "-1" };
+        foreach (var file in CorpusPaths.SmokeFiles())
+        {
+            var fileName = Path.GetFileName(file);
+            if (Load(fileName).SourceVersion == version)
+            {
+                data.Add(fileName);
+            }
+        }
+
+        return data;
+    }
+
+    private static GedcomSpecVersion Other(GedcomSpecVersion version) =>
+        version == GedcomSpecVersion.Gedcom70 ? GedcomSpecVersion.Gedcom551 : GedcomSpecVersion.Gedcom70;
+
+    private static string Name(GedcomSpecVersion version) => version == GedcomSpecVersion.Gedcom70 ? "7.0" : "5.5.1";
+}

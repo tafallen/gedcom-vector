@@ -51,7 +51,7 @@ $historyFile = Join-Path $repo 'docs/benchmarks/history.md'
 $project = Join-Path $repo 'tests/Gedcom.Vector.Benchmarks'
 $gatedFilters = @('*MeasureParsingGedcomVector', '*MeasureExporting*', '*QueryChildren*', '*CreateTreeContext', '*MeasureReadingStructures', '*MeasureReadingDocument')
 # Run and recorded in history.md like the gated ones, but never compared with baseline.json: no time gate, no warning.
-$ungated = @('MeasureWritingDocument')
+$ungated = @('MeasureWritingDocument', 'MeasureConvertingDocument')
 $competitors = @('MeasureParsingGedcomNetSDK', 'MeasureParsingGeneGenie', 'MeasureParsingFamilyTreeProject')
 $threshold = 10.0
 $inv = [cultureinfo]::InvariantCulture

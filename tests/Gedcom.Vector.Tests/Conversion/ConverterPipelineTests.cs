@@ -92,18 +92,24 @@ public class ConverterPipelineTests
         var text = from == GedcomSpecVersion.Gedcom551
             ? "0 HEAD\n1 GEDC\n2 VERS 5.5.1\n2 FORM LINEAGE-LINKED\n1 CHAR UTF-8\n1 FILE Secretvalue\n1 SUBM @U1@\n"
                 + "0 @U1@ SUBM\n1 NAME Secretvalue\n1 RFN Secretvalue\n"
-                + "0 @I1@ INDI\n1 NAME Secretvalue /Secretvalue/\n1 RFN Secretvalue\n1 AFN Secretvalue\n1 NOTE Secretvalue\n"
-                + "1 FOO Secretvalue\n2 BAR Secretvalue\n0 TRLR\n"
+                + "0 @I1@ INDI\n1 NAME Secretvalue /Secretvalue/\n1 RFN Secretvalue\n1 AFN Secretvalue\n1 NOTE Secretvalue\n0 TRLR\n"
             : "0 HEAD\n1 GEDC\n2 VERS 7.0\n"
                 + "0 @I1@ INDI\n1 NAME Secretvalue /Secretvalue/\n2 TRAN Secretvalue\n3 LANG en\n1 UID Secretvalue\n"
-                + "1 OBJE @O1@\n2 CROP\n3 TOP 1\n2 TITL Secretvalue\n1 FOO Secretvalue\n"
+                + "1 OBJE @O1@\n2 CROP\n3 TOP 1\n2 TITL Secretvalue\n"
                 + "0 @O1@ OBJE\n1 FILE Secretvalue\n2 FORM image/jpeg\n0 TRLR\n";
 
         foreach (var strategy in new[] { DowngradeStrategy.ReportAndDrop, DowngradeStrategy.ReportAndKeepAsExtension })
         {
             var (_, report) = Convert(text, to, strategy);
 
-            Assert.NotEmpty(report.Entries);
+            // The secret values sit in modelled structures the target version loses.
+            var lostPaths = from == GedcomSpecVersion.Gedcom551
+                ? new[] { "HEAD.FILE", "INDI.RFN", "INDI.AFN" }
+                : ["INDI.NAME.TRAN", "INDI.UID"];
+            foreach (var lost in lostPaths)
+            {
+                Assert.Contains(report.Entries, e => e.TagPath == lost);
+            }
             foreach (var entry in report.Entries)
             {
                 Assert.DoesNotContain("Secretvalue", entry.Message, StringComparison.Ordinal);
@@ -117,6 +123,48 @@ public class ConverterPipelineTests
                 Assert.DoesNotContain("Secretvalue", diagnostic.TagPath ?? "", StringComparison.Ordinal);
             }
         }
+    }
+
+    [Theory]
+    [InlineData(GedcomSpecVersion.Gedcom551, GedcomSpecVersion.Gedcom551)]
+    [InlineData(GedcomSpecVersion.Gedcom70, GedcomSpecVersion.Gedcom70)]
+    [InlineData(GedcomSpecVersion.Gedcom551, GedcomSpecVersion.Gedcom70)]
+    [InlineData(GedcomSpecVersion.Gedcom70, GedcomSpecVersion.Gedcom551)]
+    public void StructuresTheSourceHeldAsExtensionsStayAsWritten(GedcomSpecVersion from, GedcomSpecVersion to)
+    {
+        // An unknown standard tag (UnmodelledStandardTag) and a FAMC with text instead of a pointer (InvalidPayload).
+        var header = from == GedcomSpecVersion.Gedcom551
+            ? "0 HEAD\n1 GEDC\n2 VERS 5.5.1\n2 FORM LINEAGE-LINKED\n1 CHAR UTF-8\n"
+            : "0 HEAD\n1 GEDC\n2 VERS 7.0\n";
+        var input = header + "0 @I1@ INDI\n1 FOO x\n2 BAR y\n1 FAMC text\n0 TRLR\n";
+        var source = Read(input);
+        Assert.Contains(source.Diagnostics, d => d.Code == GedcomDiagnosticCode.UnmodelledStandardTag);
+        Assert.Contains(source.Diagnostics, d => d.Code == GedcomDiagnosticCode.InvalidPayload);
+
+        foreach (var strategy in new[] { DowngradeStrategy.ReportAndDrop, DowngradeStrategy.ReportAndKeepAsExtension })
+        {
+            var (output, report) = Convert(input, to, strategy);
+
+            Assert.Contains("0 @I1@ INDI\n1 FOO x\n2 BAR y\n1 FAMC text\n", output, StringComparison.Ordinal);
+            Assert.DoesNotContain(report.Entries, e => e.TagPath.StartsWith("INDI", StringComparison.Ordinal));
+            if (from == to)
+            {
+                Assert.True(report.Entries.Count == 0, Describe(report.Entries));
+            }
+        }
+    }
+
+    [Fact]
+    public void ConvertingTwiceKeepsSourceExtensions()
+    {
+        var once = GedcomVersionConverter.Convert(Read("0 HEAD\n1 GEDC\n2 VERS 7.0\n0 @I1@ INDI\n1 FOO x\n1 FAMC text\n0 TRLR\n"), GedcomSpecVersion.Gedcom70);
+        var twice = GedcomVersionConverter.Convert(once.Document, GedcomSpecVersion.Gedcom70);
+
+        Assert.Empty(once.Report.Entries);
+        Assert.Empty(twice.Report.Entries);
+        var differences = GedcomDocumentComparer.Compare(once.Document, twice.Document);
+        Assert.True(differences.Count == 0, GedcomDocumentComparer.Describe(differences));
+        Assert.Equal(2, Assert.Single(twice.Document.Individuals).Extensions.Count);
     }
 
     [Fact]

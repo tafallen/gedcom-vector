@@ -9,7 +9,9 @@ namespace Gedcom.Vector.Conversion;
 /// every structure the target cannot hold there (a standard tag with no rule, or a payload of the wrong pointer shape)
 /// by the <see cref="DowngradeStrategy"/>: dropped with <see cref="GedcomDiagnosticCode.NotInTargetVersion"/>, or kept
 /// as <c>_</c> plus its tag with <see cref="GedcomDiagnosticCode.KeptAsExtension"/>. Such a structure's subtree is not
-/// walked, and neither is an extension's (a tag starting with <c>_</c>) or a tagless placeholder's.
+/// walked, and neither is an extension's (a tag starting with <c>_</c>), a tagless placeholder's, or that of a structure
+/// the source version already held as an extension (<see cref="ConversionSession.IsSourceExtension"/>), which stays as
+/// written and is not reported.
 /// </summary>
 internal static class LossSweep
 {
@@ -33,7 +35,7 @@ internal static class LossSweep
     // Returns true when the node is to be dropped from its parent.
     private static bool Visit(ConversionSession session, GedcomStructure node, string parentTypeId, GedcomVersions versions, List<string> path, string? recordXref)
     {
-        if (node.Tag.Length == 0 || node.Tag[0] == '_')
+        if (node.Tag.Length == 0 || node.Tag[0] == '_' || session.IsSourceExtension(node))
         {
             return false;
         }

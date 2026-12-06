@@ -10,6 +10,7 @@ namespace Gedcom.Vector.Conversion;
 /// </summary>
 internal sealed class ConversionSession
 {
+    private readonly HashSet<GedcomStructure> _sourceExtensions = new(ReferenceEqualityComparer.Instance);
     private HashSet<string>? _xrefs;
 
     public ConversionSession(List<GedcomStructure> records, GedcomSpecVersion source, GedcomSpecVersion target, DowngradeStrategy strategy, ConversionReport report)
@@ -33,6 +34,15 @@ internal sealed class ConversionSession
     public DowngradeStrategy Strategy { get; }
 
     public ConversionReport Report { get; }
+
+    /// <summary>
+    /// Marks <paramref name="node"/> as a structure the source version already held as an extension (no source rule, or
+    /// a payload of the wrong shape): it and its subtree are left as written and the <see cref="LossSweep"/> skips them.
+    /// </summary>
+    public void MarkSourceExtension(GedcomStructure node) => _sourceExtensions.Add(node);
+
+    /// <summary>Returns whether <see cref="MarkSourceExtension"/> marked <paramref name="node"/>.</summary>
+    public bool IsSourceExtension(GedcomStructure node) => _sourceExtensions.Contains(node);
 
     /// <summary>Adds an entry for a structure: its message is the code's template with the tags only.</summary>
     public void AddEntry(string? recordXref, string tagPath, GedcomDiagnosticCode code, ConversionAction action, string? tag, ReadOnlySpan<string> safeArguments)

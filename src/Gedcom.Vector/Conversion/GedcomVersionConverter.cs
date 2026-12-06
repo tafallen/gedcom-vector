@@ -82,9 +82,11 @@ internal static class GedcomVersionConverter
         List<string> path,
         string? recordXref)
     {
-        // A structure the source rules do not model (an extension or an unknown tag) is not walked into.
+        // A structure the source rules do not model (an extension, an unknown tag or a wrong-shape payload) is not
+        // walked into, and the loss sweep leaves it as written: its loss is not caused by the version change.
         if (!MappingRegistry.Covers(parentTypeId, node.Tag, versions, out var rule) || StructureMap.IsWrongShape(rule.Pointer, node))
         {
+            session.MarkSourceExtension(node);
             return;
         }
 

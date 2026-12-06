@@ -59,14 +59,19 @@ internal static class DateRows
         var (value, phrase, _) = DateConversion.ToVersion(date, GedcomSpecVersion.Gedcom70);
         if (phrase is not null && !HasPhrase(scope.TypeId, GedcomVersions.V70))
         {
+            // Nothing but text: no 7.0 form. The value stays as written (the mapper reports it) and the entry says so.
             if (value.Length == 0)
             {
+                scope.Report(GedcomDiagnosticCode.ValueNotConvertible, ConversionAction.Transformed);
                 return;
             }
 
+            // The text has no PHRASE to go to: lost, or kept as _PHRASE by the strategy.
             node.Value = value;
             scope.Report(GedcomDiagnosticCode.ValueRewritten, ConversionAction.Transformed);
-            scope.Report(GedcomDiagnosticCode.ValueNotConvertible, ConversionAction.Dropped);
+            var lost = new GedcomStructure { Tag = Phrase, Value = phrase };
+            node.Children.Add(lost);
+            scope.Lose(lost, GedcomDiagnosticCode.ValueNotConvertible);
             return;
         }
 
@@ -105,9 +110,9 @@ internal static class DateRows
             return;
         }
 
-        node.Children.Remove(phraseNode);
         if (!lossy)
         {
+            node.Children.Remove(phraseNode);
             scope.Report(GedcomDiagnosticCode.PhraseMerged, ConversionAction.Transformed);
             return;
         }
@@ -117,7 +122,7 @@ internal static class DateRows
             scope.Report(GedcomDiagnosticCode.ValueRewritten, ConversionAction.Transformed);
         }
 
-        scope.ReportChild(phraseNode, GedcomDiagnosticCode.ValueNotConvertible, ConversionAction.Dropped);
+        scope.Lose(phraseNode, GedcomDiagnosticCode.ValueNotConvertible);
     }
 
     /// <summary>A time to the target's form (for 5.5.1 without its UTC <c>Z</c>).</summary>
@@ -177,8 +182,7 @@ internal static class DateRows
 
         if (IsBareEmptyAge(node))
         {
-            scope.Report(GedcomDiagnosticCode.ValueNotConvertible, ConversionAction.Dropped);
-            scope.Remove();
+            scope.Lose(node, GedcomDiagnosticCode.ValueNotConvertible);
             return;
         }
 
@@ -191,23 +195,31 @@ internal static class DateRows
 
         if (phraseNode is not null)
         {
-            node.Children.Remove(phraseNode);
-            scope.ReportChild(phraseNode, GedcomDiagnosticCode.ValueNotConvertible, ConversionAction.Dropped);
+            scope.Lose(phraseNode, GedcomDiagnosticCode.ValueNotConvertible);
         }
     }
 
     /// <summary>
     /// A 7.0 event <c>HUSB</c> or <c>WIFE</c> to 5.5.1, before its age: when its only substructure is an empty age with
     /// nothing but a <c>PHRASE</c>, the age is reported dropped and the spouse removed with it, since 5.5.1 has no spouse
-    /// of an event without an age.
+    /// of an event without an age. Under <see cref="DowngradeStrategy.ReportAndKeepAsExtension"/> the whole spouse is
+    /// kept as <c>_HUSB</c> or <c>_WIFE</c> with its age, reported at the spouse.
     /// </summary>
     public static void SpouseAgeTo551(ConversionScope scope, GedcomStructure node)
     {
-        if (node.ChildCount == 1 && node.Children[0] is { Tag: "AGE" } age && IsBareEmptyAge(age))
+        if (!string.IsNullOrEmpty(node.Value) || node.ChildCount != 1 || node.Children[0] is not { Tag: "AGE" } age || !IsBareEmptyAge(age))
         {
-            scope.ReportChild(age, GedcomDiagnosticCode.ValueNotConvertible, ConversionAction.Dropped);
-            scope.Remove();
+            return;
         }
+
+        if (scope.Strategy == DowngradeStrategy.ReportAndKeepAsExtension)
+        {
+            scope.Lose(node, GedcomDiagnosticCode.ValueNotConvertible);
+            return;
+        }
+
+        scope.ReportChild(age, GedcomDiagnosticCode.ValueNotConvertible, ConversionAction.Dropped);
+        scope.Remove();
     }
 
     // An AGE with no payload and at most a PHRASE without substructures.

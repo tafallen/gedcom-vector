@@ -190,7 +190,7 @@ internal static class DateConversion
 
         if (value is null)
         {
-            return ("(" + date.Raw + ")", null, phrase is not null);
+            return Checked551("(" + date.Raw + ")", phrase is not null, date);
         }
 
         if (phrase is null)

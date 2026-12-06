@@ -66,8 +66,7 @@ internal static class AssociationVariantRows
         }
         else if (phrase is not null)
         {
-            node.Children.Remove(phrase);
-            scope.ReportChild(phrase, GedcomDiagnosticCode.ValueNotConvertible, ConversionAction.Dropped);
+            scope.Lose(phrase, GedcomDiagnosticCode.ValueNotConvertible);
         }
 
         node.Tag = "RELA";
@@ -125,15 +124,18 @@ internal static class AssociationVariantRows
         else
         {
             lang.Children.AddRange(type.Children);
+            type.Children.Clear();
             node.Children[node.Children.IndexOf(type)] = lang;
         }
 
         scope.Report(GedcomDiagnosticCode.TagRenamed, ConversionAction.Transformed);
 
-        // kana and hangul move into LANG (FONE only); any other method text has no place in 7.0.
+        // kana and hangul move into LANG (FONE only); any other method text has no place in 7.0. Its substructures
+        // already moved to LANG; the text alone is lost (or kept as _TYPE after the LANG, by the strategy).
         if (type is not null && language is not ("ja-Kana" or "ko-Hang"))
         {
-            scope.ReportChild(type, GedcomDiagnosticCode.ValueNotConvertible, ConversionAction.Dropped);
+            node.Children.Insert(node.Children.IndexOf(lang) + 1, type);
+            scope.Lose(type, GedcomDiagnosticCode.ValueNotConvertible);
         }
     }
 

@@ -147,6 +147,13 @@ internal static class EnumRows
         }
 
         scope.Report(GedcomDiagnosticCode.ValueNotConvertible, ConversionAction.Dropped);
+
+        // Under the keep strategy the lost items are kept as a _RESN sibling after it (Ruling 3).
+        if (scope.Strategy == DowngradeStrategy.ReportAndKeepAsExtension && scope.Parent is { } parent)
+        {
+            var rest = string.Join(",", items[1..].Select(static i => i.Trim()));
+            parent.Children.Insert(parent.Children.IndexOf(node) + 1, new GedcomStructure { Tag = "_RESN", Value = rest });
+        }
     }
 
     /// <summary>
@@ -242,8 +249,7 @@ internal static class EnumRows
     {
         if (string.Equals(node.Value, Other, StringComparison.OrdinalIgnoreCase))
         {
-            scope.Report(GedcomDiagnosticCode.ValueNotConvertible, ConversionAction.Dropped);
-            scope.Remove();
+            scope.Lose(node, GedcomDiagnosticCode.ValueNotConvertible);
         }
         else if (EnumSpellingTable.Find(words, node.Value) is { } word)
         {

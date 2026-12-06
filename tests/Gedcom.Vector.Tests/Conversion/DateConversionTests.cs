@@ -240,7 +240,111 @@ public class DateConversionTests
 
         Assert.Contains("\n1 CHAN\n2 DATE 1 JAN 2000\n0 TRLR", output, StringComparison.Ordinal);
         Assert.Equal([GedcomDiagnosticCode.ValueRewritten, GedcomDiagnosticCode.ValueNotConvertible], report.Entries.Select(e => e.Code).ToArray());
-        Assert.All(report.Entries, e => Assert.Equal("INDI.CHAN.DATE", e.TagPath));
+        Assert.Equal(["INDI.CHAN.DATE", "INDI.CHAN.DATE.PHRASE"], report.Entries.Select(e => e.TagPath).ToArray());
+    }
+
+    // A 5.5.1 exact date that is only text has no 7.0 form (DateExact has no PHRASE): it passes through as written, the
+    // mapper reports it, and the report says it could not be converted (nothing was dropped).
+    [Theory]
+    [InlineData("(sometime)")]
+    [InlineData("next Tuesday")]
+    [InlineData("@#DUNKNOWN@ 5 MAR 1900")]
+    public void ATextOnlyExactDatePassesThroughFor70(string date)
+    {
+        var input = Head551.Replace("1 SUBM @U1@\n", "1 SUBM @U1@\n1 DATE " + date + "\n", StringComparison.Ordinal)
+            + Submitter + "0 @I1@ INDI\n1 CHAN\n2 DATE " + date + "\n" + Trailer;
+
+        var (output, result, _) = ConvertAndWrite(input, GedcomSpecVersion.Gedcom70);
+
+        // 7.0 writes a payload's leading @ doubled.
+        var written = date.StartsWith('@') ? "@" + date : date;
+        Assert.Contains("\n1 DATE " + written + "\n", output, StringComparison.Ordinal);
+        Assert.Contains("\n1 CHAN\n2 DATE " + written + "\n", output, StringComparison.Ordinal);
+        Assert.Equal(["HEAD.DATE", "INDI.CHAN.DATE"], result.Report.Entries.Select(e => e.TagPath).ToArray());
+        Assert.All(result.Report.Entries, e => Assert.Equal(GedcomDiagnosticCode.ValueNotConvertible, e.Code));
+        Assert.All(result.Report.Entries, e => Assert.Equal(ConversionAction.Transformed, e.Action));
+        Assert.Contains(result.Report.Diagnostics, d => d.TagPath == "HEAD.DATE");
+        Assert.Contains(result.Report.Diagnostics, d => d.TagPath == "INDI.CHAN.DATE");
+    }
+
+    // Ruling 3: under ReportAndKeepAsExtension a value-level loss keeps the lost structure as _ plus its tag.
+    [Theory]
+    [InlineData(
+        "0 @I1@ INDI\n1 BIRT\n2 DATE BET 1900 AND 1910\n3 PHRASE census\n",
+        "0 @I1@ INDI\n1 BIRT\n2 DATE BET 1900 AND 1910\n3 _PHRASE census\n",
+        "INDI.BIRT.DATE.PHRASE")]
+    [InlineData(
+        "0 @I1@ INDI\n1 DEAT\n2 AGE > 10y\n3 PHRASE about\n",
+        "0 @I1@ INDI\n1 DEAT\n2 AGE > 10y\n3 _PHRASE about\n",
+        "INDI.DEAT.AGE.PHRASE")]
+    [InlineData(
+        "0 @I1@ INDI\n1 DEAT\n2 AGE\n3 PHRASE old\n",
+        "0 @I1@ INDI\n1 DEAT\n2 _AGE\n3 PHRASE old\n",
+        "INDI.DEAT.AGE")]
+    [InlineData(
+        "0 @F1@ FAM\n1 MARR\n2 HUSB\n3 AGE\n4 PHRASE old\n",
+        "0 @F1@ FAM\n1 MARR\n2 _HUSB\n3 AGE\n4 PHRASE old\n",
+        "FAM.MARR.HUSB")]
+    [InlineData(
+        "0 @I1@ INDI\n1 FAMC @F1@\n2 PEDI OTHER\n3 PHRASE Guardian\n0 @F1@ FAM\n1 CHIL @I1@\n",
+        "0 @I1@ INDI\n1 FAMC @F1@\n2 _PEDI OTHER\n3 PHRASE Guardian\n0 @F1@ FAM\n1 CHIL @I1@\n",
+        "INDI.FAMC.PEDI")]
+    public void AValueLossIsKeptAsAnExtensionFor551(string records, string expected, string tagPath)
+    {
+        var (output, report) = Convert(Head70 + Submitter + records + Trailer, GedcomSpecVersion.Gedcom551, DowngradeStrategy.ReportAndKeepAsExtension);
+
+        Assert.Equal(Out551 + Submitter + expected + Trailer, output);
+        var entry = Assert.Single(report.Entries);
+        Assert.Equal(GedcomDiagnosticCode.KeptAsExtension, entry.Code);
+        Assert.Equal(ConversionAction.KeptAsExtension, entry.Action);
+        Assert.Equal(tagPath, entry.TagPath);
+    }
+
+    [Fact]
+    public void ARolePhraseIsKeptAsAnExtensionFor551()
+    {
+        var input = Head70 + Submitter + "0 @I1@ INDI\n1 ASSO @I2@\n2 ROLE FATH\n3 PHRASE Dad\n0 @I2@ INDI\n" + Trailer;
+
+        var (output, report) = Convert(input, GedcomSpecVersion.Gedcom551, DowngradeStrategy.ReportAndKeepAsExtension);
+
+        Assert.Contains("\n1 ASSO @I2@\n2 RELA FATH\n3 _PHRASE Dad\n", output, StringComparison.Ordinal);
+        Assert.Equal([GedcomDiagnosticCode.KeptAsExtension, GedcomDiagnosticCode.TagRenamed], report.Entries.Select(e => e.Code).ToArray());
+        Assert.Equal("INDI.ASSO.ROLE.PHRASE", report.Entries[0].TagPath);
+    }
+
+    [Fact]
+    public void LostRestrictionItemsAreKeptAsAnExtensionFor551()
+    {
+        var input = Head70 + Submitter + "0 @I1@ INDI\n1 RESN CONFIDENTIAL, LOCKED, PRIVACY\n" + Trailer;
+
+        var (output, report) = Convert(input, GedcomSpecVersion.Gedcom551, DowngradeStrategy.ReportAndKeepAsExtension);
+
+        Assert.Contains("\n0 @I1@ INDI\n1 RESN confidential\n1 _RESN LOCKED,PRIVACY\n", output, StringComparison.Ordinal);
+        Assert.Equal([GedcomDiagnosticCode.ValueRewritten, GedcomDiagnosticCode.ValueNotConvertible], report.Entries.Select(e => e.Code).ToArray());
+        Assert.Equal(ConversionAction.Dropped, report.Entries[1].Action);
+    }
+
+    [Fact]
+    public void LostFoneTypeIsKeptAsAnExtensionFor70()
+    {
+        var input = Head551 + Submitter + "0 @I1@ INDI\n1 NAME Ann /Smith/\n2 FONE c\n3 TYPE pinyin\n4 _X 1\n" + Trailer;
+
+        var (output, report) = Convert(input, GedcomSpecVersion.Gedcom70, DowngradeStrategy.ReportAndKeepAsExtension);
+
+        Assert.Contains("\n2 TRAN c\n3 LANG und\n4 _X 1\n3 _TYPE pinyin\n", output, StringComparison.Ordinal);
+        Assert.Equal([GedcomDiagnosticCode.TagRenamed, GedcomDiagnosticCode.KeptAsExtension], report.Entries.Select(e => e.Code).ToArray());
+        Assert.Equal("INDI.NAME.FONE.TYPE", report.Entries[1].TagPath);
+    }
+
+    [Fact]
+    public void AnInterpretedExactDateKeepsItsTextAsAnExtensionFor70()
+    {
+        var input = Head551 + Submitter + "0 @I1@ INDI\n1 CHAN\n2 DATE INT 1 JAN 2000 (new year)\n" + Trailer;
+
+        var (output, report) = Convert(input, GedcomSpecVersion.Gedcom70, DowngradeStrategy.ReportAndKeepAsExtension);
+
+        Assert.Contains("\n1 CHAN\n2 DATE 1 JAN 2000\n3 _PHRASE new year\n0 TRLR", output, StringComparison.Ordinal);
+        Assert.Equal([GedcomDiagnosticCode.ValueRewritten, GedcomDiagnosticCode.KeptAsExtension], report.Entries.Select(e => e.Code).ToArray());
     }
 
     // The rows serve every type id whose rule reads a DATE, TIME or AGE payload, found from the registry.

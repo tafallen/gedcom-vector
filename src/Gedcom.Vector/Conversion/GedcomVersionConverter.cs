@@ -98,7 +98,9 @@ internal static class GedcomVersionConverter
         {
             var scope = new ConversionScope(session, node, parent, rule.TypeId, parentTypeId, recordXref, ConversionSession.PathOf(path));
             before.Apply(scope, node);
-            if (scope.Removed)
+
+            // A structure the row removed, or kept as an extension (its subtree kept as written), is not walked into.
+            if (scope.Removed || node.Tag.StartsWith('_'))
             {
                 path.RemoveAt(path.Count - 1);
                 return;

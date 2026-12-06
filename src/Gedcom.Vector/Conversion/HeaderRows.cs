@@ -83,15 +83,7 @@ internal static class HeaderRows
             return;
         }
 
-        if (scope.Strategy == DowngradeStrategy.ReportAndKeepAsExtension)
-        {
-            scope.Report(GedcomDiagnosticCode.KeptAsExtension, ConversionAction.KeptAsExtension);
-            node.Tag = "_" + node.Tag;
-            return;
-        }
-
-        scope.Report(GedcomDiagnosticCode.ValueNotConvertible, ConversionAction.Dropped);
-        scope.Remove();
+        scope.Lose(node, GedcomDiagnosticCode.ValueNotConvertible);
     }
 
     /// <summary>

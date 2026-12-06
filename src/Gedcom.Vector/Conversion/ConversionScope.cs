@@ -212,6 +212,42 @@ internal sealed class ConversionScope
         _session.AddEntry(DiagnosticArguments.SafeXref(record.Xref), ConversionSession.PathOf([record.Tag]), code, action, record.Tag, []);
     }
 
+    /// <summary>
+    /// Handles a structure the target version cannot hold by the <see cref="Strategy"/> (Ruling 3): reported once with
+    /// <paramref name="code"/> and removed, or, under <see cref="DowngradeStrategy.ReportAndKeepAsExtension"/>, reported
+    /// with <see cref="GedcomDiagnosticCode.KeptAsExtension"/> and renamed <c>_</c> plus its tag with its subtree kept.
+    /// <paramref name="node"/> is this structure or one of its substructures; the entry is at its own tag path.
+    /// </summary>
+    public void Lose(GedcomStructure node, GedcomDiagnosticCode code)
+    {
+        ArgumentNullException.ThrowIfNull(node);
+        var self = ReferenceEquals(node, Node);
+        var keep = Strategy == DowngradeStrategy.ReportAndKeepAsExtension;
+        var reported = keep ? GedcomDiagnosticCode.KeptAsExtension : code;
+        var action = keep ? ConversionAction.KeptAsExtension : ConversionAction.Dropped;
+        if (self)
+        {
+            Report(reported, action);
+        }
+        else
+        {
+            ReportChild(node, reported, action);
+        }
+
+        if (keep)
+        {
+            node.Tag = "_" + node.Tag;
+        }
+        else if (self)
+        {
+            Remove();
+        }
+        else
+        {
+            Node.Children.Remove(node);
+        }
+    }
+
     /// <summary>Drops the structure, with its substructures, from its parent (or a level-0 record from the records).</summary>
     public void Remove()
     {

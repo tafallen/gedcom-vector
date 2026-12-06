@@ -444,6 +444,53 @@ public class ConversionTableTests
                 GedcomDiagnosticCode.VoidPointerDropped, GedcomDiagnosticCode.VoidPointerDropped, GedcomDiagnosticCode.VoidPointerDropped,
                 GedcomDiagnosticCode.VoidPointerDropped, GedcomDiagnosticCode.VoidPointerDropped, GedcomDiagnosticCode.VoidPointerDropped,
             ]),
+
+        // Rulings 10 and 11: dates, times and ages are rewritten only where the target cannot hold them
+        // (DateConversionTests has the full tables).
+        new(
+            "date-70",
+            Head551 + "1 SUBM @U1@\n" + Submitter + "0 @I1@ INDI\n1 BIRT\n2 DATE INT 1 JAN 1900 (about then)\n1 DEAT\n2 DATE @#DJULIAN@ 12 MAR 1700\n0 TRLR\n",
+            GedcomSpecVersion.Gedcom70,
+            Head70 + "1 SUBM @U1@\n" + Submitter + "0 @I1@ INDI\n1 BIRT\n2 DATE 1 JAN 1900\n3 PHRASE about then\n1 DEAT\n2 DATE JULIAN 12 MAR 1700\n0 TRLR\n",
+            [GedcomDiagnosticCode.PhraseMerged, GedcomDiagnosticCode.ValueRewritten]),
+        new(
+            "date-551",
+            Head70 + "1 SUBM @U1@\n" + Submitter + "0 @I1@ INDI\n1 BIRT\n2 DATE 1 JAN 1900\n3 PHRASE New Year\n1 DEAT\n2 DATE 44 BCE\n0 TRLR\n",
+            GedcomSpecVersion.Gedcom551,
+            Out551 + "1 SUBM @U1@\n1 CHAR UTF-8\n" + Submitter + "0 @I1@ INDI\n1 BIRT\n2 DATE INT 1 JAN 1900 (New Year)\n1 DEAT\n2 DATE 44 B.C.\n0 TRLR\n",
+            [GedcomDiagnosticCode.PhraseMerged, GedcomDiagnosticCode.ValueRewritten]),
+        new(
+            "time-70",
+            Head551 + "1 SUBM @U1@\n" + Submitter + "0 @I1@ INDI\n1 CHAN\n2 DATE 1 JAN 2000\n3 TIME 10:30z\n0 TRLR\n",
+            GedcomSpecVersion.Gedcom70,
+            Head70 + "1 SUBM @U1@\n" + Submitter + "0 @I1@ INDI\n1 CHAN\n2 DATE 1 JAN 2000\n3 TIME 10:30Z\n0 TRLR\n",
+            [GedcomDiagnosticCode.ValueRewritten]),
+        new(
+            "time-551",
+            Head70 + "1 SUBM @U1@\n" + Submitter + "0 @I1@ INDI\n1 CHAN\n2 DATE 1 JAN 2000\n3 TIME 10:30:00Z\n0 TRLR\n",
+            GedcomSpecVersion.Gedcom551,
+            Out551 + "1 SUBM @U1@\n1 CHAR UTF-8\n" + Submitter + "0 @I1@ INDI\n1 CHAN\n2 DATE 1 JAN 2000\n3 TIME 10:30:00\n0 TRLR\n",
+            [GedcomDiagnosticCode.ValueRewritten]),
+        new(
+            "age-70",
+            Head551 + "1 SUBM @U1@\n" + Submitter + "0 @I1@ INDI\n1 DEAT\n2 AGE CHILD\n0 TRLR\n",
+            GedcomSpecVersion.Gedcom70,
+            Head70 + "1 SUBM @U1@\n" + Submitter + "0 @I1@ INDI\n1 DEAT\n2 AGE < 8y\n3 PHRASE Child\n0 TRLR\n",
+            [GedcomDiagnosticCode.ValueRewritten]),
+        new(
+            "age-551",
+            Head70 + "1 SUBM @U1@\n" + Submitter + "0 @I1@ INDI\n1 DEAT\n2 AGE 1y 2w 3d\n1 BURI\n2 AGE > 10y\n3 PHRASE about\n0 TRLR\n",
+            GedcomSpecVersion.Gedcom551,
+            Out551 + "1 SUBM @U1@\n1 CHAR UTF-8\n" + Submitter + "0 @I1@ INDI\n1 DEAT\n2 AGE 1y 17d\n1 BURI\n2 AGE > 10y\n0 TRLR\n",
+            [GedcomDiagnosticCode.ValueRewritten, GedcomDiagnosticCode.ValueNotConvertible]),
+
+        // 5.5.1 has no spouse of an event without an age: one left bare goes with its empty age.
+        new(
+            "spouse-age-551",
+            Head70 + "1 SUBM @U1@\n" + Submitter + "0 @F1@ FAM\n1 MARR\n2 HUSB\n3 AGE\n4 PHRASE old\n0 TRLR\n",
+            GedcomSpecVersion.Gedcom551,
+            Out551 + "1 SUBM @U1@\n1 CHAR UTF-8\n" + Submitter + "0 @F1@ FAM\n1 MARR\n0 TRLR\n",
+            [GedcomDiagnosticCode.ValueNotConvertible]),
     ];
 
     // The drop of a value 5.5.1 cannot hold is reported at the dropped structure's own path.

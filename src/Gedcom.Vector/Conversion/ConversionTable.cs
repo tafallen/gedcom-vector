@@ -84,6 +84,13 @@ internal static class ConversionTable
         new("resn-70", "RESN", GedcomSpecVersion.Gedcom70, EnumRows.RestrictionTo70),
         new("resn-551", "RESN", GedcomSpecVersion.Gedcom551, EnumRows.RestrictionTo551),
         new("even-role-70", "ROLE", GedcomSpecVersion.Gedcom70, EnumRows.EventRoleTo70),
+        new("date-70", DateRows.DateTypeIds(), GedcomSpecVersion.Gedcom70, DateRows.DateTo70),
+        new("date-551", DateRows.DateTypeIds(), GedcomSpecVersion.Gedcom551, DateRows.DateTo551),
+        new("time-70", DateRows.TimeTypeIds(), GedcomSpecVersion.Gedcom70, DateRows.TimeToTarget),
+        new("time-551", DateRows.TimeTypeIds(), GedcomSpecVersion.Gedcom551, DateRows.TimeToTarget),
+        new("age-70", DateRows.AgeTypeIds(), GedcomSpecVersion.Gedcom70, DateRows.AgeTo70),
+        new("age-551", DateRows.AgeTypeIds(), GedcomSpecVersion.Gedcom551, DateRows.AgeTo551),
+        new("spouse-age-551", ["HUSB", "WIFE"], GedcomSpecVersion.Gedcom551, DateRows.SpouseAgeTo551, BeforeChildren: true),
         new("void-pointer-551", NoteSourceMediaRows.VoidPointerTypeIds(), GedcomSpecVersion.Gedcom551, NoteSourceMediaRows.DropVoidPointer, BeforeChildren: true),
     ];
 

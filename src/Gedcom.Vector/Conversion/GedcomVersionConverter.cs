@@ -96,7 +96,7 @@ internal static class GedcomVersionConverter
         path.Add(node.Tag);
         if (converting && ConversionTable.TryGetRow(rule.TypeId, session.Target, beforeChildren: true, out var before))
         {
-            var scope = new ConversionScope(session, node, parent, parentTypeId, recordXref, ConversionSession.PathOf(path));
+            var scope = new ConversionScope(session, node, parent, rule.TypeId, parentTypeId, recordXref, ConversionSession.PathOf(path));
             before.Apply(scope, node);
             if (scope.Removed)
             {
@@ -116,7 +116,7 @@ internal static class GedcomVersionConverter
 
         if (converting && ConversionTable.TryGetRow(rule.TypeId, session.Target, beforeChildren: false, out var row))
         {
-            row.Apply(new ConversionScope(session, node, parent, parentTypeId, recordXref, ConversionSession.PathOf(path)), node);
+            row.Apply(new ConversionScope(session, node, parent, rule.TypeId, parentTypeId, recordXref, ConversionSession.PathOf(path)), node);
         }
 
         path.RemoveAt(path.Count - 1);

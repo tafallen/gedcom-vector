@@ -31,13 +31,13 @@ internal static class GedcomDateParser
         ("FRENCH_R", GedcomCalendar.FrenchRepublican),
     ];
 
-    private static readonly string[] GregorianMonths =
+    internal static readonly string[] GregorianMonths =
         ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
 
-    private static readonly string[] HebrewMonths =
+    internal static readonly string[] HebrewMonths =
         ["TSH", "CSH", "KSL", "TVT", "SHV", "ADR", "ADS", "NSN", "IYR", "SVN", "TMZ", "AAV", "ELL"];
 
-    private static readonly string[] FrenchMonths =
+    internal static readonly string[] FrenchMonths =
         ["VEND", "BRUM", "FRIM", "NIVO", "PLUV", "VENT", "GERM", "FLOR", "PRAI", "MESS", "THER", "FRUC", "COMP"];
 
     /// <summary>Parses a date payload. Never throws; text that does not match is <see cref="GedcomDateKind.Unparsed"/>.</summary>

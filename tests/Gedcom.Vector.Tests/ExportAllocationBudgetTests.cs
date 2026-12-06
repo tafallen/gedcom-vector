@@ -9,11 +9,22 @@ using Xunit;
 namespace Gedcom.Vector.Tests;
 
 /// <summary>
+/// The allocation budgets count this thread's allocations, and the writer rents from shared pools, so they run with
+/// no other test running.
+/// </summary>
+[CollectionDefinition(AllocationBudgetGroup.Name, DisableParallelization = true)]
+public sealed class AllocationBudgetGroup
+{
+    public const string Name = "Allocation budget";
+}
+
+/// <summary>
 /// Pins the export allocation defect found on 2026-11-22: the 1.3.2 writer allocates about 3.8 times its
 /// output, mostly on the large object heap, costing one Gen2 collection per call and about 40% under
 /// background GC on .NET 10. See docs/benchmarks/2026-11-22-export-gc-investigation.md and design section 8.
 /// The Plan 5 writer (<see cref="GedcomDocumentWriter"/>) must meet both budgets below.
 /// </summary>
+[Collection(AllocationBudgetGroup.Name)]
 public class ExportAllocationBudgetTests
 {
     /// <summary>The smallest allocation that goes to the large object heap.</summary>

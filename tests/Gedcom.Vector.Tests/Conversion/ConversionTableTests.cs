@@ -352,6 +352,14 @@ public class ConversionTableTests
             Head70 + "1 SUBM @U1@\n" + Submitter + "0 @I1@ INDI\n1 OBJE @O1@\n2 TITL Portrait\n3 _X 1\n0 @O1@ OBJE\n1 FILE a.png\n2 FORM image/png\n0 TRLR\n",
             [GedcomDiagnosticCode.RecordCreated]),
 
+        // A link TITL that no file takes (each has its own) stays on the link, which holds a TITL in 7.0: not lost.
+        new(
+            "embedded-obje-70",
+            Head551 + "1 SUBM @U1@\n" + Submitter + "0 @I1@ INDI\n1 OBJE\n2 FILE a.jpg\n3 FORM jpg\n3 TITL Front\n2 TITL Portrait\n0 TRLR\n",
+            GedcomSpecVersion.Gedcom70,
+            Head70 + "1 SUBM @U1@\n" + Submitter + "0 @I1@ INDI\n1 OBJE @O1@\n2 TITL Portrait\n0 @O1@ OBJE\n1 FILE a.jpg\n2 FORM image/jpeg\n2 TITL Front\n0 TRLR\n",
+            [GedcomDiagnosticCode.ValueRewritten, GedcomDiagnosticCode.RecordCreated]),
+
         // Ruling 13: ROMN and FONE become TRAN with a LANG; the TYPE text is lost unless it is kana or hangul.
         new(
             "romn-70",

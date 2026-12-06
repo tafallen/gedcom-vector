@@ -115,8 +115,9 @@ internal static class NoteSourceMediaRows
     /// An embedded 5.5.1 <c>OBJE</c> (no pointer payload) to 7.0 (Ruling 7): a new <c>@O&lt;n&gt;@ OBJE</c> record takes
     /// its <c>FILE</c>s with their substructures, the link's <c>TITL</c> becomes the <c>TITL</c> of each file that has
     /// none, and the link points to the record. Reported with <see cref="GedcomDiagnosticCode.RecordCreated"/> at the new
-    /// record. A link with no <c>FILE</c> keeps its <c>TITL</c>, which 7.0 also has on a link. The nearest restriction
-    /// above the link is copied onto the record as its <c>RESN</c> (see <see cref="CanLift"/>).
+    /// record. A <c>TITL</c> that no file takes (a link with no <c>FILE</c>, or one whose every file has a title) stays on
+    /// the link, which 7.0 also gives a <c>TITL</c>. The nearest restriction above the link is copied onto the record as
+    /// its <c>RESN</c> (see <see cref="CanLift"/>).
     /// </summary>
     public static void EmbeddedMediaToRecord(ConversionScope scope, GedcomStructure node)
     {
@@ -131,21 +132,25 @@ internal static class NoteSourceMediaRows
         if (files.Count > 0)
         {
             node.Children.RemoveAll(static c => c.Tag == "FILE");
+
             // A TITL with substructures stays on the link (7.0 has one there), so nothing under it is lost.
             var title = node.Children.Find(static c => c.Tag == "TITL" && c.ChildCount == 0);
-            if (title is not null)
-            {
-                node.Children.Remove(title);
-            }
-
+            var taken = false;
             foreach (var file in files)
             {
                 if (title is not null && !file.Children.Exists(static c => c.Tag == "TITL"))
                 {
                     file.Children.Add(new GedcomStructure { Tag = "TITL", Value = title.Value });
+                    taken = true;
                 }
 
                 record.Children.Add(file);
+            }
+
+            // A title no file took stays on the link likewise.
+            if (title is not null && taken)
+            {
+                node.Children.Remove(title);
             }
         }
 

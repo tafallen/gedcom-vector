@@ -15,7 +15,7 @@ public class GedcomLineWriterTests
 
         public int PointerFlags { get; private set; }
 
-        public void LineLengthExceeded() => LengthExceeded++;
+        public void LineLengthExceeded(GedcomStructure? structure) => LengthExceeded++;
 
         public void PointerFlagOnText(GedcomStructure structure) => PointerFlags++;
     }

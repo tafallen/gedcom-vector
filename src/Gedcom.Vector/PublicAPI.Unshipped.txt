@@ -1040,3 +1040,83 @@ Gedcom.Vector.Model.GedcomTime.IsUtc.get -> bool
 Gedcom.Vector.Model.GedcomTime.IsValidIn(Gedcom.Vector.GedcomSpecVersion version) -> bool
 Gedcom.Vector.Model.GedcomTime.Minute.get -> int?
 Gedcom.Vector.Model.GedcomTime.Second.get -> int?
+Gedcom.Vector.Conversion.ConversionAction
+Gedcom.Vector.Conversion.ConversionAction.Dropped = 1 -> Gedcom.Vector.Conversion.ConversionAction
+Gedcom.Vector.Conversion.ConversionAction.KeptAsExtension = 2 -> Gedcom.Vector.Conversion.ConversionAction
+Gedcom.Vector.Conversion.ConversionAction.Transformed = 0 -> Gedcom.Vector.Conversion.ConversionAction
+Gedcom.Vector.Conversion.ConversionEntry
+Gedcom.Vector.Conversion.ConversionEntry.<Clone>$() -> Gedcom.Vector.Conversion.ConversionEntry!
+Gedcom.Vector.Conversion.ConversionEntry.Action.get -> Gedcom.Vector.Conversion.ConversionAction
+Gedcom.Vector.Conversion.ConversionEntry.Action.init -> void
+Gedcom.Vector.Conversion.ConversionEntry.Code.get -> Gedcom.Vector.Diagnostics.GedcomDiagnosticCode
+Gedcom.Vector.Conversion.ConversionEntry.Code.init -> void
+Gedcom.Vector.Conversion.ConversionEntry.ConversionEntry(string? RecordXref, string! TagPath, Gedcom.Vector.Diagnostics.GedcomDiagnosticCode Code, string! Message, Gedcom.Vector.Conversion.ConversionAction Action) -> void
+Gedcom.Vector.Conversion.ConversionEntry.Deconstruct(out string? RecordXref, out string! TagPath, out Gedcom.Vector.Diagnostics.GedcomDiagnosticCode Code, out string! Message, out Gedcom.Vector.Conversion.ConversionAction Action) -> void
+Gedcom.Vector.Conversion.ConversionEntry.Equals(Gedcom.Vector.Conversion.ConversionEntry? other) -> bool
+Gedcom.Vector.Conversion.ConversionEntry.Message.get -> string!
+Gedcom.Vector.Conversion.ConversionEntry.Message.init -> void
+Gedcom.Vector.Conversion.ConversionEntry.RecordXref.get -> string?
+Gedcom.Vector.Conversion.ConversionEntry.RecordXref.init -> void
+Gedcom.Vector.Conversion.ConversionEntry.TagPath.get -> string!
+Gedcom.Vector.Conversion.ConversionEntry.TagPath.init -> void
+Gedcom.Vector.Conversion.ConversionReport
+Gedcom.Vector.Conversion.ConversionReport.Diagnostics.get -> System.Collections.Generic.IReadOnlyList<Gedcom.Vector.Diagnostics.GedcomDiagnostic!>!
+Gedcom.Vector.Conversion.ConversionReport.Entries.get -> System.Collections.Generic.IReadOnlyList<Gedcom.Vector.Conversion.ConversionEntry!>!
+Gedcom.Vector.Conversion.ConversionReport.From.get -> Gedcom.Vector.GedcomSpecVersion
+Gedcom.Vector.Conversion.ConversionReport.To.get -> Gedcom.Vector.GedcomSpecVersion
+Gedcom.Vector.Conversion.ConversionResult
+Gedcom.Vector.Conversion.ConversionResult.<Clone>$() -> Gedcom.Vector.Conversion.ConversionResult!
+Gedcom.Vector.Conversion.ConversionResult.ConversionResult(Gedcom.Vector.Model.GedcomDocument! Document, Gedcom.Vector.Conversion.ConversionReport! Report) -> void
+Gedcom.Vector.Conversion.ConversionResult.Deconstruct(out Gedcom.Vector.Model.GedcomDocument! Document, out Gedcom.Vector.Conversion.ConversionReport! Report) -> void
+Gedcom.Vector.Conversion.ConversionResult.Document.get -> Gedcom.Vector.Model.GedcomDocument!
+Gedcom.Vector.Conversion.ConversionResult.Document.init -> void
+Gedcom.Vector.Conversion.ConversionResult.Equals(Gedcom.Vector.Conversion.ConversionResult? other) -> bool
+Gedcom.Vector.Conversion.ConversionResult.Report.get -> Gedcom.Vector.Conversion.ConversionReport!
+Gedcom.Vector.Conversion.ConversionResult.Report.init -> void
+Gedcom.Vector.Conversion.DowngradeStrategy
+Gedcom.Vector.Conversion.DowngradeStrategy.ReportAndDrop = 0 -> Gedcom.Vector.Conversion.DowngradeStrategy
+Gedcom.Vector.Conversion.DowngradeStrategy.ReportAndKeepAsExtension = 1 -> Gedcom.Vector.Conversion.DowngradeStrategy
+Gedcom.Vector.Conversion.GedcomVersionConverter
+Gedcom.Vector.Writing.GedcomLineEnding
+Gedcom.Vector.Writing.GedcomLineEnding.CrLf = 0 -> Gedcom.Vector.Writing.GedcomLineEnding
+Gedcom.Vector.Writing.GedcomLineEnding.Lf = 1 -> Gedcom.Vector.Writing.GedcomLineEnding
+Gedcom.Vector.Writing.GedcomOutputEncoding
+Gedcom.Vector.Writing.GedcomOutputEncoding.Utf16 = 1 -> Gedcom.Vector.Writing.GedcomOutputEncoding
+Gedcom.Vector.Writing.GedcomOutputEncoding.Utf8 = 0 -> Gedcom.Vector.Writing.GedcomOutputEncoding
+Gedcom.Vector.Writing.GedcomWriteOptions
+Gedcom.Vector.Writing.GedcomWriteOptions.DowngradeStrategy.get -> Gedcom.Vector.Conversion.DowngradeStrategy
+Gedcom.Vector.Writing.GedcomWriteOptions.DowngradeStrategy.init -> void
+Gedcom.Vector.Writing.GedcomWriteOptions.Encoding.get -> Gedcom.Vector.Writing.GedcomOutputEncoding
+Gedcom.Vector.Writing.GedcomWriteOptions.Encoding.init -> void
+Gedcom.Vector.Writing.GedcomWriteOptions.GedcomWriteOptions() -> void
+Gedcom.Vector.Writing.GedcomWriteOptions.LineEnding.get -> Gedcom.Vector.Writing.GedcomLineEnding
+Gedcom.Vector.Writing.GedcomWriteOptions.LineEnding.init -> void
+Gedcom.Vector.Writing.GedcomWriteOptions.MaxLineLength.get -> int
+Gedcom.Vector.Writing.GedcomWriteOptions.MaxLineLength.init -> void
+Gedcom.Vector.Writing.GedcomWriteOptions.TargetVersion.get -> Gedcom.Vector.GedcomSpecVersion?
+Gedcom.Vector.Writing.GedcomWriteOptions.TargetVersion.init -> void
+Gedcom.Vector.Writing.GedcomWriteResult
+Gedcom.Vector.Writing.GedcomWriteResult.<Clone>$() -> Gedcom.Vector.Writing.GedcomWriteResult!
+Gedcom.Vector.Writing.GedcomWriteResult.Conversion.get -> Gedcom.Vector.Conversion.ConversionReport?
+Gedcom.Vector.Writing.GedcomWriteResult.Conversion.init -> void
+Gedcom.Vector.Writing.GedcomWriteResult.Deconstruct(out System.Collections.Generic.IReadOnlyList<Gedcom.Vector.Diagnostics.GedcomDiagnostic!>! Diagnostics, out Gedcom.Vector.Conversion.ConversionReport? Conversion) -> void
+Gedcom.Vector.Writing.GedcomWriteResult.Diagnostics.get -> System.Collections.Generic.IReadOnlyList<Gedcom.Vector.Diagnostics.GedcomDiagnostic!>!
+Gedcom.Vector.Writing.GedcomWriteResult.Diagnostics.init -> void
+Gedcom.Vector.Writing.GedcomWriteResult.Equals(Gedcom.Vector.Writing.GedcomWriteResult? other) -> bool
+Gedcom.Vector.Writing.GedcomWriteResult.GedcomWriteResult(System.Collections.Generic.IReadOnlyList<Gedcom.Vector.Diagnostics.GedcomDiagnostic!>! Diagnostics, Gedcom.Vector.Conversion.ConversionReport? Conversion = null) -> void
+override Gedcom.Vector.Conversion.ConversionEntry.Equals(object? obj) -> bool
+override Gedcom.Vector.Conversion.ConversionEntry.GetHashCode() -> int
+override Gedcom.Vector.Conversion.ConversionEntry.ToString() -> string!
+override Gedcom.Vector.Conversion.ConversionResult.Equals(object? obj) -> bool
+override Gedcom.Vector.Conversion.ConversionResult.GetHashCode() -> int
+override Gedcom.Vector.Conversion.ConversionResult.ToString() -> string!
+override Gedcom.Vector.Writing.GedcomWriteResult.Equals(object? obj) -> bool
+override Gedcom.Vector.Writing.GedcomWriteResult.GetHashCode() -> int
+override Gedcom.Vector.Writing.GedcomWriteResult.ToString() -> string!
+static Gedcom.Vector.Conversion.ConversionEntry.operator !=(Gedcom.Vector.Conversion.ConversionEntry? left, Gedcom.Vector.Conversion.ConversionEntry? right) -> bool
+static Gedcom.Vector.Conversion.ConversionEntry.operator ==(Gedcom.Vector.Conversion.ConversionEntry? left, Gedcom.Vector.Conversion.ConversionEntry? right) -> bool
+static Gedcom.Vector.Conversion.ConversionResult.operator !=(Gedcom.Vector.Conversion.ConversionResult? left, Gedcom.Vector.Conversion.ConversionResult? right) -> bool
+static Gedcom.Vector.Conversion.ConversionResult.operator ==(Gedcom.Vector.Conversion.ConversionResult? left, Gedcom.Vector.Conversion.ConversionResult? right) -> bool
+static Gedcom.Vector.Conversion.GedcomVersionConverter.Convert(Gedcom.Vector.Model.GedcomDocument! document, Gedcom.Vector.GedcomSpecVersion target, Gedcom.Vector.Conversion.DowngradeStrategy strategy = Gedcom.Vector.Conversion.DowngradeStrategy.ReportAndDrop) -> Gedcom.Vector.Conversion.ConversionResult!
+static Gedcom.Vector.Writing.GedcomWriteResult.operator !=(Gedcom.Vector.Writing.GedcomWriteResult? left, Gedcom.Vector.Writing.GedcomWriteResult? right) -> bool
+static Gedcom.Vector.Writing.GedcomWriteResult.operator ==(Gedcom.Vector.Writing.GedcomWriteResult? left, Gedcom.Vector.Writing.GedcomWriteResult? right) -> bool

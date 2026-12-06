@@ -382,6 +382,25 @@ public class GedcomDocumentReaderTests
         return count;
     }
 
+    [Fact]
+    public void MaxLineLengthDefaultsToTheLineReaderLimit()
+    {
+        Assert.Equal(GedcomLineReader.DefaultMaxLineLength, new GedcomReadOptions().MaxLineLength);
+    }
+
+    [Fact]
+    public void MaxLineLengthSetsWhereALineIsCut()
+    {
+        var text = Head("7.0") + "0 @N1@ SNOTE " + new string('x', 80_000) + "\n0 TRLR\n";
+
+        var cut = Read(text, options: new GedcomReadOptions { MapModel = false, MaxLineLength = 70_000 }).Document;
+        var whole = Read(text).Document;
+
+        Assert.Equal(1, Count(cut, GedcomDiagnosticCode.LineTooLong));
+        Assert.Equal(0, Count(whole, GedcomDiagnosticCode.LineTooLong));
+        Assert.Equal(80_000, whole.ExtensionRecords.Single(r => r.Structure.Tag == "SNOTE").Structure.Value?.Length);
+    }
+
     private sealed class NonSeekableStream(byte[] bytes) : MemoryStream(bytes)
     {
         public override bool CanSeek => false;

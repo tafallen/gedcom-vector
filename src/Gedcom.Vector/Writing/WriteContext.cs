@@ -286,7 +286,17 @@ internal sealed class WriteContext : ILineWriterObserver, IDisposable
     internal void Report(GedcomDiagnosticCode code, string tag) => Report(code, DiagnosticArguments.SafeTag(tag) ?? "?", DiagnosticArguments.SafeTag(tag));
 
     /// <inheritdoc/>
-    void ILineWriterObserver.LineLengthExceeded() => Report(GedcomDiagnosticCode.LineLengthExceeded, _lineTag);
+    void ILineWriterObserver.LineLengthExceeded(GedcomStructure? structure)
+    {
+        if (_extensionRoot is null || structure is null)
+        {
+            Report(GedcomDiagnosticCode.LineLengthExceeded, _lineTag);
+            return;
+        }
+
+        // A line inside an extension is named by its full path from the extension root, not by the root's tag.
+        Report(GedcomDiagnosticCode.LineLengthExceeded, GedcomStructure.FindPath(_extensionRoot, structure), DiagnosticArguments.SafeTag(structure.Tag));
+    }
 
     /// <inheritdoc/>
     void ILineWriterObserver.PointerFlagOnText(GedcomStructure structure)

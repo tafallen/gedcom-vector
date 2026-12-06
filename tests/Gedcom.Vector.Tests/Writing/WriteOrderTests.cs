@@ -20,10 +20,23 @@ public class WriteOrderTests
         .Add("LINK", "PROBE-LINK", GedcomVersions.Both, Ignore, pointer: PointerShape.Required, target: RecordKind.Individual, write: static (probe, scope) => scope.Pointers(probe.LinksOrNull))
         .Add("CROP", "PROBE-CROP", GedcomVersions.V70, Ignore, single: true, write: static (probe, scope) => scope.Text(probe.Crop))
         .Add("NEW", "PROBE-NEW", GedcomVersions.V70, Ignore, single: true, write: static (probe, scope) => scope.Text(probe.NewText), writtenInOtherVersionAs: "OLD")
-        .Add("OLD", "PROBE-OLD", GedcomVersions.V551, Ignore, single: true, write: static (probe, scope) => scope.Text(probe.OldText), writtenInOtherVersionAs: "NEW");
+        .Add("OLD", "PROBE-OLD", GedcomVersions.V551, Ignore, single: true, write: static (probe, scope) => scope.Text(probe.OldText), writtenInOtherVersionAs: "NEW")
+        .Add("DEEP", "PROBE-DEEP", GedcomVersions.Both, Ignore, single: true, write: WriteDeep);
 
     private static void Ignore(Probe probe, GedcomStructure child, MapScope scope)
     {
+    }
+
+    // Four lines nested through LineScope: DEEP, A, B and C (the probe's Deep text), then a leaf of C reported as not written.
+    private static void WriteDeep(Probe probe, WriteScope scope)
+    {
+        if (probe.Deep is null)
+        {
+            return;
+        }
+
+        var fourth = scope.Line("d").Leaf("A", "a").Leaf("B", "b").Leaf("C", probe.Deep);
+        fourth.NotWritten("E");
     }
 
     private static void WriteSubs(Probe probe, WriteScope scope) => scope.Elements(probe.SubsOrNull, ProbeMap);
@@ -51,6 +64,8 @@ public class WriteOrderTests
         public string? NewText { get; set; }
 
         public string? OldText { get; set; }
+
+        public string? Deep { get; set; }
 
         public List<Probe> Subs => _subs ??= [];
 
@@ -260,6 +275,19 @@ public class WriteOrderTests
             document.AddText("NAME", "PROBE-NAME", GedcomVersions.Both, static _ => null, static (_, _) => { }));
         Assert.Throws<InvalidOperationException>(() =>
             parts.AddText("NAME", "PROBE-NAME", GedcomVersions.Both, static _ => null, static (_, _) => { }));
+    }
+
+    [Fact]
+    public void ANestedLeafNamesEveryLineAboveIt()
+    {
+        var probe = new Probe { Deep = "a" + new string(' ', 60) + "b" };
+
+        var written = Write(probe, GedcomSpecVersion.Gedcom551, maxLineLength: 32);
+
+        Assert.Equal("0 PROBE\n1 DEEP d\n2 A a\n3 B b\n4 C " + probe.Deep + "\n", written.Text);
+        Assert.Equal(
+            ["LineLengthExceeded PROBE.DEEP.A.B.C", "NotWrittenInVersion PROBE.DEEP.A.B.C.E"],
+            written.Diagnostics.Select(d => d.Code + " " + d.TagPath).ToArray());
     }
 
     [Fact]

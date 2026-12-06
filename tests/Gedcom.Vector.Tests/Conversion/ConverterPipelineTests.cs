@@ -264,6 +264,32 @@ public class ConverterPipelineTests
         Assert.Equal("0 @N1@ SNOTE ".Length + (pieces * piece.Length), line.Length);
     }
 
+    [Fact]
+    public void ALongSevenSingleLineValueConvertsInFull()
+    {
+        // 1,200,000 characters on one 7.0 line: more than the reader's default 1,048,576 character line limit.
+        const int length = 1_200_000;
+        var text = string.Create(length, 0, static (span, _) =>
+        {
+            for (var i = 0; i < span.Length; i++)
+            {
+                span[i] = i % 10 == 9 ? ' ' : (char)('a' + (i % 26));
+            }
+        });
+        var document = new GedcomDocument { SourceVersion = GedcomSpecVersion.Gedcom70 };
+        var individual = new Individual { Xref = "@I1@" };
+        individual.Notes.Add(new NoteStructure { Text = text });
+        document.Individuals.Add(individual);
+
+        var result = GedcomVersionConverter.Convert(document, GedcomSpecVersion.Gedcom551);
+
+        Assert.DoesNotContain(result.Report.Diagnostics, d => d.Code == GedcomDiagnosticCode.LineTooLong);
+        Assert.Empty(result.Document.Diagnostics);
+        var converted = Assert.Single(Assert.Single(result.Document.Individuals).Notes).Text;
+        Assert.Equal(length, converted?.Length);
+        Assert.True(string.Equals(text, converted, StringComparison.Ordinal), "The converted note differs from the source.");
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]

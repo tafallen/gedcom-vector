@@ -34,15 +34,19 @@ internal static class GedcomDocumentWriter
     /// The diagnostics of the write and, when the target version differs from <see cref="GedcomDocument.SourceVersion"/>
     /// and the document was converted, the conversion's report.
     /// </returns>
-    /// <exception cref="ArgumentException">UTF-16 is asked for with GEDCOM 7.0.</exception>
+    /// <exception cref="ArgumentException">UTF-16 is asked for with GEDCOM 7.0 (parameter <c>options</c>).</exception>
+    /// <exception cref="ArgumentOutOfRangeException">
+    /// The options name an unknown <see cref="GedcomWriteOptions.Encoding"/>, or a 5.5.1
+    /// <see cref="GedcomWriteOptions.MaxLineLength"/> that is neither 0 nor at least 32 (parameter <c>options</c>).
+    /// </exception>
     /// <exception cref="InvalidOperationException">A structure cannot be written as GEDCOM text (Ruling 9).</exception>
     public static GedcomWriteResult Write(GedcomDocument document, Stream stream, GedcomWriteOptions? options = null)
     {
         ArgumentNullException.ThrowIfNull(document);
         ArgumentNullException.ThrowIfNull(stream);
         options ??= DefaultOptions;
-        var report = ConvertIfNeeded(ref document, options);
         var version = Validate(document, options);
+        var report = ConvertIfNeeded(ref document, options);
         var encoding = options.Encoding == GedcomOutputEncoding.Utf16 ? (Encoding)Utf16LittleEndian : Utf8;
         using var context = new WriteContext(version, options);
         if (HeaderFirst(version))
@@ -68,14 +72,18 @@ internal static class GedcomDocumentWriter
     /// <param name="options">The options, or null for the defaults.</param>
     /// <param name="result">The diagnostics of the write and the conversion's report when the document was converted.</param>
     /// <returns>The GEDCOM text.</returns>
-    /// <exception cref="ArgumentException">UTF-16 is asked for with GEDCOM 7.0.</exception>
+    /// <exception cref="ArgumentException">UTF-16 is asked for with GEDCOM 7.0 (parameter <c>options</c>).</exception>
+    /// <exception cref="ArgumentOutOfRangeException">
+    /// The options name an unknown <see cref="GedcomWriteOptions.Encoding"/>, or a 5.5.1
+    /// <see cref="GedcomWriteOptions.MaxLineLength"/> that is neither 0 nor at least 32 (parameter <c>options</c>).
+    /// </exception>
     /// <exception cref="InvalidOperationException">A structure cannot be written as GEDCOM text (Ruling 9).</exception>
     public static string WriteToString(GedcomDocument document, GedcomWriteOptions? options, out GedcomWriteResult result)
     {
         ArgumentNullException.ThrowIfNull(document);
         options ??= DefaultOptions;
-        var report = ConvertIfNeeded(ref document, options);
         var version = Validate(document, options);
+        var report = ConvertIfNeeded(ref document, options);
         using var context = new WriteContext(version, options);
         var headerFirst = HeaderFirst(version);
         Fill(document, context, headerFirst);
@@ -191,7 +199,8 @@ internal static class GedcomDocumentWriter
         return converted.Report;
     }
 
-    // Checks the options against the document and returns the version to write.
+    // Checks the options against the document and returns the version to write. It runs before any conversion, so a
+    // bad option throws before the conversion's work; the version written is the same before and after it.
     private static GedcomSpecVersion Validate(GedcomDocument document, GedcomWriteOptions options)
     {
         var version = options.TargetVersion ?? document.SourceVersion;
@@ -203,6 +212,12 @@ internal static class GedcomDocumentWriter
         if (options.Encoding is not (GedcomOutputEncoding.Utf8 or GedcomOutputEncoding.Utf16))
         {
             throw new ArgumentOutOfRangeException(nameof(options), options.Encoding, "Unknown output encoding.");
+        }
+
+        if (version == GedcomSpecVersion.Gedcom551 && options.MaxLineLength != 0 && options.MaxLineLength < GedcomLineWriter.MinFoldLength)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(options), options.MaxLineLength, "A 5.5.1 MaxLineLength is 0 (no folding) or at least 32.");
         }
 
         return version;

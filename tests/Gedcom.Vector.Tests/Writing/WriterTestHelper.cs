@@ -20,15 +20,15 @@ internal static class WriterTestHelper
 
     /// <summary>
     /// Writes <paramref name="document"/>, re-reads the output, normalises the header lines the write rewrote (Ruling 7,
-    /// <see cref="NormaliseRewrittenHeader"/>; this changes <paramref name="document"/>), asserts that
+    /// <see cref="NormaliseRewrittenHeader"/>, on a copy: <paramref name="document"/> is not changed), asserts that
     /// <see cref="GedcomDocumentComparer"/> finds no difference and that a second write is identical.
     /// </summary>
     internal static (string Text, IReadOnlyList<GedcomDiagnostic> Diagnostics, GedcomDocument Reread) WriteAndReread(GedcomDocument document, GedcomWriteOptions? options = null)
     {
         var text = GedcomDocumentWriter.WriteToString(document, options ?? Lf, out var result);
         var reread = Read(text);
-        NormaliseRewrittenHeader(document, reread, result.Diagnostics);
-        var differences = GedcomDocumentComparer.Compare(document, reread);
+        var expected = NormaliseRewrittenHeader(document, reread, result.Diagnostics);
+        var differences = GedcomDocumentComparer.Compare(expected, reread);
         Assert.True(differences.Count == 0, GedcomDocumentComparer.Describe(differences));
         var second = GedcomDocumentWriter.WriteToString(reread, options ?? Lf, out _);
         Assert.Equal(text, second);
@@ -36,14 +36,30 @@ internal static class WriterTestHelper
     }
 
     /// <summary>
-    /// Copies into <paramref name="original"/>, from <paramref name="reread"/>, each header member the write added or
-    /// changed and reported with <see cref="GedcomDiagnosticCode.HeaderValueRewritten"/> (Ruling 7), by exact tag path:
-    /// <c>HEAD.GEDC.VERS</c> (the format version, or the whole format when the original had none),
-    /// <c>HEAD.GEDC.FORM</c> (the form, or the whole format) and <c>HEAD.CHAR</c> (the character set and its version).
-    /// A 4001 at any other path throws, naming the path only.
+    /// Returns <paramref name="original"/> as the comparer should expect it after a write that raised
+    /// <paramref name="diagnostics"/>: where the write added or changed a header member and reported it with
+    /// <see cref="GedcomDiagnosticCode.HeaderValueRewritten"/> (Ruling 7), that member is taken from
+    /// <paramref name="reread"/>, by exact tag path: <c>HEAD.GEDC.VERS</c> (the format version, or the whole format when
+    /// the original had none), <c>HEAD.GEDC.FORM</c> (the form, or the whole format) and <c>HEAD.CHAR</c> (the character
+    /// set and its version). <paramref name="original"/> is not changed: with any 4001 the result is a shallow copy of it
+    /// with a copy of its header (and of the header's format), so it shares every record. A 4001 at any other path
+    /// throws, naming the path only.
     /// </summary>
-    internal static void NormaliseRewrittenHeader(GedcomDocument original, GedcomDocument reread, IReadOnlyList<GedcomDiagnostic> diagnostics)
+    internal static GedcomDocument NormaliseRewrittenHeader(GedcomDocument original, GedcomDocument reread, IReadOnlyList<GedcomDiagnostic> diagnostics)
     {
+        if (!diagnostics.Any(d => d.Code == GedcomDiagnosticCode.HeaderValueRewritten))
+        {
+            return original;
+        }
+
+        var expected = ShallowCopy(original);
+        var header = ShallowCopy(original.Header);
+        if (header.Format is { } originalFormat)
+        {
+            header.Format = ShallowCopy(originalFormat);
+        }
+
+        expected.Header = header;
         foreach (var diagnostic in diagnostics)
         {
             if (diagnostic.Code != GedcomDiagnosticCode.HeaderValueRewritten)
@@ -51,7 +67,6 @@ internal static class WriterTestHelper
                 continue;
             }
 
-            var header = original.Header;
             switch (diagnostic.TagPath)
             {
                 case "HEAD.GEDC.VERS" or "HEAD.GEDC.FORM" when header.Format is null:
@@ -71,7 +86,17 @@ internal static class WriterTestHelper
                     throw new InvalidOperationException("No normalisation for a rewritten header line at " + diagnostic.TagPath + ".");
             }
         }
+
+        return expected;
     }
+
+    // A member-wise copy: the copy's reference members (lists, nested elements) are the original's.
+    private static T ShallowCopy<T>(T value)
+        where T : class =>
+        (T)MemberwiseCloneMethod.Invoke(value, null)!;
+
+    private static readonly System.Reflection.MethodInfo MemberwiseCloneMethod =
+        typeof(object).GetMethod("MemberwiseClone", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!;
 
     /// <summary>Asserts that reading <paramref name="input"/> and writing it again gives it back exactly, with no diagnostic from the write.</summary>
     internal static GedcomDocument AssertRoundTrip(string input)

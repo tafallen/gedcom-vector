@@ -40,16 +40,16 @@ public class RoundTripTests
     }
 
     /// <summary>
-    /// Writes <paramref name="original"/>, reads the output back, normalises the original's header wherever the write
-    /// raised <see cref="GedcomDiagnosticCode.HeaderValueRewritten"/> (Ruling 7; this changes <paramref name="original"/>),
-    /// compares the two models and writes the re-read document again for the byte check.
+    /// Writes <paramref name="original"/>, reads the output back, normalises a copy of the original's header wherever the
+    /// write raised <see cref="GedcomDiagnosticCode.HeaderValueRewritten"/> (Ruling 7; <paramref name="original"/> is not
+    /// changed), compares the two models and writes the re-read document again for the byte check.
     /// </summary>
     internal static RoundTripOutcome RoundTrip(GedcomDocument original, GedcomWriteOptions options)
     {
         var output = WriteBytes(original, options, out var result);
         var reread = ReadBytes(output);
-        WriterTestHelper.NormaliseRewrittenHeader(original, reread, result.Diagnostics);
-        var differences = GedcomDocumentComparer.Compare(original, reread);
+        var expected = WriterTestHelper.NormaliseRewrittenHeader(original, reread, result.Diagnostics);
+        var differences = GedcomDocumentComparer.Compare(expected, reread);
         var second = WriteBytes(reread, options, out _);
         return new RoundTripOutcome(output, result.Diagnostics, reread, differences, FirstDifference(output, second));
     }
@@ -218,6 +218,30 @@ public class RoundTripTests
             var raised = outcome.WriteDiagnostics.Select(d => ((int)d.Code).ToString(CultureInfo.InvariantCulture) + " " + d.TagPath).ToArray();
             Assert.Equal(expected, raised);
         }
+    }
+
+    [Theory]
+    [InlineData("0 HEAD\n1 CHAR UTF-8\n0 @I1@ INDI\n0 TRLR\n")]
+    [InlineData("0 HEAD\n1 GEDC\n2 VERS 5.5\n2 FORM LINEAGE-LINKED\n1 CHAR UTF-8\n0 @I1@ INDI\n0 TRLR\n")]
+    public void RoundTripNormalisesACopyAndLeavesTheOriginalHeader(string input)
+    {
+        // A UTF-16 write rewrites CHAR, and GEDC.VERS (added, or 5.5 made 5.5.1), with 4001: normalised on a copy.
+        var original = WriterTestHelper.Read(input);
+        var header = original.Header;
+        var format = header.Format;
+        var (version, form) = (format?.Version, format?.Form);
+
+        var outcome = RoundTrip(original, Utf16);
+
+        AssertHeld(outcome, "UTF-16");
+        Assert.Contains(outcome.WriteDiagnostics, d => d.Code == GedcomDiagnosticCode.HeaderValueRewritten && d.TagPath == "HEAD.CHAR");
+        Assert.Contains(outcome.WriteDiagnostics, d => d.Code == GedcomDiagnosticCode.HeaderValueRewritten && d.TagPath == "HEAD.GEDC.VERS");
+        Assert.Same(header, original.Header);
+        Assert.Equal("UTF-8", header.CharacterSet);
+        Assert.Same(format, header.Format);
+        Assert.Equal(version, format?.Version);
+        Assert.Same(form, format?.Form);
+        Assert.Equal("UNICODE", outcome.Reread.Header.CharacterSet);
     }
 
     [Theory]

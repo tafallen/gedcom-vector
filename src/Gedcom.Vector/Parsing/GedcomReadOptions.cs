@@ -17,4 +17,13 @@ internal sealed class GedcomReadOptions
     /// record is kept verbatim as an extension record, as Plan 2's reader did.
     /// </summary>
     public bool MapModel { get; init; } = true;
+
+    /// <summary>
+    /// Gets the longest line kept whole, terminator excluded; a longer line is cut to it with
+    /// <see cref="Diagnostics.GedcomDiagnosticCode.LineTooLong"/>. <see cref="GedcomLineReader.DefaultMaxLineLength"/> by
+    /// default. It is a limit only: the line buffer grows to it as lines need, and is not allocated at this size. It
+    /// must be above <see cref="GedcomLineReader.DefaultBufferSize"/> and below <see cref="Array.MaxLength"/>, or the read
+    /// throws <see cref="ArgumentOutOfRangeException"/>.
+    /// </summary>
+    public int MaxLineLength { get; init; } = GedcomLineReader.DefaultMaxLineLength;
 }

@@ -231,6 +231,22 @@ public class HeaderConversionTests
     }
 
     [Theory]
+    [InlineData("zh-yue")]
+    [InlineData("yue")]
+    public void CantoneseTagsMapToCantonese(string tag)
+    {
+        var (output, report) = Convert(Head70 + "1 SUBM @U1@\n1 LANG " + tag + "\n0 @U1@ SUBM\n1 NAME N\n0 TRLR\n", GedcomSpecVersion.Gedcom551);
+
+        Assert.Contains("\n1 LANG Cantonese\n", output, StringComparison.Ordinal);
+        var entry = Assert.Single(report.Entries);
+        Assert.Equal("HEAD.LANG", entry.TagPath);
+        Assert.Equal(GedcomDiagnosticCode.ValueRewritten, entry.Code);
+        Assert.Equal(ConversionAction.Transformed, entry.Action);
+        Assert.DoesNotContain("nearest", entry.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain(" zh ", entry.Message, StringComparison.Ordinal);
+    }
+
+    [Theory]
     [InlineData("Mandrin", "cmn")]
     [InlineData("Norwegian", "no")]
     [InlineData("Serbo_Croa", "hbs")]
@@ -260,7 +276,9 @@ public class HeaderConversionTests
     [InlineData("en-GB", "English")]
     [InlineData("EN-gb", "English")]
     [InlineData("ca", "Catalan")]
-    [InlineData("zh-yue", null)]
+    [InlineData("zh-yue", "Cantonese")]
+    [InlineData("ZH-YUE", "Cantonese")]
+    [InlineData("zh-yue-HK", null)]
     [InlineData("yue-Hant", "Cantonese")]
     [InlineData("tlh", null)]
     [InlineData("", null)]

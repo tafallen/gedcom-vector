@@ -13,7 +13,7 @@ namespace Gedcom.Vector.Writing;
 /// </summary>
 internal sealed class GedcomLineWriter : IDisposable
 {
-    private const int MinFoldLength = 32;
+    internal const int MinFoldLength = 32;
     private const int ByteBufferChars = 4096;
 
     private readonly GedcomSpecVersion _version;
@@ -27,6 +27,9 @@ internal sealed class GedcomLineWriter : IDisposable
     private Encoder? _encoder;
     private byte[]? _bytes;
     private int _position;
+
+    // The structure WriteStructure is writing a line of, for the observer; null outside it.
+    private GedcomStructure? _structure;
 
     /// <summary>Creates a writer.</summary>
     /// <param name="version">The GEDCOM version whose escaping rules apply.</param>
@@ -157,7 +160,16 @@ internal sealed class GedcomLineWriter : IDisposable
                 isPointer = false;
             }
 
-            WriteLine(nodeLevel, node.Xref, node.Tag, node.Value.AsSpan(), isPointer);
+            _structure = node;
+            try
+            {
+                WriteLine(nodeLevel, node.Xref, node.Tag, node.Value.AsSpan(), isPointer);
+            }
+            finally
+            {
+                _structure = null;
+            }
+
             var children = node.ChildSpan;
             for (var i = children.Length - 1; i >= 0; i--)
             {
@@ -304,7 +316,7 @@ internal sealed class GedcomLineWriter : IDisposable
                     var at = FindFold(text, budget);
                     if (at < 0 || at > budget)
                     {
-                        _observer?.LineLengthExceeded();
+                        _observer?.LineLengthExceeded(_structure);
                     }
 
                     take = at < 0 ? text.Length : at;

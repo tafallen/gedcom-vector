@@ -1,7 +1,7 @@
 namespace Gedcom.Vector.Writing;
 
 /// <summary>The line terminator written after every GEDCOM line.</summary>
-internal enum GedcomLineEnding
+public enum GedcomLineEnding
 {
     /// <summary>Carriage return and line feed.</summary>
     CrLf,

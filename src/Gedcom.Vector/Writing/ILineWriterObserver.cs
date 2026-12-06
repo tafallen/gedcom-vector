@@ -6,7 +6,11 @@ namespace Gedcom.Vector.Writing;
 internal interface ILineWriterObserver
 {
     /// <summary>A line could not be folded within the maximum line length and was written longer.</summary>
-    void LineLengthExceeded();
+    /// <param name="structure">
+    /// The structure whose line it is, when <see cref="GedcomLineWriter.WriteStructure"/> writes it; null for a line
+    /// written with <see cref="GedcomLineWriter.WriteLine"/>.
+    /// </param>
+    void LineLengthExceeded(GedcomStructure? structure);
 
     /// <summary>A structure has its pointer flag set on a value that is not pointer-shaped; it is written as text.</summary>
     /// <param name="structure">The structure.</param>

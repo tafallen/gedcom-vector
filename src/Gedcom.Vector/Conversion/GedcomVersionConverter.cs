@@ -8,16 +8,20 @@ using Gedcom.Vector.Writing;
 namespace Gedcom.Vector.Conversion;
 
 /// <summary>
-/// Converts a <see cref="GedcomDocument"/> between GEDCOM 5.5.1 and 7.0 on raw structures (Ruling 2): the document is
-/// written in its own version, read back as raw level-0 trees, each structure with a <see cref="ConversionTable"/> row
-/// for its source type and the target is converted, the <see cref="LossSweep"/> handles what the target cannot hold,
-/// and the trees are mapped into a new document with the target version's rules. The source document is not changed.
+/// Converts a <see cref="GedcomDocument"/> between GEDCOM 5.5.1 and 7.0. The document is written in its own version and
+/// read back as raw structures; each structure the source version models is rewritten in the target's form, what the
+/// target cannot hold is dropped or kept as an extension (<see cref="DowngradeStrategy"/>) and reported, and the result
+/// is mapped into a new document with the target version's rules. The source document is not changed.
 /// </summary>
-internal static class GedcomVersionConverter
+public static class GedcomVersionConverter
 {
     // The 5.5.1 own-version text is folded with CONC (the raw reader joins it again): an unfolded line longer than the
     // reader's line limit would be truncated. 7.0 is never folded.
     private const int FoldLength551 = 255;
+
+    // The own-version read keeps every line whole: a 7.0 value is never folded, so one line can be as long as the value.
+    // It is a limit only; the line reader's buffer grows to it as lines need.
+    private const int RawReadMaxLineLength = int.MaxValue / 2;
 
     private static readonly UTF8Encoding Utf8 = new(encoderShouldEmitUTF8Identifier: false);
 
@@ -25,7 +29,13 @@ internal static class GedcomVersionConverter
     /// <param name="document">The document; it is not changed.</param>
     /// <param name="target">The version to convert to.</param>
     /// <param name="strategy">What to do with structures the target version cannot hold.</param>
-    /// <returns>A new document in <paramref name="target"/> and the report of what changed.</returns>
+    /// <returns>
+    /// A new document in <paramref name="target"/> and the report of what changed. Diagnostics the conversion raises
+    /// (its own-version write and read of the source, and the mapping of the result) are in the report's
+    /// <see cref="ConversionReport.Diagnostics"/>; the new document's own diagnostics list is empty.
+    /// </returns>
+    /// <exception cref="ArgumentNullException"><paramref name="document"/> is null.</exception>
+    /// <exception cref="InvalidOperationException">A structure of the document cannot be written as GEDCOM text.</exception>
     public static ConversionResult Convert(GedcomDocument document, GedcomSpecVersion target, DowngradeStrategy strategy = DowngradeStrategy.ReportAndDrop)
     {
         ArgumentNullException.ThrowIfNull(document);
@@ -55,7 +65,7 @@ internal static class GedcomVersionConverter
         GedcomReadResult read;
         using (var stream = new MemoryStream(Utf8.GetBytes(text), writable: false))
         {
-            read = GedcomDocumentReader.Read(stream, new GedcomReadOptions { MapModel = false });
+            read = GedcomDocumentReader.Read(stream, new GedcomReadOptions { MapModel = false, MaxLineLength = RawReadMaxLineLength });
         }
 
         report.AddDiagnostics(read.Document.Diagnostics);

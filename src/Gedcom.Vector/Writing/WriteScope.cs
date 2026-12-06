@@ -285,13 +285,15 @@ internal readonly struct LineScope
     private readonly int _level;
     private readonly string? _tag;
     private readonly string? _outerTag;
+    private readonly string[]? _outerPath;
 
-    internal LineScope(WriteContext context, int level, string tag, string? outerTag)
+    internal LineScope(WriteContext context, int level, string tag, string? outerTag, string[]? outerPath = null)
     {
         _context = context;
         _level = level;
         _tag = tag;
         _outerTag = outerTag;
+        _outerPath = outerPath;
     }
 
     /// <summary>Gets a value indicating whether the line was written; only then are its leaves.</summary>
@@ -308,24 +310,15 @@ internal readonly struct LineScope
             return;
         }
 
-        if (_outerTag is not null)
-        {
-            _context.PushPath(_outerTag);
-        }
-
-        _context.PushPath(_tag!);
+        var pushed = PushLinePath(_context);
         _context.Report(GedcomDiagnosticCode.NotWrittenInVersion, tag);
-        _context.PopPath();
-        if (_outerTag is not null)
-        {
-            _context.PopPath();
-        }
+        PopLinePath(_context, pushed);
     }
 
     /// <summary>
     /// Writes one leaf at the next level when this line was written and <paramref name="value"/> is not null, and returns
-    /// its scope, so a leaf can have leaves of its own (<c>FORM.MEDI.PHRASE</c>). A diagnostic at a leaf names its
-    /// line's tag and, for a nested leaf, the tag above it.
+    /// its scope, so a leaf can have leaves of its own (<c>FORM.MEDI.PHRASE</c>). A diagnostic at a leaf names every
+    /// line above it, from the rule's line down.
     /// </summary>
     public LineScope Leaf(string tag, string? value, bool isPointer = false)
     {
@@ -334,19 +327,54 @@ internal readonly struct LineScope
             return default;
         }
 
-        if (_outerTag is not null)
-        {
-            _context.PushPath(_outerTag);
-        }
-
-        _context.PushPath(_tag!);
+        var pushed = PushLinePath(_context);
         _context.WriteScalar(_level + 1, tag, value, isPointer);
-        _context.PopPath();
+        PopLinePath(_context, pushed);
+
+        // A leaf's scope keeps its parent's tag and the line above it as fields, so a leaf of the rule's line or of its
+        // leaf allocates nothing; a leaf three lines down (a rare form: LDS STAT.DATE.TIME, FORM.MEDI.PHRASE) keeps the
+        // lines above those in a small array.
+        string[]? outerPath = null;
         if (_outerTag is not null)
         {
-            _context.PopPath();
+            var count = _outerPath?.Length ?? 0;
+            outerPath = new string[count + 1];
+            _outerPath?.CopyTo(outerPath, 0);
+            outerPath[count] = _outerTag;
         }
 
-        return new LineScope(_context, _level + 1, tag, _tag);
+        return new LineScope(_context, _level + 1, tag, _tag, outerPath);
+    }
+
+    // Puts the tags of the lines above a leaf of this line on the context's tag path: the outer path, the outer tag and
+    // this line's tag. Returns how many were pushed.
+    private int PushLinePath(WriteContext context)
+    {
+        var pushed = 0;
+        if (_outerPath is not null)
+        {
+            foreach (var outer in _outerPath)
+            {
+                context.PushPath(outer);
+                pushed++;
+            }
+        }
+
+        if (_outerTag is not null)
+        {
+            context.PushPath(_outerTag);
+            pushed++;
+        }
+
+        context.PushPath(_tag!);
+        return pushed + 1;
+    }
+
+    private static void PopLinePath(WriteContext context, int pushed)
+    {
+        for (var i = 0; i < pushed; i++)
+        {
+            context.PopPath();
+        }
     }
 }

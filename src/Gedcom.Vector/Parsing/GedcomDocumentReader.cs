@@ -66,7 +66,7 @@ internal static class GedcomDocumentReader
 
         // Each record's index among all level-0 records: its source order, whether it is modelled or kept.
         var index = 0;
-        using (var lines = new GedcomLineReader(stream, encoding))
+        using (var lines = new GedcomLineReader(stream, encoding, GedcomLineReader.DefaultBufferSize, options.MaxLineLength))
         {
             var reader = new GedcomStructureReader(lines, new GedcomStringPool(XrefPoolCapacity(stream)), diagnostics, accounting);
             for (; reader.ReadRecord() is { } record; index++)

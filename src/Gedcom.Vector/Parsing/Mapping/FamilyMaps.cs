@@ -104,7 +104,8 @@ internal static class FamilyMaps
             write: static (family, scope) => scope.Elements(family.LdsSpouseSealingsOrNull, LdsMaps.OrdinanceMap))
         .AddCitations()
         .AddMediaLinks()
-        .AddRecordRules("record-FAM");
+        .AddRecordRules("record-FAM")
+        .CheckWrite(CheckKinds);
 
     /// <summary>
     /// Adds the <c>HUSB</c> and <c>WIFE</c> rules of an event or attribute of a family to <paramref name="map"/>: each has
@@ -131,6 +132,35 @@ internal static class FamilyMaps
         }
 
         family.Events.Add(scope.Context.Element(child, scope, new FamilyEvent { Kind = kind, Value = child.Value }, FamilyEventMap));
+    }
+
+    // Each defined event and attribute kind has a rule of the family record (FACT in 7.0 only, which a 5.5.1 write probes
+    // and reports with NotWrittenInVersion), so the only event or attribute no rule writes is one whose kind is not a
+    // member of its enumeration: it is reported, not lost silently. The kinds are numbered from 0 with no gaps, and
+    // the last member is the generic one (EVEN, FACT).
+    private static void CheckKinds(Family family, string typeId, WriteContext context)
+    {
+        if (family.EventsOrNull is { } events)
+        {
+            foreach (var familyEvent in events)
+            {
+                if ((uint)familyEvent.Kind > (uint)FamilyEventKind.Event)
+                {
+                    context.ReportNotWritable("FamilyEvent.Kind");
+                }
+            }
+        }
+
+        if (family.AttributesOrNull is { } attributes)
+        {
+            foreach (var attribute in attributes)
+            {
+                if ((uint)attribute.Kind > (uint)FamilyAttributeKind.Fact)
+                {
+                    context.ReportNotWritable("FamilyAttributeStructure.Kind");
+                }
+            }
+        }
     }
 
     // The family's events share one list; each tag's rule writes the events of its kind, in list order.

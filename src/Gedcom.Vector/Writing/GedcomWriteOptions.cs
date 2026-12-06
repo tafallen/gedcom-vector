@@ -1,7 +1,7 @@
 namespace Gedcom.Vector.Writing;
 
 /// <summary>The character encoding of written GEDCOM bytes.</summary>
-internal enum GedcomOutputEncoding
+public enum GedcomOutputEncoding
 {
     /// <summary>UTF-8 without a byte-order mark: the default, and the only encoding GEDCOM 7.0 allows.</summary>
     Utf8,
@@ -10,13 +10,13 @@ internal enum GedcomOutputEncoding
     Utf16,
 }
 
-/// <summary>How <see cref="GedcomDocumentWriter"/> writes a document.</summary>
-internal sealed class GedcomWriteOptions
+/// <summary>How a <see cref="Model.GedcomDocument"/> is written as GEDCOM text.</summary>
+public sealed class GedcomWriteOptions
 {
     /// <summary>
     /// Gets the GEDCOM version to write, or null for the document's <see cref="Model.GedcomDocument.SourceVersion"/>.
     /// A different version converts the document first (see <see cref="Conversion.GedcomVersionConverter"/>) and the
-    /// result carries the conversion report.
+    /// result carries the conversion report in <see cref="GedcomWriteResult.Conversion"/>.
     /// </summary>
     public GedcomSpecVersion? TargetVersion { get; init; }
 
@@ -31,10 +31,14 @@ internal sealed class GedcomWriteOptions
 
     /// <summary>
     /// Gets the longest 5.5.1 line, terminator excluded, before a value is folded with <c>CONC</c>; 255 by default, at
-    /// least 32, or 0 for no folding. GEDCOM 7.0 is never folded.
+    /// least 32, or 0 for no folding. A 5.5.1 write with any other value throws
+    /// <see cref="ArgumentOutOfRangeException"/>. GEDCOM 7.0 is never folded, so a 7.0 write ignores it.
     /// </summary>
     public int MaxLineLength { get; init; } = 255;
 
-    /// <summary>Gets the output encoding; UTF-8 without a byte-order mark by default.</summary>
+    /// <summary>
+    /// Gets the output encoding; UTF-8 without a byte-order mark by default. UTF-16 with GEDCOM 7.0 throws
+    /// <see cref="ArgumentException"/>, and a value that is not a member throws <see cref="ArgumentOutOfRangeException"/>.
+    /// </summary>
     public GedcomOutputEncoding Encoding { get; init; } = GedcomOutputEncoding.Utf8;
 }

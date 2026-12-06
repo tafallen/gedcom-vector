@@ -76,7 +76,7 @@ internal static class EventMaps
 
     /// <summary>
     /// Adds the rules for the 23 individual events, the 14 individual attributes and the 7.0 <c>NO</c> to the individual
-    /// record's map.
+    /// record's map, and the record's write check (<see cref="CheckKinds"/>).
     /// </summary>
     internal static StructureMap<Individual> AddEventsAndAttributes(this StructureMap<Individual> map) =>
         map.Add("ADOP", "ADOP", GedcomVersions.Both, static (i, c, s) => MapEvent(i, c, s, IndividualEventKind.Adoption), write: static (i, s) => WriteEvents(i, s, IndividualEventKind.Adoption))
@@ -119,7 +119,8 @@ internal static class EventMaps
             .Add("NO", "NO", GedcomVersions.V70, static (individual, child, scope) =>
                 individual.NonEvents.Add(scope.Context.Element(
                     child, scope, new NonEvent { Kind = scope.Context.Enum<EventAttributeType>(child) }, NonEventMap)),
-                write: static (individual, scope) => scope.Elements(individual.NonEventsOrNull, NonEventMap, static nonEvent => nonEvent.Kind.Raw));
+                write: static (individual, scope) => scope.Elements(individual.NonEventsOrNull, NonEventMap, static nonEvent => nonEvent.Kind.Raw))
+            .CheckWrite(CheckKinds);
 
     /// <summary>
     /// Adds the rules every event and attribute shares to <paramref name="map"/>: <c>TYPE</c>, <c>DATE</c>, the 7.0
@@ -185,6 +186,35 @@ internal static class EventMaps
 
     private static void MapAttribute(Individual individual, GedcomStructure child, MapScope scope, IndividualAttributeKind kind) =>
         individual.Attributes.Add(scope.Context.Element(child, scope, new IndividualAttributeStructure { Kind = kind, Value = child.Value }, IndividualAttributeMap));
+
+    // Each defined event and attribute kind has a rule of the individual record in both versions, so the only event or
+    // attribute no rule writes is one whose kind is not a member of its enumeration (the model cannot put a family kind
+    // on an individual's event): it is reported, not lost silently. The kinds are numbered from 0 with no gaps, and
+    // the last member is the generic one (EVEN, FACT).
+    private static void CheckKinds(Individual individual, string typeId, WriteContext context)
+    {
+        if (individual.EventsOrNull is { } events)
+        {
+            foreach (var individualEvent in events)
+            {
+                if ((uint)individualEvent.Kind > (uint)IndividualEventKind.Event)
+                {
+                    context.ReportNotWritable("IndividualEvent.Kind");
+                }
+            }
+        }
+
+        if (individual.AttributesOrNull is { } attributes)
+        {
+            foreach (var attribute in attributes)
+            {
+                if ((uint)attribute.Kind > (uint)IndividualAttributeKind.Fact)
+                {
+                    context.ReportNotWritable("IndividualAttributeStructure.Kind");
+                }
+            }
+        }
+    }
 
     // The individual's events share one list; each tag's rule writes the events of its kind, in list order.
     private static void WriteEvents(Individual individual, WriteScope scope, IndividualEventKind kind)

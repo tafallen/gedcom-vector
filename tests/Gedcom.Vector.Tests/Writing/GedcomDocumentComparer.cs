@@ -282,7 +282,8 @@ internal static class GedcomDocumentComparer
         return typeof(GedcomElement).IsAssignableFrom(item) || item == typeof(GedcomExtension);
     }
 
-    private static string RecordLabel(GedcomRecord record)
+    /// <summary>The label of a record in a list: its tag, its xref and a space (<c>INDI @I1@ </c>).</summary>
+    internal static string RecordLabel(GedcomRecord record)
     {
         var tag = record switch
         {

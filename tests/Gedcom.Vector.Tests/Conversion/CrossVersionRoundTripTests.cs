@@ -16,32 +16,27 @@ namespace Gedcom.Vector.Tests.Conversion;
 /// Spec 7, test 3: a document converted to the other GEDCOM version and back keeps its model. Every difference the
 /// <see cref="GedcomDocumentComparer"/> then finds must belong to a record that has an entry in one of the two
 /// conversion reports; the header counts as one record, whose entries have no record xref. A record a conversion
-/// created is explained by its <see cref="GedcomDiagnosticCode.RecordCreated"/> entry, and so is the header's pointer
-/// to the submitter of Ruling 9. Before the comparison, the records the upgrade lifted out of inline structures are put
-/// back inline (<see cref="InlineCreatedRecords"/>), since the downgrade does not re-inline them.
+/// created is explained by its <see cref="GedcomDiagnosticCode.RecordCreated"/> entry, and so is the model member that
+/// holds the only reference to it (the header's pointer to the submitter of Ruling 9, a note lifted into a record). An
+/// entry at <c>HEAD.SCHMA</c> explains the extension URIs that the schema declared. Before the comparison, the records
+/// the upgrade lifted out of inline structures are put back inline (<see cref="InlineCreatedRecords"/>), since the
+/// downgrade does not re-inline them, and a standard 5.5.1 character set that comes back as UTF-8 is taken as unchanged
+/// (<see cref="NormaliseCharacterSet"/>).
 /// </summary>
 public class CrossVersionRoundTripTests
 {
     private const string HeaderKey = "HEAD";
     private const string FixturePrefix = "fixture-";
+    private const string SchemaPath = "HEAD.SCHMA";
+    private const string Head551 = "0 HEAD\n1 GEDC\n2 VERS 5.5.1\n2 FORM LINEAGE-LINKED\n1 CHAR UTF-8\n1 SUBM @U1@\n0 @U1@ SUBM\n1 NAME N\n";
 
     // The labels GedcomDocumentComparer gives a record in a list: its tag, then its xref.
     private static readonly string[] RecordTags = ["INDI", "FAM", "SOUR", "REPO", "SNOTE", "OBJE", "SUBM", "SUBN"];
 
-    private static readonly ConcurrentDictionary<Type, PropertyInfo[]> PropertyCache = new();
+    // The standard 5.5.1 character sets, which a conversion to 7.0 removes with no entry (Task 3 ruling).
+    private static readonly string[] StandardCharacterSets = ["ANSEL", "ASCII", "UNICODE", "UTF-8"];
 
-    // The differences no entry explains that wait for a ruling (Task 10 report), pinned exactly: the test fails when one
-    // goes away or another appears. The fix each would need contradicts a ruling.
-    // - ansel-551.ged and utf16le-551.ged, record Header, HEAD.CHAR: a standard 5.5.1 character set is removed with no
-    //   entry going to 7.0 (Task 3 ruling: 7.0 implies it), and 5.5.1 then declares UTF-8, the 7.0 encoding.
-    // - utf8-70.ged, record INDI @I1@, INDI._TAG: the extension's URI comes from HEAD.SCHMA, which 5.5.1 cannot hold. The
-    //   loss is reported once, at HEAD.SCHMA; the _TAG itself, an extension in the source, is written as it was, unreported.
-    private static readonly (string Input, string Difference)[] AwaitingRuling =
-    [
-        ("ansel-551.ged", "Header.CharacterSet"),
-        ("utf16le-551.ged", "Header.CharacterSet"),
-        ("utf8-70.ged", "INDI @I1@ .Extensions[0].Structure (_TAG).ExtensionUri"),
-    ];
+    private static readonly ConcurrentDictionary<Type, PropertyInfo[]> PropertyCache = new();
 
     /// <summary>The two conversions of a round trip: to the other version (<c>There</c>) and back (<c>Back</c>).</summary>
     internal sealed record RoundTripConversions(ConversionResult There, ConversionResult Back);
@@ -114,8 +109,7 @@ public class CrossVersionRoundTripTests
     [Fact]
     public void AnInlineCitationIsPutBackInline()
     {
-        const string Input = "0 HEAD\n1 GEDC\n2 VERS 5.5.1\n2 FORM LINEAGE-LINKED\n1 CHAR UTF-8\n1 SUBM @U1@\n0 @U1@ SUBM\n1 NAME N\n"
-            + "0 @S1@ SOUR\n1 TITL Kept\n0 @I1@ INDI\n1 BIRT\n2 SOUR Parish register\n3 TEXT Baptised\n3 PAGE 4\n0 TRLR\n";
+        const string Input = Head551 + "0 @S1@ SOUR\n1 TITL Kept\n0 @I1@ INDI\n1 BIRT\n2 SOUR Parish register\n3 TEXT Baptised\n3 PAGE 4\n0 TRLR\n";
         var original = ConversionTestHelper.Read(Input);
         var conversions = ConvertThereAndBack(original);
         Assert.Equal(2, conversions.Back.Document.Sources.Count);
@@ -130,8 +124,7 @@ public class CrossVersionRoundTripTests
     [Fact]
     public void AnEmbeddedObjectIsPutBackInline()
     {
-        const string Input = "0 HEAD\n1 GEDC\n2 VERS 5.5.1\n2 FORM LINEAGE-LINKED\n1 CHAR UTF-8\n1 SUBM @U1@\n0 @U1@ SUBM\n1 NAME N\n"
-            + "0 @I1@ INDI\n1 OBJE\n2 FILE a.jpg\n3 FORM jpg\n2 FILE b.jpg\n3 FORM jpg\n2 TITL Portraits\n0 TRLR\n";
+        const string Input = Head551 + "0 @I1@ INDI\n1 OBJE\n2 FILE a.jpg\n3 FORM jpg\n2 FILE b.jpg\n3 FORM jpg\n2 TITL Portraits\n0 TRLR\n";
         var original = ConversionTestHelper.Read(Input);
         var conversions = ConvertThereAndBack(original);
         Assert.Single(conversions.Back.Document.Multimedia);
@@ -146,9 +139,7 @@ public class CrossVersionRoundTripTests
     [Fact]
     public void ARecordReferencedTwiceIsLeftAsARecord()
     {
-        var original = ConversionTestHelper.Read(
-            "0 HEAD\n1 GEDC\n2 VERS 5.5.1\n2 FORM LINEAGE-LINKED\n1 CHAR UTF-8\n1 SUBM @U1@\n0 @U1@ SUBM\n1 NAME N\n"
-            + "0 @I1@ INDI\n1 SOUR Parish register\n0 TRLR\n");
+        var original = ConversionTestHelper.Read(Head551 + "0 @I1@ INDI\n1 SOUR Parish register\n0 TRLR\n");
         var conversions = ConvertThereAndBack(original);
         var back = conversions.Back.Document;
         back.Individuals[0].Citations.Add(new SourceCitation { SourceXref = back.Sources[0].Xref });
@@ -173,6 +164,45 @@ public class CrossVersionRoundTripTests
         Assert.DoesNotContain(unexplained, d => d.Contains("Secretvalue", StringComparison.Ordinal) || d.Contains("Changedvalue", StringComparison.Ordinal));
     }
 
+    [Fact]
+    public void ACreatedRecordExplainsOnlyTheMemberThatHoldsItsReference()
+    {
+        // A 5.5.1 inline note holding a citation (a source extension there) is a 7.0 note with a citation, which comes back
+        // as a 5.5.1 NOTE record and a pointer: the note changes under a record that has no entry of its own.
+        var original = ConversionTestHelper.Read(Head551 + "0 @S1@ SOUR\n1 TITL T\n0 @I1@ INDI\n1 SEX M\n1 NOTE Hello\n2 SOUR @S1@\n0 TRLR\n");
+        var conversions = ConvertThereAndBack(original);
+        Assert.Equal("@N1@", Assert.Single(conversions.Back.Report.Entries, e => e.Code == GedcomDiagnosticCode.RecordCreated).RecordXref);
+        Assert.Contains("INDI @I1@ .Notes[0].SharedNoteXref is set but was not expected", GedcomDocumentComparer.Compare(original, conversions.Back.Document));
+        conversions.Back.Document.Individuals[0].Sex = null;
+
+        // The note's entry explains the note member, not the rest of the individual.
+        Assert.Equal(["INDI @I1@ .Sex is missing"], UnexplainedDifferences(original, conversions));
+    }
+
+    [Fact]
+    public void ASchemaEntryExplainsExtensionUrisOnly()
+    {
+        // 5.5.1 has no SCHMA: its loss is reported once, at HEAD.SCHMA, and the extension comes back without its URI.
+        var original = ConversionTestHelper.Read("0 HEAD\n1 GEDC\n2 VERS 7.0\n1 SCHMA\n2 TAG _SHOE https://example.com/shoe\n0 @I1@ INDI\n1 _SHOE 42\n0 TRLR\n");
+        var conversions = ConvertThereAndBack(original);
+        Assert.Contains("INDI @I1@ .Extensions[0].Structure (_SHOE).ExtensionUri", GedcomDocumentComparer.Compare(original, conversions.Back.Document));
+        conversions.Back.Document.Individuals[0].Extensions[0].Structure.Value = "43";
+
+        // The entry explains the URI, not the extension's other members.
+        Assert.Equal(["INDI @I1@ .Extensions[0].Structure (_SHOE).Value"], UnexplainedDifferences(original, conversions));
+    }
+
+    [Fact]
+    public void ADeclaredCharacterSetIsNormalisedOnlyFromAStandardSetToUtf8()
+    {
+        // ANSEL, a standard 5.5.1 set, is removed with no entry going to 7.0 and comes back as UTF-8 without its VERS.
+        Assert.Empty(CharacterSetDifferences(sourceDeclares: null, wayBackDeclares: null));
+
+        // Any other pair still differs: the way back declares another set, or the source declares a set that is not standard.
+        Assert.Equal(["Header.CharacterSet", "Header.CharacterSetVersion is missing"], CharacterSetDifferences(sourceDeclares: null, wayBackDeclares: "ASCII"));
+        Assert.Equal(["Header.CharacterSet", "Header.CharacterSetVersion is missing"], CharacterSetDifferences(sourceDeclares: "ANSI", wayBackDeclares: null));
+    }
+
     /// <summary>Converts <paramref name="original"/> to the other version, and the result back to its own version.</summary>
     internal static RoundTripConversions ConvertThereAndBack(GedcomDocument original)
     {
@@ -188,9 +218,12 @@ public class CrossVersionRoundTripTests
     /// <c>Header</c> path (entries without a record xref), the labelled record (<c>INDI @I1@ .Names[0]</c>), the
     /// submission record, an extension record by its xref, or the records a child-order difference names. A change in
     /// the count of a record list is explained when each record on one side only has an entry: a
-    /// <see cref="GedcomDiagnosticCode.RecordCreated"/> one for a record the conversions added. The header's pointer to
-    /// a created submitter (Ruling 9) is explained by that submitter's entry. The entries of a record put back inline
-    /// count for the record that now holds its content, except its RecordCreated entry, whose lift was undone.
+    /// <see cref="GedcomDiagnosticCode.RecordCreated"/> one for a record the conversions added. A created record's entry
+    /// also explains the differences under the model member that holds the only reference to it (the header's pointer
+    /// to the submitter of Ruling 9, a note lifted into a record), and nothing else of its holder. An entry at
+    /// <c>HEAD.SCHMA</c> explains differences in <c>ExtensionUri</c> members only. The entries of a record put back
+    /// inline count for the record that now holds its content, except its RecordCreated entry, whose lift was undone.
+    /// The declared character set is normalised first (<see cref="NormaliseCharacterSet"/>).
     /// </summary>
     internal static List<string> UnexplainedDifferences(GedcomDocument original, RoundTripConversions conversions)
     {
@@ -199,11 +232,14 @@ public class CrossVersionRoundTripTests
         var (there, back) = conversions;
         var upgrade = original.SourceVersion == GedcomSpecVersion.Gedcom551 ? there.Report : back.Report;
         var holders = InlineCreatedRecords(back.Document, upgrade);
+        NormaliseCharacterSet(original, back.Document);
 
         var withEntries = new HashSet<string>(StringComparer.Ordinal);
         var created = new HashSet<string>(StringComparer.Ordinal);
+        var schemaReported = false;
         foreach (var entry in there.Report.Entries.Concat(back.Report.Entries))
         {
+            schemaReported |= entry.RecordXref is null && entry.TagPath == SchemaPath;
             var key = entry.RecordXref ?? HeaderKey;
             var isCreation = entry.Code == GedcomDiagnosticCode.RecordCreated;
             if (isCreation)
@@ -222,10 +258,49 @@ public class CrossVersionRoundTripTests
         }
 
         var actual = back.Document;
+        var explained = new Explanations(withEntries, created, CreatedRecordMembers(actual, created), schemaReported);
         return GedcomDocumentComparer.Compare(original, actual)
-            .Where(difference => !IsExplained(difference, original, actual, withEntries, created))
+            .Where(difference => !IsExplained(difference, original, actual, explained))
             .ToList();
     }
+
+    // The declared encoding (Task 10 ruling): CHAR names the file's byte encoding, which the reader has already decoded,
+    // and 7.0 is UTF-8 only. When a 5.5.1 source declares a standard set and the round-tripped header declares UTF-8, the
+    // round-tripped character set and its version are taken as the source's, as the same-version round trip does for a
+    // rewritten CHAR (WriterTestHelper.NormaliseRewrittenHeader). This changes the round-tripped header.
+    private static void NormaliseCharacterSet(GedcomDocument original, GedcomDocument actual)
+    {
+        var source = original.Header;
+        if (original.SourceVersion == GedcomSpecVersion.Gedcom551
+            && Array.Exists(StandardCharacterSets, set => string.Equals(set, source.CharacterSet, StringComparison.OrdinalIgnoreCase))
+            && actual.Header.CharacterSet == "UTF-8")
+        {
+            actual.Header.CharacterSet = source.CharacterSet;
+            actual.Header.CharacterSetVersion = source.CharacterSetVersion;
+        }
+    }
+
+    // For each created record still in the document and referenced exactly once, the comparer path of the member that
+    // holds that reference.
+    private static List<string> CreatedRecordMembers(GedcomDocument document, HashSet<string> created)
+    {
+        var references = References(document);
+        var members = new List<string>();
+        foreach (var xref in created)
+        {
+            if (references.TryGetValue(xref, out var found) && found.Count == 1)
+            {
+                members.Add(found[0].Member);
+            }
+        }
+
+        return members;
+    }
+
+    // Whether the difference is the member itself or lies below it.
+    private static bool IsUnder(string difference, string member) =>
+        difference.StartsWith(member, StringComparison.Ordinal)
+        && (difference.Length == member.Length || difference[member.Length] is '.' or ' ' or '[');
 
     /// <summary>
     /// The error diagnostics of reading back each converted document written in its version with the default options,
@@ -303,14 +378,23 @@ public class CrossVersionRoundTripTests
         return holders;
     }
 
-    // Asserts that every difference of the input is explained, but for exactly the ones pinned as awaiting a ruling.
+    // Asserts that every difference of the input is explained.
     private static void AssertExplained(string input, List<string> unexplained)
     {
-        var pinned = AwaitingRuling.Where(p => p.Input == input).Select(p => p.Difference).ToList();
-        Assert.True(
-            unexplained.SequenceEqual(pinned, StringComparer.Ordinal),
-            input + ": unexplained " + GedcomDocumentComparer.Describe(unexplained, 50) + Environment.NewLine
-            + "awaiting a ruling " + GedcomDocumentComparer.Describe(pinned, 50));
+        Assert.True(unexplained.Count == 0, input + ": unexplained " + GedcomDocumentComparer.Describe(unexplained, 50));
+    }
+
+    // The unexplained differences of an ANSEL document's round trip, after the source's or the way back's declared set is
+    // changed (null keeps it), so that no report entry names the header.
+    private static List<string> CharacterSetDifferences(string? sourceDeclares, string? wayBackDeclares)
+    {
+        var original = ConversionTestHelper.Read("0 HEAD\n1 GEDC\n2 VERS 5.5.1\n2 FORM LINEAGE-LINKED\n1 CHAR ANSEL\n2 VERS 1\n1 SUBM @U1@\n0 @U1@ SUBM\n1 NAME N\n0 TRLR\n");
+        var conversions = ConvertThereAndBack(original);
+        var back = conversions.Back.Document.Header;
+        Assert.Equal("UTF-8", back.CharacterSet);
+        original.Header.CharacterSet = sourceDeclares ?? original.Header.CharacterSet;
+        back.CharacterSet = wayBackDeclares ?? back.CharacterSet;
+        return UnexplainedDifferences(original, conversions);
     }
 
     // A 5.5.1 inline citation from its lifted SOUR record (Ruling 6): the TITL is the description and the TEXT the text.
@@ -378,12 +462,24 @@ public class CrossVersionRoundTripTests
         return GedcomDocumentComparer.Compare(expected, actual).Count == 0;
     }
 
-    private static bool IsExplained(string difference, GedcomDocument expected, GedcomDocument actual, HashSet<string> withEntries, HashSet<string> created)
+    /// <summary>
+    /// What the two reports explain: the record keys with an entry, the created records, the members that hold the only
+    /// reference to a created record, and whether <c>HEAD.SCHMA</c> has an entry.
+    /// </summary>
+    private sealed record Explanations(HashSet<string> WithEntries, HashSet<string> Created, List<string> CreatedRecordMembers, bool SchemaReported);
+
+    private static bool IsExplained(string difference, GedcomDocument expected, GedcomDocument actual, Explanations explained)
     {
-        if (difference.StartsWith("Header.SubmitterXref ", StringComparison.Ordinal)
-            && expected.Header.SubmitterXref is null
-            && actual.Header.SubmitterXref is { } submitter
-            && created.Contains(submitter))
+        var (withEntries, created, members, schemaReported) = explained;
+
+        // A created record explains the member holding its only reference, and nothing else of the holder.
+        if (members.Exists(member => IsUnder(difference, member)))
+        {
+            return true;
+        }
+
+        // A HEAD.SCHMA entry explains the extension URIs the schema declared, and nothing else.
+        if (schemaReported && difference.EndsWith(".ExtensionUri", StringComparison.Ordinal))
         {
             return true;
         }
@@ -471,32 +567,39 @@ public class CrossVersionRoundTripTests
         return xrefs;
     }
 
-    /// <summary>A pointer in the model: the object holding it, its property, and the record key of the record it is in.</summary>
-    private sealed record Reference(object Owner, string Property, string Holder);
+    /// <summary>
+    /// A pointer in the model: the object holding it, its property, the record key of the record it is in, and the
+    /// comparer path of the member that holds it: the element owning the pointer, or the pointer property itself when a
+    /// record or the header owns it directly.
+    /// </summary>
+    private sealed record Reference(object Owner, string Property, string Holder, string Member);
 
     // Every pointer in the document, by the xref it points to: a model member named ...Xref (other than a record's own
-    // Xref) or ...Xrefs, and an extension structure with a pointer payload.
+    // Xref) or ...Xrefs, and an extension structure with a pointer payload. Paths follow GedcomDocumentComparer.
     private static Dictionary<string, List<Reference>> References(GedcomDocument document)
     {
         var references = new Dictionary<string, List<Reference>>(StringComparer.Ordinal);
-        AddReferences(document.Header, HeaderKey, references);
         foreach (var property in Properties(typeof(GedcomDocument)))
         {
+            var path = property.Name;
             switch (property.GetValue(document))
             {
+                case Header header:
+                    AddReferences(header, HeaderKey, path, root: true, references);
+                    break;
                 case SubmissionRecord submission:
-                    AddReferences(submission, submission.Xref, references);
+                    AddReferences(submission, submission.Xref, path, root: true, references);
                     break;
                 case IList list when property.Name != nameof(GedcomDocument.Diagnostics):
-                    foreach (var item in list)
+                    for (var i = 0; i < list.Count; i++)
                     {
-                        switch (item)
+                        switch (list[i])
                         {
                             case GedcomRecord record:
-                                AddReferences(record, record.Xref, references);
+                                AddReferences(record, record.Xref, ItemPath(path, i, record), root: true, references);
                                 break;
                             case ExtensionRecord extension:
-                                AddReferences(extension, extension.Structure.Xref ?? "", references);
+                                AddReferences(extension, extension.Structure.Xref ?? "", ItemPath(path, i, extension), root: true, references);
                                 break;
                         }
                     }
@@ -508,18 +611,21 @@ public class CrossVersionRoundTripTests
         return references;
     }
 
-    private static void AddReferences(object owner, string holder, Dictionary<string, List<Reference>> references)
+    // Adds the pointers under owner, whose comparer path is path. A root (record, header, submission, extension record)
+    // holds its own pointers as members by themselves; any other owner is the member that holds its pointers.
+    private static void AddReferences(object owner, string holder, string path, bool root, Dictionary<string, List<Reference>> references)
     {
         if (owner is GedcomStructure structure)
         {
+            var label = path + " (" + structure.Tag + ")";
             if (structure.ValueIsPointer && structure.Value is { } pointer)
             {
-                Add(references, pointer, new Reference(structure, nameof(GedcomStructure.Value), holder));
+                Add(references, pointer, new Reference(structure, nameof(GedcomStructure.Value), holder, label));
             }
 
-            foreach (var child in structure.Children)
+            for (var i = 0; i < structure.Children.Count; i++)
             {
-                AddReferences(child, holder, references);
+                AddReferences(structure.Children[i], holder, label + ".Children[" + i.ToString(CultureInfo.InvariantCulture) + "]", root: false, references);
             }
 
             return;
@@ -527,34 +633,42 @@ public class CrossVersionRoundTripTests
 
         foreach (var property in Properties(owner.GetType()))
         {
+            var name = path.Length == 0 ? property.Name : path + "." + property.Name;
+            var member = root ? name : path;
             switch (property.GetValue(owner))
             {
                 case string text when property.Name.EndsWith("Xref", StringComparison.Ordinal) && !(owner is GedcomRecord && property.Name == nameof(GedcomRecord.Xref)):
-                    Add(references, text, new Reference(owner, property.Name, holder));
+                    Add(references, text, new Reference(owner, property.Name, holder, member));
                     break;
                 case List<string> texts when property.Name.EndsWith("Xrefs", StringComparison.Ordinal):
                     foreach (var text in texts)
                     {
-                        Add(references, text, new Reference(owner, property.Name, holder));
+                        Add(references, text, new Reference(owner, property.Name, holder, member));
                     }
 
                     break;
                 case IList list:
-                    foreach (var item in list)
+                    for (var i = 0; i < list.Count; i++)
                     {
-                        if (item is not null && IsModel(item.GetType()))
+                        if (list[i] is { } item && IsModel(item.GetType()))
                         {
-                            AddReferences(item, holder, references);
+                            AddReferences(item, holder, ItemPath(name, i, item), root: false, references);
                         }
                     }
 
                     break;
                 case { } value when IsModel(value.GetType()):
-                    AddReferences(value, holder, references);
+                    AddReferences(value, holder, name, root: false, references);
                     break;
             }
         }
     }
+
+    // The comparer's path of a list item: a record by its label, anything else by its index.
+    private static string ItemPath(string path, int index, object item) =>
+        item is GedcomRecord { Xref.Length: > 0 } record
+            ? GedcomDocumentComparer.RecordLabel(record)
+            : path + "[" + index.ToString(CultureInfo.InvariantCulture) + "]";
 
     private static void Add(Dictionary<string, List<Reference>> references, string xref, Reference reference)
     {

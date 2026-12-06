@@ -114,9 +114,9 @@ public class CrossVersionRoundTripTests
         var conversions = ConvertThereAndBack(original);
         Assert.Equal(2, conversions.Back.Document.Sources.Count);
 
-        var holders = InlineCreatedRecords(conversions.Back.Document, conversions.There.Report);
+        var members = InlineCreatedRecords(conversions.Back.Document, conversions.There.Report);
 
-        Assert.Equal("@I1@", Assert.Single(holders, h => h.Key == "@S2@").Value);
+        Assert.Equal("INDI @I1@ .Events[0].Detail.Citations[0]", Assert.Single(members, h => h.Key == "@S2@").Value);
         Assert.Equal("@S1@", Assert.Single(conversions.Back.Document.Sources).Xref);
         Assert.Empty(GedcomDocumentComparer.Compare(original, conversions.Back.Document));
     }
@@ -129,9 +129,9 @@ public class CrossVersionRoundTripTests
         var conversions = ConvertThereAndBack(original);
         Assert.Single(conversions.Back.Document.Multimedia);
 
-        var holders = InlineCreatedRecords(conversions.Back.Document, conversions.There.Report);
+        var members = InlineCreatedRecords(conversions.Back.Document, conversions.There.Report);
 
-        Assert.Equal("@I1@", Assert.Single(holders).Value);
+        Assert.Equal("INDI @I1@ .Media[0]", Assert.Single(members).Value);
         Assert.Empty(conversions.Back.Document.Multimedia);
         Assert.Empty(GedcomDocumentComparer.Compare(original, conversions.Back.Document));
     }
@@ -180,6 +180,35 @@ public class CrossVersionRoundTripTests
     }
 
     [Fact]
+    public void AnInlinedRecordsEntriesExplainOnlyTheLinkThatHeldIt()
+    {
+        // A FORM already a media type has no entry going to 7.0; going back it is rewritten and reported at the lifted
+        // record, which is then put back inline under the individual, which has no entry of its own.
+        var original = ConversionTestHelper.Read(Head551 + "0 @I1@ INDI\n1 SEX M\n1 OBJE\n2 FILE a.jpg\n3 FORM image/jpeg\n2 TITL Portrait\n0 TRLR\n");
+        var conversions = ConvertThereAndBack(original);
+        Assert.Contains(conversions.Back.Report.Entries, e => e.RecordXref == "@O1@" && e.Code != GedcomDiagnosticCode.RecordCreated);
+        Assert.DoesNotContain(conversions.There.Report.Entries.Concat(conversions.Back.Report.Entries), e => e.RecordXref == "@I1@");
+        conversions.Back.Document.Individuals[0].Sex = null;
+
+        // The rewrite under the link is explained, the rest of the individual is not.
+        Assert.Equal(["INDI @I1@ .Sex is missing"], UnexplainedDifferences(original, conversions));
+    }
+
+    [Fact]
+    public void AnEmbeddedObjectWhoseFileHasItsOwnTitleIsPutBackInline()
+    {
+        // The link's title goes to the two files without one; the third keeps its own.
+        const string Input = Head551 + "0 @I1@ INDI\n1 OBJE\n2 FILE a.jpg\n3 FORM jpg\n2 FILE b.jpg\n3 FORM jpg\n2 FILE c.jpg\n3 FORM jpg\n3 TITL Front\n2 TITL Portraits\n0 TRLR\n";
+        var original = ConversionTestHelper.Read(Input);
+        var conversions = ConvertThereAndBack(original);
+        Assert.Null(conversions.Back.Document.Individuals[0].Media[0].Title);
+
+        Assert.Single(InlineCreatedRecords(conversions.Back.Document, conversions.There.Report));
+
+        Assert.Empty(GedcomDocumentComparer.Compare(original, conversions.Back.Document));
+    }
+
+    [Fact]
     public void ASchemaEntryExplainsExtensionUrisOnly()
     {
         // 5.5.1 has no SCHMA: its loss is reported once, at HEAD.SCHMA, and the extension comes back without its URI.
@@ -201,6 +230,9 @@ public class CrossVersionRoundTripTests
         // Any other pair still differs: the way back declares another set, or the source declares a set that is not standard.
         Assert.Equal(["Header.CharacterSet", "Header.CharacterSetVersion is missing"], CharacterSetDifferences(sourceDeclares: null, wayBackDeclares: "ASCII"));
         Assert.Equal(["Header.CharacterSet", "Header.CharacterSetVersion is missing"], CharacterSetDifferences(sourceDeclares: "ANSI", wayBackDeclares: null));
+
+        // A missing VERS is part of the rewrite; a different one is not.
+        Assert.Equal(["Header.CharacterSetVersion"], CharacterSetDifferences(sourceDeclares: null, wayBackDeclares: null, wayBackVersion: "2"));
     }
 
     /// <summary>Converts <paramref name="original"/> to the other version, and the result back to its own version.</summary>
@@ -222,7 +254,8 @@ public class CrossVersionRoundTripTests
     /// also explains the differences under the model member that holds the only reference to it (the header's pointer
     /// to the submitter of Ruling 9, a note lifted into a record), and nothing else of its holder. An entry at
     /// <c>HEAD.SCHMA</c> explains differences in <c>ExtensionUri</c> members only. The entries of a record put back
-    /// inline count for the record that now holds its content, except its RecordCreated entry, whose lift was undone.
+    /// inline explain the differences under the member that now holds its content (the link or citation that pointed to
+    /// it), and nothing else of its holder, except its RecordCreated entry, whose lift was undone.
     /// The declared character set is normalised first (<see cref="NormaliseCharacterSet"/>).
     /// </summary>
     internal static List<string> UnexplainedDifferences(GedcomDocument original, RoundTripConversions conversions)
@@ -231,11 +264,12 @@ public class CrossVersionRoundTripTests
         ArgumentNullException.ThrowIfNull(conversions);
         var (there, back) = conversions;
         var upgrade = original.SourceVersion == GedcomSpecVersion.Gedcom551 ? there.Report : back.Report;
-        var holders = InlineCreatedRecords(back.Document, upgrade);
+        var inlined = InlineCreatedRecords(back.Document, upgrade);
         NormaliseCharacterSet(original, back.Document);
 
         var withEntries = new HashSet<string>(StringComparer.Ordinal);
         var created = new HashSet<string>(StringComparer.Ordinal);
+        var inlinedMembers = new List<string>();
         var schemaReported = false;
         foreach (var entry in there.Report.Entries.Concat(back.Report.Entries))
         {
@@ -247,18 +281,20 @@ public class CrossVersionRoundTripTests
                 created.Add(key);
             }
 
-            if (!holders.TryGetValue(key, out var holder))
+            if (!inlined.TryGetValue(key, out var member))
             {
                 withEntries.Add(key);
             }
             else if (!isCreation)
             {
-                withEntries.Add(holder);
+                inlinedMembers.Add(member);
             }
         }
 
         var actual = back.Document;
-        var explained = new Explanations(withEntries, created, CreatedRecordMembers(actual, created), schemaReported);
+        var members = CreatedRecordMembers(actual, created);
+        members.AddRange(inlinedMembers);
+        var explained = new Explanations(withEntries, created, members, schemaReported);
         return GedcomDocumentComparer.Compare(original, actual)
             .Where(difference => !IsExplained(difference, original, actual, explained))
             .ToList();
@@ -275,8 +311,9 @@ public class CrossVersionRoundTripTests
             && Array.Exists(StandardCharacterSets, set => string.Equals(set, source.CharacterSet, StringComparison.OrdinalIgnoreCase))
             && actual.Header.CharacterSet == "UTF-8")
         {
+            // A missing VERS is part of the rewrite; a different one is not.
             actual.Header.CharacterSet = source.CharacterSet;
-            actual.Header.CharacterSetVersion = source.CharacterSetVersion;
+            actual.Header.CharacterSetVersion ??= source.CharacterSetVersion;
         }
     }
 
@@ -333,20 +370,20 @@ public class CrossVersionRoundTripTests
     /// (<see cref="GedcomDiagnosticCode.RecordCreated"/>, <see cref="ConversionAction.Transformed"/>) from an inline
     /// 5.5.1 citation or an embedded 5.5.1 <c>OBJE</c> (Rulings 6 and 7), that <paramref name="document"/> references
     /// exactly once and that holds no more than the lift put there, is turned back into the inline form at its
-    /// reference and removed. Returns, for each record put back, the record key of what now holds its content: the
-    /// holding record's xref, or <c>HEAD</c> for the header.
+    /// reference and removed. Returns, for each record put back, the comparer path of the member that now holds its
+    /// content: the citation or link that pointed to it.
     /// </summary>
     /// <remarks>
     /// The inverse is exact except where the lift merges: several inline <c>TEXT</c>s joined into one record <c>TEXT</c>
-    /// come back as that one, and a link <c>TITL</c> that Ruling 7 copied to every file comes back as the link's title
-    /// with the files' titles cleared, also where a file had its own equal title. What is put back has no source order,
-    /// so the comparer does not compare its position among its new siblings.
+    /// come back as that one, and a link <c>TITL</c> that Ruling 7 copied to the files without one comes back as the
+    /// title most files share, with only the file titles equal to it cleared, also where a file had its own equal title.
+    /// What is put back has no source order, so the comparer does not compare its position among its new siblings.
     /// </remarks>
     internal static Dictionary<string, string> InlineCreatedRecords(GedcomDocument document, ConversionReport upgrade)
     {
         ArgumentNullException.ThrowIfNull(document);
         ArgumentNullException.ThrowIfNull(upgrade);
-        var holders = new Dictionary<string, string>(StringComparer.Ordinal);
+        var members = new Dictionary<string, string>(StringComparer.Ordinal);
         var references = References(document);
         foreach (var entry in upgrade.Entries)
         {
@@ -371,11 +408,11 @@ public class CrossVersionRoundTripTests
 
             if (inlined)
             {
-                holders[xref] = reference.Holder;
+                members[xref] = reference.Member;
             }
         }
 
-        return holders;
+        return members;
     }
 
     // Asserts that every difference of the input is explained.
@@ -386,7 +423,7 @@ public class CrossVersionRoundTripTests
 
     // The unexplained differences of an ANSEL document's round trip, after the source's or the way back's declared set is
     // changed (null keeps it), so that no report entry names the header.
-    private static List<string> CharacterSetDifferences(string? sourceDeclares, string? wayBackDeclares)
+    private static List<string> CharacterSetDifferences(string? sourceDeclares, string? wayBackDeclares, string? wayBackVersion = null)
     {
         var original = ConversionTestHelper.Read("0 HEAD\n1 GEDC\n2 VERS 5.5.1\n2 FORM LINEAGE-LINKED\n1 CHAR ANSEL\n2 VERS 1\n1 SUBM @U1@\n0 @U1@ SUBM\n1 NAME N\n0 TRLR\n");
         var conversions = ConvertThereAndBack(original);
@@ -394,6 +431,7 @@ public class CrossVersionRoundTripTests
         Assert.Equal("UTF-8", back.CharacterSet);
         original.Header.CharacterSet = sourceDeclares ?? original.Header.CharacterSet;
         back.CharacterSet = wayBackDeclares ?? back.CharacterSet;
+        back.CharacterSetVersion = wayBackVersion ?? back.CharacterSetVersion;
         return UnexplainedDifferences(original, conversions);
     }
 
@@ -420,7 +458,8 @@ public class CrossVersionRoundTripTests
 
     // A 5.5.1 embedded link from its lifted OBJE record (Ruling 7): the files, and the title. A TITL the lift left on the
     // link (one with substructures, or a link without files) is the embedded title; otherwise the lift copied the link's
-    // TITL to each file without one, so a title that every file shares is taken as the link's.
+    // TITL to each file without one, so the title most files share (the first such on a tie, as the sort is stable) is
+    // taken as the link's, and only the file titles equal to it are cleared.
     private static bool InlineMedia(GedcomDocument document, MultimediaRecord record, MultimediaLink link)
     {
         var lifted = new MultimediaRecord { Xref = record.Xref, SourceOrder = record.SourceOrder };
@@ -433,10 +472,20 @@ public class CrossVersionRoundTripTests
         var files = record.Files;
         var title = link.Title;
         link.Title = null;
-        if (title is null && files.Count > 0 && files.TrueForAll(f => f.Title is not null && f.Title == files[0].Title))
+        if (title is null && files.Count > 0)
         {
-            title = files[0].Title;
-            files.ForEach(static f => f.Title = null);
+            title = files.Where(static f => f.Title is not null)
+                .GroupBy(static f => f.Title, StringComparer.Ordinal)
+                .OrderByDescending(static g => g.Count())
+                .Select(static g => g.Key)
+                .FirstOrDefault();
+            foreach (var file in files)
+            {
+                if (title is not null && file.Title == title)
+                {
+                    file.Title = null;
+                }
+            }
         }
 
         var embedded = new EmbeddedMultimedia { Title = title };
@@ -463,16 +512,18 @@ public class CrossVersionRoundTripTests
     }
 
     /// <summary>
-    /// What the two reports explain: the record keys with an entry, the created records, the members that hold the only
-    /// reference to a created record, and whether <c>HEAD.SCHMA</c> has an entry.
+    /// What the two reports explain: the record keys with an entry, the created records, the members whose subtree an
+    /// entry explains (the one holding the only reference to a created record, or the content of a record put back
+    /// inline that has an entry), and whether <c>HEAD.SCHMA</c> has an entry.
     /// </summary>
-    private sealed record Explanations(HashSet<string> WithEntries, HashSet<string> Created, List<string> CreatedRecordMembers, bool SchemaReported);
+    private sealed record Explanations(HashSet<string> WithEntries, HashSet<string> Created, List<string> Members, bool SchemaReported);
 
     private static bool IsExplained(string difference, GedcomDocument expected, GedcomDocument actual, Explanations explained)
     {
         var (withEntries, created, members, schemaReported) = explained;
 
-        // A created record explains the member holding its only reference, and nothing else of the holder.
+        // A created record explains the member holding its only reference, and a record put back inline the member now
+        // holding its content; nothing else of the holder.
         if (members.Exists(member => IsUnder(difference, member)))
         {
             return true;

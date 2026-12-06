@@ -66,18 +66,19 @@ internal static class GedcomVersionConverter
     {
         var versions = ToVersions(session.Source);
         var path = new List<string>(16);
+        var ancestors = new List<GedcomStructure>(16);
 
         // A snapshot: records a row adds are already in the target's form.
         foreach (var record in session.Records.ToArray())
         {
-            Visit(session, record, null, "", versions, path, DiagnosticArguments.SafeXref(record.Xref));
+            Visit(session, record, ancestors, "", versions, path, DiagnosticArguments.SafeXref(record.Xref));
         }
     }
 
     private static void Visit(
         ConversionSession session,
         GedcomStructure node,
-        GedcomStructure? parent,
+        List<GedcomStructure> ancestors,
         string parentTypeId,
         GedcomVersions versions,
         List<string> path,
@@ -91,12 +92,14 @@ internal static class GedcomVersionConverter
             return;
         }
 
+        var parent = ancestors.Count == 0 ? null : ancestors[^1];
+
         // A row converts from the other version: converting to the source's own version applies none, so it copies.
         var converting = session.Source != session.Target;
         path.Add(node.Tag);
         if (converting && ConversionTable.TryGetRow(rule.TypeId, session.Target, beforeChildren: true, out var before))
         {
-            var scope = new ConversionScope(session, node, parent, rule.TypeId, parentTypeId, recordXref, ConversionSession.PathOf(path));
+            var scope = new ConversionScope(session, node, parent, ancestors, rule.TypeId, parentTypeId, recordXref, ConversionSession.PathOf(path));
             before.Apply(scope, node);
 
             // A structure the row removed, or kept as an extension (its subtree kept as written), is not walked into.
@@ -110,15 +113,18 @@ internal static class GedcomVersionConverter
         if (node.ChildCount > 0)
         {
             // A snapshot: a child's row may remove it or add siblings.
+            ancestors.Add(node);
             foreach (var child in node.ChildSpan.ToArray())
             {
-                Visit(session, child, node, rule.TypeId, versions, path, recordXref);
+                Visit(session, child, ancestors, rule.TypeId, versions, path, recordXref);
             }
+
+            ancestors.RemoveAt(ancestors.Count - 1);
         }
 
         if (converting && ConversionTable.TryGetRow(rule.TypeId, session.Target, beforeChildren: false, out var row))
         {
-            row.Apply(new ConversionScope(session, node, parent, rule.TypeId, parentTypeId, recordXref, ConversionSession.PathOf(path)), node);
+            row.Apply(new ConversionScope(session, node, parent, ancestors, rule.TypeId, parentTypeId, recordXref, ConversionSession.PathOf(path)), node);
         }
 
         path.RemoveAt(path.Count - 1);

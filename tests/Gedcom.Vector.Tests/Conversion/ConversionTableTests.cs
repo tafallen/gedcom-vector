@@ -222,6 +222,30 @@ public class ConversionTableTests
             Out551 + "1 SUBM @U1@\n1 CHAR UTF-8\n" + Submitter + "0 @I1@ INDI\n1 NOTE @N2@\n1 NOTE plain\n0 @N1@ NOTE shared\n0 @S1@ SOUR\n0 @N2@ NOTE Met in 1900\n1 SOUR @S1@\n2 PAGE 4\n0 TRLR\n",
             [GedcomDiagnosticCode.RecordCreated, GedcomDiagnosticCode.TagRenamed]),
 
+        // The note's MIME, LANG and TRAN move to the record with it, where the sweep reports them (Ruling 15).
+        new(
+            "inline-note-551",
+            Head70 + "1 SUBM @U1@\n" + Submitter + "0 @I1@ INDI\n1 NOTE Met\n2 MIME text/plain\n2 LANG en\n2 TRAN Getroffen\n3 LANG de\n2 SOUR @S1@\n0 @S1@ SOUR\n0 TRLR\n",
+            GedcomSpecVersion.Gedcom551,
+            Out551 + "1 SUBM @U1@\n1 CHAR UTF-8\n" + Submitter + "0 @I1@ INDI\n1 NOTE @N1@\n0 @S1@ SOUR\n0 @N1@ NOTE Met\n1 SOUR @S1@\n0 TRLR\n",
+            [GedcomDiagnosticCode.RecordCreated, GedcomDiagnosticCode.NotInTargetVersion, GedcomDiagnosticCode.NotInTargetVersion, GedcomDiagnosticCode.NotInTargetVersion]),
+
+        // The 5.5.1 header note is text only: a header NOTE with a citation stays inline and the sweep drops the SOUR.
+        new(
+            "inline-note-551",
+            Head70 + "1 SUBM @U1@\n1 NOTE About\n2 SOUR @S1@\n" + Submitter + "0 @S1@ SOUR\n0 TRLR\n",
+            GedcomSpecVersion.Gedcom551,
+            Out551 + "1 SUBM @U1@\n1 CHAR UTF-8\n1 NOTE About\n" + Submitter + "0 @S1@ SOUR\n0 TRLR\n",
+            [GedcomDiagnosticCode.NotInTargetVersion]),
+
+        // A note whose only citation is @VOID@ loses it first (void-pointer-551) and stays inline.
+        new(
+            "inline-note-551",
+            Head70 + "1 SUBM @U1@\n" + Submitter + "0 @I1@ INDI\n1 NOTE Met\n2 SOUR @VOID@\n0 TRLR\n",
+            GedcomSpecVersion.Gedcom551,
+            Out551 + "1 SUBM @U1@\n1 CHAR UTF-8\n" + Submitter + "0 @I1@ INDI\n1 NOTE Met\n0 TRLR\n",
+            [GedcomDiagnosticCode.VoidPointerDropped]),
+
         // Ruling 6: an inline 5.5.1 citation becomes a SOUR record and a pointer; QUAY stays on the citation.
         new(
             "inline-sour-70",

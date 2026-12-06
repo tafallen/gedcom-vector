@@ -139,9 +139,18 @@ internal sealed class ConversionScope
     // The tag the structure had in the source, so a report names it whether the row renames before or after reporting.
     private readonly string _sourceTag;
 
-    internal ConversionScope(ConversionSession session, GedcomStructure node, GedcomStructure? parent, string typeId, string parentTypeId, string? recordXref, string tagPath)
+    internal ConversionScope(
+        ConversionSession session,
+        GedcomStructure node,
+        GedcomStructure? parent,
+        IReadOnlyList<GedcomStructure> ancestors,
+        string typeId,
+        string parentTypeId,
+        string? recordXref,
+        string tagPath)
     {
         _session = session;
+        Ancestors = ancestors;
         _sourceTag = node.Tag;
         Node = node;
         Parent = parent;
@@ -156,6 +165,12 @@ internal sealed class ConversionScope
 
     /// <summary>Gets the structure's parent, or null for a level-0 record.</summary>
     public GedcomStructure? Parent { get; }
+
+    /// <summary>
+    /// Gets the structure's ancestors, from its level-0 record down to its parent (empty for a level-0 record). The list
+    /// is the walk's own and is valid only while the row runs.
+    /// </summary>
+    public IReadOnlyList<GedcomStructure> Ancestors { get; }
 
     /// <summary>Gets the structure's type id in the source version, for a row that serves several.</summary>
     public string TypeId { get; }

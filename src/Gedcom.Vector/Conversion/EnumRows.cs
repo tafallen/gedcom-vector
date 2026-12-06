@@ -103,7 +103,13 @@ internal static class EnumRows
             return;
         }
 
-        var items = node.Value.Split(',');
+        Rewrite(scope, node, RestrictionSpelling70(node.Value));
+    }
+
+    /// <summary>A <c>RESN</c> payload in 7.0 spelling: each known word in upper case, commas and spacing kept.</summary>
+    public static string RestrictionSpelling70(string value)
+    {
+        var items = value.Split(',');
         for (var i = 0; i < items.Length; i++)
         {
             var trimmed = items[i].Trim();
@@ -113,7 +119,7 @@ internal static class EnumRows
             }
         }
 
-        Rewrite(scope, node, string.Join(',', items));
+        return string.Join(',', items);
     }
 
     /// <summary>

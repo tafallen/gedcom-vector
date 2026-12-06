@@ -422,7 +422,6 @@ internal static class NoteCitationMediaMaps
     // The medium hangs on the FORM line and its phrase on the medium, so without the line above each has no form.
     private static void WriteFileFormat(MultimediaFile file, WriteScope scope)
     {
-        var mediumTag = scope.Context.Versions == GedcomVersions.V70 || scope.Level > 2 ? "MEDI" : "TYPE";
         var line = scope.Line(file.Format);
         if (file.Format is null)
         {
@@ -454,6 +453,7 @@ internal static class NoteCitationMediaMaps
             return;
         }
 
+        var mediumTag = scope.Context.Versions == GedcomVersions.V70 || scope.Level > 2 ? "MEDI" : "TYPE";
         var leaf = line.Leaf(mediumTag, medium.Raw);
         CommonMaps.WritePhrase(scope, leaf, file.MediumPhrase);
     }

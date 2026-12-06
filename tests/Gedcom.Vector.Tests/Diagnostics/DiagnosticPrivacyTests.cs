@@ -19,6 +19,12 @@ public class DiagnosticPrivacyTests
     public void SafeMemberPassesPropertyNamesOnly(string member, bool safe)
     {
         Assert.Equal(safe ? member : null, DiagnosticArguments.SafeMember(member));
+    }
+
+    [Fact]
+    public void SafeMemberRejectsAnOverlongName()
+    {
+        Assert.Equal(new string('A', 63), DiagnosticArguments.SafeMember(new string('A', 63)));
         Assert.Null(DiagnosticArguments.SafeMember(new string('A', 64)));
     }
 

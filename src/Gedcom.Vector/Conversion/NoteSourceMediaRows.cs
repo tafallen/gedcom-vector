@@ -57,17 +57,19 @@ internal static class NoteSourceMediaRows
     /// An inline 5.5.1 citation (a <c>SOUR</c> whose payload is not a pointer) to 7.0 (Ruling 6): a new
     /// <c>@S&lt;n&gt;@ SOUR</c> record takes the description as its <c>TITL</c> and the citation's <c>TEXT</c>s as one
     /// <c>TEXT</c> (joined with a newline), and the citation points to it, keeping its other substructures. Reported with
-    /// <see cref="GedcomDiagnosticCode.RecordCreated"/> at the new record. Runs children first, so a nested embedded
+    /// <see cref="GedcomDiagnosticCode.RecordCreated"/> at the new record. A citation under a restriction stays inline,
+    /// since a 7.0 SOUR record has no <c>RESN</c> (see <see cref="CanLift"/>). Runs children first, so a nested embedded
     /// <c>OBJE</c> is already a pointer.
     /// </summary>
     public static void InlineSourceToRecord(ConversionScope scope, GedcomStructure node)
     {
-        if (node.ValueIsPointer || !TargetHasPointer(scope, "SOUR"))
+        if (node.ValueIsPointer || !TargetHasPointer(scope, "SOUR") || !CanLift(scope, "record-SOUR", out var restriction))
         {
             return;
         }
 
         var record = new GedcomStructure { Tag = "SOUR", Xref = scope.NewXref('S') };
+        AddRestriction(record, restriction);
         if (!string.IsNullOrEmpty(node.Value))
         {
             record.Children.Add(new GedcomStructure { Tag = "TITL", Value = node.Value });
@@ -88,17 +90,22 @@ internal static class NoteSourceMediaRows
     /// <c>SOUR</c>): a new <c>@N&lt;n&gt;@ NOTE</c> record takes the text and every substructure, and the note points to
     /// it. Reported with <see cref="GedcomDiagnosticCode.RecordCreated"/> at the new record; what the record cannot hold
     /// either (<c>MIME</c>, <c>LANG</c>, <c>TRAN</c>) is left to the <see cref="LossSweep"/>, which reports it there. A
-    /// note with text only stays inline, and so does one where 5.5.1 has no note pointer (the header). Runs children
-    /// first, so a <c>@VOID@</c> citation is already gone.
+    /// note with text only stays inline, and so does one where 5.5.1 has no note pointer (the header) or one under a
+    /// restriction (a 5.5.1 NOTE record has no <c>RESN</c>; see <see cref="CanLift"/>). Runs children first, so a
+    /// <c>@VOID@</c> citation is already gone.
     /// </summary>
     public static void InlineNoteToRecord(ConversionScope scope, GedcomStructure node)
     {
-        if (node.ValueIsPointer || !node.Children.Exists(OnlyOnNoteRecord) || !TargetHasPointer(scope, "NOTE"))
+        if (node.ValueIsPointer
+            || !node.Children.Exists(OnlyOnNoteRecord)
+            || !TargetHasPointer(scope, "NOTE")
+            || !CanLift(scope, "g551-record-NOTE", out var restriction))
         {
             return;
         }
 
         var record = new GedcomStructure { Tag = "NOTE", Xref = scope.NewXref('N'), Value = node.Value };
+        AddRestriction(record, restriction);
         record.Children.AddRange(node.Children);
         node.Children.Clear();
         PointTo(scope, node, record);
@@ -108,16 +115,18 @@ internal static class NoteSourceMediaRows
     /// An embedded 5.5.1 <c>OBJE</c> (no pointer payload) to 7.0 (Ruling 7): a new <c>@O&lt;n&gt;@ OBJE</c> record takes
     /// its <c>FILE</c>s with their substructures, the link's <c>TITL</c> becomes the <c>TITL</c> of each file that has
     /// none, and the link points to the record. Reported with <see cref="GedcomDiagnosticCode.RecordCreated"/> at the new
-    /// record. A link with no <c>FILE</c> keeps its <c>TITL</c>, which 7.0 also has on a link.
+    /// record. A link with no <c>FILE</c> keeps its <c>TITL</c>, which 7.0 also has on a link. The nearest restriction
+    /// above the link is copied onto the record as its <c>RESN</c> (see <see cref="CanLift"/>).
     /// </summary>
     public static void EmbeddedMediaToRecord(ConversionScope scope, GedcomStructure node)
     {
-        if (node.ValueIsPointer || !TargetHasPointer(scope, "OBJE"))
+        if (node.ValueIsPointer || !TargetHasPointer(scope, "OBJE") || !CanLift(scope, "record-OBJE", out var restriction))
         {
             return;
         }
 
         var record = new GedcomStructure { Tag = "OBJE", Xref = scope.NewXref('O') };
+        AddRestriction(record, restriction);
         var files = node.Children.FindAll(static c => c.Tag == "FILE");
         if (files.Count > 0)
         {
@@ -184,11 +193,13 @@ internal static class NoteSourceMediaRows
     // reports it once, whether or not a later row renames the parent to TRAN.
     private static bool TargetHasPointer(ConversionScope scope, string tag)
     {
-        var versions = scope.Target == GedcomSpecVersion.Gedcom70 ? GedcomVersions.V70 : GedcomVersions.V551;
         var parentTypeId = TargetRecordTypeId(scope.ParentTypeId) ?? scope.ParentTypeId;
-        return MappingRegistry.Covers(parentTypeId, tag, versions, out var rule)
+        return MappingRegistry.Covers(parentTypeId, tag, TargetVersions(scope), out var rule)
             && rule.Pointer is PointerShape.Required or PointerShape.Optional;
     }
+
+    private static GedcomVersions TargetVersions(ConversionScope scope) =>
+        scope.Target == GedcomSpecVersion.Gedcom70 ? GedcomVersions.V70 : GedcomVersions.V551;
 
     // The other version's type id of a level-0 record type, or null when it has the same one (or is not a record type).
     private static string? TargetRecordTypeId(string typeId)
@@ -205,6 +216,56 @@ internal static class NoteSourceMediaRows
         }
 
         return null;
+    }
+
+    // Content a row lifts into a new record must not leave a restriction behind: a RESN on the structure's record, or on
+    // any ancestor within it, covers it. The nearest one is copied onto the new record when the target's record type has
+    // RESN, in the target's spelling whether or not the walk has converted it yet; otherwise the row does not lift, and
+    // the structure stays inline under its restriction for the loss sweep to report what the target cannot hold. True
+    // when the row may lift, with the RESN payload to copy (null when there is no restriction).
+    private static bool CanLift(ConversionScope scope, string recordTypeId, out string? restriction)
+    {
+        restriction = null;
+        var nearest = NearestRestriction(scope);
+        if (nearest is null)
+        {
+            return true;
+        }
+
+        if (!MappingRegistry.Covers(recordTypeId, "RESN", TargetVersions(scope), out _))
+        {
+            return false;
+        }
+
+        restriction = scope.Target == GedcomSpecVersion.Gedcom70 ? EnumRows.RestrictionSpelling70(nearest) : Restriction551(nearest);
+        return restriction is not null;
+    }
+
+    // The payload of the nearest non-empty RESN on the structure's ancestors, from its parent up to its record.
+    private static string? NearestRestriction(ConversionScope scope)
+    {
+        for (var i = scope.Ancestors.Count - 1; i >= 0; i--)
+        {
+            if (scope.Ancestors[i].Children.Find(static c => c.Tag == "RESN" && !string.IsNullOrEmpty(c.Value)) is { } resn)
+            {
+                return resn.Value;
+            }
+        }
+
+        return null;
+    }
+
+    // 5.5.1 holds one restriction word: a single known word in lower case, else none (the row then does not lift). No
+    // record a row creates in 5.5.1 has RESN today (the NOTE record has none), so this serves a later row only.
+    private static string? Restriction551(string value) =>
+        value.Contains(',', StringComparison.Ordinal) ? null : EnumSpellingTable.Find(EnumSpellingTable.Restrictions, value.Trim());
+
+    private static void AddRestriction(GedcomStructure record, string? restriction)
+    {
+        if (restriction is not null)
+        {
+            record.Children.Add(new GedcomStructure { Tag = "RESN", Value = restriction });
+        }
     }
 
     // A substructure the 5.5.1 NOTE record holds and the 5.5.1 inline NOTE does not.

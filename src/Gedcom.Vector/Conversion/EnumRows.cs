@@ -124,7 +124,8 @@ internal static class EnumRows
 
     /// <summary>
     /// 7.0 <c>RESN</c> to 5.5.1, which holds one word: the first item in lower case; the rest are dropped and reported
-    /// with <see cref="GedcomDiagnosticCode.ValueNotConvertible"/>.
+    /// with <see cref="GedcomDiagnosticCode.ValueNotConvertible"/>, or kept as a <c>_RESN</c> sibling and reported with
+    /// <see cref="GedcomDiagnosticCode.KeptAsExtension"/> under <see cref="DowngradeStrategy.ReportAndKeepAsExtension"/>.
     /// </summary>
     public static void RestrictionTo551(ConversionScope scope, GedcomStructure node)
     {
@@ -152,14 +153,16 @@ internal static class EnumRows
             scope.Report(GedcomDiagnosticCode.ValueRewritten, ConversionAction.Transformed);
         }
 
-        scope.Report(GedcomDiagnosticCode.ValueNotConvertible, ConversionAction.Dropped);
-
-        // Under the keep strategy the lost items are kept as a _RESN sibling after it (Ruling 3).
+        // Under the keep strategy the lost items are kept as a _RESN sibling after it and reported as kept (Ruling 3).
         if (scope.Strategy == DowngradeStrategy.ReportAndKeepAsExtension && scope.Parent is { } parent)
         {
             var rest = string.Join(",", items[1..].Select(static i => i.Trim()));
             parent.Children.Insert(parent.Children.IndexOf(node) + 1, new GedcomStructure { Tag = "_RESN", Value = rest });
+            scope.Report(GedcomDiagnosticCode.KeptAsExtension, ConversionAction.KeptAsExtension);
+            return;
         }
+
+        scope.Report(GedcomDiagnosticCode.ValueNotConvertible, ConversionAction.Dropped);
     }
 
     /// <summary>

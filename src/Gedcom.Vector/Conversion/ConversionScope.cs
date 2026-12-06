@@ -44,14 +44,19 @@ internal sealed class ConversionSession
     /// <summary>Returns whether <see cref="MarkSourceExtension"/> marked <paramref name="node"/>.</summary>
     public bool IsSourceExtension(GedcomStructure node) => _sourceExtensions.Contains(node);
 
-    /// <summary>Adds an entry for a structure: its message is the code's template with the tags only.</summary>
-    public void AddEntry(string? recordXref, string tagPath, GedcomDiagnosticCode code, ConversionAction action, string? tag, ReadOnlySpan<string> safeArguments)
+    /// <summary>Adds an entry for a structure: its message is the code's template with the tags only, plus the optional fixed <paramref name="note"/>.</summary>
+    public void AddEntry(string? recordXref, string tagPath, GedcomDiagnosticCode code, ConversionAction action, string? tag, ReadOnlySpan<string> safeArguments, string? note = null)
     {
         var message = DiagnosticMessages.Format(DiagnosticMessages.For(code).Template, DiagnosticArguments.SafeTag(tag));
         for (var i = 0; i < safeArguments.Length; i++)
         {
             var placeholder = "{" + i.ToString(CultureInfo.InvariantCulture) + "}";
             message = message.Replace(placeholder, DiagnosticArguments.SafeTag(safeArguments[i]) ?? "?", StringComparison.Ordinal);
+        }
+
+        if (note is not null)
+        {
+            message += " (" + note + ")";
         }
 
         Report.Add(new ConversionEntry(recordXref, tagPath, code, message, action));
@@ -206,6 +211,13 @@ internal sealed class ConversionScope
     /// </summary>
     public void Report(GedcomDiagnosticCode code, ConversionAction action, params string[] safeArguments) =>
         _session.AddEntry(RecordXref, TagPath, code, action, _sourceTag, safeArguments);
+
+    /// <summary>
+    /// As <see cref="Report"/>, with <paramref name="note"/> appended to the message in parentheses. The note must be fixed
+    /// text built from program constants, never a payload value.
+    /// </summary>
+    public void ReportNoted(GedcomDiagnosticCode code, ConversionAction action, string note) =>
+        _session.AddEntry(RecordXref, TagPath, code, action, _sourceTag, [], note);
 
     /// <summary>
     /// Reports what was done with <paramref name="child"/>, a substructure of this structure (one a row removed or

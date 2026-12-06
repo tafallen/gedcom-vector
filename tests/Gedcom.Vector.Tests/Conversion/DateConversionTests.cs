@@ -320,8 +320,8 @@ public class DateConversionTests
         var (output, report) = Convert(input, GedcomSpecVersion.Gedcom551, DowngradeStrategy.ReportAndKeepAsExtension);
 
         Assert.Contains("\n0 @I1@ INDI\n1 RESN confidential\n1 _RESN LOCKED,PRIVACY\n", output, StringComparison.Ordinal);
-        Assert.Equal([GedcomDiagnosticCode.ValueRewritten, GedcomDiagnosticCode.ValueNotConvertible], report.Entries.Select(e => e.Code).ToArray());
-        Assert.Equal(ConversionAction.Dropped, report.Entries[1].Action);
+        Assert.Equal([GedcomDiagnosticCode.ValueRewritten, GedcomDiagnosticCode.KeptAsExtension], report.Entries.Select(e => e.Code).ToArray());
+        Assert.Equal(ConversionAction.KeptAsExtension, report.Entries[1].Action);
     }
 
     [Fact]

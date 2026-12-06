@@ -241,6 +241,51 @@ public class ConverterPipelineTests
         Assert.Equal(["@I1@ INDI.UID KeptAsExtension KeptAsExtension", "@I1@ INDI.EXID KeptAsExtension KeptAsExtension"], DescribeLines(report));
     }
 
+    [Fact]
+    public void ALongFiveFiveOneConcatenatedNoteConvertsInFullWithoutALineTooLong()
+    {
+        // 6,000 CONC lines of 200 characters join to more than the reader's 1,048,576 character line limit.
+        const int pieces = 6_000;
+        var piece = new string('x', 200);
+        var builder = new System.Text.StringBuilder();
+        builder.Append("0 HEAD\n1 GEDC\n2 VERS 5.5.1\n2 FORM LINEAGE-LINKED\n1 CHAR UTF-8\n1 SUBM @U1@\n0 @U1@ SUBM\n1 NAME N\n");
+        builder.Append("0 @N1@ NOTE ").Append(piece).Append('\n');
+        for (var i = 1; i < pieces; i++)
+        {
+            builder.Append("1 CONC ").Append(piece).Append('\n');
+        }
+
+        builder.Append("0 TRLR\n");
+
+        var (output, report) = Convert(builder.ToString(), GedcomSpecVersion.Gedcom70);
+
+        Assert.DoesNotContain(report.Diagnostics, d => d.Code == GedcomDiagnosticCode.LineTooLong);
+        var line = output.Split('\n').Single(l => l.StartsWith("0 @N1@ SNOTE ", StringComparison.Ordinal));
+        Assert.Equal("0 @N1@ SNOTE ".Length + (pieces * piece.Length), line.Length);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void LostRestrictionItemsAreReportedWithTheStrategy(bool keepAsExtension)
+    {
+        var strategy = keepAsExtension ? DowngradeStrategy.ReportAndKeepAsExtension : DowngradeStrategy.ReportAndDrop;
+        const string input = "0 HEAD\n1 GEDC\n2 VERS 7.0\n1 SUBM @U1@\n0 @U1@ SUBM\n1 NAME N\n0 @I1@ INDI\n1 RESN CONFIDENTIAL, LOCKED\n0 TRLR\n";
+
+        var (output, report) = Convert(input, GedcomSpecVersion.Gedcom551, strategy);
+
+        if (keepAsExtension)
+        {
+            Assert.Contains("1 RESN confidential\n1 _RESN LOCKED\n", output, StringComparison.Ordinal);
+            Assert.Equal(["@I1@ INDI.RESN ValueRewritten Transformed", "@I1@ INDI.RESN KeptAsExtension KeptAsExtension"], DescribeLines(report));
+        }
+        else
+        {
+            Assert.DoesNotContain("LOCKED", output, StringComparison.Ordinal);
+            Assert.Equal(["@I1@ INDI.RESN ValueRewritten Transformed", "@I1@ INDI.RESN ValueNotConvertible Dropped"], DescribeLines(report));
+        }
+    }
+
     private static string[] DescribeLines(ConversionReport report) =>
         report.Entries.Select(e => e.RecordXref + " " + e.TagPath + " " + e.Code + " " + e.Action).ToArray();
 }

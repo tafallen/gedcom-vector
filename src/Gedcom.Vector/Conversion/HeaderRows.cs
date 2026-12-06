@@ -88,7 +88,7 @@ internal static class HeaderRows
 
     /// <summary>
     /// <c>HEAD.LANG</c> and <c>SUBM.LANG</c> between the 5.5.1 language names and the 7.0 BCP 47 tags (Ruling 14),
-    /// through <see cref="LanguageTable"/>. A rewritten value is reported with
+    /// through <see cref="LanguageTable"/>. A 7.0 tag with no exact name takes the nearest 5.5.1 name (approximate, one way). A rewritten value is reported with
     /// <see cref="GedcomDiagnosticCode.ValueRewritten"/>; a value outside the table is lost by the strategy: dropped with
     /// <see cref="GedcomDiagnosticCode.ValueNotConvertible"/>, or kept as <c>_LANG</c> with
     /// <see cref="GedcomDiagnosticCode.KeptAsExtension"/>.
@@ -106,6 +106,14 @@ internal static class HeaderRows
                 scope.Report(GedcomDiagnosticCode.ValueRewritten, ConversionAction.Transformed);
             }
 
+            return;
+        }
+
+        // A 7.0 tag with no exact 5.5.1 name takes the nearest name: approximate, reported with the original primary tag.
+        if (scope.Target == GedcomSpecVersion.Gedcom551 && LanguageTable.TryToNearest551(node.Value, out var nearest, out var primary))
+        {
+            node.Value = nearest;
+            scope.ReportNoted(GedcomDiagnosticCode.ValueRewritten, ConversionAction.Transformed, "the language tag " + primary + " has no exact 5.5.1 name; the nearest was used");
             return;
         }
 

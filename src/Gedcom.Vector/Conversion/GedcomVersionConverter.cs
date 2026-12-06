@@ -15,6 +15,10 @@ namespace Gedcom.Vector.Conversion;
 /// </summary>
 internal static class GedcomVersionConverter
 {
+    // The 5.5.1 own-version text is folded with CONC (the raw reader joins it again): an unfolded line longer than the
+    // reader's line limit would be truncated. 7.0 is never folded.
+    private const int FoldLength551 = 255;
+
     private static readonly UTF8Encoding Utf8 = new(encoderShouldEmitUTF8Identifier: false);
 
     /// <summary>Converts <paramref name="document"/> to <paramref name="target"/>; converting to its own version copies it.</summary>
@@ -31,7 +35,11 @@ internal static class GedcomVersionConverter
         RestoreCharacterSet(document, records);
         var session = new ConversionSession(records, source, target, strategy, report);
         ApplyRows(session);
-        LossSweep.Run(session);
+        if (source != target)
+        {
+            LossSweep.Run(session);
+        }
+
         return new ConversionResult(Map(records, target, report), report);
     }
 
@@ -40,7 +48,7 @@ internal static class GedcomVersionConverter
     {
         var text = GedcomDocumentWriter.WriteToString(
             document,
-            new GedcomWriteOptions { TargetVersion = source, LineEnding = GedcomLineEnding.Lf, MaxLineLength = 0 },
+            new GedcomWriteOptions { TargetVersion = source, LineEnding = GedcomLineEnding.Lf, MaxLineLength = source == GedcomSpecVersion.Gedcom551 ? FoldLength551 : 0 },
             out var written);
         report.AddDiagnostics(written.Diagnostics);
 

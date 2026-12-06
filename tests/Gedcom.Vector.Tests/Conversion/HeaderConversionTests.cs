@@ -212,6 +212,36 @@ public class HeaderConversionTests
     }
 
     [Theory]
+    [InlineData("zh", "Mandrin")]
+    [InlineData("zh-Hans", "Mandrin")]
+    [InlineData("nb", "Norwegian")]
+    [InlineData("nn", "Norwegian")]
+    [InlineData("hr", "Serbo_Croa")]
+    [InlineData("bs", "Serbo_Croa")]
+    public void ASevenTagWithNoExactNameTakesTheNearestFiveFiveOneName(string tag, string name)
+    {
+        var (output, report) = Convert(Head70 + "1 SUBM @U1@\n1 LANG " + tag + "\n0 @U1@ SUBM\n1 NAME N\n1 LANG " + tag + "\n0 TRLR\n", GedcomSpecVersion.Gedcom551);
+
+        Assert.Contains("\n1 LANG " + name + "\n", output, StringComparison.Ordinal);
+        Assert.Contains("\n1 NAME N\n1 LANG " + name + "\n", output, StringComparison.Ordinal);
+        Assert.Equal(["HEAD.LANG", "SUBM.LANG"], report.Entries.Select(e => e.TagPath).ToArray());
+        Assert.All(report.Entries, e => Assert.Equal(GedcomDiagnosticCode.ValueRewritten, e.Code));
+        Assert.All(report.Entries, e => Assert.Equal(ConversionAction.Transformed, e.Action));
+        Assert.All(report.Entries, e => Assert.Contains(" " + tag.Split('-')[0] + " ", e.Message, StringComparison.Ordinal));
+    }
+
+    [Theory]
+    [InlineData("Mandrin", "cmn")]
+    [InlineData("Norwegian", "no")]
+    [InlineData("Serbo_Croa", "hbs")]
+    public void TheApproximateNamesKeepTheirTagsFromFiveFiveOne(string name, string tag)
+    {
+        var (output, _) = Convert(Head551 + "1 LANG " + name + "\n0 TRLR\n", GedcomSpecVersion.Gedcom70);
+
+        Assert.Contains("\n1 LANG " + tag + "\n", output, StringComparison.Ordinal);
+    }
+
+    [Theory]
     [InlineData("English", "en")]
     [InlineData("ENGLISH", "en")]
     [InlineData("german", "de")]

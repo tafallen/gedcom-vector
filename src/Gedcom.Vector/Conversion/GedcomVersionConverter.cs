@@ -28,6 +28,7 @@ internal static class GedcomVersionConverter
         var source = document.SourceVersion;
         var report = new ConversionReport(source, target);
         var records = ReadRawRecords(document, source, report);
+        RestoreCharacterSet(document, records);
         var session = new ConversionSession(records, source, target, strategy, report);
         ApplyRows(session);
         LossSweep.Run(session);
@@ -58,6 +59,32 @@ internal static class GedcomVersionConverter
         }
 
         return records;
+    }
+
+    // The own-version text is UTF-8, so its 5.5.1 CHAR names UTF-8 whatever the source declares (the write's 4001 is left
+    // out of the report). The rows must see what the source declares: a standard character set is implied by 7.0 and
+    // removed silently, any other is lost and reported, and a copy keeps it. So the source's CHAR payload, and its VERS,
+    // are put back on the raw header.
+    private static void RestoreCharacterSet(GedcomDocument document, List<GedcomStructure> records)
+    {
+        var header = document.Header;
+        if (document.SourceVersion != GedcomSpecVersion.Gedcom551 || header.CharacterSet is not { } declared)
+        {
+            return;
+        }
+
+        var head = records.Find(static r => r.Tag == "HEAD");
+        var characterSet = head?.Children.Find(static c => c.Tag == "CHAR");
+        if (characterSet is null || characterSet.Value == declared)
+        {
+            return;
+        }
+
+        characterSet.Value = declared;
+        if (header.CharacterSetVersion is { } version && !characterSet.Children.Exists(static c => c.Tag == "VERS"))
+        {
+            characterSet.Children.Add(new GedcomStructure { Tag = "VERS", Value = version });
+        }
     }
 
     // Visits every structure the source version's rules know and applies its rows for the target: a before-children row

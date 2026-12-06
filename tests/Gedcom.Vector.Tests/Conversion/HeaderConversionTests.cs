@@ -96,6 +96,59 @@ public class HeaderConversionTests
         Assert.True(report.Entries.Count == 0, Describe(report.Entries));
     }
 
+    [Theory]
+    [InlineData("ANSEL")]
+    [InlineData("ASCII")]
+    public void AStandardCharacterSetIsRemovedSilently(string characterSet)
+    {
+        var input = "0 HEAD\n1 GEDC\n2 VERS 5.5.1\n2 FORM LINEAGE-LINKED\n1 CHAR " + characterSet + "\n2 VERS 1\n0 TRLR\n";
+
+        var (output, report) = Convert(input, GedcomSpecVersion.Gedcom70);
+
+        Assert.Equal(Head70 + "0 TRLR\n", output);
+        Assert.True(report.Entries.Count == 0, Describe(report.Entries));
+    }
+
+    [Fact]
+    public void ANonStandardCharacterSetIsDroppedAndReportedForSeventy()
+    {
+        // The source declares ANSI, which the converter's own UTF-8 text cannot show: the rows still see it.
+        const string Input = "0 HEAD\n1 GEDC\n2 VERS 5.5.1\n2 FORM LINEAGE-LINKED\n1 CHAR ANSI\n0 TRLR\n";
+
+        var (output, report) = Convert(Input, GedcomSpecVersion.Gedcom70);
+
+        Assert.Equal(Head70 + "0 TRLR\n", output);
+        var entry = Assert.Single(report.Entries);
+        Assert.Null(entry.RecordXref);
+        Assert.Equal("HEAD.CHAR", entry.TagPath);
+        Assert.Equal(GedcomDiagnosticCode.NotInTargetVersion, entry.Code);
+        Assert.Equal(ConversionAction.Dropped, entry.Action);
+    }
+
+    [Fact]
+    public void ANonStandardCharacterSetIsKeptAsExtensionWithTheKeepStrategy()
+    {
+        const string Input = "0 HEAD\n1 GEDC\n2 VERS 5.5.1\n2 FORM LINEAGE-LINKED\n1 CHAR ANSI\n2 VERS 1252\n0 TRLR\n";
+
+        var (output, report) = Convert(Input, GedcomSpecVersion.Gedcom70, DowngradeStrategy.ReportAndKeepAsExtension);
+
+        Assert.Contains("\n1 _CHAR ANSI\n2 VERS 1252\n", output, StringComparison.Ordinal);
+        var entry = Assert.Single(report.Entries);
+        Assert.Equal("HEAD.CHAR", entry.TagPath);
+        Assert.Equal(GedcomDiagnosticCode.KeptAsExtension, entry.Code);
+    }
+
+    [Fact]
+    public void ConvertingToTheSameVersionKeepsTheDeclaredCharacterSet()
+    {
+        var source = Read("0 HEAD\n1 GEDC\n2 VERS 5.5.1\n2 FORM LINEAGE-LINKED\n1 CHAR ANSI\n2 VERS 1252\n0 TRLR\n");
+
+        var copy = GedcomVersionConverter.Convert(source, GedcomSpecVersion.Gedcom551).Document;
+
+        Assert.Equal("ANSI", copy.Header.CharacterSet);
+        Assert.Equal("1252", copy.Header.CharacterSetVersion);
+    }
+
     [Fact]
     public void FiveFiveOneDeclaresTheCharacterSetOfTheSevenDocument()
     {

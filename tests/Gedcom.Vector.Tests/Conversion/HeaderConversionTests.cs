@@ -28,6 +28,7 @@ public class HeaderConversionTests
         Assert.Equal(submitter.Xref, result.Document.Header.SubmitterXref);
         Assert.Equal("@U1@", submitter.Xref);
         Assert.Equal("LINEAGE-LINKED", result.Document.Header.Format?.Form?.Name);
+        Assert.Equal("UTF-8", result.Document.Header.CharacterSet);
         var entry = Assert.Single(result.Report.Entries);
         Assert.Equal(GedcomDiagnosticCode.RecordCreated, entry.Code);
         Assert.Equal("@U1@", entry.RecordXref);
@@ -93,6 +94,27 @@ public class HeaderConversionTests
 
         Assert.Equal(Head70 + "0 TRLR\n", output);
         Assert.True(report.Entries.Count == 0, Describe(report.Entries));
+    }
+
+    [Fact]
+    public void FiveFiveOneDeclaresTheCharacterSetOfTheSevenDocument()
+    {
+        var (output, result, writeDiagnostics) = ConvertAndWrite(Head70 + "1 SUBM @U1@\n0 @U1@ SUBM\n1 NAME N\n0 TRLR\n", GedcomSpecVersion.Gedcom551);
+
+        Assert.Equal("UTF-8", result.Document.Header.CharacterSet);
+        Assert.Contains("\n1 CHAR UTF-8\n", output, StringComparison.Ordinal);
+        Assert.True(result.Report.Entries.Count == 0, Describe(result.Report.Entries));
+        Assert.DoesNotContain(writeDiagnostics, d => d.Code == GedcomDiagnosticCode.HeaderValueRewritten);
+    }
+
+    [Fact]
+    public void ACharacterSetTheSevenHeaderAlreadyHoldsIsNotAddedAgain()
+    {
+        // A 7.0 header has no CHAR; one that holds it anyway keeps it as written, and no second one is added.
+        var (output, result, _) = ConvertAndWrite(Head70 + "1 CHAR UTF-8\n1 SUBM @U1@\n0 @U1@ SUBM\n1 NAME N\n0 TRLR\n", GedcomSpecVersion.Gedcom551);
+
+        Assert.Equal("UTF-8", result.Document.Header.CharacterSet);
+        Assert.Single(output.Split('\n'), line => line.StartsWith("1 CHAR", StringComparison.Ordinal));
     }
 
     [Fact]

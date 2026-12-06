@@ -10,6 +10,7 @@ namespace Gedcom.Vector.Conversion;
 internal static class HeaderRows
 {
     private const string LineageLinked = "LINEAGE-LINKED";
+    private const string Utf8 = "UTF-8";
 
     /// <summary>
     /// 5.5.1 <c>HEAD.CHAR</c> to 7.0: 7.0 is UTF-8 only, so a standard 5.5.1 character set (<c>UTF-8</c>,
@@ -58,6 +59,31 @@ internal static class HeaderRows
         }
 
         children.Insert(at, new GedcomStructure { Tag = "FORM", Value = LineageLinked });
+    }
+
+    /// <summary>
+    /// 7.0 <c>HEAD</c> to 5.5.1, which requires <c>CHAR</c>: <c>CHAR UTF-8</c> is added after <c>GEDC</c> when the header
+    /// has none. Not reported: it names the encoding the 7.0 document already has (7.0 is UTF-8 only). A <c>CHAR</c> the
+    /// 7.0 header holds anyway (an extension there) is kept as written instead.
+    /// </summary>
+    public static void AddCharacterSet(ConversionScope scope, GedcomStructure node)
+    {
+        var children = node.Children;
+        var at = children.Count;
+        for (var i = 0; i < children.Count; i++)
+        {
+            if (children[i].Tag == "CHAR")
+            {
+                return;
+            }
+
+            if (children[i].Tag == "GEDC")
+            {
+                at = i + 1;
+            }
+        }
+
+        children.Insert(at, new GedcomStructure { Tag = "CHAR", Value = Utf8 });
     }
 
     /// <summary>
@@ -124,7 +150,7 @@ internal static class HeaderRows
     }
 
     private static bool IsStandardCharacterSet(string? value) =>
-        string.Equals(value, "UTF-8", StringComparison.OrdinalIgnoreCase)
+        string.Equals(value, Utf8, StringComparison.OrdinalIgnoreCase)
         || string.Equals(value, "UNICODE", StringComparison.OrdinalIgnoreCase)
         || string.Equals(value, "ANSEL", StringComparison.OrdinalIgnoreCase)
         || string.Equals(value, "ASCII", StringComparison.OrdinalIgnoreCase);

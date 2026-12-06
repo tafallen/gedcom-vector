@@ -48,6 +48,10 @@ internal static class ConversionTable
         new("head-char-70", "g551-CHAR", GedcomSpecVersion.Gedcom70, HeaderRows.RemoveCharacterSet),
         new("gedc-form-70", "g551-GEDC-FORM", GedcomSpecVersion.Gedcom70, HeaderRows.RemoveLineageLinkedForm),
         new("gedc-form-551", "GEDC", GedcomSpecVersion.Gedcom551, HeaderRows.AddLineageLinkedForm),
+
+        // Before the header's substructures, since subm-missing-551 holds its after-children slot. The walk then meets
+        // the added CHAR, which the 7.0 rules do not know, and leaves it as written.
+        new("head-char-551", "HEAD", GedcomSpecVersion.Gedcom551, HeaderRows.AddCharacterSet, beforeChildren: true),
         new("head-lang-70", "HEAD-LANG", GedcomSpecVersion.Gedcom70, HeaderRows.ConvertLanguage),
         new("head-lang-551", "HEAD-LANG", GedcomSpecVersion.Gedcom551, HeaderRows.ConvertLanguage),
         new("subm-lang-70", "SUBM-LANG", GedcomSpecVersion.Gedcom70, HeaderRows.ConvertLanguage),

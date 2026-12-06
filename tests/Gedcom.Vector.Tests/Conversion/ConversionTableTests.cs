@@ -60,6 +60,14 @@ public class ConversionTableTests
             Out551 + "1 SUBM @U1@\n1 CHAR UTF-8\n" + Submitter + "0 TRLR\n",
             []),
 
+        // 5.5.1 requires CHAR: UTF-8, the only encoding of 7.0, is added when absent, with no entry.
+        new(
+            "head-char-551",
+            Head70 + "1 SUBM @U1@\n" + Submitter + "0 TRLR\n",
+            GedcomSpecVersion.Gedcom551,
+            Out551 + "1 SUBM @U1@\n1 CHAR UTF-8\n" + Submitter + "0 TRLR\n",
+            []),
+
         new(
             "head-lang-70",
             Head551 + "1 SUBM @U1@\n1 LANG English\n" + Submitter + "0 TRLR\n",
@@ -606,8 +614,9 @@ public class ConversionTableTests
             Assert.Equal(conversionCase.Expected, output);
             Assert.Equal(conversionCase.Codes, result.Report.Entries.Select(e => e.Code).ToArray());
 
-            // The converted document already names the target version: the target write rewrites no GEDC.VERS.
-            Assert.DoesNotContain(writeDiagnostics, d => d.Code == GedcomDiagnosticCode.HeaderValueRewritten && d.TagPath == "HEAD.GEDC.VERS");
+            // The converted document already names the target version, and for 5.5.1 its form and character set: the
+            // target write rewrites no header line.
+            Assert.DoesNotContain(writeDiagnostics, d => d.Code == GedcomDiagnosticCode.HeaderValueRewritten);
         }
     }
 }

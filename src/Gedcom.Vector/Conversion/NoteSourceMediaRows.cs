@@ -154,7 +154,11 @@ internal static class NoteSourceMediaRows
 
     // Whether the target version's rules have a pointer-carrying tag under the parent. The parent's type id is the
     // source's: a record whose type id differs between the versions (the 5.5.1 NOTE record and the 7.0 SNOTE record) is
-    // looked up under the other version's id, its rule's PairedTypeId. Every other parent concerned has one id.
+    // looked up under the other version's id, its rule's PairedTypeId. Any other parent whose id differs between the
+    // versions has no note, citation or media link in the target: the 5.5.1 name ROMN and FONE (g551-ROMN, g551-FONE)
+    // carry NOTE and SOUR, but the 7.0 NAME-TRAN they become holds neither (nor does PLAC-TRAN). Such a structure is a
+    // genuine loss: it is not converted (no record is created for a citation that is then dropped) and the LossSweep
+    // reports it once, whether or not a later row renames the parent to TRAN.
     private static bool TargetHasPointer(ConversionScope scope, string tag)
     {
         var versions = scope.Target == GedcomSpecVersion.Gedcom70 ? GedcomVersions.V70 : GedcomVersions.V551;

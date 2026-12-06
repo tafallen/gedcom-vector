@@ -90,6 +90,33 @@ public class RecordCreationTests
     }
 
     [Fact]
+    public void NotesAndCitationsOfANameVariantAreLostNotConverted()
+    {
+        // 5.5.1 ROMN carries NOTE and SOUR; the 7.0 NAME-TRAN it corresponds to holds neither, so both are lost: no
+        // record is created for the citation and nothing under ROMN is renamed. The sweep reports each lost structure
+        // once (today at ROMN, which 7.0 does not have; at its SOUR and NOTE once a row renames ROMN to TRAN).
+        const string input = Head551 + Submitter
+            + "0 @I1@ INDI\n1 NAME Ann /Smith/\n2 ROMN x\n3 SOUR Inline\n3 NOTE @N1@\n0 @N1@ NOTE Text\n0 TRLR\n";
+
+        var (output, report) = Convert(input, GedcomSpecVersion.Gedcom70);
+
+        Assert.DoesNotContain("Inline", output, StringComparison.Ordinal);
+        Assert.DoesNotContain("@S1@", output, StringComparison.Ordinal);
+        Assert.DoesNotContain(report.Entries, e => e.Code == GedcomDiagnosticCode.RecordCreated);
+        var nameEntries = report.Entries.Where(e => e.TagPath.StartsWith("INDI.NAME", StringComparison.Ordinal)).ToList();
+        Assert.All(nameEntries, e => Assert.Equal(GedcomDiagnosticCode.NotInTargetVersion, e.Code));
+        foreach (var lost in new[] { "INDI.NAME.ROMN.SOUR", "INDI.NAME.ROMN.NOTE" })
+        {
+            Assert.Single(nameEntries, e => lost == e.TagPath || lost.StartsWith(e.TagPath + ".", StringComparison.Ordinal));
+        }
+
+        Assert.Equal(["@N1@ NOTE TagRenamed Transformed"], DescribeLines(report).Where(l => !l.Contains("INDI.NAME", StringComparison.Ordinal)).ToArray());
+        var reread = Read(output);
+        Assert.DoesNotContain(reread.Diagnostics, d => d.Code == GedcomDiagnosticCode.InvalidPayload);
+        Assert.Empty(reread.Sources);
+    }
+
+    [Fact]
     public void ADanglingPointerXrefIsNotReusedForANewRecord()
     {
         const string input = Head551 + Submitter + "0 @I1@ INDI\n1 SOUR @S1@\n1 OBJE @O1@\n1 SOUR Inline\n1 OBJE\n2 FILE a.jpg\n3 FORM jpg\n0 TRLR\n";

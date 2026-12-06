@@ -5,15 +5,32 @@ namespace Gedcom.Vector.Conversion;
 
 /// <summary>Converts one structure; see <see cref="ConversionScope"/> for what it may change.</summary>
 /// <param name="scope">The structure's place in the document and the conversion's tools.</param>
-/// <param name="node">The structure, a source-version structure whose substructures are already converted.</param>
+/// <param name="node">
+/// The structure, a source-version structure whose substructures are already converted (or not yet, for a row that runs
+/// <see cref="ConversionRow.BeforeChildren"/>).
+/// </param>
 internal delegate void ConversionRowAction(ConversionScope scope, GedcomStructure node);
 
-/// <summary>One row of the conversion table: what converting a structure of one source type to one target version does.</summary>
+/// <summary>
+/// One row of the conversion table: what converting a structure of one of its source types to one target version does.
+/// </summary>
 /// <param name="Id">The row's id; its worked example in the tests carries the same id.</param>
-/// <param name="SourceTypeId">The structure type id in the source version, as <c>MappingRegistry.Covers</c> gives it.</param>
+/// <param name="SourceTypeIds">The structure type ids in the source version, as <c>MappingRegistry.Covers</c> gives them.</param>
 /// <param name="Target">The version converted to.</param>
 /// <param name="Apply">The conversion.</param>
-internal sealed record ConversionRow(string Id, string SourceTypeId, GedcomSpecVersion Target, ConversionRowAction Apply);
+/// <param name="BeforeChildren">
+/// Whether the row runs before the structure's substructures are visited rather than after (the default). A row that
+/// drops its structure runs first, so no entry is reported for a substructure that goes with it; when such a row
+/// removes the structure, its substructures are not visited and its after-children row does not run.
+/// </param>
+internal sealed record ConversionRow(string Id, IReadOnlyList<string> SourceTypeIds, GedcomSpecVersion Target, ConversionRowAction Apply, bool BeforeChildren = false)
+{
+    /// <summary>Creates a row for one source type id.</summary>
+    public ConversionRow(string id, string sourceTypeId, GedcomSpecVersion target, ConversionRowAction apply, bool beforeChildren = false)
+        : this(id, [sourceTypeId], target, apply, beforeChildren)
+    {
+    }
+}
 
 /// <summary>
 /// The conversion rows, looked up by source structure type id and target version. A structure with no row is copied
@@ -41,16 +58,26 @@ internal static class ConversionTable
         new("rin-70", "g551-RIN", GedcomSpecVersion.Gedcom70, IdentifierRows.RinToExid),
         new("exid-551", "EXID", GedcomSpecVersion.Gedcom551, IdentifierRows.ExidTo551),
         new("uid-551", "UID", GedcomSpecVersion.Gedcom551, IdentifierRows.UidTo551),
+        new("record-note-70", "g551-record-NOTE", GedcomSpecVersion.Gedcom70, NoteSourceMediaRows.RenameNote),
+        new("record-snote-551", "record-SNOTE", GedcomSpecVersion.Gedcom551, NoteSourceMediaRows.RenameNote),
+        new("note-pointer-70", "NOTE", GedcomSpecVersion.Gedcom70, NoteSourceMediaRows.NotePointerToShared),
+        new("snote-pointer-551", "SNOTE", GedcomSpecVersion.Gedcom551, NoteSourceMediaRows.SharedPointerToNote),
+        new("inline-sour-70", "SOUR", GedcomSpecVersion.Gedcom70, NoteSourceMediaRows.InlineSourceToRecord),
+        new("embedded-obje-70", "OBJE", GedcomSpecVersion.Gedcom70, NoteSourceMediaRows.EmbeddedMediaToRecord),
+        new("void-pointer-551", NoteSourceMediaRows.VoidPointerTypeIds(), GedcomSpecVersion.Gedcom551, NoteSourceMediaRows.DropVoidPointer, BeforeChildren: true),
     ];
 
-    private static readonly Dictionary<(string SourceTypeId, GedcomSpecVersion Target), ConversionRow> ByKey = Index(AllRows);
+    private static readonly Dictionary<(string SourceTypeId, GedcomSpecVersion Target, bool BeforeChildren), ConversionRow> ByKey = Index(AllRows);
 
     /// <summary>Gets every row, in declaration order.</summary>
     public static IReadOnlyList<ConversionRow> Rows => AllRows;
 
-    /// <summary>Returns the row for a structure of type <paramref name="sourceTypeId"/> converted to <paramref name="target"/>, if any.</summary>
-    public static bool TryGetRow(string sourceTypeId, GedcomSpecVersion target, [NotNullWhen(true)] out ConversionRow? row) =>
-        ByKey.TryGetValue((sourceTypeId, target), out row);
+    /// <summary>
+    /// Returns the row for a structure of type <paramref name="sourceTypeId"/> converted to <paramref name="target"/> that
+    /// runs before its substructures (<paramref name="beforeChildren"/> true) or after them, if any.
+    /// </summary>
+    public static bool TryGetRow(string sourceTypeId, GedcomSpecVersion target, bool beforeChildren, [NotNullWhen(true)] out ConversionRow? row) =>
+        ByKey.TryGetValue((sourceTypeId, target, beforeChildren), out row);
 
     // HEAD.GEDC.VERS names the target version. A value the writer would keep for that version (any 7.x for 7.0,
     // exactly 5.5.1 for 5.5.1) is left alone, so converting to the same version changes nothing. Not reported: naming
@@ -67,14 +94,17 @@ internal static class ConversionTable
         }
     }
 
-    private static Dictionary<(string SourceTypeId, GedcomSpecVersion Target), ConversionRow> Index(ConversionRow[] rows)
+    private static Dictionary<(string SourceTypeId, GedcomSpecVersion Target, bool BeforeChildren), ConversionRow> Index(ConversionRow[] rows)
     {
-        var byKey = new Dictionary<(string SourceTypeId, GedcomSpecVersion Target), ConversionRow>();
+        var byKey = new Dictionary<(string SourceTypeId, GedcomSpecVersion Target, bool BeforeChildren), ConversionRow>();
         foreach (var row in rows)
         {
-            if (!byKey.TryAdd((row.SourceTypeId, row.Target), row))
+            foreach (var typeId in row.SourceTypeIds)
             {
-                throw new InvalidOperationException("Two conversion rows serve the type id '" + row.SourceTypeId + "' for one target version.");
+                if (!byKey.TryAdd((typeId, row.Target, row.BeforeChildren), row))
+                {
+                    throw new InvalidOperationException("Two conversion rows serve the type id '" + typeId + "' for one target version and walk order.");
+                }
             }
         }
 

@@ -178,6 +178,69 @@ public class ConversionTableTests
             GedcomSpecVersion.Gedcom551,
             Out551 + "1 SUBM @U2@\n1 CHAR UTF-8\n0 @U1@ INDI\n0 @U2@ SUBM\n1 NAME Unknown\n0 TRLR\n",
             [GedcomDiagnosticCode.RecordCreated]),
+
+        // Ruling 15: the 5.5.1 NOTE record and pointer are the 7.0 SNOTE record and pointer, and back. Inline notes stay.
+        new(
+            "record-note-70",
+            Head551 + "1 SUBM @U1@\n" + Submitter + "0 @N1@ NOTE First line\n1 CONT second line\n0 TRLR\n",
+            GedcomSpecVersion.Gedcom70,
+            Head70 + "1 SUBM @U1@\n" + Submitter + "0 @N1@ SNOTE First line\n1 CONT second line\n0 TRLR\n",
+            [GedcomDiagnosticCode.TagRenamed]),
+        new(
+            "record-snote-551",
+            Head70 + "1 SUBM @U1@\n" + Submitter + "0 @N1@ SNOTE First line\n1 CONT second line\n0 TRLR\n",
+            GedcomSpecVersion.Gedcom551,
+            Out551 + "1 SUBM @U1@\n1 CHAR UTF-8\n" + Submitter + "0 @N1@ NOTE First line\n1 CONT second line\n0 TRLR\n",
+            [GedcomDiagnosticCode.TagRenamed]),
+        new(
+            "note-pointer-70",
+            Head551 + "1 SUBM @U1@\n" + Submitter + "0 @I1@ INDI\n1 NOTE @N1@\n1 NOTE inline\n0 @N1@ NOTE text\n0 TRLR\n",
+            GedcomSpecVersion.Gedcom70,
+            Head70 + "1 SUBM @U1@\n" + Submitter + "0 @I1@ INDI\n1 SNOTE @N1@\n1 NOTE inline\n0 @N1@ SNOTE text\n0 TRLR\n",
+            [GedcomDiagnosticCode.TagRenamed, GedcomDiagnosticCode.TagRenamed]),
+        new(
+            "snote-pointer-551",
+            Head70 + "1 SUBM @U1@\n" + Submitter + "0 @I1@ INDI\n1 SNOTE @N1@\n1 NOTE inline\n0 @N1@ SNOTE text\n0 TRLR\n",
+            GedcomSpecVersion.Gedcom551,
+            Out551 + "1 SUBM @U1@\n1 CHAR UTF-8\n" + Submitter + "0 @I1@ INDI\n1 NOTE @N1@\n1 NOTE inline\n0 @N1@ NOTE text\n0 TRLR\n",
+            [GedcomDiagnosticCode.TagRenamed, GedcomDiagnosticCode.TagRenamed]),
+
+        // The 5.5.1 header note is text only: a 7.0 header SNOTE is not renamed but lost, reported once by the sweep.
+        new(
+            "snote-pointer-551",
+            Head70 + "1 SUBM @U1@\n1 SNOTE @N1@\n" + Submitter + "0 @N1@ SNOTE text\n0 TRLR\n",
+            GedcomSpecVersion.Gedcom551,
+            Out551 + "1 SUBM @U1@\n1 CHAR UTF-8\n" + Submitter + "0 @N1@ NOTE text\n0 TRLR\n",
+            [GedcomDiagnosticCode.TagRenamed, GedcomDiagnosticCode.NotInTargetVersion]),
+
+        // Ruling 6: an inline 5.5.1 citation becomes a SOUR record and a pointer; QUAY stays on the citation.
+        new(
+            "inline-sour-70",
+            Head551 + "1 SUBM @U1@\n" + Submitter + "0 @I1@ INDI\n1 SOUR Parish register\n2 CONT page 2\n2 TEXT Baptism of Ann\n2 QUAY 2\n0 TRLR\n",
+            GedcomSpecVersion.Gedcom70,
+            Head70 + "1 SUBM @U1@\n" + Submitter + "0 @I1@ INDI\n1 SOUR @S1@\n2 QUAY 2\n0 @S1@ SOUR\n1 TITL Parish register\n2 CONT page 2\n1 TEXT Baptism of Ann\n0 TRLR\n",
+            [GedcomDiagnosticCode.RecordCreated]),
+
+        // Ruling 7: an embedded 5.5.1 OBJE becomes an OBJE record and a pointer; its TITL becomes the file's TITL.
+        new(
+            "embedded-obje-70",
+            Head551 + "1 SUBM @U1@\n" + Submitter + "0 @I1@ INDI\n1 OBJE\n2 FILE a.jpg\n3 FORM jpg\n2 TITL Portrait\n0 TRLR\n",
+            GedcomSpecVersion.Gedcom70,
+            Head70 + "1 SUBM @U1@\n" + Submitter + "0 @I1@ INDI\n1 OBJE @O1@\n0 @O1@ OBJE\n1 FILE a.jpg\n2 FORM jpg\n2 TITL Portrait\n0 TRLR\n",
+            [GedcomDiagnosticCode.RecordCreated]),
+
+        // Ruling 16: a 7.0 @VOID@ pointer is dropped with its subtree for 5.5.1, one entry per pointer.
+        new(
+            "void-pointer-551",
+            Head70 + "1 SUBM @U1@\n" + Submitter
+                + "0 @I1@ INDI\n1 FAMC @VOID@\n2 PHRASE x\n1 ASSO @VOID@\n2 ROLE FRIEND\n1 SOUR @VOID@\n2 PAGE 4\n1 OBJE @VOID@\n1 SNOTE @VOID@\n"
+                + "0 @F1@ FAM\n1 HUSB @VOID@\n2 PHRASE Unknown father\n1 CHIL @I1@\n0 TRLR\n",
+            GedcomSpecVersion.Gedcom551,
+            Out551 + "1 SUBM @U1@\n1 CHAR UTF-8\n" + Submitter + "0 @I1@ INDI\n0 @F1@ FAM\n1 CHIL @I1@\n0 TRLR\n",
+            [
+                GedcomDiagnosticCode.VoidPointerDropped, GedcomDiagnosticCode.VoidPointerDropped, GedcomDiagnosticCode.VoidPointerDropped,
+                GedcomDiagnosticCode.VoidPointerDropped, GedcomDiagnosticCode.VoidPointerDropped, GedcomDiagnosticCode.VoidPointerDropped,
+            ]),
     ];
 
     public static TheoryData<string> RowIds()
@@ -215,9 +278,10 @@ public class ConversionTableTests
     public void EachSourceTypeAndTargetHasAtMostOneRow()
     {
         var duplicates = ConversionTable.Rows
-            .GroupBy(r => (r.SourceTypeId, r.Target))
+            .SelectMany(r => r.SourceTypeIds.Select(typeId => (TypeId: typeId, r.Target, r.BeforeChildren)))
+            .GroupBy(k => k)
             .Where(g => g.Count() > 1)
-            .Select(g => g.Key.SourceTypeId + " " + g.Key.Target)
+            .Select(g => g.Key.TypeId + " " + g.Key.Target + " " + g.Key.BeforeChildren)
             .ToList();
 
         Assert.True(duplicates.Count == 0, string.Join(", ", duplicates));

@@ -95,7 +95,8 @@ internal sealed class ConversionSession
         return string.Join('.', safe);
     }
 
-    // Every xref in the document, on records and (malformed) substructures alike.
+    // Every xref in the document, on records and (malformed) substructures alike, and every pointer payload, so a new
+    // record never takes the xref of a dangling pointer and so resolves it by accident.
     private static HashSet<string> CollectXrefs(List<GedcomStructure> records)
     {
         var xrefs = new HashSet<string>(StringComparer.Ordinal);
@@ -106,6 +107,11 @@ internal sealed class ConversionSession
             if (structure.Xref is { } xref)
             {
                 xrefs.Add(xref);
+            }
+
+            if (structure.ValueIsPointer && structure.Value is { } pointer)
+            {
+                xrefs.Add(pointer);
             }
 
             foreach (var child in structure.ChildSpan)
@@ -122,19 +128,24 @@ internal sealed class ConversionSession
 /// What a <see cref="ConversionRow"/> sees of the structure it converts, and what it may do. A row may rename the
 /// structure (set its <c>Tag</c>), rewrite its payload (set its <c>Value</c>), insert or remove substructures (its
 /// <c>Children</c>), drop it (<see cref="Remove"/>) and add level-0 records (<see cref="AddRecord"/>, with an xref from
-/// <see cref="NewXref"/>). Every change is reported with <see cref="Report"/>. Rows run children first: the
-/// substructures a row sees are already converted, and structures a row adds are in the target version's form and are
-/// not converted again (the <see cref="LossSweep"/> still checks them).
+/// <see cref="NewXref"/>). Every change is reported with <see cref="Report"/>. Rows run children first unless they are
+/// <see cref="ConversionRow.BeforeChildren"/> rows: the substructures a row sees are already converted, and structures a
+/// row adds are in the target version's form and are not converted again (the <see cref="LossSweep"/> still checks them).
 /// </summary>
 internal sealed class ConversionScope
 {
     private readonly ConversionSession _session;
 
-    internal ConversionScope(ConversionSession session, GedcomStructure node, GedcomStructure? parent, string? recordXref, string tagPath)
+    // The tag the structure had in the source, so a report names it whether the row renames before or after reporting.
+    private readonly string _sourceTag;
+
+    internal ConversionScope(ConversionSession session, GedcomStructure node, GedcomStructure? parent, string parentTypeId, string? recordXref, string tagPath)
     {
         _session = session;
+        _sourceTag = node.Tag;
         Node = node;
         Parent = parent;
+        ParentTypeId = parentTypeId;
         RecordXref = recordXref;
         TagPath = tagPath;
     }
@@ -144,6 +155,9 @@ internal sealed class ConversionScope
 
     /// <summary>Gets the structure's parent, or null for a level-0 record.</summary>
     public GedcomStructure? Parent { get; }
+
+    /// <summary>Gets the parent's structure type id in the source version (<c>""</c> for a level-0 record).</summary>
+    public string ParentTypeId { get; }
 
     /// <summary>Gets the enclosing level-0 record's xref, filtered for diagnostics (null when it has none or it is unsafe).</summary>
     public string? RecordXref { get; }
@@ -168,11 +182,11 @@ internal sealed class ConversionScope
 
     /// <summary>
     /// Reports what was done with the structure, at its record xref and tag path. The message is the code's template
-    /// with the structure's tag; <c>{0}</c>, <c>{1}</c> and so on in it take <paramref name="safeArguments"/>, which must
+    /// with the structure's source tag (the tag it had before any row renamed it); <c>{0}</c>, <c>{1}</c> and so on in it take <paramref name="safeArguments"/>, which must
     /// be tags (each is filtered with <see cref="DiagnosticArguments.SafeTag"/>), never payload values.
     /// </summary>
     public void Report(GedcomDiagnosticCode code, ConversionAction action, params string[] safeArguments) =>
-        _session.AddEntry(RecordXref, TagPath, code, action, Node.Tag, safeArguments);
+        _session.AddEntry(RecordXref, TagPath, code, action, _sourceTag, safeArguments);
 
     /// <summary>
     /// Reports what was done with the level-0 record <paramref name="record"/> (one a row added, say), at the record's
@@ -205,7 +219,10 @@ internal sealed class ConversionScope
         Removed = true;
     }
 
-    /// <summary>Returns the smallest unused <c>@{prefix}{n}@</c>, n from 1, checked against every xref in the document (Ruling 8).</summary>
+    /// <summary>
+    /// Returns the smallest unused <c>@{prefix}{n}@</c>, n from 1, checked against every xref in the document, defined or
+    /// pointed to (Ruling 8).
+    /// </summary>
     public string NewXref(char prefix) => _session.NewXref(prefix);
 
     /// <summary>Adds a level-0 record in the target version's form, ahead of the trailer.</summary>

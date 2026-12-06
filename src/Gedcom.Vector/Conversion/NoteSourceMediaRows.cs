@@ -1,0 +1,206 @@
+using Gedcom.Vector.Diagnostics;
+using Gedcom.Vector.Model;
+using Gedcom.Vector.Parsing.Mapping;
+
+namespace Gedcom.Vector.Conversion;
+
+/// <summary>
+/// The conversion rows of notes, sources, media and void pointers: the 5.5.1 <c>NOTE</c> record and pointer and the
+/// 7.0 <c>SNOTE</c> record and pointer (Ruling 15), the inline 5.5.1 citation and the embedded 5.5.1 <c>OBJE</c>, which
+/// become new records and pointers (Rulings 6, 7 and 8), and the 7.0 <c>@VOID@</c> pointer, which 5.5.1 cannot write
+/// (Ruling 16). Downgrade does not re-inline sources or media.
+/// </summary>
+internal static class NoteSourceMediaRows
+{
+    private const string VoidPointer = "@VOID@";
+
+    /// <summary>
+    /// The shared note record between the versions: the 5.5.1 <c>NOTE</c> record becomes the 7.0 <c>SNOTE</c> record and
+    /// back, reported with <see cref="GedcomDiagnosticCode.TagRenamed"/>. Its 7.0-only <c>MIME</c>, <c>LANG</c> and
+    /// <c>TRAN</c> are left to the <see cref="LossSweep"/>.
+    /// </summary>
+    public static void RenameNote(ConversionScope scope, GedcomStructure node)
+    {
+        node.Tag = scope.Target == GedcomSpecVersion.Gedcom70 ? "SNOTE" : "NOTE";
+        scope.Report(GedcomDiagnosticCode.TagRenamed, ConversionAction.Transformed);
+    }
+
+    /// <summary>
+    /// 5.5.1 <c>NOTE</c> to 7.0: a pointer becomes an <c>SNOTE</c> pointer where 7.0 has one under the parent, reported
+    /// with <see cref="GedcomDiagnosticCode.TagRenamed"/>. An inline note stays a <c>NOTE</c>.
+    /// </summary>
+    public static void NotePointerToShared(ConversionScope scope, GedcomStructure node)
+    {
+        if (node.ValueIsPointer && TargetHasPointer(scope, "SNOTE"))
+        {
+            node.Tag = "SNOTE";
+            scope.Report(GedcomDiagnosticCode.TagRenamed, ConversionAction.Transformed);
+        }
+    }
+
+    /// <summary>
+    /// 7.0 <c>SNOTE</c> pointer to 5.5.1: it becomes a <c>NOTE</c> pointer where 5.5.1 has one under the parent, reported
+    /// with <see cref="GedcomDiagnosticCode.TagRenamed"/>. Elsewhere (the header, whose 5.5.1 <c>NOTE</c> is text only) it
+    /// is left to the <see cref="LossSweep"/>, which reports it once.
+    /// </summary>
+    public static void SharedPointerToNote(ConversionScope scope, GedcomStructure node)
+    {
+        if (TargetHasPointer(scope, "NOTE"))
+        {
+            node.Tag = "NOTE";
+            scope.Report(GedcomDiagnosticCode.TagRenamed, ConversionAction.Transformed);
+        }
+    }
+
+    /// <summary>
+    /// An inline 5.5.1 citation (a <c>SOUR</c> whose payload is not a pointer) to 7.0 (Ruling 6): a new
+    /// <c>@S&lt;n&gt;@ SOUR</c> record takes the description as its <c>TITL</c> and the citation's <c>TEXT</c>s as one
+    /// <c>TEXT</c> (joined with a newline), and the citation points to it, keeping its other substructures. Reported with
+    /// <see cref="GedcomDiagnosticCode.RecordCreated"/> at the new record. Runs children first, so a nested embedded
+    /// <c>OBJE</c> is already a pointer.
+    /// </summary>
+    public static void InlineSourceToRecord(ConversionScope scope, GedcomStructure node)
+    {
+        if (node.ValueIsPointer || !TargetHasPointer(scope, "SOUR"))
+        {
+            return;
+        }
+
+        var record = new GedcomStructure { Tag = "SOUR", Xref = scope.NewXref('S') };
+        if (!string.IsNullOrEmpty(node.Value))
+        {
+            record.Children.Add(new GedcomStructure { Tag = "TITL", Value = node.Value });
+        }
+
+        var texts = node.Children.FindAll(static c => c.Tag == "TEXT");
+        if (texts.Count > 0)
+        {
+            node.Children.RemoveAll(static c => c.Tag == "TEXT");
+            record.Children.Add(JoinTexts(texts));
+        }
+
+        PointTo(scope, node, record);
+    }
+
+    /// <summary>
+    /// An embedded 5.5.1 <c>OBJE</c> (no pointer payload) to 7.0 (Ruling 7): a new <c>@O&lt;n&gt;@ OBJE</c> record takes
+    /// its <c>FILE</c>s with their substructures, the link's <c>TITL</c> becomes the <c>TITL</c> of each file that has
+    /// none, and the link points to the record. Reported with <see cref="GedcomDiagnosticCode.RecordCreated"/> at the new
+    /// record. A link with no <c>FILE</c> keeps its <c>TITL</c>, which 7.0 also has on a link.
+    /// </summary>
+    public static void EmbeddedMediaToRecord(ConversionScope scope, GedcomStructure node)
+    {
+        if (node.ValueIsPointer || !TargetHasPointer(scope, "OBJE"))
+        {
+            return;
+        }
+
+        var record = new GedcomStructure { Tag = "OBJE", Xref = scope.NewXref('O') };
+        var files = node.Children.FindAll(static c => c.Tag == "FILE");
+        if (files.Count > 0)
+        {
+            node.Children.RemoveAll(static c => c.Tag == "FILE");
+            var title = node.Children.Find(static c => c.Tag == "TITL");
+            if (title is not null)
+            {
+                node.Children.Remove(title);
+            }
+
+            foreach (var file in files)
+            {
+                if (title is not null && !file.Children.Exists(static c => c.Tag == "TITL"))
+                {
+                    file.Children.Add(new GedcomStructure { Tag = "TITL", Value = title.Value });
+                }
+
+                record.Children.Add(file);
+            }
+        }
+
+        PointTo(scope, node, record);
+    }
+
+    /// <summary>
+    /// A 7.0 <c>@VOID@</c> pointer to 5.5.1 (Ruling 16): dropped with its substructures and reported with
+    /// <see cref="GedcomDiagnosticCode.VoidPointerDropped"/>, whatever the <see cref="DowngradeStrategy"/>. Runs before
+    /// the children, so nothing under the pointer is converted or reported.
+    /// </summary>
+    public static void DropVoidPointer(ConversionScope scope, GedcomStructure node)
+    {
+        if (node.ValueIsPointer && node.Value == VoidPointer)
+        {
+            scope.Report(GedcomDiagnosticCode.VoidPointerDropped, ConversionAction.Dropped);
+            scope.Remove();
+        }
+    }
+
+    /// <summary>Returns every 7.0 structure type id whose payload is a pointer, where 7.0 allows <c>@VOID@</c>.</summary>
+    public static string[] VoidPointerTypeIds()
+    {
+        var typeIds = new SortedSet<string>(StringComparer.Ordinal);
+        foreach (var map in MappingRegistry.Maps)
+        {
+            foreach (var rule in map.Rules)
+            {
+                if (rule.Pointer == PointerShape.Required && (rule.Versions & GedcomVersions.V70) != 0)
+                {
+                    typeIds.Add(rule.TypeId);
+                }
+            }
+        }
+
+        return [.. typeIds];
+    }
+
+    // Whether the target version's rules have a pointer-carrying tag under the parent. The parent's type id is the
+    // source's: a record whose type id differs between the versions (the 5.5.1 NOTE record and the 7.0 SNOTE record) is
+    // looked up under the other version's id, its rule's PairedTypeId. Every other parent concerned has one id.
+    private static bool TargetHasPointer(ConversionScope scope, string tag)
+    {
+        var versions = scope.Target == GedcomSpecVersion.Gedcom70 ? GedcomVersions.V70 : GedcomVersions.V551;
+        var parentTypeId = TargetRecordTypeId(scope.ParentTypeId) ?? scope.ParentTypeId;
+        return MappingRegistry.Covers(parentTypeId, tag, versions, out var rule)
+            && rule.Pointer is PointerShape.Required or PointerShape.Optional;
+    }
+
+    // The other version's type id of a level-0 record type, or null when it has the same one (or is not a record type).
+    private static string? TargetRecordTypeId(string typeId)
+    {
+        if (MappingRegistry.TryGetMap("", out var documentMap))
+        {
+            foreach (var rule in documentMap.Rules)
+            {
+                if (rule.TypeId == typeId)
+                {
+                    return rule.PairedTypeId;
+                }
+            }
+        }
+
+        return null;
+    }
+
+    private static GedcomStructure JoinTexts(List<GedcomStructure> texts)
+    {
+        if (texts.Count == 1)
+        {
+            return texts[0];
+        }
+
+        var joined = new GedcomStructure { Tag = "TEXT", Value = string.Join('\n', texts.Select(static t => t.Value ?? "")) };
+        foreach (var text in texts)
+        {
+            joined.Children.AddRange(text.Children);
+        }
+
+        return joined;
+    }
+
+    private static void PointTo(ConversionScope scope, GedcomStructure node, GedcomStructure record)
+    {
+        node.Value = record.Xref;
+        node.ValueIsPointer = true;
+        scope.AddRecord(record);
+        scope.ReportRecord(record, GedcomDiagnosticCode.RecordCreated, ConversionAction.Transformed);
+    }
+}

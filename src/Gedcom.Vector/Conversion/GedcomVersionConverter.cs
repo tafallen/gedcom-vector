@@ -60,7 +60,8 @@ internal static class GedcomVersionConverter
         return records;
     }
 
-    // Visits every structure the source version's rules know, children first, and applies its row for the target.
+    // Visits every structure the source version's rules know and applies its rows for the target: a before-children row
+    // first, then (unless that row removed the structure) the children, then an after-children row.
     private static void ApplyRows(ConversionSession session)
     {
         var versions = ToVersions(session.Source);
@@ -90,7 +91,20 @@ internal static class GedcomVersionConverter
             return;
         }
 
+        // A row converts from the other version: converting to the source's own version applies none, so it copies.
+        var converting = session.Source != session.Target;
         path.Add(node.Tag);
+        if (converting && ConversionTable.TryGetRow(rule.TypeId, session.Target, beforeChildren: true, out var before))
+        {
+            var scope = new ConversionScope(session, node, parent, parentTypeId, recordXref, ConversionSession.PathOf(path));
+            before.Apply(scope, node);
+            if (scope.Removed)
+            {
+                path.RemoveAt(path.Count - 1);
+                return;
+            }
+        }
+
         if (node.ChildCount > 0)
         {
             // A snapshot: a child's row may remove it or add siblings.
@@ -100,10 +114,9 @@ internal static class GedcomVersionConverter
             }
         }
 
-        // A row converts from the other version: converting to the source's own version applies none, so it copies.
-        if (session.Source != session.Target && ConversionTable.TryGetRow(rule.TypeId, session.Target, out var row))
+        if (converting && ConversionTable.TryGetRow(rule.TypeId, session.Target, beforeChildren: false, out var row))
         {
-            row.Apply(new ConversionScope(session, node, parent, recordXref, ConversionSession.PathOf(path)), node);
+            row.Apply(new ConversionScope(session, node, parent, parentTypeId, recordXref, ConversionSession.PathOf(path)), node);
         }
 
         path.RemoveAt(path.Count - 1);

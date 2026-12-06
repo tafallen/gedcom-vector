@@ -26,8 +26,16 @@ internal static class ConversionTable
 
     private static readonly ConversionRow[] AllRows =
     [
-        new("header-version", "GEDC-VERS", GedcomSpecVersion.Gedcom70, static (_, node) => SetHeaderVersion(node, GedcomSpecVersion.Gedcom70)),
-        new("header-version", "GEDC-VERS", GedcomSpecVersion.Gedcom551, static (_, node) => SetHeaderVersion(node, GedcomSpecVersion.Gedcom551)),
+        new("header-version-70", "GEDC-VERS", GedcomSpecVersion.Gedcom70, static (_, node) => SetHeaderVersion(node, GedcomSpecVersion.Gedcom70)),
+        new("header-version-551", "GEDC-VERS", GedcomSpecVersion.Gedcom551, static (_, node) => SetHeaderVersion(node, GedcomSpecVersion.Gedcom551)),
+        new("head-char-70", "g551-CHAR", GedcomSpecVersion.Gedcom70, HeaderRows.RemoveCharacterSet),
+        new("gedc-form-70", "g551-GEDC-FORM", GedcomSpecVersion.Gedcom70, HeaderRows.RemoveLineageLinkedForm),
+        new("gedc-form-551", "GEDC", GedcomSpecVersion.Gedcom551, HeaderRows.AddLineageLinkedForm),
+        new("head-lang-70", "HEAD-LANG", GedcomSpecVersion.Gedcom70, HeaderRows.ConvertLanguage),
+        new("head-lang-551", "HEAD-LANG", GedcomSpecVersion.Gedcom551, HeaderRows.ConvertLanguage),
+        new("subm-lang-70", "SUBM-LANG", GedcomSpecVersion.Gedcom70, HeaderRows.ConvertLanguage),
+        new("subm-lang-551", "SUBM-LANG", GedcomSpecVersion.Gedcom551, HeaderRows.ConvertLanguage),
+        new("subm-missing-551", "HEAD", GedcomSpecVersion.Gedcom551, HeaderRows.EnsureSubmitter),
     ];
 
     private static readonly Dictionary<(string SourceTypeId, GedcomSpecVersion Target), ConversionRow> ByKey = Index(AllRows);

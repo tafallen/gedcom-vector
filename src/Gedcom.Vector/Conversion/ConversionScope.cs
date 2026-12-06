@@ -174,6 +174,16 @@ internal sealed class ConversionScope
     public void Report(GedcomDiagnosticCode code, ConversionAction action, params string[] safeArguments) =>
         _session.AddEntry(RecordXref, TagPath, code, action, Node.Tag, safeArguments);
 
+    /// <summary>
+    /// Reports what was done with the level-0 record <paramref name="record"/> (one a row added, say), at the record's
+    /// own xref and tag rather than this structure's. The message is the code's template with the record's tag.
+    /// </summary>
+    public void ReportRecord(GedcomStructure record, GedcomDiagnosticCode code, ConversionAction action)
+    {
+        ArgumentNullException.ThrowIfNull(record);
+        _session.AddEntry(DiagnosticArguments.SafeXref(record.Xref), ConversionSession.PathOf([record.Tag]), code, action, record.Tag, []);
+    }
+
     /// <summary>Drops the structure, with its substructures, from its parent (or a level-0 record from the records).</summary>
     public void Remove()
     {

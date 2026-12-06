@@ -12,9 +12,9 @@ namespace Gedcom.Vector.Tests.Conversion;
 public class WriterConversionTests
 {
     private const string CropInput70 =
-        "0 HEAD\n1 GEDC\n2 VERS 7.0\n"
+        "0 HEAD\n1 GEDC\n2 VERS 7.0\n1 SUBM @U1@\n"
         + "0 @I1@ INDI\n1 OBJE @O1@\n2 CROP\n3 TOP 1\n"
-        + "0 @O1@ OBJE\n1 FILE a.jpg\n2 FORM image/jpeg\n0 TRLR\n";
+        + "0 @O1@ OBJE\n1 FILE a.jpg\n2 FORM image/jpeg\n0 @U1@ SUBM\n1 NAME N\n0 TRLR\n";
 
     private static bool IsConversionCode(GedcomDiagnostic d) => (int)d.Code >= 3000 && (int)d.Code < 4000;
 

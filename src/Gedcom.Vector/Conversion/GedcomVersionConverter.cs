@@ -100,7 +100,8 @@ internal static class GedcomVersionConverter
             }
         }
 
-        if (ConversionTable.TryGetRow(rule.TypeId, session.Target, out var row))
+        // A row converts from the other version: converting to the source's own version applies none, so it copies.
+        if (session.Source != session.Target && ConversionTable.TryGetRow(rule.TypeId, session.Target, out var row))
         {
             row.Apply(new ConversionScope(session, node, parent, recordXref, ConversionSession.PathOf(path)), node);
         }

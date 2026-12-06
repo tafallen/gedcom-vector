@@ -67,7 +67,7 @@ internal static class NoteCitationMediaMaps
             // A pointer note's line holds the pointer, so text set beside it has nowhere to go.
             if (note.SharedNoteXref is not null && note.Text is not null)
             {
-                context.ReportNotWritable("Text");
+                context.ReportNotWritable("NoteStructure.Text");
             }
         });
 
@@ -117,7 +117,7 @@ internal static class NoteCitationMediaMaps
                 cited.RolePhrase = phrase;
             }
         }, single: true,
-        write: static (cited, scope) => CommonMaps.WritePhrased(scope, cited.Role?.Raw, cited.RolePhrase));
+        write: static (cited, scope) => CommonMaps.WritePhrased(scope, cited.Role?.Raw, cited.RolePhrase, "CitedEvent.RolePhrase"));
 
     /// <summary>
     /// The children of a citation, <c>SOUR</c>, for both 5.5.1 forms (the table lists them under one id): <c>PAGE</c>,
@@ -428,12 +428,12 @@ internal static class NoteCitationMediaMaps
         {
             if (file.Medium is not null)
             {
-                scope.NotWritable(mediumTag);
+                scope.NotWritable("MultimediaFile.Medium");
             }
 
             if (file.MediumPhrase is not null)
             {
-                scope.NotWritable("PHRASE");
+                scope.NotWritable("MultimediaFile.MediumPhrase");
             }
 
             return;
@@ -448,7 +448,7 @@ internal static class NoteCitationMediaMaps
         {
             if (file.MediumPhrase is not null)
             {
-                scope.NotWritable("PHRASE");
+                scope.NotWritable("MultimediaFile.MediumPhrase");
             }
 
             return;

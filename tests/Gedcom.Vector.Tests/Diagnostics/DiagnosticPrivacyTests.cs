@@ -10,6 +10,18 @@ public class DiagnosticPrivacyTests
 {
     private const string Sentinel = "PRIVATE-SENTINEL-7f3a";
 
+    [Theory]
+    [InlineData("LdsOrdinance.StatusDate", true)]
+    [InlineData("NoteStructure.Text", true)]
+    [InlineData("a b", false)]
+    [InlineData("x@y", false)]
+    [InlineData("", false)]
+    public void SafeMemberPassesPropertyNamesOnly(string member, bool safe)
+    {
+        Assert.Equal(safe ? member : null, DiagnosticArguments.SafeMember(member));
+        Assert.Null(DiagnosticArguments.SafeMember(new string('A', 64)));
+    }
+
     [Fact]
     public void DiagnosticsNeverContainValues()
     {

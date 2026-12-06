@@ -161,10 +161,11 @@ internal sealed class WriteContext : ILineWriterObserver, IDisposable
 
     /// <summary>
     /// Raises <see cref="GedcomDiagnosticCode.ContentNotWritable"/> at the current tag path (the element being written),
-    /// with <paramref name="member"/>, the member's tag or property name, as the message argument: content set in code
+    /// with <paramref name="member"/>, the member's model property name (<c>Type.Property</c>), as the message argument,
+    /// so the entry is unambiguous at the element's path; property names carry no payload. Content set in code
     /// that no rule of the version written can write as it stands. Nothing is raised during the header dry run.
     /// </summary>
-    internal void ReportNotWritable(string member) => Report(GedcomDiagnosticCode.ContentNotWritable, null, DiagnosticArguments.SafeTag(member));
+    internal void ReportNotWritable(string member) => Report(GedcomDiagnosticCode.ContentNotWritable, null, DiagnosticArguments.SafeMember(member));
 
     /// <summary>Returns whether a level-0 <paramref name="record"/> is a <c>HEAD</c> or <c>TRLR</c>, which the document writer places itself.</summary>
     internal static bool IsHeaderOrTrailer(GedcomStructure record) =>

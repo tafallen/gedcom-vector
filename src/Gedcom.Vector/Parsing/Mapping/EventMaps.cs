@@ -241,18 +241,18 @@ internal static class EventMaps
         var familyRule = individualEvent.FamilyXref is null ? null : IndividualEventMap.FindRule("FAMC", context.Versions, typeId);
         if (individualEvent.FamilyXref is not null && familyRule is null)
         {
-            context.ReportNotWritable("FAMC");
+            context.ReportNotWritable("IndividualEvent.FamilyXref");
         }
 
         var adopterLine = familyRule is not null && string.Equals(familyRule.TypeId, "ADOP-FAMC", StringComparison.Ordinal);
         if (individualEvent.AdoptedBy is not null && !adopterLine)
         {
-            context.ReportNotWritable("ADOP");
+            context.ReportNotWritable("IndividualEvent.AdoptedBy");
         }
 
         if (individualEvent.AdoptedByPhrase is not null && !(adopterLine && individualEvent.AdoptedBy is not null))
         {
-            context.ReportNotWritable("PHRASE");
+            context.ReportNotWritable("IndividualEvent.AdoptedByPhrase");
         }
     }
 
@@ -371,7 +371,7 @@ internal static class EventMaps
     private static class AgeRules<T>
         where T : GedcomElement, IAgeOwner
     {
-        internal static readonly ChildWriter<T> WriteAge = static (owner, scope) => CommonMaps.WritePhrased(scope, owner.Age?.Raw, owner.Age?.Phrase);
+        internal static readonly ChildWriter<T> WriteAge = static (owner, scope) => CommonMaps.WritePhrased(scope, owner.Age?.Raw, owner.Age?.Phrase, "GedcomAge.Phrase");
 
         internal static readonly ChildMapper<T> MapAge = static (owner, child, scope) =>
         {

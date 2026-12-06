@@ -96,7 +96,7 @@ internal static class LdsMaps
         {
             if (ordinance.StatusDate is not null)
             {
-                scope.NotWritable("DATE");
+                scope.NotWritable("LdsOrdinance.StatusDate");
             }
 
             return;

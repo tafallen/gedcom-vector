@@ -213,6 +213,15 @@ public class ConversionTableTests
             Out551 + "1 SUBM @U1@\n1 CHAR UTF-8\n" + Submitter + "0 @N1@ NOTE text\n0 TRLR\n",
             [GedcomDiagnosticCode.TagRenamed, GedcomDiagnosticCode.NotInTargetVersion]),
 
+        // A 7.0 inline NOTE with citations becomes a 5.5.1 NOTE record (whose grammar takes SOUR) and a pointer; the
+        // record's xref is the smallest unused @N<n>@. A NOTE with text only stays inline.
+        new(
+            "inline-note-551",
+            Head70 + "1 SUBM @U1@\n" + Submitter + "0 @I1@ INDI\n1 NOTE Met in 1900\n2 SOUR @S1@\n3 PAGE 4\n1 NOTE plain\n0 @N1@ SNOTE shared\n0 @S1@ SOUR\n0 TRLR\n",
+            GedcomSpecVersion.Gedcom551,
+            Out551 + "1 SUBM @U1@\n1 CHAR UTF-8\n" + Submitter + "0 @I1@ INDI\n1 NOTE @N2@\n1 NOTE plain\n0 @N1@ NOTE shared\n0 @S1@ SOUR\n0 @N2@ NOTE Met in 1900\n1 SOUR @S1@\n2 PAGE 4\n0 TRLR\n",
+            [GedcomDiagnosticCode.RecordCreated, GedcomDiagnosticCode.TagRenamed]),
+
         // Ruling 6: an inline 5.5.1 citation becomes a SOUR record and a pointer; QUAY stays on the citation.
         new(
             "inline-sour-70",

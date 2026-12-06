@@ -79,7 +79,7 @@ internal static class SourceMaps
     /// <summary>The children of a call number, <c>CALN</c>: its <c>MEDI</c>.</summary>
     internal static readonly StructureMap<CallNumber> CallNumberMap = new StructureMap<CallNumber>("CALN")
         .Add("MEDI", "MEDI", GedcomVersions.Both, MapCallNumberMedium, single: true,
-            write: static (callNumber, scope) => CommonMaps.WritePhrased(scope, callNumber.Medium?.Raw, callNumber.MediumPhrase));
+            write: static (callNumber, scope) => CommonMaps.WritePhrased(scope, callNumber.Medium?.Raw, callNumber.MediumPhrase, "CallNumber.MediumPhrase"));
 
     /// <summary>The children of a repository citation, <c>REPO</c>: the call numbers <c>CALN</c> and notes.</summary>
     internal static readonly StructureMap<RepositoryCitation> RepositoryCitationMap = new StructureMap<RepositoryCitation>("REPO")

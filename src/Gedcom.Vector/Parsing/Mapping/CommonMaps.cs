@@ -191,15 +191,16 @@ internal static class CommonMaps
     /// like): the line with <paramref name="raw"/>, then the phrase as a leaf. In 5.5.1 a phrase is not written and raises
     /// <see cref="Diagnostics.GedcomDiagnosticCode.NotWrittenInVersion"/> at <c>PHRASE</c> (Ruling 5). A null
     /// <paramref name="raw"/> writes nothing, phrase included: a phrase without its value has no form, so it raises
-    /// <see cref="Diagnostics.GedcomDiagnosticCode.ContentNotWritable"/>.
+    /// <see cref="Diagnostics.GedcomDiagnosticCode.ContentNotWritable"/> with <paramref name="phraseMember"/>, the phrase's
+    /// model property name (<c>Type.Property</c>).
     /// </summary>
-    internal static void WritePhrased(WriteScope scope, string? raw, string? phrase)
+    internal static void WritePhrased(WriteScope scope, string? raw, string? phrase, string phraseMember)
     {
         if (raw is null)
         {
             if (phrase is not null)
             {
-                scope.NotWritable("PHRASE");
+                scope.NotWritable(phraseMember);
             }
 
             return;

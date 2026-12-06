@@ -36,7 +36,7 @@ internal static class IndividualMaps
                 name.Type = scope.Context.Enum<NameType>(child);
                 name.TypePhrase = phrase;
             }
-        }, single: true, write: static (name, scope) => CommonMaps.WritePhrased(scope, name.Type?.Raw, name.TypePhrase))
+        }, single: true, write: static (name, scope) => CommonMaps.WritePhrased(scope, name.Type?.Raw, name.TypePhrase, "PersonalName.TypePhrase"))
         .AddNamePieces(["INDI-NAME"], ["INDI-NAME"])
         .AddNotes()
         .AddCitations()
@@ -62,7 +62,7 @@ internal static class IndividualMaps
                 link.Pedigree = scope.Context.Enum<Pedigree>(child);
                 link.PedigreePhrase = phrase;
             }
-        }, single: true, write: static (link, scope) => CommonMaps.WritePhrased(scope, link.Pedigree?.Raw, link.PedigreePhrase))
+        }, single: true, write: static (link, scope) => CommonMaps.WritePhrased(scope, link.Pedigree?.Raw, link.PedigreePhrase, "ChildFamilyLink.PedigreePhrase"))
         .Add("STAT", "FAMC-STAT", GedcomVersions.Both, static (link, child, scope) =>
         {
             if (NoteCitationMediaMaps.ReadPhraseScalar(child, link, scope, out var phrase))
@@ -70,7 +70,7 @@ internal static class IndividualMaps
                 link.Status = scope.Context.Enum<ChildLinkStatus>(child);
                 link.StatusPhrase = phrase;
             }
-        }, single: true, write: static (link, scope) => CommonMaps.WritePhrased(scope, link.Status?.Raw, link.StatusPhrase))
+        }, single: true, write: static (link, scope) => CommonMaps.WritePhrased(scope, link.Status?.Raw, link.StatusPhrase, "ChildFamilyLink.StatusPhrase"))
         .AddNotes();
 
     /// <summary>The children of the <c>FAMS</c> link of an individual: notes.</summary>
@@ -97,7 +97,7 @@ internal static class IndividualMaps
                 association.Role = scope.Context.Enum<AssociationRole>(child);
                 association.RolePhrase = phrase;
             }
-        }, single: true, write: static (association, scope) => CommonMaps.WritePhrased(scope, association.Role?.Raw, association.RolePhrase))
+        }, single: true, write: static (association, scope) => CommonMaps.WritePhrased(scope, association.Role?.Raw, association.RolePhrase, "Association.RolePhrase"))
         .AddText("RELA", "g551-RELA", GedcomVersions.V551, static association => association.Relationship, static (association, value) => association.Relationship = value)
         .AddCitations()
         .AddNotes();

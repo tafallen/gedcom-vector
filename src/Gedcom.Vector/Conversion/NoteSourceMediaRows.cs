@@ -7,7 +7,8 @@ namespace Gedcom.Vector.Conversion;
 /// <summary>
 /// The conversion rows of notes, sources, media and void pointers: the 5.5.1 <c>NOTE</c> record and pointer and the
 /// 7.0 <c>SNOTE</c> record and pointer (Ruling 15), the inline 5.5.1 citation and the embedded 5.5.1 <c>OBJE</c>, which
-/// become new records and pointers (Rulings 6, 7 and 8), and the 7.0 <c>@VOID@</c> pointer, which 5.5.1 cannot write
+/// become new records and pointers (Rulings 6, 7 and 8), the 7.0 inline <c>NOTE</c> with citations, which becomes a
+/// 5.5.1 <c>NOTE</c> record and a pointer, and the 7.0 <c>@VOID@</c> pointer, which 5.5.1 cannot write
 /// (Ruling 16). Downgrade does not re-inline sources or media.
 /// </summary>
 internal static class NoteSourceMediaRows
@@ -79,6 +80,27 @@ internal static class NoteSourceMediaRows
             record.Children.Add(JoinTexts(texts));
         }
 
+        PointTo(scope, node, record);
+    }
+
+    /// <summary>
+    /// A 7.0 inline <c>NOTE</c> to 5.5.1 when it holds content 5.5.1 allows only on a <c>NOTE</c> record (its citations,
+    /// <c>SOUR</c>): a new <c>@N&lt;n&gt;@ NOTE</c> record takes the text and every substructure, and the note points to
+    /// it. Reported with <see cref="GedcomDiagnosticCode.RecordCreated"/> at the new record; what the record cannot hold
+    /// either (<c>MIME</c>, <c>LANG</c>, <c>TRAN</c>) is left to the <see cref="LossSweep"/>, which reports it there. A
+    /// note with text only stays inline, and so does one where 5.5.1 has no note pointer (the header). Runs children
+    /// first, so a <c>@VOID@</c> citation is already gone.
+    /// </summary>
+    public static void InlineNoteToRecord(ConversionScope scope, GedcomStructure node)
+    {
+        if (node.ValueIsPointer || !node.Children.Exists(OnlyOnNoteRecord) || !TargetHasPointer(scope, "NOTE"))
+        {
+            return;
+        }
+
+        var record = new GedcomStructure { Tag = "NOTE", Xref = scope.NewXref('N'), Value = node.Value };
+        record.Children.AddRange(node.Children);
+        node.Children.Clear();
         PointTo(scope, node, record);
     }
 
@@ -184,6 +206,11 @@ internal static class NoteSourceMediaRows
 
         return null;
     }
+
+    // A substructure the 5.5.1 NOTE record holds and the 5.5.1 inline NOTE does not.
+    private static bool OnlyOnNoteRecord(GedcomStructure child) =>
+        MappingRegistry.Covers("g551-record-NOTE", child.Tag, GedcomVersions.V551, out _)
+        && !MappingRegistry.Covers("NOTE", child.Tag, GedcomVersions.V551, out _);
 
     private static GedcomStructure JoinTexts(List<GedcomStructure> texts)
     {

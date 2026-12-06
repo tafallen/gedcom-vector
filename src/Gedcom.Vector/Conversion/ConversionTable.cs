@@ -62,6 +62,7 @@ internal static class ConversionTable
         new("record-snote-551", "record-SNOTE", GedcomSpecVersion.Gedcom551, NoteSourceMediaRows.RenameNote),
         new("note-pointer-70", "NOTE", GedcomSpecVersion.Gedcom70, NoteSourceMediaRows.NotePointerToShared),
         new("snote-pointer-551", "SNOTE", GedcomSpecVersion.Gedcom551, NoteSourceMediaRows.SharedPointerToNote),
+        new("inline-note-551", "NOTE", GedcomSpecVersion.Gedcom551, NoteSourceMediaRows.InlineNoteToRecord),
         new("inline-sour-70", "SOUR", GedcomSpecVersion.Gedcom70, NoteSourceMediaRows.InlineSourceToRecord),
         new("embedded-obje-70", "OBJE", GedcomSpecVersion.Gedcom70, NoteSourceMediaRows.EmbeddedMediaToRecord),
         new("rela-70", "g551-RELA", GedcomSpecVersion.Gedcom70, AssociationVariantRows.RelaToRole),

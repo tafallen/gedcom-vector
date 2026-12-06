@@ -8,7 +8,7 @@ namespace Gedcom.Vector.Tests.Writing;
 
 /// <summary>
 /// Content set in code that no rule of the version written can write as it stands is reported with
-/// <see cref="GedcomDiagnosticCode.ContentNotWritable"/> at the element's tag path, with the member's tag (or property name)
+/// <see cref="GedcomDiagnosticCode.ContentNotWritable"/> at the element's tag path, with the member's model property name
 /// as the argument, and is not written; nothing is lost silently.
 /// </summary>
 public class WriterValidationTests
@@ -40,7 +40,7 @@ public class WriterValidationTests
         var text = GedcomDocumentWriter.WriteToString(document, Lf, out var result);
 
         Assert.EndsWith("0 @I1@ INDI\n1 ADOP\n0 TRLR\n", text, StringComparison.Ordinal);
-        Assert.Equal([NotWritable("INDI.ADOP", "ADOP"), NotWritable("INDI.ADOP", "PHRASE")], Raised(result.Diagnostics, GedcomDiagnosticCode.ContentNotWritable));
+        Assert.Equal([NotWritable("INDI.ADOP", "IndividualEvent.AdoptedBy"), NotWritable("INDI.ADOP", "IndividualEvent.AdoptedByPhrase")], Raised(result.Diagnostics, GedcomDiagnosticCode.ContentNotWritable));
         Assert.DoesNotContain(result.Diagnostics, d => d.Code == GedcomDiagnosticCode.NotWrittenInVersion);
         Assert.DoesNotContain(result.Diagnostics, d => d.ToString().Contains(Secret, StringComparison.Ordinal));
     }
@@ -60,7 +60,7 @@ public class WriterValidationTests
 
         Assert.Contains("1 DEAT\n1 BIRT\n2 FAMC @F1@\n0 @F1@ FAM\n", text, StringComparison.Ordinal);
         Assert.Equal(
-            [NotWritable("INDI.DEAT", "FAMC"), NotWritable("INDI.DEAT", "ADOP"), NotWritable("INDI.BIRT", "ADOP")],
+            [NotWritable("INDI.DEAT", "IndividualEvent.FamilyXref"), NotWritable("INDI.DEAT", "IndividualEvent.AdoptedBy"), NotWritable("INDI.BIRT", "IndividualEvent.AdoptedBy")],
             Raised(result.Diagnostics, GedcomDiagnosticCode.ContentNotWritable));
     }
 
@@ -76,7 +76,7 @@ public class WriterValidationTests
         var text = GedcomDocumentWriter.WriteToString(document, Lf, out var result);
 
         Assert.DoesNotContain("STAT", text, StringComparison.Ordinal);
-        Assert.Equal([NotWritable("INDI.BAPL", "DATE")], Raised(result.Diagnostics, GedcomDiagnosticCode.ContentNotWritable));
+        Assert.Equal([NotWritable("INDI.BAPL", "LdsOrdinance.StatusDate")], Raised(result.Diagnostics, GedcomDiagnosticCode.ContentNotWritable));
     }
 
     [Theory]
@@ -92,9 +92,8 @@ public class WriterValidationTests
         var text = GedcomDocumentWriter.WriteToString(document, Lf, out var result);
 
         Assert.EndsWith("0 @M1@ OBJE\n1 FILE a.jpg\n0 TRLR\n", text, StringComparison.Ordinal);
-        var medium = version == GedcomSpecVersion.Gedcom70 ? "MEDI" : "TYPE";
         Assert.Equal(
-            [NotWritable("OBJE.FILE", medium), NotWritable("OBJE.FILE", "PHRASE")],
+            [NotWritable("OBJE.FILE", "MultimediaFile.Medium"), NotWritable("OBJE.FILE", "MultimediaFile.MediumPhrase")],
             Raised(result.Diagnostics, GedcomDiagnosticCode.ContentNotWritable));
         Assert.DoesNotContain(result.Diagnostics, d => d.ToString().Contains(Secret, StringComparison.Ordinal));
     }
@@ -114,7 +113,7 @@ public class WriterValidationTests
         Assert.Contains("1 FILE a.jpg\n2 FORM " + form + "\n", text, StringComparison.Ordinal);
         Assert.Contains("2 CALN 12\n", text, StringComparison.Ordinal);
         Assert.Equal(
-            [NotWritable("OBJE.FILE", "PHRASE"), NotWritable("SOUR.REPO.CALN", "PHRASE")],
+            [NotWritable("OBJE.FILE", "MultimediaFile.MediumPhrase"), NotWritable("SOUR.REPO.CALN", "CallNumber.MediumPhrase")],
             Raised(result.Diagnostics, GedcomDiagnosticCode.ContentNotWritable));
     }
 
@@ -130,7 +129,7 @@ public class WriterValidationTests
         Assert.DoesNotContain(Secret, text, StringComparison.Ordinal);
         var tag = version == GedcomSpecVersion.Gedcom70 ? "SNOTE" : "NOTE";
         Assert.Contains("1 " + tag + " @N1@\n", text, StringComparison.Ordinal);
-        Assert.Equal([NotWritable("INDI." + tag, "Text")], Raised(result.Diagnostics, GedcomDiagnosticCode.ContentNotWritable));
+        Assert.Equal([NotWritable("INDI." + tag, "NoteStructure.Text")], Raised(result.Diagnostics, GedcomDiagnosticCode.ContentNotWritable));
         Assert.DoesNotContain(result.Diagnostics, d => d.ToString().Contains(Secret, StringComparison.Ordinal));
     }
 

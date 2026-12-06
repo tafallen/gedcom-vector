@@ -37,8 +37,8 @@ public class ConversionCompletenessTests
         (GedcomSpecVersion.Gedcom551, "TIME", "DATE", "5.5.1 has a time on exact dates only"),
         (GedcomSpecVersion.Gedcom551, "REFN", "record-SUBM", "5.5.1 submitters have no user reference"),
         (GedcomSpecVersion.Gedcom551, "RESN", "record-OBJE", "5.5.1 multimedia records have no restriction"),
-        (GedcomSpecVersion.Gedcom551, "FAM-FACT", null, "5.5.1 families have no generic attribute"),
-        (GedcomSpecVersion.Gedcom551, "ASSO", null, "5.5.1 has associations on individuals only"),
+        (GedcomSpecVersion.Gedcom551, "FAM-FACT", null, "5.5.1 families have no attribute; FAM.EVEN is an event, not equivalent"),
+        (GedcomSpecVersion.Gedcom551, "ASSO", null, "5.5.1 has associations on individuals only; moving one there loses its event"),
         (GedcomSpecVersion.Gedcom551, "ADDR", "FAM-NCHI", "5.5.1 FAM.NCHI is a bare count"),
         (GedcomSpecVersion.Gedcom551, "AGNC", "FAM-NCHI", "5.5.1 FAM.NCHI is a bare count"),
         (GedcomSpecVersion.Gedcom551, "CAUS", "FAM-NCHI", "5.5.1 FAM.NCHI is a bare count"),
@@ -68,6 +68,7 @@ public class ConversionCompletenessTests
         (GedcomSpecVersion.Gedcom70, "FILE", "OBJE", "embedded-obje-70"),
         (GedcomSpecVersion.Gedcom70, "TEXT", "SOUR", "inline-sour-70"),
         (GedcomSpecVersion.Gedcom551, "ROLE", "ASSO", "role-551"),
+        (GedcomSpecVersion.Gedcom551, "SOUR", "NOTE", "inline-note-551"),
     ];
 
     /// <summary>
@@ -76,7 +77,6 @@ public class ConversionCompletenessTests
     /// </summary>
     private static readonly (GedcomSpecVersion Target, string TypeId, string Under, string Candidate)[] OpenGaps =
     [
-        (GedcomSpecVersion.Gedcom551, "SOUR", "NOTE", "5.5.1 NOTE records take citations: the note could become a NOTE record with them"),
     ];
 
     [Fact]

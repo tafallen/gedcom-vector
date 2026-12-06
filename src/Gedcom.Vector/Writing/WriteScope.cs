@@ -252,7 +252,7 @@ internal readonly struct WriteScope
 
     /// <summary>
     /// Raises <see cref="GedcomDiagnosticCode.ContentNotWritable"/> at the tag path of the element being written, with
-    /// <paramref name="member"/> (the member's tag, or its property name when it has none): the parent holds content
+    /// <paramref name="member"/>, the member's model property name (<c>Type.Property</c>): the parent holds content
     /// this rule cannot write as it stands, so it is not written. In probe mode it counts as a hit instead.
     /// </summary>
     public void NotWritable(string member)

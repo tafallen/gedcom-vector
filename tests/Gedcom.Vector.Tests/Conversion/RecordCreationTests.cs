@@ -94,7 +94,7 @@ public class RecordCreationTests
     {
         // 5.5.1 ROMN carries NOTE and SOUR; the 7.0 NAME-TRAN it corresponds to holds neither, so both are lost: no
         // record is created for the citation and nothing under ROMN is renamed. The sweep reports each lost structure
-        // once (today at ROMN, which 7.0 does not have; at its SOUR and NOTE once a row renames ROMN to TRAN).
+        // once, at its SOUR and NOTE under the renamed TRAN.
         const string input = Head551 + Submitter
             + "0 @I1@ INDI\n1 NAME Ann /Smith/\n2 ROMN x\n3 SOUR Inline\n3 NOTE @N1@\n0 @N1@ NOTE Text\n0 TRLR\n";
 
@@ -103,9 +103,12 @@ public class RecordCreationTests
         Assert.DoesNotContain("Inline", output, StringComparison.Ordinal);
         Assert.DoesNotContain("@S1@", output, StringComparison.Ordinal);
         Assert.DoesNotContain(report.Entries, e => e.Code == GedcomDiagnosticCode.RecordCreated);
-        var nameEntries = report.Entries.Where(e => e.TagPath.StartsWith("INDI.NAME", StringComparison.Ordinal)).ToList();
+        var nameEntries = report.Entries
+            .Where(e => e.TagPath.StartsWith("INDI.NAME", StringComparison.Ordinal) && e.Code != GedcomDiagnosticCode.TagRenamed)
+            .ToList();
+        Assert.Single(report.Entries, e => e.TagPath == "INDI.NAME.ROMN" && e.Code == GedcomDiagnosticCode.TagRenamed);
         Assert.All(nameEntries, e => Assert.Equal(GedcomDiagnosticCode.NotInTargetVersion, e.Code));
-        foreach (var lost in new[] { "INDI.NAME.ROMN.SOUR", "INDI.NAME.ROMN.NOTE" })
+        foreach (var lost in new[] { "INDI.NAME.TRAN.SOUR", "INDI.NAME.TRAN.NOTE" })
         {
             Assert.Single(nameEntries, e => lost == e.TagPath || lost.StartsWith(e.TagPath + ".", StringComparison.Ordinal));
         }

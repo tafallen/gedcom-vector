@@ -229,6 +229,70 @@ public class ConversionTableTests
             Head70 + "1 SUBM @U1@\n" + Submitter + "0 @I1@ INDI\n1 OBJE @O1@\n0 @O1@ OBJE\n1 FILE a.jpg\n2 FORM jpg\n2 TITL Portrait\n0 TRLR\n",
             [GedcomDiagnosticCode.RecordCreated]),
 
+        // Associations: 5.5.1 RELA is free text, 7.0 ROLE OTHER with a PHRASE; an ASSO-level PHRASE is lost for 5.5.1.
+        new(
+            "rela-70",
+            Head551 + "1 SUBM @U1@\n" + Submitter + "0 @I1@ INDI\n1 ASSO @I2@\n2 RELA Godfather\n0 @I2@ INDI\n0 TRLR\n",
+            GedcomSpecVersion.Gedcom70,
+            Head70 + "1 SUBM @U1@\n" + Submitter + "0 @I1@ INDI\n1 ASSO @I2@\n2 ROLE OTHER\n3 PHRASE Godfather\n0 @I2@ INDI\n0 TRLR\n",
+            [GedcomDiagnosticCode.TagRenamed]),
+        new(
+            "role-551",
+            Head70 + "1 SUBM @U1@\n" + Submitter + "0 @I1@ INDI\n1 ASSO @I2@\n2 ROLE GODP\n1 ASSO @I2@\n2 ROLE OTHER\n3 PHRASE Godfather\n1 ASSO @I2@\n2 ROLE OTHER\n1 ASSO @I2@\n2 ROLE FATH\n3 PHRASE Dad\n0 @I2@ INDI\n0 TRLR\n",
+            GedcomSpecVersion.Gedcom551,
+            Out551 + "1 SUBM @U1@\n1 CHAR UTF-8\n" + Submitter + "0 @I1@ INDI\n1 ASSO @I2@\n2 RELA GODP\n1 ASSO @I2@\n2 RELA Godfather\n1 ASSO @I2@\n2 RELA OTHER\n1 ASSO @I2@\n2 RELA FATH\n0 @I2@ INDI\n0 TRLR\n",
+            [GedcomDiagnosticCode.TagRenamed, GedcomDiagnosticCode.TagRenamed, GedcomDiagnosticCode.TagRenamed, GedcomDiagnosticCode.ValueNotConvertible, GedcomDiagnosticCode.TagRenamed]),
+        new(
+            "role-551",
+            Head70 + "1 SUBM @U1@\n" + Submitter + "0 @I1@ INDI\n1 ASSO @I2@\n2 PHRASE Friend\n2 ROLE FRIEND\n0 @I2@ INDI\n0 TRLR\n",
+            GedcomSpecVersion.Gedcom551,
+            Out551 + "1 SUBM @U1@\n1 CHAR UTF-8\n" + Submitter + "0 @I1@ INDI\n1 ASSO @I2@\n2 RELA FRIEND\n0 @I2@ INDI\n0 TRLR\n",
+            [GedcomDiagnosticCode.TagRenamed, GedcomDiagnosticCode.NotInTargetVersion]),
+
+        // Ruling 13: ROMN and FONE become TRAN with a LANG; the TYPE text is lost unless it is kana or hangul.
+        new(
+            "romn-70",
+            Head551 + "1 SUBM @U1@\n" + Submitter + "0 @I1@ INDI\n1 NAME Ann /Smith/\n2 ROMN Nihon\n3 TYPE romaji\n0 TRLR\n",
+            GedcomSpecVersion.Gedcom70,
+            Head70 + "1 SUBM @U1@\n" + Submitter + "0 @I1@ INDI\n1 NAME Ann /Smith/\n2 TRAN Nihon\n3 LANG und-Latn\n0 TRLR\n",
+            [GedcomDiagnosticCode.TagRenamed, GedcomDiagnosticCode.ValueNotConvertible]),
+        new(
+            "romn-70",
+            Head551 + "1 SUBM @U1@\n" + Submitter + "0 @I1@ INDI\n1 NAME Ann /Smith/\n2 ROMN Nihon\n0 TRLR\n",
+            GedcomSpecVersion.Gedcom70,
+            Head70 + "1 SUBM @U1@\n" + Submitter + "0 @I1@ INDI\n1 NAME Ann /Smith/\n2 TRAN Nihon\n3 LANG und-Latn\n0 TRLR\n",
+            [GedcomDiagnosticCode.TagRenamed]),
+        new(
+            "fone-70",
+            Head551 + "1 SUBM @U1@\n" + Submitter + "0 @I1@ INDI\n1 NAME Ann /Smith/\n2 FONE a\n3 TYPE kana\n2 FONE b\n3 TYPE Hangul\n2 FONE c\n3 TYPE pinyin\n2 FONE d\n0 TRLR\n",
+            GedcomSpecVersion.Gedcom70,
+            Head70 + "1 SUBM @U1@\n" + Submitter + "0 @I1@ INDI\n1 NAME Ann /Smith/\n2 TRAN a\n3 LANG ja-Kana\n2 TRAN b\n3 LANG ko-Hang\n2 TRAN c\n3 LANG und\n2 TRAN d\n3 LANG und\n0 TRLR\n",
+            [GedcomDiagnosticCode.TagRenamed, GedcomDiagnosticCode.TagRenamed, GedcomDiagnosticCode.TagRenamed, GedcomDiagnosticCode.ValueNotConvertible, GedcomDiagnosticCode.TagRenamed]),
+        new(
+            "plac-romn-70",
+            Head551 + "1 SUBM @U1@\n" + Submitter + "0 @I1@ INDI\n1 BIRT\n2 PLAC Tokyo\n3 ROMN Toukyou\n4 TYPE romaji\n0 TRLR\n",
+            GedcomSpecVersion.Gedcom70,
+            Head70 + "1 SUBM @U1@\n" + Submitter + "0 @I1@ INDI\n1 BIRT\n2 PLAC Tokyo\n3 TRAN Toukyou\n4 LANG und-Latn\n0 TRLR\n",
+            [GedcomDiagnosticCode.TagRenamed, GedcomDiagnosticCode.ValueNotConvertible]),
+        new(
+            "plac-fone-70",
+            Head551 + "1 SUBM @U1@\n" + Submitter + "0 @I1@ INDI\n1 BIRT\n2 PLAC Seoul\n3 FONE x\n4 TYPE hangul\n3 FONE y\n4 TYPE other\n0 TRLR\n",
+            GedcomSpecVersion.Gedcom70,
+            Head70 + "1 SUBM @U1@\n" + Submitter + "0 @I1@ INDI\n1 BIRT\n2 PLAC Seoul\n3 TRAN x\n4 LANG ko-Hang\n3 TRAN y\n4 LANG und\n0 TRLR\n",
+            [GedcomDiagnosticCode.TagRenamed, GedcomDiagnosticCode.TagRenamed, GedcomDiagnosticCode.ValueNotConvertible]),
+        new(
+            "name-tran-551",
+            Head70 + "1 SUBM @U1@\n" + Submitter + "0 @I1@ INDI\n1 NAME Ann /Smith/\n2 TRAN a\n3 LANG ja-Latn\n2 TRAN b\n3 LANG ja-Kana\n2 TRAN c\n0 TRLR\n",
+            GedcomSpecVersion.Gedcom551,
+            Out551 + "1 SUBM @U1@\n1 CHAR UTF-8\n" + Submitter + "0 @I1@ INDI\n1 NAME Ann /Smith/\n2 ROMN a\n3 TYPE ja-Latn\n2 FONE b\n3 TYPE ja-Kana\n2 FONE c\n0 TRLR\n",
+            [GedcomDiagnosticCode.TagRenamed, GedcomDiagnosticCode.TagRenamed, GedcomDiagnosticCode.TagRenamed]),
+        new(
+            "plac-tran-551",
+            Head70 + "1 SUBM @U1@\n" + Submitter + "0 @I1@ INDI\n1 BIRT\n2 PLAC Tokyo\n3 TRAN Toukyou\n4 LANG ja-Latn\n3 TRAN x\n4 LANG ja-Kana\n0 TRLR\n",
+            GedcomSpecVersion.Gedcom551,
+            Out551 + "1 SUBM @U1@\n1 CHAR UTF-8\n" + Submitter + "0 @I1@ INDI\n1 BIRT\n2 PLAC Tokyo\n3 ROMN Toukyou\n4 TYPE ja-Latn\n3 FONE x\n4 TYPE ja-Kana\n0 TRLR\n",
+            [GedcomDiagnosticCode.TagRenamed, GedcomDiagnosticCode.TagRenamed]),
+
         // Ruling 16: a 7.0 @VOID@ pointer is dropped with its subtree for 5.5.1, one entry per pointer.
         new(
             "void-pointer-551",

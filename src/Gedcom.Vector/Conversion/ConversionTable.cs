@@ -64,6 +64,14 @@ internal static class ConversionTable
         new("snote-pointer-551", "SNOTE", GedcomSpecVersion.Gedcom551, NoteSourceMediaRows.SharedPointerToNote),
         new("inline-sour-70", "SOUR", GedcomSpecVersion.Gedcom70, NoteSourceMediaRows.InlineSourceToRecord),
         new("embedded-obje-70", "OBJE", GedcomSpecVersion.Gedcom70, NoteSourceMediaRows.EmbeddedMediaToRecord),
+        new("rela-70", "g551-RELA", GedcomSpecVersion.Gedcom70, AssociationVariantRows.RelaToRole),
+        new("role-551", "ROLE", GedcomSpecVersion.Gedcom551, AssociationVariantRows.RoleToRela),
+        new("romn-70", "g551-ROMN", GedcomSpecVersion.Gedcom70, AssociationVariantRows.RomnToTran),
+        new("fone-70", "g551-FONE", GedcomSpecVersion.Gedcom70, AssociationVariantRows.FoneToTran),
+        new("plac-romn-70", "g551-PLAC-ROMN", GedcomSpecVersion.Gedcom70, AssociationVariantRows.RomnToTran),
+        new("plac-fone-70", "g551-PLAC-FONE", GedcomSpecVersion.Gedcom70, AssociationVariantRows.FoneToTran),
+        new("name-tran-551", "NAME-TRAN", GedcomSpecVersion.Gedcom551, AssociationVariantRows.TranTo551),
+        new("plac-tran-551", "PLAC-TRAN", GedcomSpecVersion.Gedcom551, AssociationVariantRows.TranTo551),
         new("void-pointer-551", NoteSourceMediaRows.VoidPointerTypeIds(), GedcomSpecVersion.Gedcom551, NoteSourceMediaRows.DropVoidPointer, BeforeChildren: true),
     ];
 

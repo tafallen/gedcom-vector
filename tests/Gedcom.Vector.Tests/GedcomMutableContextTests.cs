@@ -472,6 +472,30 @@ public class GedcomMutableContextTests
     }
 
     [Fact]
+    public void AQueryResultCannotBeUsedToChangeTheContext()
+    {
+        var document = TreeDocuments.Create(
+            ["@I1@", "@I2@", "@I3@", "@I4@"],
+            TreeDocuments.NewFamily("@F1@", "@I1@", "@I2@", "@I3@", "@GONE@", "@I4@"));
+        var tree = document.ToContext();
+        var before = Describe(tree, ["@I1@", "@I2@", "@I3@", "@I4@"]);
+
+        // The list of children is kept for later calls; every other query makes a new one.
+        var children = tree.ChildrenOf(document.Individuals[0]);
+        Assert.Same(children, tree.ChildrenOf(document.Individuals[0]));
+        Assert.Equal(["@I3@", "@I4@"], Xrefs(children));
+        Assert.False(children is List<Individual> or Individual[]);
+        var asList = Assert.IsAssignableFrom<IList<Individual>>(children);
+        Assert.True(asList.IsReadOnly);
+        Assert.Throws<NotSupportedException>(() => asList[0] = document.Individuals[0]);
+        Assert.Throws<NotSupportedException>(asList.Clear);
+
+        Assert.NotSame(tree.SpousesOf(document.Individuals[0]), tree.SpousesOf(document.Individuals[0]));
+        Assert.NotSame(tree.ParentsOf(document.Individuals[2]), tree.ParentsOf(document.Individuals[2]));
+        Assert.Equal(before, Describe(tree, ["@I1@", "@I2@", "@I3@", "@I4@"]));
+    }
+
+    [Fact]
     public void DeletingInsideAForeachOverAQueryWorks()
     {
         var document = TreeDocuments.Create(

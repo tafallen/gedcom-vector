@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Collections.ObjectModel;
 using System.Diagnostics.CodeAnalysis;
 using System.Runtime.InteropServices;
 using Gedcom.Vector.Diagnostics;
@@ -686,8 +687,8 @@ public sealed class GedcomTreeContext
             }
         }
 
-        // The children in the document. The list is handed out, so an edit drops it and never changes it. After an edit
-        // it is built on the next query, so that adding the children of a large family one by one stays linear.
+        // The children in the document. The list is handed out, so it is read-only and an edit drops it. After an edit it
+        // is built on the next query, so that adding the children of a large family one by one stays linear.
         public IReadOnlyList<Individual> Children => _children ?? BuildChildren();
 
         public void ForgetChildren() => _children = null;
@@ -699,16 +700,18 @@ public sealed class GedcomTreeContext
                 return _children = [];
             }
 
-            var children = new List<Individual>(_childNodes.Length);
+            var children = new Individual[_childNodes.Length];
+            var count = 0;
             foreach (var child in _childNodes)
             {
                 if (child.Record is { } individual)
                 {
-                    children.Add(individual);
+                    children[count++] = individual;
                 }
             }
 
-            return _children = children;
+            Array.Resize(ref children, count);
+            return _children = new ReadOnlyCollection<Individual>(children);
         }
     }
 

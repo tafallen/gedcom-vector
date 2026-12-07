@@ -25,7 +25,8 @@ internal static class GedcomEncodingDetector
     public static GedcomEncodingResult Detect(Stream stream)
     {
         var buffer = new byte[HeaderScanLength];
-        var readLength = stream.Read(buffer, 0, buffer.Length);
+        // One Read may return less than the window, which would hide the byte order mark or the CHAR line.
+        var readLength = stream.ReadAtLeast(buffer, buffer.Length, throwOnEndOfStream: false);
         stream.Position = 0;
 
         if (readLength >= 3 && buffer[0] == 0xEF && buffer[1] == 0xBB && buffer[2] == 0xBF)

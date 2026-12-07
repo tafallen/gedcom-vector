@@ -1,5 +1,6 @@
 using System.Text;
 using Gedcom.Vector;
+using Gedcom.Vector.Tests.Writing;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Xunit;
@@ -94,5 +95,42 @@ public class GedcomImportAdapterEncodingTests
         Assert.Equal("John", name.GivenName);
         Assert.Equal("Doe", name.Surname);
     }
-}
 
+    // A stream may return fewer bytes than asked for, so one short read must not decide the encoding.
+    [Theory]
+    [InlineData("ANSEL")]
+    [InlineData("UTF-16LE")]
+    [InlineData("UTF-16BE")]
+    [InlineData("UTF-8")]
+    [InlineData("UTF-8 BOM")]
+    [InlineData("ANSI")]
+    public void ParseOfAOneBytePerReadStreamMatchesTheMemoryStream(string encoding)
+    {
+        static string Text(string charset, string given) =>
+            $"0 HEAD\r\n1 GEDC\r\n2 VERS 5.5.1\r\n1 CHAR {charset}\r\n0 @I1@ INDI\r\n1 NAME {given} /Baker/\r\n1 NOTE one\r\n2 CONT two\r\n0 TRLR\r\n";
+
+        // In ANSEL, 0xE8 is a combining diaeresis before its letter.
+        byte[] bytes = encoding switch
+        {
+            "ANSEL" => Encoding.Latin1.GetBytes(Text("ANSEL", "Zo\u00E8e")),
+            "UTF-16LE" => [0xFF, 0xFE, .. Encoding.Unicode.GetBytes(Text("UNICODE", "Zo\u00EB"))],
+            "UTF-16BE" => [0xFE, 0xFF, .. Encoding.BigEndianUnicode.GetBytes(Text("UNICODE", "Zo\u00EB"))],
+            "UTF-8" => Encoding.UTF8.GetBytes(Text("UTF-8", "Zo\u00EB")),
+            "UTF-8 BOM" => [0xEF, 0xBB, 0xBF, .. Encoding.UTF8.GetBytes(Text("UTF-8", "Zo\u00EB"))],
+            _ => Encoding.GetEncoding(1252).GetBytes(Text("ANSI", "Zo\u00EB")),
+        };
+
+        var expected = CreateAdapter().Parse(new MemoryStream(bytes));
+        var actual = CreateAdapter().Parse(new OneBytePerReadStream(bytes));
+
+        Assert.Equal("Zo\u00EB", Assert.Single(Assert.Single(expected.Individuals).Names).GivenName);
+        Assert.Empty(GedcomDocumentComparer.Compare(expected, actual));
+        Assert.Equal(expected.Diagnostics.Select(d => (d.Code, d.Line)), actual.Diagnostics.Select(d => (d.Code, d.Line)));
+    }
+
+    private sealed class OneBytePerReadStream(byte[] bytes) : MemoryStream(bytes)
+    {
+        // MemoryStream sends the span and async reads of a derived class here.
+        public override int Read(byte[] buffer, int offset, int count) => base.Read(buffer, offset, Math.Min(count, 1));
+    }
+}

@@ -97,7 +97,7 @@ public class LineAccountingTests
         }
         finally
         {
-            directory.Delete(recursive: true);
+            TemporaryDirectory.DeleteBestEffort(directory.FullName);
         }
     }
 

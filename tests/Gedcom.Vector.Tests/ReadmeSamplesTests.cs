@@ -200,14 +200,7 @@ public class ReadmeSamplesTests
         finally
         {
             Environment.CurrentDirectory = original;
-            try
-            {
-                Directory.Delete(directory, recursive: true);
-            }
-            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-            {
-                // Another process, such as a virus scanner, can hold a new file open. It stays in the temporary folder.
-            }
+            TemporaryDirectory.DeleteBestEffort(directory);
         }
     }
 }

@@ -27,6 +27,7 @@ Gedcom.Vector.Diagnostics.GedcomDiagnosticCode.UnknownVersion = 2002 -> Gedcom.V
 Gedcom.Vector.Diagnostics.GedcomDiagnosticCode.NonUtf8Encoding = 2003 -> Gedcom.Vector.Diagnostics.GedcomDiagnosticCode
 Gedcom.Vector.Diagnostics.GedcomDiagnosticCode.MissingTrailer = 2004 -> Gedcom.Vector.Diagnostics.GedcomDiagnosticCode
 Gedcom.Vector.Diagnostics.GedcomDiagnosticCode.RecordAfterTrailer = 2005 -> Gedcom.Vector.Diagnostics.GedcomDiagnosticCode
+Gedcom.Vector.Diagnostics.GedcomDiagnosticCode.FileTooLarge = 2006 -> Gedcom.Vector.Diagnostics.GedcomDiagnosticCode
 Gedcom.Vector.Diagnostics.GedcomDiagnosticCode.UnmodelledStandardTag = 3001 -> Gedcom.Vector.Diagnostics.GedcomDiagnosticCode
 Gedcom.Vector.Diagnostics.GedcomDiagnosticCode.CardinalityExceeded = 3002 -> Gedcom.Vector.Diagnostics.GedcomDiagnosticCode
 Gedcom.Vector.Diagnostics.GedcomDiagnosticCode.UnexpectedSubstructure = 3003 -> Gedcom.Vector.Diagnostics.GedcomDiagnosticCode
@@ -1120,3 +1121,5 @@ static Gedcom.Vector.Conversion.ConversionResult.operator ==(Gedcom.Vector.Conve
 static Gedcom.Vector.Conversion.GedcomVersionConverter.Convert(Gedcom.Vector.Model.GedcomDocument! document, Gedcom.Vector.GedcomSpecVersion target, Gedcom.Vector.Conversion.DowngradeStrategy strategy = Gedcom.Vector.Conversion.DowngradeStrategy.ReportAndDrop) -> Gedcom.Vector.Conversion.ConversionResult!
 static Gedcom.Vector.Writing.GedcomWriteResult.operator !=(Gedcom.Vector.Writing.GedcomWriteResult? left, Gedcom.Vector.Writing.GedcomWriteResult? right) -> bool
 static Gedcom.Vector.Writing.GedcomWriteResult.operator ==(Gedcom.Vector.Writing.GedcomWriteResult? left, Gedcom.Vector.Writing.GedcomWriteResult? right) -> bool
+Gedcom.Vector.GedcomImportOptions.MaxDiagnostics.get -> int
+Gedcom.Vector.GedcomImportOptions.MaxDiagnostics.set -> void

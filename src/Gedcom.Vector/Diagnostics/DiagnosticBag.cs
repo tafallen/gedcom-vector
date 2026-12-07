@@ -1,6 +1,9 @@
 namespace Gedcom.Vector.Diagnostics;
 
-/// <summary>Collects diagnostics up to a cap, then records a single truncation entry.</summary>
+/// <summary>
+/// Collects diagnostics. Error diagnostics are always kept; Info and Warning ones are kept up to a cap. When any were
+/// suppressed, <see cref="Items"/> ends with one truncation entry that gives the final suppressed count.
+/// </summary>
 internal sealed class DiagnosticBag
 {
     // The most distinct (code, tag) messages kept for sharing; a message beyond it is formatted on its own.
@@ -9,7 +12,13 @@ internal sealed class DiagnosticBag
     private readonly int _max;
     private readonly List<GedcomDiagnostic> _items = [];
     private readonly Dictionary<(GedcomDiagnosticCode Code, string? Tag), string> _messages = [];
-    private GedcomDiagnostic? _truncation;
+
+    // Info and Warning diagnostics stored: the count the cap applies to. Errors and the truncation entry are not in it.
+    private int _counted;
+
+    // The marker Add returns for a suppressed diagnostic, and the count the entry at the end of _items was built for (0: none there).
+    private GedcomDiagnostic? _marker;
+    private int _entryCount;
 
     internal DiagnosticBag(int maxDiagnostics)
     {
@@ -17,16 +26,52 @@ internal sealed class DiagnosticBag
         _max = maxDiagnostics;
     }
 
-    internal IReadOnlyList<GedcomDiagnostic> Items => _items;
+    /// <summary>
+    /// Gets the diagnostics in the order raised, ending with the truncation entry (with the count so far) when any were
+    /// suppressed. Reading it more than once, or adding after reading it, never duplicates the entry.
+    /// </summary>
+    internal IReadOnlyList<GedcomDiagnostic> Items
+    {
+        get
+        {
+            if (SuppressedCount > 0 && _entryCount != SuppressedCount)
+            {
+                var entry = Truncation(SuppressedCount);
+                if (_entryCount == 0)
+                {
+                    _items.Add(entry);
+                }
+                else
+                {
+                    _items[^1] = entry;
+                }
+
+                _entryCount = SuppressedCount;
+            }
+
+            return _items;
+        }
+    }
 
     internal int SuppressedCount { get; private set; }
 
     /// <summary>Gets how many messages were formatted rather than taken from the cache (a test counter).</summary>
     internal int MessagesFormatted { get; private set; }
 
-    /// <summary>Gets a value indicating whether the cap is reached: a further diagnostic is not stored, so callers skip building its details.</summary>
-    internal bool IsFull => _truncation is not null || _items.Count >= _max;
+    /// <summary>Gets a value indicating whether the cap is reached: a further Info or Warning is not stored.</summary>
+    internal bool IsFull => _counted >= _max;
 
+    /// <summary>
+    /// Gets a value indicating whether a diagnostic with <paramref name="code"/> would be suppressed. A caller skips
+    /// building details (line, xref, tag path) only then; an Error is never suppressed, so it always needs them.
+    /// </summary>
+    internal bool IsFullFor(GedcomDiagnosticCode code) =>
+        _counted >= _max && DiagnosticMessages.For(code).Severity != GedcomDiagnosticSeverity.Error;
+
+    /// <summary>
+    /// Adds a diagnostic. Returns it when stored; when suppressed, returns a truncation marker (the entry that ends
+    /// <see cref="Items"/> carries the final count).
+    /// </summary>
     internal GedcomDiagnostic Add(
         GedcomDiagnosticCode code,
         int? line = null,
@@ -34,23 +79,39 @@ internal sealed class DiagnosticBag
         string? tagPath = null,
         string? tag = null)
     {
-        if (_truncation is null && _items.Count >= _max)
-        {
-            var (tSeverity, tTemplate) = DiagnosticMessages.For(GedcomDiagnosticCode.DiagnosticsTruncated);
-            _truncation = new GedcomDiagnostic(GedcomDiagnosticCode.DiagnosticsTruncated, tSeverity, tTemplate);
-            _items.Add(_truncation);
-        }
-
-        if (_truncation is not null)
+        var (severity, template) = DiagnosticMessages.For(code);
+        var isError = severity == GedcomDiagnosticSeverity.Error;
+        if (!isError && _counted >= _max)
         {
             SuppressedCount++;
-            return _truncation;
+            return _marker ??= Truncation(1);
         }
 
-        var (severity, template) = DiagnosticMessages.For(code);
+        if (_entryCount != 0)
+        {
+            // Drop the truncation entry from the end; Items puts it back, with the count, when next read.
+            _items.RemoveAt(_items.Count - 1);
+            _entryCount = 0;
+        }
+
         var diagnostic = new GedcomDiagnostic(code, severity, Message(code, template, tag), line, recordXref, tagPath);
         _items.Add(diagnostic);
+        if (!isError)
+        {
+            _counted++;
+        }
+
         return diagnostic;
+    }
+
+    // Built per count and never cached: a cached message could carry a stale count.
+    private static GedcomDiagnostic Truncation(int count)
+    {
+        var (severity, template) = DiagnosticMessages.For(GedcomDiagnosticCode.DiagnosticsTruncated);
+        return new GedcomDiagnostic(
+            GedcomDiagnosticCode.DiagnosticsTruncated,
+            severity,
+            DiagnosticMessages.Format(template, DiagnosticArguments.Count(count)));
     }
 
     // Repeated diagnostics with the same code and tag share one message string.

@@ -169,6 +169,27 @@ public class GedcomLineReaderTests
     }
 
     [Fact]
+    public void TruncationNeverSplitsASurrogatePair()
+    {
+        var lines = ReadAllWithFlag(new string('a', 1_048_575) + "\U0001F600tail\nnext", bufferSize: 4096, maxLineLength: 1_048_576);
+
+        Assert.Equal(2, lines.Count);
+        Assert.Equal(1_048_575, lines[0].Line.Length);
+        Assert.True(lines[0].Truncated);
+        Assert.False(char.IsHighSurrogate(lines[0].Line[^1]));
+        Assert.Equal(("next", 2, false), lines[1]);
+    }
+
+    [Fact]
+    public void TruncationKeepsAWholePairThatFitsTheLimit()
+    {
+        var lines = ReadAllWithFlag(new string('a', 14) + "\U0001F600tail\nnext", bufferSize: 4, maxLineLength: 16);
+
+        Assert.Equal(new string('a', 14) + "\U0001F600", lines[0].Line);
+        Assert.True(lines[0].Truncated);
+    }
+
+    [Fact]
     public void RejectsBadSizesWithoutDisposingTheStream()
     {
         using var stream = new MemoryStream("a\n"u8.ToArray());

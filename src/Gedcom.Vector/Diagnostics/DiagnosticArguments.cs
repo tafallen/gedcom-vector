@@ -12,6 +12,9 @@ internal static class DiagnosticArguments
     private const int MinXrefLength = 3;
     private const int MaxXrefLength = 22;
 
+    /// <summary>Returns <paramref name="count"/> as digits only, in the invariant culture, for a message argument.</summary>
+    public static string Count(int count) => count.ToString(System.Globalization.CultureInfo.InvariantCulture);
+
     /// <summary>Returns <paramref name="tag"/> when it is safe to show in a diagnostic, otherwise null.</summary>
     public static string? SafeTag(string? tag)
     {

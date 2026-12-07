@@ -69,4 +69,84 @@ public class DiagnosticBagTests
         Assert.Equal("Warning GV1005: msg", without.ToString());
         Assert.Throws<ArgumentException>(() => new GedcomDiagnostic(GedcomDiagnosticCode.MissingTag, GedcomDiagnosticSeverity.Warning, ""));
     }
+
+    [Fact]
+    public void ErrorsAreNeverSuppressedByTheCap()
+    {
+        var bag = new DiagnosticBag(2);
+        for (var i = 0; i < 3; i++)
+        {
+            bag.Add(GedcomDiagnosticCode.MissingTag, line: i + 1);
+        }
+
+        var error = bag.Add(GedcomDiagnosticCode.LineTooLong, line: 9, recordXref: "@I1@", tagPath: "INDI.NOTE");
+
+        Assert.Equal(GedcomDiagnosticCode.LineTooLong, error.Code);
+        Assert.Equal(9, error.Line);
+        Assert.Equal("INDI.NOTE", error.TagPath);
+        Assert.Equal(
+            [GedcomDiagnosticCode.MissingTag, GedcomDiagnosticCode.MissingTag, GedcomDiagnosticCode.LineTooLong, GedcomDiagnosticCode.DiagnosticsTruncated],
+            bag.Items.Select(d => d.Code));
+        Assert.Equal(1, bag.SuppressedCount);
+    }
+
+    [Fact]
+    public void ErrorsDoNotCountTowardsTheCap()
+    {
+        var bag = new DiagnosticBag(1);
+        bag.Add(GedcomDiagnosticCode.NonUtf8Encoding);
+        bag.Add(GedcomDiagnosticCode.NonUtf8Encoding);
+        bag.Add(GedcomDiagnosticCode.MissingTag);
+
+        Assert.Equal(3, bag.Items.Count);
+        Assert.Equal(0, bag.SuppressedCount);
+    }
+
+    [Fact]
+    public void TruncationEntryGivesTheSuppressedCount()
+    {
+        var bag = new DiagnosticBag(1);
+        bag.Add(GedcomDiagnosticCode.MissingTag);
+        bag.Add(GedcomDiagnosticCode.MissingTag);
+
+        Assert.Contains(" 1 further", bag.Items[^1].Message, StringComparison.Ordinal);
+
+        for (var i = 0; i < 11; i++)
+        {
+            bag.Add(GedcomDiagnosticCode.MissingTag);
+        }
+
+        Assert.Contains(" 12 further", bag.Items[^1].Message, StringComparison.Ordinal);
+        Assert.Equal(12, bag.SuppressedCount);
+    }
+
+    [Fact]
+    public void TruncationEntryIsLastAndNeverDuplicated()
+    {
+        var bag = new DiagnosticBag(1);
+        bag.Add(GedcomDiagnosticCode.MissingTag);
+        bag.Add(GedcomDiagnosticCode.MissingTag);
+        _ = bag.Items;
+        bag.Add(GedcomDiagnosticCode.NonUtf8Encoding);
+        bag.Add(GedcomDiagnosticCode.MissingTag);
+
+        Assert.Equal(3, bag.Items.Count);
+        Assert.Equal(3, bag.Items.Count);
+        Assert.Equal(GedcomDiagnosticCode.DiagnosticsTruncated, bag.Items[^1].Code);
+        Assert.Equal(1, bag.Items.Count(d => d.Code == GedcomDiagnosticCode.DiagnosticsTruncated));
+        Assert.Contains(" 2 further", bag.Items[^1].Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void NothingSuppressedMeansNoTruncationEntry()
+    {
+        var bag = new DiagnosticBag(2);
+        bag.Add(GedcomDiagnosticCode.MissingTag);
+        bag.Add(GedcomDiagnosticCode.MissingTag);
+
+        Assert.Equal(2, bag.Items.Count);
+        Assert.True(bag.IsFull);
+        Assert.True(bag.IsFullFor(GedcomDiagnosticCode.MissingTag));
+        Assert.False(bag.IsFullFor(GedcomDiagnosticCode.LineTooLong));
+    }
 }

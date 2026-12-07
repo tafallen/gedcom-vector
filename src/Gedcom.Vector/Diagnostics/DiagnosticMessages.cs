@@ -23,6 +23,7 @@ internal static class DiagnosticMessages
         GedcomDiagnosticCode.MissingHeader => (GedcomDiagnosticSeverity.Warning, "The document has no HEAD record."),
         GedcomDiagnosticCode.UnknownVersion => (GedcomDiagnosticSeverity.Warning, "The GEDCOM version is missing or not recognised."),
         GedcomDiagnosticCode.NonUtf8Encoding => (GedcomDiagnosticSeverity.Error, "GEDCOM 7.0 requires UTF-8 encoding. Non-UTF-8 encoding detected."),
+        GedcomDiagnosticCode.FileTooLarge => (GedcomDiagnosticSeverity.Error, "The file is larger than the configured maximum file size and was not read."),
         GedcomDiagnosticCode.MissingTrailer => (GedcomDiagnosticSeverity.Warning, "The document has no TRLR record."),
         GedcomDiagnosticCode.RecordAfterTrailer => (GedcomDiagnosticSeverity.Warning, "A record appears after the TRLR record."),
         GedcomDiagnosticCode.UnmodelledStandardTag => (GedcomDiagnosticSeverity.Info, "A standard tag " + TagPlaceholder + " is not defined at this position in this GEDCOM version; it was kept as an extension."),
@@ -55,7 +56,7 @@ internal static class DiagnosticMessages
         GedcomDiagnosticCode.TagRenamed => (GedcomDiagnosticSeverity.Info, TagPlaceholder + " was given the tag the target GEDCOM version uses for it."),
         GedcomDiagnosticCode.ValueNotConvertible => (GedcomDiagnosticSeverity.Warning, "The payload of " + TagPlaceholder + " has no form in the target GEDCOM version; it was dropped."),
         GedcomDiagnosticCode.VoidPointerDropped => (GedcomDiagnosticSeverity.Warning, "A void pointer in " + TagPlaceholder + " cannot be written in the target GEDCOM version; it was dropped with its substructures."),
-        GedcomDiagnosticCode.DiagnosticsTruncated => (GedcomDiagnosticSeverity.Warning, "Further diagnostics were suppressed after the configured maximum was reached."),
+        GedcomDiagnosticCode.DiagnosticsTruncated => (GedcomDiagnosticSeverity.Warning, "The configured maximum number of diagnostics was reached; " + TagPlaceholder + " further Info or Warning diagnostics were suppressed."),
         _ => throw new ArgumentOutOfRangeException(nameof(code), code, "No message template for this diagnostic code."),
     };
 

@@ -406,7 +406,7 @@ internal sealed class MapContext
     /// line, the record xref, the path ending in its tag, and its tag as the message argument.
     /// </summary>
     public GedcomDiagnostic Report(GedcomDiagnosticCode code, GedcomStructure at) =>
-        Diagnostics.Add(code, at.SourceLine, RecordXref, Diagnostics.IsFull ? null : InternPath(at.Tag), DiagnosticArguments.SafeTag(at.Tag));
+        Diagnostics.Add(code, at.SourceLine, RecordXref, Diagnostics.IsFullFor(code) ? null : InternPath(at.Tag), DiagnosticArguments.SafeTag(at.Tag));
 
     private void ReportRecord(GedcomDiagnosticCode code, GedcomStructure record)
     {

@@ -422,7 +422,7 @@ internal sealed class WriteContext : ILineWriterObserver, IDisposable
             return;
         }
 
-        _diagnostics.Add(code, line: null, _recordXref, _diagnostics.IsFull ? null : BuildPath(suffix), tag);
+        _diagnostics.Add(code, line: null, _recordXref, _diagnostics.IsFullFor(code) ? null : BuildPath(suffix), tag);
     }
 
     // The dot path of the tag path plus suffix ("?" for an unsafe tag). Built only when a diagnostic is raised.

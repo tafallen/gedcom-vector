@@ -25,6 +25,7 @@ public class DiagnosticSeverityTableTests
         [GedcomDiagnosticCode.NonUtf8Encoding] = GedcomDiagnosticSeverity.Error,
         [GedcomDiagnosticCode.MissingTrailer] = GedcomDiagnosticSeverity.Warning,
         [GedcomDiagnosticCode.RecordAfterTrailer] = GedcomDiagnosticSeverity.Warning,
+        [GedcomDiagnosticCode.FileTooLarge] = GedcomDiagnosticSeverity.Error,
         [GedcomDiagnosticCode.UnmodelledStandardTag] = GedcomDiagnosticSeverity.Info,
         [GedcomDiagnosticCode.CardinalityExceeded] = GedcomDiagnosticSeverity.Warning,
         [GedcomDiagnosticCode.UnexpectedSubstructure] = GedcomDiagnosticSeverity.Warning,
@@ -57,6 +58,13 @@ public class DiagnosticSeverityTableTests
         [GedcomDiagnosticCode.VoidPointerDropped] = GedcomDiagnosticSeverity.Warning,
         [GedcomDiagnosticCode.DiagnosticsTruncated] = GedcomDiagnosticSeverity.Warning,
     };
+
+    [Fact]
+    public void FileTooLargeIsAnError()
+    {
+        Assert.Equal(GedcomDiagnosticSeverity.Error, new DiagnosticBag(1).Add(GedcomDiagnosticCode.FileTooLarge).Severity);
+        Assert.Equal(2006, (int)GedcomDiagnosticCode.FileTooLarge);
+    }
 
     [Fact]
     public void EveryCodeHasTheDocumentedSeverity()

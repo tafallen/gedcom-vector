@@ -57,6 +57,9 @@ public enum GedcomDiagnosticCode
     /// <summary>A record appeared after the TRLR record (Warning).</summary>
     RecordAfterTrailer = 2005,
 
+    /// <summary>The file is larger than the configured maximum file size and was not read (Error).</summary>
+    FileTooLarge = 2006,
+
     /// <summary>A standard tag is not defined at this position in the file's GEDCOM version; the structure was kept as an extension (Info).</summary>
     UnmodelledStandardTag = 3001,
 
@@ -176,6 +179,6 @@ public enum GedcomDiagnosticCode
     /// </summary>
     VoidPointerDropped = 5009,
 
-    /// <summary>The configured maximum number of diagnostics was reached and further ones were suppressed (Warning).</summary>
+    /// <summary>The configured maximum number of diagnostics was reached and further Info and Warning ones were suppressed; Error diagnostics are never suppressed. It is always the last entry, and its message gives the suppressed count (Warning).</summary>
     DiagnosticsTruncated = 9001,
 }

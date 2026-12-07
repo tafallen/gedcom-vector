@@ -3,7 +3,7 @@ namespace Gedcom.Vector.Parsing;
 /// <summary>Options for <see cref="GedcomDocumentReader"/>.</summary>
 internal sealed class GedcomReadOptions
 {
-    /// <summary>Gets the maximum number of diagnostics kept before a single truncation entry replaces the rest.</summary>
+    /// <summary>Gets the maximum number of Info and Warning diagnostics kept; Errors are never suppressed, and one truncation entry ends the list when anything was suppressed.</summary>
     public int MaxDiagnostics { get; init; } = 10_000;
 
     /// <summary>

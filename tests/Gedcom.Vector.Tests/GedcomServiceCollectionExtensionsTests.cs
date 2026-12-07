@@ -1,4 +1,5 @@
 using Gedcom.Vector;
+using Gedcom.Vector.Diagnostics;
 using Gedcom.Vector.Model;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -134,6 +135,45 @@ public class GedcomServiceCollectionExtensionsTests
         using var provider = services.BuildServiceProvider();
 
         Assert.IsType<GedcomExportWriter>(provider.GetRequiredService<IGedcomExportWriter>());
+    }
+
+    [Fact]
+    public void AddGedcomImportAppliesTheOptionsWithoutLogging()
+    {
+        var services = new ServiceCollection();
+        services.AddGedcomImport(o => o.MaxFileSizeBytes = 1);
+        using var provider = services.BuildServiceProvider();
+        using var stream = new MemoryStream("0 HEAD\n0 TRLR\n"u8.ToArray());
+
+        var document = provider.GetRequiredService<IGedcomImportAdapter>().Parse(stream);
+
+        Assert.Equal(GedcomDiagnosticCode.FileTooLarge, Assert.Single(document.Diagnostics).Code);
+    }
+
+    [Fact]
+    public void AddGedcomImportValidatesTheOptionsWithoutLogging()
+    {
+        var services = new ServiceCollection();
+        services.AddGedcomImport(o => o.MaxDiagnostics = 0);
+        using var provider = services.BuildServiceProvider();
+
+        Assert.Throws<OptionsValidationException>(() => provider.GetRequiredService<IGedcomImportAdapter>());
+    }
+
+    [Fact]
+    public void AddGedcomImportRegistersTheAdapterWithItsLogger()
+    {
+        var logger = new CapturingLogger<GedcomImportAdapter>();
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddSingleton<ILogger<GedcomImportAdapter>>(logger);
+        services.AddGedcomImport(new ConfigurationBuilder().Build());
+        using var provider = services.BuildServiceProvider();
+        using var stream = new MemoryStream("0 HEAD\n0 TRLR\n"u8.ToArray());
+
+        provider.GetRequiredService<IGedcomImportAdapter>().Parse(stream);
+
+        Assert.Single(logger.Messages);
     }
 
     [Fact]

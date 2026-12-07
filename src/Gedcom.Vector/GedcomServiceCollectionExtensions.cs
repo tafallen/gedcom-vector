@@ -1,5 +1,7 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 
 namespace Gedcom.Vector;
@@ -49,7 +51,10 @@ public static class GedcomServiceCollectionExtensions
             .Validate(o => o.MaxDiagnostics > 0, "GedcomImport:MaxDiagnostics must be a positive number.")
             .ValidateOnStart();
 
-        services.AddSingleton<IGedcomImportAdapter, GedcomImportAdapter>();
+        // Built here, not by the container: without logging it would pick the parameterless constructor and ignore the options.
+        services.AddSingleton<IGedcomImportAdapter>(provider => new GedcomImportAdapter(
+            provider.GetService<ILogger<GedcomImportAdapter>>() ?? NullLogger<GedcomImportAdapter>.Instance,
+            provider.GetRequiredService<IOptions<GedcomImportOptions>>()));
         services.AddSingleton<IGedcomExportWriter, GedcomExportWriter>();
         return services;
     }

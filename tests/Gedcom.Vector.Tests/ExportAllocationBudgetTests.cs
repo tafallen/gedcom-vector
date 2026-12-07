@@ -5,6 +5,7 @@ using System.Text;
 using Gedcom.Vector.Diagnostics;
 using Gedcom.Vector.Model;
 using Gedcom.Vector.Parsing;
+using Gedcom.Vector.Tests.Writing;
 using Gedcom.Vector.Writing;
 using Xunit;
 
@@ -61,6 +62,23 @@ public class ExportAllocationBudgetTests
         Assert.True(
             allocated < LargeObjectThreshold,
             $"Write to a stream allocated {allocated:N0} bytes in total; budget is under {LargeObjectThreshold:N0}.");
+    }
+
+    [Fact]
+    public void WriteToStreamUsesNoLargeObjectHeapBuffer()
+    {
+        var value = GedcomLineWriterTests.Words(300_000);
+        using var writer = new GedcomLineWriter(GedcomSpecVersion.Gedcom551, GedcomLineEnding.CrLf, 255);
+        writer.WriteStructure(GedcomLineWriterTests.Note(value), 0);
+        var encoding = new UTF8Encoding(false);
+        writer.WriteTo(Stream.Null, encoding);
+
+        var before = GC.GetAllocatedBytesForCurrentThread();
+        writer.WriteTo(Stream.Null, encoding);
+        var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+
+        Assert.True(writer.Length > 300_000);
+        Assert.True(allocated < LargeObjectThreshold, "allocated " + allocated);
     }
 
     [Theory]

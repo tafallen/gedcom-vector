@@ -32,9 +32,9 @@ public class GedcomLineWriterTests
         return string.Create(writer.Length, writer, static (span, w) => w.CopyTo(span));
     }
 
-    private static GedcomStructure Note(string value) => new() { Tag = "NOTE", Value = value };
+    internal static GedcomStructure Note(string value) => new() { Tag = "NOTE", Value = value };
 
-    private static string Words(int length)
+    internal static string Words(int length)
     {
         var builder = new StringBuilder();
         var word = 3;
@@ -306,23 +306,6 @@ public class GedcomLineWriterTests
 
         Assert.Equal(expected, new UTF8Encoding(false).GetString(utf8.ToArray()));
         Assert.Equal(expected, Encoding.Unicode.GetString(utf16.ToArray()));
-    }
-
-    [Fact]
-    public void WriteToStreamUsesNoLargeObjectHeapBuffer()
-    {
-        var value = Words(300_000);
-        using var writer = new GedcomLineWriter(GedcomSpecVersion.Gedcom551, GedcomLineEnding.CrLf, 255);
-        writer.WriteStructure(Note(value), 0);
-        var encoding = new UTF8Encoding(false);
-        writer.WriteTo(Stream.Null, encoding);
-
-        var before = GC.GetAllocatedBytesForCurrentThread();
-        writer.WriteTo(Stream.Null, encoding);
-        var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
-
-        Assert.True(writer.Length > 300_000);
-        Assert.True(allocated < 85_000, "allocated " + allocated);
     }
 
     [Theory]

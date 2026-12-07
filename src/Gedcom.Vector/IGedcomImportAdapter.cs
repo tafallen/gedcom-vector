@@ -16,7 +16,8 @@ public interface IGedcomImportAdapter
     /// </param>
     /// <returns>
     /// The document. For a stream longer than <see cref="GedcomImportOptions.MaxFileSizeBytes"/> it holds no records, only a
-    /// <see cref="Diagnostics.GedcomDiagnosticCode.FileTooLarge"/> diagnostic.
+    /// <see cref="Diagnostics.GedcomDiagnosticCode.FileTooLarge"/> diagnostic. The same goes for a
+    /// stream that grows past the limit while it is read; the read stops there.
     /// </returns>
     /// <exception cref="ArgumentNullException"><paramref name="gedcomFile"/> is null.</exception>
     /// <exception cref="ArgumentException"><paramref name="gedcomFile"/> is not seekable.</exception>
@@ -34,6 +35,7 @@ public interface IGedcomImportAdapter
     /// <returns>
     /// The document. For a stream longer than <see cref="GedcomImportOptions.MaxFileSizeBytes"/> it holds no records, only a
     /// <see cref="Diagnostics.GedcomDiagnosticCode.FileTooLarge"/> diagnostic, and nothing is copied.
+    /// The same goes for a stream that grows past the limit while it is read; the read stops there.
     /// </returns>
     /// <exception cref="ArgumentNullException"><paramref name="gedcomFile"/> is null.</exception>
     /// <exception cref="ArgumentException"><paramref name="gedcomFile"/> is not seekable.</exception>

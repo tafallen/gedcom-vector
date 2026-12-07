@@ -14,6 +14,9 @@ public partial class GedcomImportAdapter : IGedcomImportAdapter
     private readonly GedcomImportOptions _options;
     private readonly GedcomReadOptions _readOptions;
 
+    /// <summary>Gets the most bytes <see cref="ParseAsync"/> copies into memory; a longer stream is read directly. Only tests change it.</summary>
+    internal int MaxBufferLength { get; init; } = Array.MaxLength;
+
     /// <summary>
     /// Initializes a new instance of the <see cref="GedcomImportAdapter"/> class with default settings.
     /// </summary>
@@ -44,7 +47,7 @@ public partial class GedcomImportAdapter : IGedcomImportAdapter
     public GedcomDocument Parse(Stream gedcomFile)
     {
         ThrowIfNotSeekable(gedcomFile);
-        return IsTooLarge(gedcomFile) ? TooLargeDocument() : Read(gedcomFile);
+        return gedcomFile.Length > _options.MaxFileSizeBytes ? TooLargeDocument() : ReadLimited(gedcomFile);
     }
 
     /// <inheritdoc />
@@ -52,22 +55,35 @@ public partial class GedcomImportAdapter : IGedcomImportAdapter
     {
         ThrowIfNotSeekable(gedcomFile);
         cancellationToken.ThrowIfCancellationRequested();
-        if (IsTooLarge(gedcomFile))
+
+        // Read once: the length may change between two calls.
+        var length = gedcomFile.Length;
+        var maxFileSize = _options.MaxFileSizeBytes;
+        if (length > maxFileSize)
         {
             return TooLargeDocument();
         }
 
-        var length = gedcomFile.Length;
-        if (length > Array.MaxLength)
+        if (length <= MaxBufferLength)
         {
-            return Read(gedcomFile);
+            using var buffer = new MemoryStream((int)length);
+            using var limited = new SizeLimitedStream(gedcomFile, Math.Min(maxFileSize, MaxBufferLength));
+            await limited.CopyToAsync(buffer, cancellationToken).ConfigureAwait(false);
+            cancellationToken.ThrowIfCancellationRequested();
+            if (!limited.LimitExceeded)
+            {
+                buffer.Position = 0;
+                return Parsed(GedcomDocumentReader.Read(buffer, _readOptions).Document);
+            }
+
+            if (maxFileSize <= MaxBufferLength)
+            {
+                return TooLargeDocument();
+            }
         }
 
-        using var buffer = new MemoryStream((int)length);
-        gedcomFile.Position = 0;
-        await gedcomFile.CopyToAsync(buffer, cancellationToken).ConfigureAwait(false);
-        cancellationToken.ThrowIfCancellationRequested();
-        return Read(buffer);
+        // Too long for the buffer, from the start or by growing during the copy, but within the configured limit so far.
+        return ReadLimited(gedcomFile);
     }
 
     /// <inheritdoc />
@@ -97,8 +113,6 @@ public partial class GedcomImportAdapter : IGedcomImportAdapter
         }
     }
 
-    private bool IsTooLarge(Stream gedcomFile) => gedcomFile.Length > _options.MaxFileSizeBytes;
-
     private static GedcomDocument TooLargeDocument()
     {
         var document = new GedcomDocument();
@@ -106,11 +120,17 @@ public partial class GedcomImportAdapter : IGedcomImportAdapter
         return document;
     }
 
-    private GedcomDocument Read(Stream stream)
+    // The file may have grown since its length was checked, so the limit also applies to the bytes read. A file cut off
+    // at the limit is dropped whole.
+    private GedcomDocument ReadLimited(Stream gedcomFile)
     {
-        // The encoding is detected from the current position, so it must be the start.
-        stream.Position = 0;
-        var document = GedcomDocumentReader.Read(stream, _readOptions).Document;
+        using var limited = new SizeLimitedStream(gedcomFile, _options.MaxFileSizeBytes);
+        var document = GedcomDocumentReader.Read(limited, _readOptions).Document;
+        return limited.LimitExceeded ? TooLargeDocument() : Parsed(document);
+    }
+
+    private GedcomDocument Parsed(GedcomDocument document)
+    {
         LogParsed(document.Individuals.Count, document.Families.Count, document.Diagnostics.Count);
         return document;
     }

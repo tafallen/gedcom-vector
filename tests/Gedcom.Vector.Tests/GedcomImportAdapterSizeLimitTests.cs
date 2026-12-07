@@ -1,8 +1,12 @@
 using System.Text;
 using Gedcom.Vector;
 using Gedcom.Vector.Diagnostics;
+using Gedcom.Vector.Model;
+using Gedcom.Vector.Tests.Writing;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
+using Moq;
 using Xunit;
 
 namespace Gedcom.Vector.Tests.Gedcom;
@@ -92,6 +96,127 @@ public class GedcomImportAdapterSizeLimitTests
         var error = Assert.Single(document.Diagnostics, d => d.Severity == GedcomDiagnosticSeverity.Error);
         Assert.Equal(GedcomDiagnosticCode.LineTooLong, error.Code);
         Assert.Equal(12, error.Line);
+    }
+
+    // The limit holds for the bytes read, not only for the length at the start: a file may grow while it is read.
+    [Theory]
+    [InlineData("Parse")]
+    [InlineData("ParseAsync")]
+    [InlineData("ParseAsync, read directly")]
+    [InlineData("ParseParallelAsync")]
+    public async Task AFileThatGrowsPastTheMaximumSizeGivesFileTooLarge(string path)
+    {
+        const int Limit = 10_000;
+        var logger = new Mock<ILogger<GedcomImportAdapter>>();
+        logger.Setup(l => l.IsEnabled(It.IsAny<LogLevel>())).Returns(true);
+        using var stream = new GrowingStream(GedcomOfLength(500_000), initialLength: 1000);
+
+        var document = await Run(path, Options.Create(new GedcomImportOptions { MaxFileSizeBytes = Limit }), stream, logger.Object);
+
+        Assert.Equal(GedcomDiagnosticCode.FileTooLarge, Assert.Single(document.Diagnostics).Code);
+        Assert.Empty(document.Individuals);
+        Assert.Empty(document.ExtensionRecords);
+        Assert.DoesNotContain(logger.Invocations, i => i.Method.Name == nameof(ILogger.Log));
+
+        // One byte past the limit shows that there is more; the encoding detection reads its 4096 bytes first.
+        Assert.InRange(stream.BytesRead, Limit, Limit + 1 + 4096);
+        Assert.True(stream.CanRead);
+    }
+
+    [Theory]
+    [InlineData("Parse")]
+    [InlineData("ParseAsync")]
+    [InlineData("ParseAsync, read directly")]
+    [InlineData("ParseParallelAsync")]
+    public async Task AFileThatGrowsToExactlyTheMaximumSizeParsesNormally(string path)
+    {
+        var bytes = GedcomOfLength(10_000);
+        using var stream = new GrowingStream(bytes, initialLength: 1000);
+
+        var document = await Run(path, Options.Create(new GedcomImportOptions { MaxFileSizeBytes = bytes.Length }), stream);
+
+        Assert.DoesNotContain(document.Diagnostics, d => d.Severity == GedcomDiagnosticSeverity.Error);
+        Assert.Empty(GedcomDocumentComparer.Compare(new GedcomImportAdapter().Parse(new MemoryStream(bytes)), document));
+        Assert.NotEmpty(document.Individuals);
+    }
+
+    // The file outgrows the copy's buffer, but not the configured limit: it is read directly instead.
+    [Fact]
+    public async Task ParseAsyncReadsAFileThatOutgrowsTheBufferDirectly()
+    {
+        var bytes = GedcomOfLength(10_000);
+        using var stream = new GrowingStream(bytes, initialLength: 1000);
+        var adapter = new GedcomImportAdapter { MaxBufferLength = 5000 };
+
+        var document = await adapter.ParseAsync(stream);
+
+        // The copy stopped one byte past its buffer, and the file was then read from its start.
+        Assert.InRange(stream.BytesRead, 15_001, 15_001 + 4096);
+        Assert.Empty(GedcomDocumentComparer.Compare(new GedcomImportAdapter().Parse(new MemoryStream(bytes)), document));
+        Assert.NotEmpty(document.Individuals);
+    }
+
+    [Theory]
+    [InlineData("Parse")]
+    [InlineData("ParseAsync")]
+    [InlineData("ParseAsync, read directly")]
+    [InlineData("ParseParallelAsync")]
+    public async Task AnExceptionFromTheStreamPassesThrough(string path)
+    {
+        var thrown = new IOException("test");
+        using var stream = new FailingStream(SmallFile, thrown);
+
+        Assert.Same(thrown, await Assert.ThrowsAsync<IOException>(() => Run(path, Options.Create(new GedcomImportOptions()), stream)));
+    }
+
+    private static async Task<GedcomDocument> Run(
+        string path, IOptions<GedcomImportOptions> options, Stream stream, ILogger<GedcomImportAdapter>? logger = null)
+    {
+        var adapter = new GedcomImportAdapter(logger ?? NullLogger<GedcomImportAdapter>.Instance, options)
+        {
+            MaxBufferLength = path == "ParseAsync, read directly" ? 10 : Array.MaxLength,
+        };
+        return path switch
+        {
+            "Parse" => adapter.Parse(stream),
+            "ParseParallelAsync" => Assert.Single(await adapter.ParseParallelAsync([stream])),
+            _ => await adapter.ParseAsync(stream),
+        };
+    }
+
+    // A valid file of exactly the given length: whole INDI records, then a note that fills the rest.
+    private static byte[] GedcomOfLength(int length)
+    {
+        const string End = "0 TRLR\n";
+        var text = new StringBuilder("0 HEAD\n1 GEDC\n2 VERS 5.5.1\n1 CHAR UTF-8\n");
+        for (var i = 1; text.Length < length - 200; i++)
+        {
+            text.Append("0 @I").Append(i).Append("@ INDI\n1 NAME John /Doe/\n");
+        }
+
+        text.Append("1 NOTE ");
+        text.Append('x', length - text.Length - 1 - End.Length).Append('\n').Append(End);
+        return Encoding.UTF8.GetBytes(text.ToString());
+    }
+
+    /// <summary>A stream that reports <paramref name="initialLength"/> until it is first read, then all its bytes.</summary>
+    private sealed class GrowingStream(byte[] bytes, long initialLength) : MemoryStream(bytes)
+    {
+        public long BytesRead { get; private set; }
+
+        public override long Length => BytesRead > 0 ? base.Length : initialLength;
+
+        public override int Read(byte[] buffer, int offset, int count)
+        {
+            var read = base.Read(buffer, offset, count);
+            BytesRead += read;
+            return read;
+        }
+    }
+
+    private sealed class FailingStream(byte[] bytes, Exception exception) : MemoryStream(bytes)
+    {
+        public override int Read(byte[] buffer, int offset, int count) => throw exception;
     }
 
     private sealed class CountingStream(byte[] bytes) : MemoryStream(bytes)

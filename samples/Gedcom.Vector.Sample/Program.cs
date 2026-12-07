@@ -13,7 +13,7 @@ GedcomDocument built = new GedcomBuilder()
     .AddIndividual("@I2@", "Sam", "Sample", Sex.Female)
     .AddIndividual("@I3@", "Robin", "Example", Sex.Male).WithBirth("5 MAY 1975")
     .AddFamily("@F1@", husbandXref: "@I1@", wifeXref: "@I2@").WithMarriage("2 FEB 1972").WithChild("@I3@")
-    .AddMultimedia("@M1@", title: "Portrait", filePath: "portrait.png", format: "image/png")
+    .AddMultimedia("@M1@", title: "Portrait", filePath: "portrait.png", format: "image/png").LinkTo("@I1@")
     .Build();
 
 var writer = new GedcomExportWriter();
@@ -30,10 +30,17 @@ Console.WriteLine($"read: {document.Individuals.Count} individuals, {document.Fa
 
 // 3. Query through the context.
 GedcomTreeContext context = document.ToContext();
-Individual father = context.GetIndividual("@I1@")!;
-Individual child = context.ChildrenOf(father)[0];
-Console.WriteLine($"query: {context.ChildrenOf(father).Count} child, {context.SpousesOf(father).Count} spouse, {context.ParentsOf(child).Count} parents of the child");
+if (context.GetIndividual("@I1@") is not { } father
+    || context.GetFamily("@F1@") is not { } family
+    || context.ChildrenOf(father) is not [{ } child, ..])
+{
+    Console.WriteLine("query: the tree is missing a person, a family or a child");
+    return 1;
+}
+
+Console.WriteLine($"query: {context.ChildrenOf(father).Count} child, {context.SpousesOf(father).Count} spouse, {context.ParentsOf(child).Count} parents of the child, {context.MediaFor("@I1@").Count} media");
 failed |= CheckFails(context.ParentsOf(child).Count == 2, "the child has two parents");
+failed |= CheckFails(context.MediaFor("@I1@").Count == 1, "the father has one media record");
 
 // 4. Write it as 5.5.1. The result says what the older format could not hold.
 string old = writer.WriteToString(document, new GedcomWriteOptions { TargetVersion = GedcomSpecVersion.Gedcom551 }, out GedcomWriteResult converted);
@@ -42,10 +49,10 @@ Console.WriteLine($"convert: {converted.Conversion?.Entries.Count ?? 0} conversi
 
 // 5. Edit through the context, then write again.
 context.AddIndividual(new Individual { Xref = "@I4@", Names = { new PersonalName { Value = "Taylor /Example/" } } });
-Family family = context.GetFamily("@F1@")!;
 family.Children.Add(new IndividualReference { Xref = "@I4@" });
-context.UpdateFamily(family);
+context.UpdateFamily(family); // also adds the child's FAMC link back to the family
 failed |= CheckFails(context.ChildrenOf(father).Count == 2, "the family has two children after the edit");
+failed |= CheckFails(context.GetIndividual("@I4@") is { ChildOfFamilies: [{ FamilyXref: "@F1@" }] }, "the new child links to the family");
 
 using var edited = new MemoryStream();
 failed |= Report("write edited", writer.Write(context.Document, edited).Diagnostics);
@@ -58,7 +65,7 @@ static bool Report(string step, IEnumerable<GedcomDiagnostic> diagnostics)
     var failed = false;
     foreach (GedcomDiagnostic d in diagnostics)
     {
-        // The code, severity and line only: a message can carry a value from the file.
+        // The code, severity and line only; the message can name a tag from the file.
         Console.WriteLine($"{step}: GV{(int)d.Code} {d.Severity} {(d.Line is { } line ? $"line {line}" : "no line")}");
         failed |= d.Severity == GedcomDiagnosticSeverity.Error;
     }

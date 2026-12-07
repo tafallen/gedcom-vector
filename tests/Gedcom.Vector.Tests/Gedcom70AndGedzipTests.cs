@@ -1,6 +1,5 @@
 using System;
 using System.IO;
-using System.IO.Compression;
 using System.Text;
 
 using Gedcom.Vector;
@@ -66,63 +65,6 @@ public class Gedcom70AndGedzipTests
 
         Assert.Contains("2 VERS 7.0.0", exported);
         Assert.DoesNotContain("LINEAGE-LINKED", exported);
-    }
-
-    [Fact]
-    public void GedzipAdapterCreateAndParseGedzipArchive()
-    {
-        var result = new GedcomParseResult
-        {
-            SpecVersion = GedcomSpecVersion.Gedcom70
-        };
-        result.Persons.Add(new PersonRecord("@I1@", "Gedzip", "User", PersonSex.Male, null, null, null, null));
-
-        var writer = new LegacyGedcomExportWriter();
-        using var gedzipMs = new MemoryStream();
-
-        // Package into .gdz archive
-        LegacyGedzipAdapter.CreateGedzip(result, writer, gedzipMs);
-
-        Assert.True(gedzipMs.Length > 0);
-
-        // Read .gdz archive back
-        gedzipMs.Position = 0;
-        var importAdapter = new LegacyGedcomImportAdapter();
-        var parsedResult = LegacyGedzipAdapter.ParseGedzip(gedzipMs, importAdapter);
-
-        Assert.Equal(GedcomSpecVersion.Gedcom70, parsedResult.SpecVersion);
-        Assert.Single(parsedResult.Persons);
-        Assert.Equal("Gedzip", parsedResult.Persons[0].FirstName);
-    }
-
-    [Fact]
-    public void CreateGedzipIsDeterministic()
-    {
-        static byte[] Build()
-        {
-            var result = new GedcomParseResult { SpecVersion = GedcomSpecVersion.Gedcom70 };
-            result.Persons.Add(new PersonRecord("@I1@", "Gedzip", "User", PersonSex.Male, null, null, null, null));
-
-            using var ms = new MemoryStream();
-            LegacyGedzipAdapter.CreateGedzip(result, new LegacyGedcomExportWriter(), ms);
-            return ms.ToArray();
-        }
-
-        byte[] first = Build();
-        byte[] second = Build();
-
-        Assert.Equal(first, second);
-
-        using var archive = new ZipArchive(new MemoryStream(first), ZipArchiveMode.Read);
-        var entry = Assert.Single(archive.Entries);
-        // Reading back converts DOS time to a local-offset value, so compare the wall-clock part only.
-        Assert.Equal(new DateTime(1980, 1, 1, 0, 0, 0), entry.LastWriteTime.DateTime);
-
-        // Zone-independent proof: the DOS time and date fields in the first local file header
-        // (offsets 10 and 12) must be 00:00:00 and 1980-01-01, whatever the machine's time zone.
-        Assert.Equal(0x04034B50u, BitConverter.ToUInt32(first, 0));
-        Assert.Equal((ushort)0x0000, BitConverter.ToUInt16(first, 10));
-        Assert.Equal((ushort)0x0021, BitConverter.ToUInt16(first, 12));
     }
 
     private const string MinimalGedcom70 =

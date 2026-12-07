@@ -1125,7 +1125,6 @@ Gedcom.Vector.GedcomImportOptions.MaxDiagnostics.get -> int
 Gedcom.Vector.GedcomImportOptions.MaxDiagnostics.set -> void
 *REMOVED*Gedcom.Vector.GedcomImportAdapter.Parse(System.IO.Stream! gedcomFile) -> Gedcom.Vector.GedcomParseResult!
 *REMOVED*Gedcom.Vector.GedcomImportAdapter.ParseParallelAsync(System.Collections.Generic.IEnumerable<System.IO.Stream!>! gedcomFiles, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Gedcom.Vector.GedcomParseResult![]!>!
-*REMOVED*Gedcom.Vector.Gedzip.GedzipAdapter
 *REMOVED*Gedcom.Vector.IGedcomImportAdapter.Parse(System.IO.Stream! gedcomFile) -> Gedcom.Vector.GedcomParseResult!
 *REMOVED*Gedcom.Vector.IGedcomImportAdapter.ParseParallelAsync(System.Collections.Generic.IEnumerable<System.IO.Stream!>! gedcomFiles, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Gedcom.Vector.GedcomParseResult![]!>!
 *REMOVED*static Gedcom.Vector.Gedzip.GedzipAdapter.CreateGedzip(Gedcom.Vector.GedcomParseResult! parseResult, Gedcom.Vector.IGedcomExportWriter! exportWriter, System.IO.Stream! outputStream) -> void
@@ -1244,3 +1243,5 @@ Gedcom.Vector.Builder.MultimediaBuilder.LinkTo(string! xref) -> Gedcom.Vector.Bu
 Gedcom.Vector.Builder.MultimediaBuilder.WithFilePath(string! filePath) -> Gedcom.Vector.Builder.MultimediaBuilder!
 Gedcom.Vector.Builder.MultimediaBuilder.WithFormat(string! format) -> Gedcom.Vector.Builder.MultimediaBuilder!
 Gedcom.Vector.Builder.MultimediaBuilder.WithTitle(string! title) -> Gedcom.Vector.Builder.MultimediaBuilder!
+static Gedcom.Vector.Gedzip.GedzipAdapter.CreateGedzip(Gedcom.Vector.Model.GedcomDocument! document, Gedcom.Vector.IGedcomExportWriter! exportWriter, System.IO.Stream! outputStream, Gedcom.Vector.Conversion.DowngradeStrategy strategy = Gedcom.Vector.Conversion.DowngradeStrategy.ReportAndDrop) -> Gedcom.Vector.Writing.GedcomWriteResult!
+static Gedcom.Vector.Gedzip.GedzipAdapter.ParseGedzip(System.IO.Stream! gedzipStream, Gedcom.Vector.IGedcomImportAdapter! importAdapter) -> Gedcom.Vector.Model.GedcomDocument!

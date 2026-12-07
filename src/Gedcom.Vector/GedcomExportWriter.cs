@@ -11,7 +11,7 @@ public partial class GedcomExportWriter : IGedcomExportWriter
     private readonly ILogger<GedcomExportWriter> _logger;
 
     /// <summary>Gets the most bytes <see cref="WriteAsync"/> keeps in one memory buffer before it starts another. Only tests change it.</summary>
-    internal int MaxBufferLength { get; init; } = 64 * 1024 * 1024;
+    internal int MaxBufferLength { get; init; } = SegmentedWriteBuffer.DefaultSegmentLength;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="GedcomExportWriter"/> class that does not log.

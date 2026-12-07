@@ -2,11 +2,15 @@ namespace Gedcom.Vector.Writing;
 
 /// <summary>
 /// A write-only stream that keeps its bytes in a row of <see cref="MemoryStream"/>s, so that it can hold more than one
-/// <see cref="MemoryStream"/> can (about 2 GB). <see cref="WriteToAsync"/> copies them out.
+/// <see cref="MemoryStream"/> can (about 2 GB). <see cref="WriteTo"/> and
+/// <see cref="WriteToAsync"/> copy them out.
 /// </summary>
 /// <param name="maxSegmentLength">The most bytes in one segment; at least 1.</param>
 internal sealed class SegmentedWriteBuffer(int maxSegmentLength) : Stream
 {
+    /// <summary>The usual segment length, 64 MB.</summary>
+    internal const int DefaultSegmentLength = 64 * 1024 * 1024;
+
     private readonly List<MemoryStream> _segments = [];
 
     public override bool CanRead => false;
@@ -21,6 +25,16 @@ internal sealed class SegmentedWriteBuffer(int maxSegmentLength) : Stream
     {
         get => throw new NotSupportedException();
         set => throw new NotSupportedException();
+    }
+
+    /// <summary>Copies everything written to <paramref name="output"/>.</summary>
+    /// <param name="output">The target; it is neither flushed nor disposed.</param>
+    internal void WriteTo(Stream output)
+    {
+        foreach (var segment in _segments)
+        {
+            segment.WriteTo(output);
+        }
     }
 
     /// <summary>Copies everything written to <paramref name="output"/> asynchronously; nothing when the token is already cancelled.</summary>

@@ -457,10 +457,23 @@ public class ConversionTableTests
             [GedcomDiagnosticCode.ValueRewritten, GedcomDiagnosticCode.ValueRewritten, GedcomDiagnosticCode.ValueRewritten, GedcomDiagnosticCode.ValueRewritten]),
         new(
             "form-551",
-            Head70 + "1 SUBM @U1@\n" + Submitter + "0 @O1@ OBJE\n1 FILE a\n2 FORM image/jpeg\n1 FILE b\n2 FORM application/x-mp4\n1 FILE c\n2 FORM image/png\n1 FILE d\n2 FORM application/x-ole\n1 FILE e\n2 FORM image/vnd.zbrush.pcx\n0 TRLR\n",
+            Head70 + "1 SUBM @U1@\n" + Submitter + "0 @O1@ OBJE\n1 FILE a\n2 FORM image/jpeg\n1 FILE b\n2 FORM application/x-mp4\n1 FILE c\n2 FORM video/mp4\n1 FILE d\n2 FORM application/x-ole\n1 FILE e\n2 FORM image/vnd.zbrush.pcx\n0 TRLR\n",
             GedcomSpecVersion.Gedcom551,
-            Out551 + "1 SUBM @U1@\n1 CHAR UTF-8\n" + Submitter + "0 @O1@ OBJE\n1 FILE a\n2 FORM jpg\n1 FILE b\n2 FORM mp4\n1 FILE c\n2 FORM image/png\n1 FILE d\n2 FORM ole\n1 FILE e\n2 FORM pcx\n0 TRLR\n",
+            Out551 + "1 SUBM @U1@\n1 CHAR UTF-8\n" + Submitter + "0 @O1@ OBJE\n1 FILE a\n2 FORM jpg\n1 FILE b\n2 FORM mp4\n1 FILE c\n2 FORM video/mp4\n1 FILE d\n2 FORM ole\n1 FILE e\n2 FORM pcx\n0 TRLR\n",
             [GedcomDiagnosticCode.ValueRewritten, GedcomDiagnosticCode.ValueRewritten, GedcomDiagnosticCode.ValueRewritten, GedcomDiagnosticCode.ValueRewritten]),
+
+        new(
+            "form-70",
+            Head551 + "1 SUBM @U1@\n" + Submitter + "0 @O1@ OBJE\n1 FILE a\n2 FORM png\n1 FILE b\n2 FORM PDF\n0 TRLR\n",
+            GedcomSpecVersion.Gedcom70,
+            Head70 + "1 SUBM @U1@\n" + Submitter + "0 @O1@ OBJE\n1 FILE a\n2 FORM image/png\n1 FILE b\n2 FORM application/pdf\n0 TRLR\n",
+            [GedcomDiagnosticCode.ValueRewritten, GedcomDiagnosticCode.ValueRewritten]),
+        new(
+            "form-551",
+            Head70 + "1 SUBM @U1@\n" + Submitter + "0 @O1@ OBJE\n1 FILE a\n2 FORM image/png\n1 FILE b\n2 FORM application/pdf\n0 TRLR\n",
+            GedcomSpecVersion.Gedcom551,
+            Out551 + "1 SUBM @U1@\n1 CHAR UTF-8\n" + Submitter + "0 @O1@ OBJE\n1 FILE a\n2 FORM png\n1 FILE b\n2 FORM pdf\n0 TRLR\n",
+            [GedcomDiagnosticCode.ValueRewritten, GedcomDiagnosticCode.ValueRewritten]),
 
         new(
             "resn-70",

@@ -46,10 +46,9 @@ public sealed class MultimediaBuilder
 
     /// <summary>Sets the format of the file, replacing an earlier one.</summary>
     /// <remarks>
-    /// Either form can be given for the formats GEDCOM 5.5.1 lists (<c>bmp</c>, <c>gif</c>, <c>jpg</c>, <c>ole</c>,
-    /// <c>pcx</c>, <c>tif</c>, <c>wav</c>): a GEDCOM 7.0 document stores the media type and a 5.5.1 document the short form.
-    /// Any other format, such as <c>png</c> or <c>pdf</c>, is stored as given, so for GEDCOM 7.0 give its media type
-    /// (<c>image/png</c>).
+    /// Either form can be given for <c>bmp</c>, <c>gif</c>, <c>jpg</c>, <c>ole</c>, <c>pcx</c>, <c>pdf</c>, <c>png</c>,
+    /// <c>tif</c> and <c>wav</c>: a GEDCOM 7.0 document stores the media type and a 5.5.1 document the short form. Any other
+    /// format, such as <c>mp4</c>, is stored as given, so for GEDCOM 7.0 give its media type (<c>video/mp4</c>).
     /// </remarks>
     /// <param name="format">A short form such as <c>jpg</c>, or a media type such as <c>image/jpeg</c>.</param>
     /// <returns>This builder.</returns>

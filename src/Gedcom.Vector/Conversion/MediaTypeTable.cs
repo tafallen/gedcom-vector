@@ -1,7 +1,8 @@
 namespace Gedcom.Vector.Conversion;
 
 /// <summary>
-/// The 5.5.1 <c>FORM</c> words and their 7.0 media types (Ruling 12). Any other word <c>w</c> becomes
+/// The 5.5.1 <c>FORM</c> words, and the common <c>png</c> and <c>pdf</c>, which 5.5.1 does not list, with their 7.0 media
+/// types (Ruling 12). Any other word <c>w</c> becomes
 /// <c>application/x-w</c>, and a value that already contains <c>/</c> is kept; the reverse uses the same table, and an
 /// unknown media type is kept as written.
 /// </summary>
@@ -18,6 +19,8 @@ internal static class MediaTypeTable
         ("jpeg", "image/jpeg"),
         ("tif", "image/tiff"),
         ("tiff", "image/tiff"),
+        ("png", "image/png"),
+        ("pdf", "application/pdf"),
         ("wav", "audio/wav"),
         ("pcx", "image/vnd.zbrush.pcx"),
         ("ole", "application/x-ole"),

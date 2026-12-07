@@ -109,7 +109,7 @@ using Gedcom.Vector.Gedzip;
 using var gdzInput = File.OpenRead("family_tree.gdz");
 GedcomParseResult gdzResult = GedzipAdapter.ParseGedzip(gdzInput, importAdapter);
 
-// 2. Export to a GEDZIP (.gdz) package (byte-for-byte deterministic output)
+// 2. Export to a GEDZIP (.gdz) package (the .ged inside is deterministic; the archive bytes only within one environment)
 using var gdzOutput = File.Create("exported_tree.gdz");
 GedzipAdapter.CreateGedzip(gdzResult, exportWriter, gdzOutput);
 ```

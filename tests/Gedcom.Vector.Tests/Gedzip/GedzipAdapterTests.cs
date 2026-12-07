@@ -107,6 +107,27 @@ public class GedzipAdapterTests
         Assert.Equal(0x0021, BinaryPrimitives.ReadUInt16LittleEndian(first.AsSpan(12)));
     }
 
+    // The archives themselves may differ: a non-seekable output has the sizes after the data.
+    [Fact]
+    public void EachKindOfOutputIsDeterministicAndHoldsTheSameManifest()
+    {
+        byte[] Build(MemoryStream output)
+        {
+            using (output)
+            {
+                GedzipAdapter.CreateGedzip(Read(Text551), _writer, output);
+                return output.ToArray();
+            }
+        }
+
+        var seekable = Build(new MemoryStream());
+        var nonSeekable = Build(new NonSeekableStream([]));
+
+        Assert.Equal(seekable, Build(new MemoryStream()));
+        Assert.Equal(nonSeekable, Build(new NonSeekableStream([])));
+        Assert.Equal(Assert.Single(Entries(seekable)).Content, Assert.Single(Entries(nonSeekable)).Content);
+    }
+
     [Fact]
     public void AWriteThatThrowsLeavesTheOutputEmpty()
     {
@@ -339,6 +360,25 @@ public class GedzipAdapterTests
         Assert.False(seen!.CanRead);
         Assert.False(seen.CanSeek);
         Assert.Throws<ObjectDisposedException>(() => seen.ReadByte());
+    }
+
+    [Fact]
+    public void AnExceptionFromTheAdapterPassesThrough()
+    {
+        using var input = new MemoryStream(Zip(("gedcom.ged", Text551)));
+        var thrown = new IOException("test");
+        Stream? seen = null;
+        var reader = new StubReader(stream =>
+        {
+            seen = stream;
+            Assert.Equal('0', stream.ReadByte());
+            throw thrown;
+        });
+
+        Assert.Same(thrown, Assert.Throws<IOException>(() => GedzipAdapter.ParseGedzip(input, reader)));
+        Assert.False(seen!.CanRead);
+        Assert.Throws<ObjectDisposedException>(() => seen.ReadByte());
+        Assert.True(input.CanRead);
     }
 
     [Fact]

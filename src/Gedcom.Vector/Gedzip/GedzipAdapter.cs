@@ -51,10 +51,17 @@ public static class GedzipAdapter
 
     /// <summary>
     /// Writes a document as a GEDZIP archive that holds one file, <c>gedcom.ged</c>, always in GEDCOM 7.0: a 5.5.1 document
-    /// is converted. Media files are not added. The file's timestamp is fixed at 1980-01-01, so that the same document
-    /// gives the same bytes.
+    /// is converted. Media files are not added.
     /// </summary>
-    /// <remarks>The GEDCOM text is held in memory until it is complete, so nothing is written to the output when it cannot be.</remarks>
+    /// <remarks>
+    /// <para>The GEDCOM text is held in memory until it is complete, so nothing is written to the output when it cannot be.</para>
+    /// <para>
+    /// With <see cref="GedcomExportWriter"/>, the same document and <paramref name="strategy"/> give the same
+    /// <c>gedcom.ged</c> everywhere. The bytes of the archive around it, whose timestamp is fixed at 1980-01-01, are the same
+    /// only for the same operating system, .NET version, processor architecture and kind of output stream (seekable or not).
+    /// To compare archives from different machines, compare the <c>gedcom.ged</c> inside them.
+    /// </para>
+    /// </remarks>
     /// <param name="document">The document; it is not changed, even when the write converts it.</param>
     /// <param name="exportWriter">The writer of the file, called with <see cref="IGedcomExportWriter.Write"/>.</param>
     /// <param name="outputStream">The target. It need not be seekable, and is not disposed.</param>

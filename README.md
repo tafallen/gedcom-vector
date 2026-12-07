@@ -144,6 +144,8 @@ GedzipAdapter.CreateGedzip(document, new GedcomExportWriter(), gdzOutput);
 
 Archives written by 1.x, which hold `tree.ged` instead of `gedcom.ged`, still open. An archive without a usable `.ged` file throws `InvalidDataException`. `CreateGedzip` returns the same result as a write, with the conversion report. The `gedcom.ged` inside is deterministic; the archive bytes only within one environment.
 
+**Untrusted uploads:** an archive of under 1 MB can unpack to 100 MB of GEDCOM text, within the default `MaxFileSizeBytes`, and need over 3 GB of memory. Set a [lower limit](#configuration-options).
+
 ---
 
 ### 4. $O(1)$ Relationship Navigation & Tree Mutation (`GedcomTreeContext`)
@@ -342,6 +344,8 @@ Set on `GedcomImportOptions`, in code or in the `GedcomImport` configuration sec
 | :--- | :--- | :--- | :--- |
 | `MaxFileSizeBytes` | `long` | `104857600` (100 MB) | The largest GEDCOM file that is read, in bytes. A larger one gives a document with no records and one `FileTooLarge` (2006) diagnostic. |
 | `MaxDiagnostics` | `int` | `10000` | The most Info and Warning diagnostics kept per read. Errors are always kept. A `DiagnosticsTruncated` (9001) entry gives the number left out. |
+
+`MaxFileSizeBytes` limits the text, not the memory. A file of very short lines can take 30 times its size or more as a document, so 100 MB of them needs over 3 GB. For files from untrusted sources, and above all for `.gdz` archives, set a limit not far above the largest file you expect, such as `10_000_000`.
 
 ### Native AOT
 

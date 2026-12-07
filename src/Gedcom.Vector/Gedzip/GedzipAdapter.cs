@@ -19,11 +19,18 @@ public static class GedzipAdapter
     /// wrote. Files in subfolders are not considered, and media files are not read.
     /// </summary>
     /// <remarks>
+    /// <para>
     /// The file is unpacked as <paramref name="importAdapter"/> reads it, not into memory first. For
     /// <see cref="GedcomImportAdapter"/>, one that declares or unpacks to more than
     /// <see cref="GedcomImportOptions.MaxFileSizeBytes"/> gives a document with only a
     /// <see cref="Diagnostics.GedcomDiagnosticCode.FileTooLarge"/> diagnostic. A compressed file is read up to the size the
     /// archive declares for it, even if there is more.
+    /// </para>
+    /// <para>
+    /// That limit counts the unpacked text, and is no tight limit on memory: an archive of under 1 MB can unpack to 100 MB of
+    /// very short lines, which is within the default limit and needs over 3 GB as a document. Set a much lower
+    /// <see cref="GedcomImportOptions.MaxFileSizeBytes"/> for archives from untrusted sources.
+    /// </para>
     /// </remarks>
     /// <param name="gedzipStream">
     /// The archive. It is not disposed. If it is not seekable, <see cref="ZipArchive"/> first copies the whole archive,

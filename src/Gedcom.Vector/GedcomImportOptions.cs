@@ -16,6 +16,11 @@ public class GedcomImportOptions
     /// <see cref="Diagnostics.GedcomDiagnosticCode.FileTooLarge"/> diagnostic.
     /// A file that grows past this size while it is read gives the same result; the read stops at the limit.
     /// </summary>
+    /// <remarks>
+    /// This limits the GEDCOM text, not the memory its document takes. A file of very short lines can take 30 times its
+    /// size or more: 100 MB of them, the default limit, needs over 3 GB. Set a much lower limit for files from
+    /// untrusted sources, above all for GEDZIP archives, where an upload of under 1 MB can unpack to that much text.
+    /// </remarks>
     public long MaxFileSizeBytes { get; set; } = 100 * 1024 * 1024; // 100 MB
 
     /// <summary>

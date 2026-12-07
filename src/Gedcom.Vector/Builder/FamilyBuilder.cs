@@ -38,14 +38,16 @@ public sealed class FamilyBuilder
     }
 
     /// <summary>
-    /// Adds a child. The individual may be added later, or not at all. A null or empty xref, and a child the family already
-    /// has, are ignored. Each <c>@VOID@</c> is kept: it stands for a child without a record.
+    /// Adds a child. The individual may be added later, or not at all. Null, and a child the family already has, are
+    /// ignored. Each <c>@VOID@</c> is kept: it stands for a child without a record.
     /// </summary>
     /// <param name="childXref">The xref of the child.</param>
     /// <returns>This builder.</returns>
+    /// <exception cref="ArgumentException"><paramref name="childXref"/> is malformed.</exception>
     public FamilyBuilder WithChild(string childXref)
     {
-        if (!string.IsNullOrEmpty(childXref) && (GedcomBuilder.IsVoid(childXref) || _knownChildren.Add(childXref)))
+        _root.ThrowIfMalformed(childXref, nameof(childXref));
+        if (childXref is not null && (GedcomBuilder.IsVoid(childXref) || _knownChildren.Add(childXref)))
         {
             _children.Add(childXref);
         }
@@ -56,9 +58,16 @@ public sealed class FamilyBuilder
     /// <summary>Adds several children, each as <see cref="WithChild"/> does.</summary>
     /// <param name="childXrefs">The xrefs of the children; null adds none.</param>
     /// <returns>This builder.</returns>
+    /// <exception cref="ArgumentException">One of <paramref name="childXrefs"/> is malformed; no child is added.</exception>
     public FamilyBuilder WithChildren(params string[] childXrefs)
     {
-        foreach (var childXref in childXrefs ?? [])
+        childXrefs ??= [];
+        foreach (var childXref in childXrefs)
+        {
+            _root.ThrowIfMalformed(childXref, nameof(childXrefs));
+        }
+
+        foreach (var childXref in childXrefs)
         {
             WithChild(childXref);
         }
@@ -101,5 +110,5 @@ public sealed class FamilyBuilder
     }
 
     private static IndividualReference? Refer(string? xref) =>
-        string.IsNullOrEmpty(xref) ? null : new IndividualReference { Xref = xref };
+        xref is null ? null : new IndividualReference { Xref = xref };
 }

@@ -12,7 +12,11 @@ public abstract class GedcomElement
 {
     private List<GedcomExtension>? _extensions;
 
-    /// <summary>Gets or sets the position among the parent's children when read; null for elements created in code.</summary>
+    /// <summary>
+    /// Gets or sets the position among the parent's children, set when read; null when the element has none. An element
+    /// created in code has none unless the code sets it, as <see cref="Builder.GedcomBuilder"/> does for the names and events
+    /// of individuals. Elements are written in this order, and those without one after the others.
+    /// </summary>
     public int? SourceOrder { get; set; }
 
     /// <summary>

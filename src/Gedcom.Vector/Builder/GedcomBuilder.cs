@@ -14,8 +14,12 @@ namespace Gedcom.Vector.Builder;
 /// not be chained: a record builder can be kept, and what it is given before <see cref="Build"/> counts.
 /// </para>
 /// <para>
-/// Empty or white-space text (a name, date, place, title, file path or format) counts as none. Xrefs are given with their
-/// <c>@</c> delimiters, as in <c>@I1@</c>.
+/// Empty or white-space text (a name, date, place, title, file path or format) counts as none.
+/// </para>
+/// <para>
+/// Every xref is given between <c>@</c> signs, as in <c>@I1@</c>, and is checked by the call that receives it. In GEDCOM 7.0
+/// the part between them holds only the letters <c>A</c> to <c>Z</c>, digits and <c>_</c>. In 5.5.1 it holds no white space,
+/// control character or <c>@</c>, and does not start with <c>#</c>. An empty xref is malformed.
 /// </para>
 /// </remarks>
 public sealed class GedcomBuilder
@@ -53,7 +57,7 @@ public sealed class GedcomBuilder
     /// <param name="sex">The sex, or null to leave it out.</param>
     /// <returns>A builder for the individual.</returns>
     /// <exception cref="ArgumentException">
-    /// <paramref name="xref"/> is null, <c>@VOID@</c> or not a valid xref, or a record of any type already has it.
+    /// <paramref name="xref"/> is null, <c>@VOID@</c> or malformed, or a record of any type already has it.
     /// </exception>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="sex"/> is not a defined value.</exception>
     public IndividualBuilder AddIndividual(string xref, string? givenName = null, string? surname = null, Sex? sex = null)
@@ -65,16 +69,22 @@ public sealed class GedcomBuilder
     }
 
     /// <summary>Adds a family.</summary>
-    /// <remarks>The members may be added later, or not at all: a reference to an individual that is not added is kept.</remarks>
+    /// <remarks>
+    /// The members may be added later, or not at all: a reference to an individual that is not added is kept, and so is
+    /// <c>@VOID@</c>.
+    /// </remarks>
     /// <param name="xref">The xref of the new record.</param>
-    /// <param name="husbandXref">The xref of the husband or first partner, or null or empty for none.</param>
-    /// <param name="wifeXref">The xref of the wife or second partner, or null or empty for none.</param>
+    /// <param name="husbandXref">The xref of the husband or first partner, or null for none.</param>
+    /// <param name="wifeXref">The xref of the wife or second partner, or null for none.</param>
     /// <returns>A builder for the family.</returns>
     /// <exception cref="ArgumentException">
-    /// <paramref name="xref"/> is null, <c>@VOID@</c> or not a valid xref, or a record of any type already has it.
+    /// <paramref name="xref"/> is null, <c>@VOID@</c> or malformed, or a record of any type already has it; or
+    /// <paramref name="husbandXref"/> or <paramref name="wifeXref"/> is malformed.
     /// </exception>
     public FamilyBuilder AddFamily(string xref, string? husbandXref = null, string? wifeXref = null)
     {
+        ThrowIfMalformed(husbandXref, nameof(husbandXref));
+        ThrowIfMalformed(wifeXref, nameof(wifeXref));
         var builder = new FamilyBuilder(this, xref, husbandXref, wifeXref);
         Register(xref);
         _families.Add(builder);
@@ -92,7 +102,7 @@ public sealed class GedcomBuilder
     /// <param name="format">The format of the file, or null for none; see <see cref="MultimediaBuilder.WithFormat"/>.</param>
     /// <returns>A builder for the multimedia record.</returns>
     /// <exception cref="ArgumentException">
-    /// <paramref name="xref"/> is null, <c>@VOID@</c> or not a valid xref, or a record of any type already has it.
+    /// <paramref name="xref"/> is null, <c>@VOID@</c> or malformed, or a record of any type already has it.
     /// </exception>
     public MultimediaBuilder AddMultimedia(string xref, string? title = null, string? filePath = null, string? format = null)
     {
@@ -107,6 +117,12 @@ public sealed class GedcomBuilder
     /// <para>
     /// Every individual that a family names gets its link back to the family (<c>FAMS</c> or <c>FAMC</c>). Each call gives a
     /// new document that shares nothing with earlier ones.
+    /// </para>
+    /// <para>
+    /// The names and events of individuals have a <see cref="GedcomElement.SourceOrder"/>, from 0 up, so that they are
+    /// written in call order. A name or event added to the document later without one is written after them, wherever it is
+    /// in its list. To put a new one first, insert it at the start of the list with a lower
+    /// <see cref="GedcomElement.SourceOrder"/>, such as -1.
     /// </para>
     /// <para>
     /// The header holds only what the version requires. In GEDCOM 5.5.1 that includes a source system, <c>Gedcom.Vector</c>,
@@ -160,6 +176,20 @@ public sealed class GedcomBuilder
     /// <summary>Returns whether <paramref name="xref"/> is <c>@VOID@</c>, the pointer to no record.</summary>
     internal static bool IsVoid(string xref) => xref == VoidPointer;
 
+    /// <summary>Throws when <paramref name="xref"/> is not null and is malformed. The message never shows the value, which could be anything.</summary>
+    /// <exception cref="ArgumentException"><paramref name="xref"/> is malformed.</exception>
+    internal void ThrowIfMalformed(string? xref, string parameterName)
+    {
+        if (xref is not null && !IsWellFormed(xref))
+        {
+            throw new ArgumentException(
+                _version == GedcomSpecVersion.Gedcom70
+                    ? "An xref must be like @I1@: between @ signs, with only the letters A to Z, digits and underscores."
+                    : "An xref must be like @I1@: between @ signs, without spaces, control characters or another @, and not starting with #.",
+                parameterName);
+        }
+    }
+
     private static void LinkMembers(Family family, Dictionary<string, Individual> individuals)
     {
         var husband = Find(family.Husband);
@@ -179,8 +209,26 @@ public sealed class GedcomBuilder
             reference?.Xref is { } xref ? individuals.GetValueOrDefault(xref) : null;
     }
 
-    // Names an xref in a message only when it is one: anything else could be record data.
-    private static string Describe(string xref) => DiagnosticArguments.SafeXref(xref) ?? "(not a valid xref)";
+    // Names a well-formed xref in a message, unless it is too long for one.
+    private static string Describe(string xref) => DiagnosticArguments.SafeXref(xref) ?? "(a long xref)";
+
+    private bool IsWellFormed(string xref)
+    {
+        if (!GedcomValueCodec.IsPointer(xref))
+        {
+            return false;
+        }
+
+        foreach (var c in xref.AsSpan(1, xref.Length - 2))
+        {
+            if (_version == GedcomSpecVersion.Gedcom70 ? !(char.IsAsciiLetterUpper(c) || char.IsAsciiDigit(c) || c == '_') : char.IsControl(c))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
 
     // Sets every header line the writer would otherwise add and report, and the HEAD.SOUR and HEAD.SUBM 5.5.1 requires.
     private void AddHeader(GedcomDocument document)
@@ -222,9 +270,10 @@ public sealed class GedcomBuilder
     private void Register(string xref)
     {
         ArgumentNullException.ThrowIfNull(xref);
-        if (IsVoid(xref) || !GedcomValueCodec.IsPointer(xref))
+        ThrowIfMalformed(xref, nameof(xref));
+        if (IsVoid(xref))
         {
-            throw new ArgumentException("The record needs an xref such as @I1@: between @ signs, without spaces, and not @VOID@.", nameof(xref));
+            throw new ArgumentException("A record cannot have the xref @VOID@, which points to no record.", nameof(xref));
         }
 
         if (!_xrefs.Add(xref))

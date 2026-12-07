@@ -279,10 +279,10 @@ public class GedcomBuilderTests
     public void WithChildAndWithChildrenIgnoreMissingAndRepeatedChildren()
     {
         var family = new GedcomBuilder()
-            .AddFamily("@F1@", "", "")
+            .AddFamily("@F1@", null, null)
                 .WithChild("@I3@")
                 .WithChild(null!)
-                .WithChildren("@I4@", null!, "@I3@", "", "@I5@")
+                .WithChildren("@I4@", null!, "@I3@", "@I5@")
                 .WithChildren(null!)
             .Build().Families[0];
 
@@ -375,7 +375,6 @@ public class GedcomBuilderTests
     [InlineData("@I9@")]
     [InlineData("@M1@")]
     [InlineData("@VOID@")]
-    [InlineData("")]
     public void LinkToAnUnknownXrefThrows(string target)
     {
         var builder = new GedcomBuilder().AddMultimedia("@M1@", "Secret title").LinkTo(target);
@@ -421,26 +420,111 @@ public class GedcomBuilderTests
 
     [Theory]
     [InlineData(null)]
-    [InlineData("")]
     [InlineData("@VOID@")]
-    [InlineData("John Smith")]
-    [InlineData("@I 1@")]
-    public void AnUnusableXrefThrowsAndIsNotShown(string? xref)
+    public void ANewRecordNeedsAnXrefOfItsOwn(string? xref)
     {
         var builder = new GedcomBuilder();
 
-        var exceptions = new ArgumentException[]
-        {
-            Assert.ThrowsAny<ArgumentException>(() => builder.AddIndividual(xref!)),
-            Assert.ThrowsAny<ArgumentException>(() => builder.AddFamily(xref!)),
-            Assert.ThrowsAny<ArgumentException>(() => builder.AddMultimedia(xref!)),
-        };
+        Assert.Equal("xref", Assert.ThrowsAny<ArgumentException>(() => builder.AddIndividual(xref!)).ParamName);
+        Assert.Equal("xref", Assert.ThrowsAny<ArgumentException>(() => builder.AddFamily(xref!)).ParamName);
+        Assert.Equal("xref", Assert.ThrowsAny<ArgumentException>(() => builder.AddMultimedia(xref!)).ParamName);
+    }
 
-        Assert.All(exceptions, e =>
+    [Theory]
+    [InlineData(V551, "")]
+    [InlineData(V551, "I1")]
+    [InlineData(V551, "@@")]
+    [InlineData(V551, "@I1")]
+    [InlineData(V551, "@#I1@")]
+    [InlineData(V551, "@I@1@")]
+    [InlineData(V551, "John Smith")]
+    [InlineData(V551, "@John Smith@")]
+    [InlineData(V551, "@I\u00011@")]
+    [InlineData(V551, "@I\u007F1@")]
+    [InlineData(V70, "")]
+    [InlineData(V70, "I1")]
+    [InlineData(V70, "@@")]
+    [InlineData(V70, "@I1")]
+    [InlineData(V70, "@I@1@")]
+    [InlineData(V70, "@John Smith@")]
+    [InlineData(V70, "@I\u00011@")]
+    [InlineData(V70, "@i1@")]
+    [InlineData(V70, "@I-1@")]
+    [InlineData(V70, "@\u00C91@")]
+    [InlineData(V70, "@I\u06611@")]
+    public void AMalformedXrefThrowsFromTheCallThatGetsItAndIsNotShown(GedcomSpecVersion version, string xref)
+    {
+        var builder = new GedcomBuilder(version);
+        var family = builder.AddFamily("@F1@");
+        var media = builder.AddMultimedia("@M1@");
+
+        AssertRejected("xref", () => builder.AddIndividual(xref));
+        AssertRejected("xref", () => builder.AddFamily(xref));
+        AssertRejected("xref", () => builder.AddMultimedia(xref));
+        AssertRejected("husbandXref", () => builder.AddFamily("@F2@", xref));
+        AssertRejected("wifeXref", () => builder.AddFamily("@F2@", "@I1@", xref));
+        AssertRejected("childXref", () => family.WithChild(xref));
+        AssertRejected("childXrefs", () => family.WithChildren("@I1@", xref));
+        AssertRejected("xref", () => media.LinkTo(xref));
+
+        // A rejected call changes nothing.
+        var document = builder.Build();
+        Assert.Empty(document.Individuals);
+        Assert.Empty(Assert.Single(document.Families).Children);
+        Assert.Single(document.Multimedia);
+
+        void AssertRejected(string parameter, Action call)
         {
-            Assert.Equal("xref", e.ParamName);
-            Assert.DoesNotContain("John Smith", e.Message, StringComparison.Ordinal);
-        });
+            var exception = Assert.ThrowsAny<ArgumentException>(call);
+            Assert.Equal(parameter, exception.ParamName);
+
+            // The message has @I1@ as an example, so that is taken out first.
+            var value = xref.Trim('@');
+            if (value.Length > 0)
+            {
+                Assert.DoesNotContain(value, exception.Message.Replace("@I1@", "", StringComparison.Ordinal), StringComparison.Ordinal);
+            }
+        }
+    }
+
+    [Theory]
+    [InlineData(V70, "@A_Z09@")]
+    [InlineData(V70, "@_@")]
+    [InlineData(V70, "@1@")]
+    [InlineData(V551, "@i-1:\u00E9@")]
+    public void EveryCallTakesAWellFormedXref(GedcomSpecVersion version, string xref)
+    {
+        var document = new GedcomBuilder(version)
+            .AddIndividual(xref)
+            .AddFamily("@F1@", xref, xref).WithChild(xref)
+            .AddMultimedia("@M1@").LinkTo(xref)
+            .Build();
+
+        WriterTestHelper.WriteAndReread(document);
+        Assert.Single(document.Individuals[0].Media);
+    }
+
+    [Fact]
+    public void AVoidFamilyMemberIsKept()
+    {
+        var family = new GedcomBuilder().AddFamily("@F1@", "@VOID@", "@VOID@").Build().Families[0];
+
+        Assert.Equal("@VOID@", family.Husband?.Xref);
+        Assert.Equal("@VOID@", family.Wife?.Xref);
+    }
+
+    [Fact]
+    public void ALowerSourceOrderPutsANewNameAndEventFirst()
+    {
+        var document = new GedcomBuilder().AddIndividual("@I1@", "John").WithBirth("1900").Build();
+        var individual = document.Individuals[0];
+        individual.Names.Insert(0, new PersonalName { Value = "Jack", SourceOrder = -1 });
+        individual.Events.Insert(0, new IndividualEvent { Kind = IndividualEventKind.Birth, Occurred = true, SourceOrder = -1 });
+
+        var (_, _, reread) = WriterTestHelper.WriteAndReread(document);
+
+        Assert.Equal(["Jack", "John"], reread.Individuals[0].Names.Select(n => n.Value));
+        Assert.Equal([true, false], reread.Individuals[0].Events.Select(e => e.Occurred));
     }
 
     [Fact]
@@ -540,7 +624,7 @@ public class GedcomBuilderTests
         var jane = document.Individuals[1];
         var bobby = document.Individuals[2];
 
-        Assert.Equal([bobby], tree.ChildrenOf(john));
+        Assert.Equal(document.Individuals.Skip(2), tree.ChildrenOf(john));
         Assert.Equal([jane], tree.SpousesOf(john));
         Assert.Equal([john, jane], tree.ParentsOf(bobby));
         Assert.Equal([document.Multimedia[0]], tree.MediaFor("@F1@"));
@@ -560,11 +644,20 @@ public class GedcomBuilderTests
                 .WithBirth("ABT 1905")
                 .WithDeath(null)
             .AddIndividual("@I3@", "Bobby", null, Sex.Unknown)
+            .AddIndividual("@I4@", "Ann", "Doe")
+                .WithSex(Sex.Female)
+            .AddIndividual("@I5@", null, "Doe")
             .AddFamily("@F1@", "@I1@", "@I2@")
                 .WithMarriage("1 JUN 1925", "Chicago, USA")
                 .WithChild("@I3@")
+                .WithChildren("@I4@", "@I5@")
             .AddMultimedia("@M1@", "Family Portrait", "portrait.jpg", "jpg")
                 .LinkTo("@F1@")
+                .LinkTo("@I1@")
+            .AddMultimedia("@M2@")
+                .WithTitle("Will")
+                .WithFilePath("will.pdf")
+                .WithFormat("pdf")
                 .LinkTo("@I1@");
         return builder;
     }

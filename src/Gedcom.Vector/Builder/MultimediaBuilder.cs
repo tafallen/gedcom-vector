@@ -64,8 +64,10 @@ public sealed class MultimediaBuilder
     /// </summary>
     /// <param name="xref">The xref of the individual or family.</param>
     /// <returns>This builder.</returns>
+    /// <exception cref="ArgumentException"><paramref name="xref"/> is malformed.</exception>
     public MultimediaBuilder LinkTo(string xref)
     {
+        _root.ThrowIfMalformed(xref, nameof(xref));
         if (xref is not null && _knownTargets.Add(xref))
         {
             _targets.Add(xref);

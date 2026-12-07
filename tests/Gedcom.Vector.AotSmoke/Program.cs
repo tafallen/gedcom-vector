@@ -1,309 +1,353 @@
 using System.Globalization;
-using System.IO.Compression;
 using System.Text;
 
 using Gedcom.Vector;
+using Gedcom.Vector.Diagnostics;
 using Gedcom.Vector.Gedzip;
 using Gedcom.Vector.Model;
 using Gedcom.Vector.Parsing;
 using Gedcom.Vector.Writing;
 
-const int ExitUsage = 2;
-const int ExitUnreadable = 3;
-const int ExitUnknownExtension = 4;
-const int ExitRoundTrip = 5;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 
-if (args.Length < 2 || args.Length > 4 || (args.Length == 3 && args[2] != "--structures" && args[2] != "--model"))
+// Nothing this app prints holds a value, a name or a path: only counts, codes, enum names, derived numbers and, for a
+// failure, the exception type (a message can hold a path or a value).
+const int ExitOk = 0;
+const int ExitUsage = 1;
+const int ExitRead = 2;
+const int ExitWrite = 3;
+const int ExitSelfCheck = 4;
+
+if (args.Length < 2)
 {
     return Usage();
 }
 
 string input = args[0];
 string output = args[1];
+string? configFile = null;
 GedcomSpecVersion? target = null;
-bool structuresMode = args.Length == 3 && args[2] == "--structures";
-bool modelMode = args.Length == 3 && args[2] == "--model";
+bool structuresMode = false;
+bool modelMode = false;
 
-if (args.Length == 4)
+switch (args[2..])
 {
-    if (args[2] != "--target")
-    {
+    case []:
+        break;
+    case ["--target", "5.5.1"]:
+        target = GedcomSpecVersion.Gedcom551;
+        break;
+    case ["--target", "7.0"]:
+        target = GedcomSpecVersion.Gedcom70;
+        break;
+    case ["--config", var file]:
+        configFile = file;
+        break;
+    case ["--structures"]:
+        structuresMode = true;
+        break;
+    case ["--model"]:
+        modelMode = true;
+        break;
+    default:
         return Usage();
-    }
-
-    switch (args[3])
-    {
-        case "5.5.1":
-            target = GedcomSpecVersion.Gedcom551;
-            break;
-        case "7.0":
-            target = GedcomSpecVersion.Gedcom70;
-            break;
-        default:
-            return Usage();
-    }
 }
 
-string extension = Path.GetExtension(input);
-bool isGedzip = string.Equals(extension, ".gdz", StringComparison.OrdinalIgnoreCase);
-if (!isGedzip && !string.Equals(extension, ".ged", StringComparison.OrdinalIgnoreCase))
+bool gedzipInput = HasExtension(input, ".gdz");
+bool gedzipOutput = HasExtension(output, ".gdz");
+if (!gedzipInput && !HasExtension(input, ".ged"))
 {
-    await Console.Error.WriteLineAsync("Unknown input extension '" + extension + "'; expected .ged or .gdz.");
-    return ExitUnknownExtension;
+    return Usage();
 }
 
 if (structuresMode || modelMode)
 {
-    if (isGedzip)
+    if (gedzipInput || gedzipOutput)
     {
-        await Console.Error.WriteLineAsync((structuresMode ? "--structures" : "--model") + " reads .ged input only.");
-        return ExitUnknownExtension;
+        return Usage();
     }
 
-    return structuresMode ? await RunStructuresAsync(input, output) : await RunModelAsync(input, output);
+    return structuresMode ? RunStructures(input, output) : RunModel(input, output);
 }
 
-GedcomDocument result;
-try
+// A GEDZIP always holds 7.0.
+if (gedzipOutput && target == GedcomSpecVersion.Gedcom551)
 {
-    var importAdapter = new GedcomImportAdapter();
-    using var inputStream = new FileStream(input, FileMode.Open, FileAccess.Read, FileShare.Read);
-    result = isGedzip
-        ? GedzipAdapter.ParseGedzip(inputStream, importAdapter)
-        : importAdapter.Parse(inputStream);
-}
-catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException)
-{
-    await Console.Error.WriteLineAsync("Cannot read input '" + input + "': " + ex.Message);
-    return ExitUnreadable;
+    return Usage();
 }
 
-GedcomWriteResult written;
-try
+return Run(input, output, gedzipInput, gedzipOutput, target, configFile);
+
+static bool HasExtension(string path, string extension) =>
+    string.Equals(Path.GetExtension(path), extension, StringComparison.OrdinalIgnoreCase);
+
+static int Usage()
 {
-    using var outputStream = new FileStream(output, FileMode.Create, FileAccess.Write, FileShare.None);
-    var writer = new GedcomExportWriter();
-    if (isGedzip)
-    {
-        // A GEDZIP always holds 7.0, whatever the target.
-        written = GedzipAdapter.CreateGedzip(result, writer, outputStream);
-    }
-    else
-    {
-        written = writer.Write(result, outputStream, new GedcomWriteOptions { TargetVersion = target });
-    }
-}
-catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-{
-    await Console.Error.WriteLineAsync("Cannot write output '" + output + "': " + ex.Message);
+    Console.Error.WriteLine("Usage: Gedcom.Vector.AotSmoke <in> <out> [--target 5.5.1|7.0 | --structures | --model | --config <file>]");
+    Console.Error.WriteLine("<in> is .ged or .gdz. An <out> that ends in .gdz gets a GEDZIP, which is always 7.0. --structures and --model take no .gdz.");
     return ExitUsage;
 }
 
-var summary = new StringBuilder();
-AppendLine(summary, "SourceVersion", result.SourceVersion.ToString());
-AppendCount(summary, "Individuals", result.Individuals.Count);
-AppendCount(summary, "Families", result.Families.Count);
-AppendCount(summary, "Multimedia", result.Multimedia.Count);
-AppendCount(summary, "ExtensionRecords", result.ExtensionRecords.Count);
-AppendCount(summary, "ReadDiagnostics", result.Diagnostics.Count);
-foreach (var diagnostic in result.Diagnostics)
+static int Fail(int exitCode, string what, Exception exception)
 {
-    AppendLine(summary, "ReadDiagnostic", "GV" + ((int)diagnostic.Code).ToString(CultureInfo.InvariantCulture));
+    Console.Error.WriteLine(what + ": " + exception.GetType().Name);
+    return exitCode;
 }
 
-AppendCount(summary, "WriteDiagnostics", written.Diagnostics.Count);
-foreach (var diagnostic in written.Diagnostics)
+// The public API: GedcomImportAdapter, GedcomExportWriter and GedzipAdapter, created directly or, with a
+// configuration file, resolved from a container that AddGedcomImport set up.
+static int Run(string input, string output, bool gedzipInput, bool gedzipOutput, GedcomSpecVersion? target, string? configFile)
 {
-    AppendLine(summary, "WriteDiagnostic", "GV" + ((int)diagnostic.Code).ToString(CultureInfo.InvariantCulture));
+    var summary = new StringBuilder();
+    IGedcomImportAdapter reader = new GedcomImportAdapter();
+    IGedcomExportWriter writer = new GedcomExportWriter();
+    ServiceProvider? provider = null;
+    try
+    {
+        if (configFile is not null)
+        {
+            try
+            {
+                using var json = File.OpenRead(configFile);
+                var configuration = new ConfigurationBuilder().AddJsonStream(json).Build();
+                var services = new ServiceCollection();
+                services.AddGedcomImport(configuration);
+                provider = services.BuildServiceProvider();
+                var options = provider.GetRequiredService<IOptions<GedcomImportOptions>>().Value;
+                reader = provider.GetRequiredService<IGedcomImportAdapter>();
+                writer = provider.GetRequiredService<IGedcomExportWriter>();
+                AppendLine(summary, "MaxFileSizeBytes", options.MaxFileSizeBytes.ToString(CultureInfo.InvariantCulture));
+                AppendLine(summary, "MaxDiagnostics", options.MaxDiagnostics.ToString(CultureInfo.InvariantCulture));
+            }
+            catch (Exception ex)
+            {
+                return Fail(ExitRead, "Cannot use the configuration", ex);
+            }
+        }
+
+        GedcomDocument document;
+        try
+        {
+            using var stream = OpenInput(input);
+            document = gedzipInput ? GedzipAdapter.ParseGedzip(stream, reader) : reader.Parse(stream);
+        }
+        catch (Exception ex)
+        {
+            return Fail(ExitRead, "Cannot read the input", ex);
+        }
+
+        // The adapter reports a file over the size limit and reads nothing of it.
+        foreach (var diagnostic in document.Diagnostics)
+        {
+            if (diagnostic.Code == GedcomDiagnosticCode.FileTooLarge)
+            {
+                Console.Error.WriteLine("Cannot read the input: " + CodeText(diagnostic.Code));
+                return ExitRead;
+            }
+        }
+
+        GedcomWriteResult written;
+        try
+        {
+            using var buffer = new MemoryStream();
+            written = gedzipOutput
+                ? GedzipAdapter.CreateGedzip(document, writer, buffer)
+                : writer.Write(document, buffer, new GedcomWriteOptions { TargetVersion = target });
+            WriteOutput(output, buffer.ToArray());
+        }
+        catch (Exception ex)
+        {
+            return Fail(ExitWrite, "Cannot write the output", ex);
+        }
+
+        AppendRecordCounts(summary, document);
+        AppendCodes(summary, "ReadDiagnostic", document.Diagnostics);
+        AppendCodes(summary, "WriteDiagnostic", written.Diagnostics);
+        if (written.Conversion is { } conversion)
+        {
+            AppendLine(summary, "Conversion", conversion.From + " to " + conversion.To);
+            AppendCount(summary, "ConversionEntry", conversion.Entries.Count);
+            foreach (var entry in conversion.Entries)
+            {
+                AppendLine(summary, "ConversionEntry", CodeText(entry.Code) + " " + entry.Action);
+            }
+
+            AppendCodes(summary, "ConversionDiagnostic", conversion.Diagnostics);
+        }
+
+        Print(summary);
+        return ExitOk;
+    }
+    finally
+    {
+        provider?.Dispose();
+    }
 }
 
-using (var stdout = Console.OpenStandardOutput())
-{
-    byte[] bytes = new UTF8Encoding(false).GetBytes(summary.ToString());
-    stdout.Write(bytes, 0, bytes.Length);
-}
-
-return 0;
-
-static void AppendLine(StringBuilder sb, string key, string value) =>
-    sb.Append(key).Append('=').Append(value).Append('\n');
-
-static async Task<int> RunStructuresAsync(string input, string output)
+// The raw reader, through internals: the level-0 records with the model mapper off, and their text round trip.
+static int RunStructures(string input, string output)
 {
     GedcomDocument document;
     try
     {
-        using var inputStream = new FileStream(input, FileMode.Open, FileAccess.Read, FileShare.Read);
-        // Structures mode compares the raw level-0 records, so the model mapper is off.
-        document = GedcomDocumentReader.Read(inputStream, new GedcomReadOptions { MapModel = false }).Document;
+        using var stream = OpenInput(input);
+        document = GedcomDocumentReader.Read(stream, new GedcomReadOptions { MapModel = false }).Document;
     }
-    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+    catch (Exception ex)
     {
-        await Console.Error.WriteLineAsync("Cannot read input '" + input + "': " + ex.Message);
-        return ExitUnreadable;
+        return Fail(ExitRead, "Cannot read the input", ex);
     }
 
-    var text = new StringBuilder();
     var recordTexts = new List<string>(document.ExtensionRecords.Count);
+    try
+    {
+        foreach (var record in document.ExtensionRecords)
+        {
+            recordTexts.Add(record.Structure.ToGedcomText(document.SourceVersion));
+        }
+
+        WriteOutput(output, new UTF8Encoding(false).GetBytes(string.Concat(recordTexts)));
+    }
+    catch (Exception ex)
+    {
+        return Fail(ExitWrite, "Cannot write the output", ex);
+    }
+
     long structures = 0;
     var pending = new Stack<GedcomStructure>();
     foreach (var record in document.ExtensionRecords)
     {
-        var recordText = record.Structure.ToGedcomText(document.SourceVersion);
-        recordTexts.Add(recordText);
-        text.Append(recordText);
         pending.Push(record.Structure);
         while (pending.Count > 0)
         {
-            var node = pending.Pop();
             structures++;
-            foreach (var child in node.ChildSpan)
+            foreach (var child in pending.Pop().ChildSpan)
             {
                 pending.Push(child);
             }
         }
     }
 
-    try
-    {
-        File.WriteAllBytes(output, new UTF8Encoding(false).GetBytes(text.ToString()));
-    }
-    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-    {
-        await Console.Error.WriteLineAsync("Cannot write output '" + output + "': " + ex.Message);
-        return ExitUsage;
-    }
-
-    // Re-parse each record's text; only the first failing record index is printed, never a value.
+    // Re-parse each record's text; only the index of the first record that fails is printed.
     string roundTrip = "ok";
-    for (int i = 0; i < recordTexts.Count; i++)
+    for (int i = 0; i < recordTexts.Count && roundTrip == "ok"; i++)
     {
-        bool same;
+        string failed = "failed " + i.ToString(CultureInfo.InvariantCulture);
         try
         {
-            same = SameStructure(document.ExtensionRecords[i].Structure, GedcomStructure.ParseGedcomText(recordTexts[i], document.SourceVersion));
+            if (!SameStructure(document.ExtensionRecords[i].Structure, GedcomStructure.ParseGedcomText(recordTexts[i], document.SourceVersion)))
+            {
+                roundTrip = failed;
+            }
         }
-        catch (FormatException)
+        catch (Exception ex)
         {
-            same = false;
-        }
-
-        if (!same)
-        {
-            roundTrip = "failed " + i.ToString(CultureInfo.InvariantCulture);
-            break;
+            Fail(ExitSelfCheck, "Round trip failed", ex);
+            roundTrip = failed;
         }
     }
 
     var summary = new StringBuilder();
     AppendLine(summary, "SourceVersion", document.SourceVersion.ToString());
-    AppendLine(summary, "Records", document.ExtensionRecords.Count.ToString(CultureInfo.InvariantCulture));
+    AppendCount(summary, "Records", document.ExtensionRecords.Count);
     AppendLine(summary, "Structures", structures.ToString(CultureInfo.InvariantCulture));
-    AppendLine(summary, "Diagnostics", document.Diagnostics.Count.ToString(CultureInfo.InvariantCulture));
-    foreach (var diagnostic in document.Diagnostics)
-    {
-        string line = diagnostic.Line is { } n ? "line " + n.ToString(CultureInfo.InvariantCulture) : "line -";
-        AppendLine(summary, "Diagnostic", "GV" + ((int)diagnostic.Code).ToString(CultureInfo.InvariantCulture) + " " + line);
-    }
-
+    AppendCodes(summary, "ReadDiagnostic", document.Diagnostics);
     AppendLine(summary, "RoundTrip", roundTrip);
-
-    using var stdout = Console.OpenStandardOutput();
-    byte[] bytes = new UTF8Encoding(false).GetBytes(summary.ToString());
-    stdout.Write(bytes, 0, bytes.Length);
-    return 0;
+    Print(summary);
+    return roundTrip == "ok" ? ExitOk : ExitSelfCheck;
 }
 
-static async Task<int> RunModelAsync(string input, string output)
+// The model, through internals: what the dates and ages parse to, and the same-version export, which is the output file.
+static int RunModel(string input, string output)
 {
+    var summary = new StringBuilder();
     GedcomDocument document;
     try
     {
-        using var inputStream = new FileStream(input, FileMode.Open, FileAccess.Read, FileShare.Read);
-        document = GedcomDocumentReader.Read(inputStream, new GedcomReadOptions { MapModel = true }).Document;
-    }
-    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-    {
-        await Console.Error.WriteLineAsync("Cannot read input '" + input + "': " + ex.Message);
-        return ExitUnreadable;
-    }
+        using var stream = OpenInput(input);
+        document = ReadModel(stream);
 
-    var text = new StringBuilder();
-
-    // One line per individual and family event in document order: date kind, whether the
-    // first calendar is known ('?' for an extension calendar, '-' when there is no date value), the sort range
-    // bounds and the age kind. Derived numbers and kinds only, never Raw.
-    foreach (var record in document.Individuals)
-    {
-        foreach (var item in record.Events)
+        // One line per individual and family event in document order. Dates and ages are parsed on first use.
+        foreach (var record in document.Individuals)
         {
-            AppendDate(text, item.Detail.Date, AgeKind(item.Age));
+            foreach (var item in record.Events)
+            {
+                AppendDate(summary, item.Detail.Date, AgeKind(item.Age));
+            }
         }
-    }
 
-    foreach (var record in document.Families)
-    {
-        foreach (var item in record.Events)
+        foreach (var record in document.Families)
         {
-            AppendDate(text, item.Detail.Date, AgeKind(item.HusbandAge) + "," + AgeKind(item.WifeAge));
-        }
-    }
-
-    // The same-version export is the output file. It is read back and exported again, and the two exports must be
-    // byte-identical (a first export may reorder substructures; the second must be stable).
-    byte[] first;
-    string roundTrip = "ok";
-    try
-    {
-        first = Export(document);
-        using var again = new MemoryStream(first, writable: false);
-        byte[] second = Export(GedcomDocumentReader.Read(again, new GedcomReadOptions { MapModel = true }).Document);
-        if (!first.AsSpan().SequenceEqual(second))
-        {
-            roundTrip = "failed";
+            foreach (var item in record.Events)
+            {
+                AppendDate(summary, item.Detail.Date, AgeKind(item.HusbandAge) + "," + AgeKind(item.WifeAge));
+            }
         }
     }
     catch (Exception ex)
     {
-        // Report the exception type only, never its message (it can name a value).
-        await Console.Error.WriteLineAsync("Export failed: " + ex.GetType().Name);
-        return ExitRoundTrip;
+        return Fail(ExitRead, "Cannot read the input", ex);
     }
 
+    byte[] first;
     try
     {
-        File.WriteAllBytes(output, first);
+        first = Export(document);
+        WriteOutput(output, first);
     }
-    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+    catch (Exception ex)
     {
-        await Console.Error.WriteLineAsync("Cannot write output '" + output + "': " + ex.Message);
-        return ExitUsage;
+        return Fail(ExitWrite, "Cannot write the output", ex);
     }
 
-    var summary = new StringBuilder(text.ToString());
-    AppendLine(summary, "SourceVersion", document.SourceVersion.ToString());
-    AppendCount(summary, "Individuals", document.Individuals.Count);
-    AppendCount(summary, "Families", document.Families.Count);
-    AppendCount(summary, "Sources", document.Sources.Count);
-    AppendCount(summary, "Repositories", document.Repositories.Count);
-    AppendCount(summary, "SharedNotes", document.SharedNotes.Count);
-    AppendCount(summary, "Multimedia", document.Multimedia.Count);
-    AppendCount(summary, "Submitters", document.Submitters.Count);
-    AppendCount(summary, "Submission", document.Submission is null ? 0 : 1);
-    AppendCount(summary, "ExtensionRecords", document.ExtensionRecords.Count);
-    foreach (var diagnostic in document.Diagnostics)
+    // The export is read back and exported again, and the two must be byte-identical (a first export may reorder
+    // substructures; the second must be stable).
+    string roundTrip = "failed";
+    try
     {
-        string line = diagnostic.Line is { } n ? " line " + n.ToString(CultureInfo.InvariantCulture) : "";
-        AppendLine(summary, "Diagnostic", "GV" + ((int)diagnostic.Code).ToString(CultureInfo.InvariantCulture) + line);
+        using var again = new MemoryStream(first, writable: false);
+        if (first.AsSpan().SequenceEqual(Export(ReadModel(again))))
+        {
+            roundTrip = "ok";
+        }
+    }
+    catch (Exception ex)
+    {
+        Fail(ExitSelfCheck, "Round trip failed", ex);
     }
 
+    AppendRecordCounts(summary, document);
+    AppendCodes(summary, "ReadDiagnostic", document.Diagnostics);
     AppendLine(summary, "RoundTrip", roundTrip);
-
-    using var stdout = Console.OpenStandardOutput();
-    byte[] bytes = new UTF8Encoding(false).GetBytes(summary.ToString());
-    stdout.Write(bytes, 0, bytes.Length);
-    return roundTrip == "ok" ? 0 : ExitRoundTrip;
+    Print(summary);
+    return roundTrip == "ok" ? ExitOk : ExitSelfCheck;
 }
+
+static FileStream OpenInput(string path) => new(path, FileMode.Open, FileAccess.Read, FileShare.Read);
+
+// The bytes are complete before the file is opened, so only a failing disk can cut the file short, and then it is
+// deleted. A file that cannot be opened is left as it is.
+static void WriteOutput(string path, byte[] bytes)
+{
+    var stream = new FileStream(path, FileMode.Create, FileAccess.Write, FileShare.None);
+    try
+    {
+        using (stream)
+        {
+            stream.Write(bytes);
+        }
+    }
+    catch
+    {
+        File.Delete(path);
+        throw;
+    }
+}
+
+static GedcomDocument ReadModel(Stream stream) =>
+    GedcomDocumentReader.Read(stream, new GedcomReadOptions { MapModel = true }).Document;
 
 static byte[] Export(GedcomDocument document)
 {
@@ -312,11 +356,49 @@ static byte[] Export(GedcomDocument document)
     return stream.ToArray();
 }
 
+static void Print(StringBuilder summary)
+{
+    using var stdout = Console.OpenStandardOutput();
+    stdout.Write(new UTF8Encoding(false).GetBytes(summary.ToString()));
+}
+
+static void AppendLine(StringBuilder sb, string key, string value) =>
+    sb.Append(key).Append('=').Append(value).Append('\n');
+
 static void AppendCount(StringBuilder sb, string list, int count) =>
     AppendLine(sb, "Count", list + " " + count.ToString(CultureInfo.InvariantCulture));
 
+static void AppendRecordCounts(StringBuilder sb, GedcomDocument document)
+{
+    AppendLine(sb, "SourceVersion", document.SourceVersion.ToString());
+    AppendCount(sb, "Individuals", document.Individuals.Count);
+    AppendCount(sb, "Families", document.Families.Count);
+    AppendCount(sb, "Sources", document.Sources.Count);
+    AppendCount(sb, "Repositories", document.Repositories.Count);
+    AppendCount(sb, "SharedNotes", document.SharedNotes.Count);
+    AppendCount(sb, "Multimedia", document.Multimedia.Count);
+    AppendCount(sb, "Submitters", document.Submitters.Count);
+    AppendCount(sb, "Submission", document.Submission is null ? 0 : 1);
+    AppendCount(sb, "ExtensionRecords", document.ExtensionRecords.Count);
+}
+
+// The count, then one line per diagnostic in the order raised, with its line number when it has one.
+static void AppendCodes(StringBuilder sb, string key, IReadOnlyCollection<GedcomDiagnostic> diagnostics)
+{
+    AppendCount(sb, key, diagnostics.Count);
+    foreach (var diagnostic in diagnostics)
+    {
+        string line = diagnostic.Line is { } n ? " line " + n.ToString(CultureInfo.InvariantCulture) : "";
+        AppendLine(sb, key, CodeText(diagnostic.Code) + line);
+    }
+}
+
+static string CodeText(GedcomDiagnosticCode code) => "GV" + ((int)code).ToString(CultureInfo.InvariantCulture);
+
 static string AgeKind(GedcomAge? age) => age is null ? "-" : age.Kind.ToString();
 
+// The date kind, whether the first calendar is known ('?' for an extension calendar, '-' when there is no date value),
+// the bounds of the sort range and the age kinds; never the raw text.
 static void AppendDate(StringBuilder sb, GedcomDate? date, string ages)
 {
     var range = date?.SortRange;
@@ -351,10 +433,4 @@ static bool SameStructure(GedcomStructure expected, GedcomStructure actual)
     }
 
     return true;
-}
-
-static int Usage()
-{
-    Console.Error.WriteLine("Usage: Gedcom.Vector.AotSmoke <input> <output> [--target 5.5.1|7.0 | --structures | --model]");
-    return ExitUsage;
 }

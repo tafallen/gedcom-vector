@@ -279,6 +279,16 @@ dotnet run -c Release --project tests/Gedcom.Vector.Benchmarks -- --filter *
 | :--- | :--- | :--- | :--- |
 | `MaxFileSizeBytes` | `long` | `52428800` (50 MB) | Maximum allowed GEDCOM file size limit in bytes |
 
+### Native AOT
+
+The library is trimming and Native AOT compatible, including `AddGedcomImport(configuration)`. CI publishes `tests/Gedcom.Vector.AotSmoke` with Native AOT and with the JIT, on Linux and Windows, and fails on an IL warning or on any difference in output. To run the same check locally:
+
+```bash
+pwsh tools/Compare-AotJit.ps1 -Rid win-x64
+```
+
+On Windows, a local AOT publish needs the Visual Studio C++ build tools and `vswhere.exe` on `PATH`. It is in `C:\Program Files (x86)\Microsoft Visual Studio\Installer`.
+
 ### Diagnostics (2.0 preview)
 
 Each `GedcomDiagnostic` has a `Code`, a `Severity` (`Info`, `Warning`, `Error`), the source `Line`, the `RecordXref` and the `TagPath`. Messages never include a value from the file, so diagnostics of private trees are safe to log. Codes are grouped by stage: 1xxx line syntax, 2xxx file structure, 3xxx model mapping (unmodelled tags, cardinality, dangling or mistyped pointers, unparsed or misplaced dates, times and ages), 4xxx writing, 9xxx limits.

@@ -4,16 +4,31 @@
 Runs the smoke app as a Native AOT binary and as a JIT binary over a corpus and fails on any difference.
 
 .DESCRIPTION
-Publishes tests/Gedcom.Vector.AotSmoke twice: once with PublishAot=true into artifacts/aot (the publish log is
-scanned and any "warning ILnnnn" fails the run) and once with PublishAot=false into artifacts/jit. It then runs both
-binaries over every selected file in each corpus directory for each export target (none, 5.5.1, 7.0), runs the new
-pipeline (--structures) and the model mapper (--model) over every .ged file, plus four failure-path checks (a missing input must exit 3, a .txt
-input must exit 4, a .gdz input in --structures or --model mode must exit 4). For every run the exit code, the stdout
-summary and the bytes of the output file (compared by SHA-256) must be identical between the two binaries. A corpus
-file must also exit 0, a --structures run must print RoundTrip=ok (every record's text re-parses to the same
-structure), and a --model run must print RoundTrip=ok (the same-version export, read back and exported again, is
-byte-identical; the output file is that export). One line per comparison is printed (file name, target, match or DIFF); file contents are never
-printed. stderr must also be identical. The script exits 0 only if everything matches and the AOT publish logged no IL warnings.
+Publishes tests/Gedcom.Vector.AotSmoke twice: once with PublishAot=true into artifacts/aot and once with
+PublishAot=false into artifacts/jit. Any "warning ILnnnn" in a publish log fails the run. Each publish restores and
+builds in its own folder (artifacts/build/aot and artifacts/build/jit), so the two never share an obj or bin folder
+and the folders of the normal build are not touched.
+
+Both binaries then run over:
+- every selected file in each corpus directory, for each export target (none, 5.5.1, 7.0);
+- every selected .ged file with --structures (the raw reader) and --model (the typed model and its export);
+- the smoke corpus GEDZIP, for each export target, and as the source of a new GEDZIP;
+- --config, which sets the library up through dependency injection: the configured limits must appear in stdout, and
+  a size limit below the file's size must stop the read;
+- the failure paths: bad arguments (exit 1), input or configuration that cannot be read (exit 2) and output that
+  cannot be written (exit 3).
+
+For every run the exit code, stdout, stderr and the bytes of the output file (compared by SHA-256) must be identical
+between the two binaries, and the exit code must be the expected one. A --structures run must print RoundTrip=ok
+(every record's text re-parses to the same structure), and so must a --model run (the same-version export, read back
+and exported again, is byte-identical). A run that fails must leave no output file, and no run may print its input's
+file name.
+
+One line per comparison is printed (file name, mode, match or DIFF); file contents are never printed. The script
+exits 0 only if everything matches and neither publish logged an IL warning.
+
+A local Native AOT publish on Windows needs the Visual Studio C++ build tools, and vswhere.exe on PATH (it is in
+"C:\Program Files (x86)\Microsoft Visual Studio\Installer").
 
 .PARAMETER Rid
 Runtime identifier to publish for, for example linux-x64 or win-x64.
@@ -63,7 +78,8 @@ function Fail([string]$message) {
 }
 
 function Invoke-Publish([string]$label, [string[]]$extraArgs, [string]$outDir) {
-    $publishArgs = @('publish', $project, '-c', 'Release', '-r', $Rid, '-o', $outDir, '-nologo') + $extraArgs
+    $publishArgs = @('publish', $project, '-c', 'Release', '-r', $Rid, '-o', $outDir,
+        '--artifacts-path', (Join-Path $artifacts "build/$label"), '-nologo') + $extraArgs
     Write-Host "Publishing $label ($($extraArgs -join ' '))"
     $lines = @(& dotnet @publishArgs 2>&1 | ForEach-Object { "$_" })
     $code = $LASTEXITCODE
@@ -124,9 +140,33 @@ foreach ($exe in $aotExe, $jitExe) {
     if (-not (Test-Path $exe)) { Fail "Expected binary not found: $exe" }
 }
 
-# Build the run list: (display name, input path, target or $null, expected exit code or $null).
+# The run list. Every run gets <in> <out> and then Arguments.
 $runs = [System.Collections.Generic.List[object]]::new()
-$targets = @($null, '5.5.1', '7.0')
+function Add-Run {
+    param(
+        [string]$Name,
+        [string]$Mode,
+        [string]$InputPath,
+        [string[]]$Arguments = @(),
+        [int]$Expected = 0,
+        # Lines that stdout must hold.
+        [string[]]$Lines = @(),
+        # The extension of the output file.
+        [string]$OutExtension = '.out',
+        # Puts the output file in a folder that does not exist.
+        [switch]$Unwritable
+    )
+    $runs.Add([pscustomobject]@{
+        Name = $Name; Mode = $Mode; Input = $InputPath; Arguments = $Arguments; Expected = $Expected; Lines = $Lines
+        OutExtension = $OutExtension; Unwritable = [bool]$Unwritable
+    })
+}
+
+function Add-TargetRuns([string]$name, [string]$path) {
+    Add-Run $name 'none' $path
+    foreach ($t in '5.5.1', '7.0') { Add-Run $name $t $path @('--target', $t) }
+}
+
 foreach ($dir in $Corpus) {
     if (-not (Test-Path -LiteralPath $dir -PathType Container)) { Fail "Corpus directory not found: $dir" }
     $files = Get-ChildItem -LiteralPath $dir -File | Where-Object {
@@ -134,40 +174,81 @@ foreach ($dir in $Corpus) {
         $Include | Where-Object { $name -like $_ } | Select-Object -First 1
     } | Sort-Object Name
     foreach ($file in $files) {
-        foreach ($t in $targets) {
-            $runs.Add([pscustomobject]@{ Name = $file.Name; Input = $file.FullName; Target = $t; Structures = $false; Model = $false; Expected = 0 })
-        }
+        Add-TargetRuns $file.Name $file.FullName
         if ($file.Extension -ieq '.ged') {
-            $runs.Add([pscustomobject]@{ Name = $file.Name; Input = $file.FullName; Target = $null; Structures = $true; Model = $false; Expected = 0 })
-            $runs.Add([pscustomobject]@{ Name = $file.Name; Input = $file.FullName; Target = $null; Structures = $false; Model = $true; Expected = 0 })
+            Add-Run $file.Name 'structures' $file.FullName @('--structures') -Lines 'RoundTrip=ok'
+            Add-Run $file.Name 'model' $file.FullName @('--model') -Lines 'RoundTrip=ok'
         }
     }
 }
 if ($runs.Count -eq 0) { Fail 'No corpus files selected.' }
 
-$txtInput = Join-Path $artifacts 'not-a-gedcom.txt'
-Set-Content -Path $txtInput -Value 'plain text'
-$runs.Add([pscustomobject]@{ Name = '(missing input)'; Input = (Join-Path $artifacts 'does-not-exist.ged'); Target = $null; Structures = $false; Model = $false; Expected = 3 })
-$runs.Add([pscustomobject]@{ Name = '(.txt input)'; Input = $txtInput; Target = $null; Structures = $false; Model = $false; Expected = 4 })
+# The fixed runs use the smoke corpus, whatever -Corpus selects.
+$gedSample = Join-Path $repoRoot 'tests/corpus/smoke/utf8bom-551.ged'
 $gdzSample = Join-Path $repoRoot 'tests/corpus/smoke/sample-70.gdz'
-if (-not (Test-Path -LiteralPath $gdzSample)) { Fail "Smoke corpus file not found: $gdzSample" }
-$runs.Add([pscustomobject]@{ Name = '(.gdz structures)'; Input = $gdzSample; Target = $null; Structures = $true; Model = $false; Expected = 4 })
-$runs.Add([pscustomobject]@{ Name = '(.gdz model)'; Input = $gdzSample; Target = $null; Structures = $false; Model = $true; Expected = 4 })
+foreach ($sample in $gedSample, $gdzSample) {
+    if (-not (Test-Path -LiteralPath $sample)) { Fail "Smoke corpus file not found: $sample" }
+}
+
+$fixtures = Join-Path $artifacts 'fixtures'
+New-Item -ItemType Directory -Force $fixtures | Out-Null
+function New-Fixture([string]$name, [string]$text) {
+    $path = Join-Path $fixtures $name
+    [System.IO.File]::WriteAllText($path, $text)
+    $path
+}
+
+$txtInput = New-Fixture 'not-a-gedcom.txt' 'plain text'
+$notAZip = New-Fixture 'not-a-zip.gdz' 'plain text'
+$noManifest = Join-Path $fixtures 'no-manifest.gdz'
+$zip = [System.IO.Compression.ZipFile]::Open($noManifest, [System.IO.Compression.ZipArchiveMode]::Create)
+try { $null = $zip.CreateEntry('media/photo.jpg') } finally { $zip.Dispose() }
+$missingInput = Join-Path $fixtures 'does-not-exist.ged'
+
+$validConfig = New-Fixture 'valid.json' '{ "GedcomImport": { "MaxFileSizeBytes": 7654321, "MaxDiagnostics": 123 } }'
+$smallConfig = New-Fixture 'small-limit.json' '{ "GedcomImport": { "MaxFileSizeBytes": 10 } }'
+$badConfigs = [ordered]@{
+    '(config: zero limit)'  = New-Fixture 'zero-limit.json' '{ "GedcomImport": { "MaxDiagnostics": 0 } }'
+    '(config: not a number)' = New-Fixture 'not-a-number.json' '{ "GedcomImport": { "MaxFileSizeBytes": "many" } }'
+    '(config: not JSON)'    = New-Fixture 'not-json.json' 'plain text'
+    '(config: missing)'     = Join-Path $fixtures 'does-not-exist.json'
+}
+
+Add-TargetRuns '(.gdz input)' $gdzSample
+Add-Run '(.gdz to .gdz)' 'none' $gdzSample -OutExtension '.gdz'
+Add-Run '(.ged to .gdz)' '7.0' $gedSample @('--target', '7.0') -OutExtension '.gdz' -Lines 'Conversion=Gedcom551 to Gedcom70'
+foreach ($sample in $gedSample, $gdzSample) {
+    Add-Run "(config: $([System.IO.Path]::GetExtension($sample)) input)" 'config' $sample @('--config', $validConfig) -Lines 'MaxFileSizeBytes=7654321', 'MaxDiagnostics=123'
+    Add-Run '(config: file over limit)' 'config' $sample @('--config', $smallConfig) -Expected 2
+}
+foreach ($name in $badConfigs.Keys) { Add-Run $name 'config' $gedSample @('--config', $badConfigs[$name]) -Expected 2 }
+
+Add-Run '(unknown argument)' 'none' $gedSample @('--unknown') -Expected 1
+Add-Run '(unknown target)' '6.0' $gedSample @('--target', '6.0') -Expected 1
+Add-Run '(two modes)' 'none' $gedSample @('--structures', '--model') -Expected 1
+Add-Run '(config without file)' 'config' $gedSample @('--config') -Expected 1
+Add-Run '(.txt input)' 'none' $txtInput -Expected 1
+Add-Run '(5.5.1 to .gdz)' '5.5.1' $gedSample @('--target', '5.5.1') -Expected 1 -OutExtension '.gdz'
+Add-Run '(not a zip)' 'none' $notAZip -Expected 2
+Add-Run '(.gdz without manifest)' 'none' $noManifest -Expected 2
+foreach ($mode in 'none', 'structures', 'model') {
+    [string[]]$modeArguments = @(if ($mode -ne 'none') { "--$mode" })
+    if ($mode -ne 'none') { Add-Run '(.gdz input)' $mode $gdzSample $modeArguments -Expected 1 }
+    Add-Run '(missing input)' $mode $missingInput $modeArguments -Expected 2
+    Add-Run '(unwritable output)' $mode $gedSample $modeArguments -Expected 3 -Unwritable
+}
 
 $diffs = 0
 $index = 0
 foreach ($run in $runs) {
     $index++
-    $targetLabel = if ($run.Structures) { 'structures' } elseif ($run.Model) { 'model' } elseif ($run.Target) { $run.Target } else { 'none' }
     $results = @{}
     foreach ($build in @(@{ Id = 'aot'; Exe = $aotExe }, @{ Id = 'jit'; Exe = $jitExe })) {
         $outDir = Join-Path $outRoot $build.Id
         New-Item -ItemType Directory -Force $outDir | Out-Null
-        $outFile = Join-Path $outDir ("{0:D3}.out" -f $index)
-        $arguments = @($run.Input, $outFile)
-        if ($run.Target) { $arguments += @('--target', $run.Target) }
-        if ($run.Structures) { $arguments += '--structures' }
-        if ($run.Model) { $arguments += '--model' }
+        $outFolder = if ($run.Unwritable) { Join-Path $outDir 'no-such-folder' } else { $outDir }
+        $outFile = Join-Path $outFolder ("{0:D3}{1}" -f $index, $run.OutExtension)
+        $arguments = @($run.Input, $outFile) + $run.Arguments
         $r = Invoke-Smoke $build.Exe $arguments
         $hash = if (Test-Path $outFile) { (Get-FileHash -Algorithm SHA256 -Path $outFile).Hash } else { $null }
         $results[$build.Id] = [pscustomobject]@{ Exit = $r.Exit; Stdout = $r.Stdout; Stderr = $r.Stderr; Hash = $hash }
@@ -181,21 +262,24 @@ foreach ($run in $runs) {
     if ($a.Stdout -cne $j.Stdout) { $problems.Add('stdout differs') }
     if ($a.Stderr -cne $j.Stderr) { $problems.Add('stderr differs') }
     if ($a.Hash -ne $j.Hash) { $problems.Add('output bytes differ') }
-    if (($run.Structures -or $run.Model) -and $run.Expected -eq 0) {
-        foreach ($result in @($a, $j)) {
-            if ($result.Stdout -notmatch '(?m)^RoundTrip=ok$') { $problems.Add($(if ($run.Model) { 'exported text did not round-trip' } else { 'structure text did not round-trip' })) ; break }
+    foreach ($result in $a, $j) {
+        foreach ($line in $run.Lines) {
+            if (($result.Stdout -split "`n") -cnotcontains $line) { $problems.Add("no '$line' in stdout") }
         }
+        if ($run.Expected -eq 0 -and -not $result.Hash) { $problems.Add('no output file') }
+        if ($run.Expected -ne 0 -and $result.Hash) { $problems.Add('a failed run left an output file') }
+        if (($result.Stdout + $result.Stderr).Contains([System.IO.Path]::GetFileName($run.Input))) { $problems.Add('the input file name was printed') }
     }
 
     if ($problems.Count -eq 0) {
-        Write-Host ("{0,-28} {1,-10} match (exit {2})" -f $run.Name, $targetLabel, $a.Exit)
+        Write-Host ("{0,-28} {1,-10} match (exit {2})" -f $run.Name, $run.Mode, $a.Exit)
     }
     else {
         $diffs++
-        Write-Host ("{0,-28} {1,-10} DIFF ({2})" -f $run.Name, $targetLabel, ($problems -join '; '))
+        Write-Host ("{0,-28} {1,-10} DIFF ({2})" -f $run.Name, $run.Mode, (($problems | Select-Object -Unique) -join '; '))
     }
 }
 
 if ($diffs -gt 0) { Fail "$diffs of $($runs.Count) comparisons differ." }
-Write-Host "OK: all $($runs.Count) comparisons match and the AOT publish logged no IL warnings."
+Write-Host "OK: all $($runs.Count) comparisons match and no publish logged an IL warning."
 exit 0

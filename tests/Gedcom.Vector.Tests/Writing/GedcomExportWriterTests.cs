@@ -47,8 +47,7 @@ public class GedcomExportWriterTests
     public void WriteToStringTakesNoOptionsOrNullOptions()
     {
         var document = Read(Head551 + Records);
-        var expected = (Head551 + Records).ReplaceLineEndings("
-");
+        var expected = (Head551 + Records).ReplaceLineEndings("\r\n");
 
         Assert.Equal(expected, _writer.WriteToString(document));
         Assert.Equal(expected, _writer.WriteToString(document, null));

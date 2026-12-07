@@ -2,7 +2,7 @@ namespace Gedcom.Vector.Model;
 
 /// <summary>
 /// The part of an image a multimedia link shows, the 7.0 <c>CROP</c> structure, in pixels. A value whose payload is not
-/// a non-negative integer stays unset and its structure is kept as an extension (Ruling 4).
+/// a non-negative integer stays unset and its structure is kept as an extension.
 /// </summary>
 public sealed class Crop : GedcomElement
 {

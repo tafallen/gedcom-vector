@@ -1,158 +1,77 @@
-using System;
-using System.IO;
 using Gedcom.Vector;
-using Gedcom.Vector.Legacy;
-using Microsoft.Extensions.Logging.Abstractions;
-using Microsoft.Extensions.Options;
+using Gedcom.Vector.Builder;
+using Gedcom.Vector.Diagnostics;
+using Gedcom.Vector.Model;
+using Gedcom.Vector.Writing;
 
-namespace Gedcom.Vector.Sample;
+// Gedcom.Vector 2.0 in one pass: build, write, read, query, convert, edit, write again.
+// The data is invented, and the output reports counts and statuses only.
 
-sealed class Program
+// 1. Build a small tree. It is a GEDCOM 7.0 document.
+GedcomDocument built = new GedcomBuilder()
+    .AddIndividual("@I1@", "Alex", "Example", Sex.Male).WithBirth("1 JAN 1950", "Springfield")
+    .AddIndividual("@I2@", "Sam", "Sample", Sex.Female)
+    .AddIndividual("@I3@", "Robin", "Example", Sex.Male).WithBirth("5 MAY 1975")
+    .AddFamily("@F1@", husbandXref: "@I1@", wifeXref: "@I2@").WithMarriage("2 FEB 1972").WithChild("@I3@")
+    .AddMultimedia("@M1@", title: "Portrait", filePath: "portrait.png", format: "image/png")
+    .Build();
+
+var writer = new GedcomExportWriter();
+var importer = new GedcomImportAdapter();
+var failed = false;
+
+// 2. Write it, then read it back.
+using var stream = new MemoryStream();
+failed |= Report("write", writer.Write(built, stream).Diagnostics);
+stream.Position = 0;
+GedcomDocument document = importer.Parse(stream);
+failed |= Report("read", document.Diagnostics);
+Console.WriteLine($"read: {document.Individuals.Count} individuals, {document.Families.Count} families, {document.Multimedia.Count} multimedia");
+
+// 3. Query through the context.
+GedcomTreeContext context = document.ToContext();
+Individual father = context.GetIndividual("@I1@")!;
+Individual child = context.ChildrenOf(father)[0];
+Console.WriteLine($"query: {context.ChildrenOf(father).Count} child, {context.SpousesOf(father).Count} spouse, {context.ParentsOf(child).Count} parents of the child");
+failed |= CheckFails(context.ParentsOf(child).Count == 2, "the child has two parents");
+
+// 4. Write it as 5.5.1. The result says what the older format could not hold.
+string old = writer.WriteToString(document, new GedcomWriteOptions { TargetVersion = GedcomSpecVersion.Gedcom551 }, out GedcomWriteResult converted);
+failed |= Report("convert", converted.Diagnostics);
+Console.WriteLine($"convert: {converted.Conversion?.Entries.Count ?? 0} conversion entries, {old.Length} characters");
+
+// 5. Edit through the context, then write again.
+context.AddIndividual(new Individual { Xref = "@I4@", Names = { new PersonalName { Value = "Taylor /Example/" } } });
+Family family = context.GetFamily("@F1@")!;
+family.Children.Add(new IndividualReference { Xref = "@I4@" });
+context.UpdateFamily(family);
+failed |= CheckFails(context.ChildrenOf(father).Count == 2, "the family has two children after the edit");
+
+using var edited = new MemoryStream();
+failed |= Report("write edited", writer.Write(context.Document, edited).Diagnostics);
+Console.WriteLine($"edit: {context.Document.Individuals.Count} individuals, {edited.Length} bytes written");
+
+return failed ? 1 : 0;
+
+static bool Report(string step, IEnumerable<GedcomDiagnostic> diagnostics)
 {
-    static void Main(string[] args)
+    var failed = false;
+    foreach (GedcomDiagnostic d in diagnostics)
     {
-        Console.WriteLine("==================================================");
-        Console.WriteLine("        Gedcom.Vector Sample Sandbox Application   ");
-        Console.WriteLine("==================================================");
-
-        // 1. Create a sample GEDCOM content representing a small family tree
-        string sampleGedcom = 
-            "0 HEAD\n" +
-            "1 SOUR FAMTree\n" +
-            "1 CHAR UTF-8\n" +
-            "0 @I1@ INDI\n" +
-            "1 NAME John /Doe/\n" +
-            "2 GIVN John\n" +
-            "2 SURN Doe\n" +
-            "1 SEX M\n" +
-            "1 BIRT\n" +
-            "2 DATE 12 MAR 1945\n" +
-            "2 PLAC London, England\n" +
-            "1 FAMS @F1@\n" +
-            "0 @I2@ INDI\n" +
-            "1 NAME Jane /Smith/\n" +
-            "2 GIVN Jane\n" +
-            "2 SURN Smith\n" +
-            "1 SEX F\n" +
-            "1 FAMS @F1@\n" +
-            "0 @I3@ INDI\n" +
-            "1 NAME Bobby /Doe/\n" +
-            "2 GIVN Bobby\n" +
-            "2 SURN Doe\n" +
-            "1 SEX M\n" +
-            "1 FAMC @F1@\n" +
-            "0 @F1@ FAM\n" +
-            "1 HUSB @I1@\n" +
-            "1 WIFE @I2@\n" +
-            "1 CHIL @I3@\n" +
-            "1 MARR\n" +
-            "2 DATE 18 JUN 1970\n" +
-            "2 PLAC Boston, USA\n" +
-            "0 @M1@ OBJE\n" +
-            "1 FORM jpg\n" +
-            "1 TITL Doe Family Portrait\n" +
-            "1 FILE portrait.jpg\n" +
-            "0 TRLR\n";
-
-        string inputPath = "sample_input.ged";
-        string outputPath = "sample_output.ged";
-
-        // Write sample data to input file
-        File.WriteAllText(inputPath, sampleGedcom);
-        Console.WriteLine($"\n[1] Written sample family tree to: {inputPath}");
-
-        // 2. Initialize the importer (direct use, non-DI)
-        var importer = new LegacyGedcomImportAdapter(
-            NullLogger<LegacyGedcomImportAdapter>.Instance,
-            Options.Create(new GedcomImportOptions { MaxFileSizeBytes = 10 * 1024 * 1024 })
-        );
-
-        // 3. Parse the GEDCOM stream
-        Console.WriteLine("[2] Importing and parsing GEDCOM file...");
-        GedcomParseResult result;
-        using (var inputStream = File.OpenRead(inputPath))
-        {
-            result = importer.Parse(inputStream);
-        }
-
-        // Check for any parsing errors
-        if (result.Errors.Count > 0)
-        {
-            Console.WriteLine("Warnings/Errors encountered:");
-            foreach (var error in result.Errors)
-            {
-                Console.WriteLine($"  - {error}");
-            }
-        }
-
-        // 4. Print structured records
-        Console.WriteLine($"\nParsed {result.Persons.Count} individuals:");
-        foreach (var person in result.Persons)
-        {
-            Console.WriteLine($"  - [{person.XrefId}] Name: {person.FirstName} {person.LastName} (Sex: {person.Sex})");
-            if (person.BirthDate is not null)
-            {
-                Console.WriteLine($"    Birth: {person.BirthDate} in {person.BirthPlace}");
-            }
-        }
-
-        Console.WriteLine($"\nParsed {result.Families.Count} family structures:");
-        foreach (var family in result.Families)
-        {
-            Console.WriteLine($"  - [{family.XrefId}] Husband: {family.HusbandXref}, Wife: {family.WifeXref}");
-            Console.WriteLine($"    Children: {string.Join(", ", family.ChildXrefs)}");
-            if (family.MarriageDate is not null)
-            {
-                Console.WriteLine($"    Marriage: {family.MarriageDate} at {family.MarriagePlace}");
-            }
-        }
-
-        Console.WriteLine($"\nParsed {result.Events.Count} individual events:");
-        foreach (var ev in result.Events)
-        {
-            Console.WriteLine($"  - Person {ev.PersonXrefId}: {ev.EventType} on {ev.Date} at {ev.Place}");
-        }
-
-        Console.WriteLine($"\nParsed {result.Media.Count} media references:");
-        foreach (var media in result.Media)
-        {
-            Console.WriteLine($"  - [{media.XrefId}] Title: {media.Title} (Format: {media.Format}, MIME: {media.MimeType})");
-            Console.WriteLine($"    File path: {media.FilePath}");
-        }
-
-        // 5. Export the parsed structure back to a file using the stream exporter API
-        Console.WriteLine($"\n[3] Exporting structural tree to output: {outputPath}...");
-        {
-            using var outputStream = File.Create(outputPath);
-            var exporter = new LegacyGedcomExportWriter();
-            exporter.Write(result, outputStream);
-        }
-
-        Console.WriteLine("\n[4] Parity verification check...");
-        string exportedContent = File.ReadAllText(outputPath);
-        if (exportedContent.Contains("0 @I1@ INDI") && exportedContent.Contains("0 @F1@ FAM") && exportedContent.Contains("0 TRLR"))
-        {
-            Console.ForegroundColor = ConsoleColor.Green;
-            Console.WriteLine(">>> SUCCESS: Round-trip completed and verified successfully! <<<");
-            Console.ResetColor();
-        }
-        else
-        {
-            Console.ForegroundColor = ConsoleColor.Red;
-            Console.WriteLine(">>> FAILURE: Exported content mismatch! <<<");
-            Console.ResetColor();
-        }
-
-        // Clean up files
-        try
-        {
-            File.Delete(inputPath);
-            File.Delete(outputPath);
-        }
-        catch { }
-
-        Console.WriteLine("\n==================================================");
-        Console.WriteLine("Sandbox execution complete. Press any key to exit.");
-        Console.WriteLine("==================================================");
+        // The code, severity and line only: a message can carry a value from the file.
+        Console.WriteLine($"{step}: GV{(int)d.Code} {d.Severity} {(d.Line is { } line ? $"line {line}" : "no line")}");
+        failed |= d.Severity == GedcomDiagnosticSeverity.Error;
     }
+
+    return failed;
+}
+
+static bool CheckFails(bool ok, string what)
+{
+    if (!ok)
+    {
+        Console.WriteLine($"check failed: {what}");
+    }
+
+    return !ok;
 }

@@ -322,15 +322,17 @@ dotnet run -c Release --project tests/Gedcom.Vector.Benchmarks -- --filter *
 
 ### Character Encoding Detection
 
-`GedcomEncodingDetector` automatically selects the target decoder:
+`GedcomEncodingDetector` looks at the first 4 KB of the file. A byte order mark (BOM) decides, whatever `CHAR` says: UTF-8, UTF-16 LE or UTF-16 BE. Without one, the first `CHAR` line does:
 
-| Declared `CHAR` Tag | Decoder Used | Notes |
+| Declared `CHAR` value, in any case | Decoder Used | Notes |
 | :--- | :--- | :--- |
-| `UTF-8` | UTF-8 | Standard default; a UTF-8 BOM is consumed |
-| `UNICODE` | UTF-16 LE/BE | Identified via Byte Order Mark (BOM) |
+| `UTF-8`, `UTF8` | UTF-8 | |
+| `ASCII` | UTF-8 | ASCII text is also UTF-8 |
 | `ANSEL` | Custom `AnselDecoder` | Combining diacritics decoded with flat lookup tables; all-ASCII values are not copied |
-| `ANSI` | Windows-1252 | Extended Windows Latin-1 |
-| *(absent)* | UTF-8 | Fallback default |
+| `ANSI` | Windows-1252 | Names such as `WINDOWS-1252` are not recognised |
+| `LATIN-1`, `ISO-8859-1` | ISO-8859-1 (Latin-1) | |
+| `UNICODE` | UTF-16 LE | A UTF-16 file needs a BOM to be read: without one its `CHAR` line is not found, and an 8-bit file that declares `UNICODE` is decoded wrongly |
+| *(absent or any other value)* | UTF-8 | Fallback default |
 
 ### Configuration Options
 

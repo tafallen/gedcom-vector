@@ -31,8 +31,17 @@ jobs:
       - name: Build
         run: dotnet build --no-restore -c Release /p:Version=${{ steps.version.outputs.VERSION }}
 
+      # The .trx names every failed test; with --blame, a crash leaves a sequence file that names the running test.
       - name: Test
-        run: dotnet test --no-build -c Release
+        id: test
+        run: dotnet test --no-build -c Release --logger trx --blame --results-directory TestResults
+
+      - name: Upload test results
+        if: failure() && steps.test.outcome == 'failure'
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results
+          path: TestResults/
 
       - name: Pack
         run: dotnet pack src/Gedcom.Vector/Gedcom.Vector.csproj --no-build -c Release /p:Version=${{ steps.version.outputs.VERSION }} -o nupkgs/

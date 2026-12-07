@@ -24,8 +24,17 @@ jobs:
       - name: Build
         run: dotnet build --no-restore -c Release
 
+      # The .trx names every failed test; with --blame, a crash leaves a sequence file that names the running test.
       - name: Test
-        run: dotnet test --no-build -c Release --logger trx
+        id: test
+        run: dotnet test --no-build -c Release --logger trx --blame --results-directory TestResults
+
+      - name: Upload test results
+        if: failure() && steps.test.outcome == 'failure'
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results
+          path: TestResults/
 
   aot:
     name: aot (${{ matrix.rid }})

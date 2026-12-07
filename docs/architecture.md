@@ -77,6 +77,7 @@ graph TD
 
 * **`GedcomDocumentWriter`** walks the same `StructureMap<T>` rules in reverse, through a write plan cached per structure type and version. It writes a parent's single values first (such as `SEX`), then its other children and extensions sorted by `SourceOrder`, then those without a `SourceOrder`, in the specification's order. So the first write of a file can reorder lines; writing the result again gives the same bytes.
 * Elements created in code have no `SourceOrder`, so they come last, unless the code sets one. `GedcomBuilder` sets it on the names and events of individuals, which keeps them in call order.
+* The order of a list does not count, so a list that was reordered or inserted into must be numbered again (`list[i].SourceOrder = i`), or the write undoes the change.
 * **`GedcomLineWriter`** formats lines into pooled character chunks, escapes leading `@`, and folds long 5.5.1 values onto `CONC` lines at the configured maximum length. A 5.5.1 file is written header first and streamed to the target through one pooled chunk; a 7.0 file is buffered so the header can declare every extension tag in `SCHMA`.
 * Output is UTF-8, or UTF-16 for 5.5.1, with a configurable line ending (CRLF by default).
 

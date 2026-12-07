@@ -101,6 +101,7 @@ foreach (var entry in result.Conversion?.Entries ?? [])
 
 * The input stream must be seekable. Copy a network or compressed stream into a `MemoryStream` first.
 * A same-version write keeps all the content, but can reorder lines: single values such as `SEX` come before repeatable structures such as `NAME`. Writing the result again gives the same bytes.
+* Elements are written by their `SourceOrder`, not by their place in a list. So in a document that was read, reordering a list, or inserting anywhere but at its end, **is undone by a write, without a diagnostic**. Examples are `family.Children.Reverse()` and a new name at `Names[0]`. To keep your order, number the list after the change: `for (int i = 0; i < names.Count; i++) names[i].SourceOrder = i;`. Do the same when you add several events or attributes, which are otherwise written grouped by kind.
 * Lines end with CRLF by default. `GedcomWriteOptions` sets the line ending, encoding, 5.5.1 line length and what happens to structures the target version cannot hold.
 * `ParseAsync`, `ParseParallelAsync` and `WriteAsync` are the asynchronous and multi-file forms. `GedcomVersionConverter.Convert` converts a document without writing it.
 

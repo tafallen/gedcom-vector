@@ -17,6 +17,23 @@ public abstract class GedcomElement
     /// created in code has none unless the code sets it, as <see cref="Builder.GedcomBuilder"/> does for the names and events
     /// of individuals. Elements are written in this order, and those without one after the others.
     /// </summary>
+    /// <remarks>
+    /// <para>
+    /// A write follows these numbers, not the order of a list. So in a document that was read, reordering a list, or
+    /// inserting a new element anywhere but at its end, is undone by a write, without a diagnostic. New events and attributes
+    /// are also written grouped by kind. To keep the order of a list, number its elements after the change:
+    /// </para>
+    /// <code>
+    /// for (int i = 0; i &lt; family.Children.Count; i++)
+    /// {
+    ///     family.Children[i].SourceOrder = i;
+    /// }
+    /// </code>
+    /// <para>
+    /// The numbers only have to rise within the list. They may repeat those of the parent's other children; then only the
+    /// place of the list's elements among those children can change. Lists of strings are written in list order.
+    /// </para>
+    /// </remarks>
     public int? SourceOrder { get; set; }
 
     /// <summary>

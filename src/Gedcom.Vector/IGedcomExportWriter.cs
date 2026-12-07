@@ -13,6 +13,10 @@ public interface IGedcomExportWriter
     /// Writes a document to a stream. In 5.5.1 the output is written as the document is, so a write that throws can leave
     /// part of the file in it; in 7.0 the text is held in memory and nothing is written when a structure cannot be.
     /// </summary>
+    /// <remarks>
+    /// Elements are written by their <see cref="GedcomElement.SourceOrder"/>, not by their place in a list. That property
+    /// tells how to keep the order of a list that was reordered or inserted into.
+    /// </remarks>
     /// <param name="document">The document; it is not changed, even when the write converts it.</param>
     /// <param name="output">The target, written from its current position. It need not be seekable, and is neither flushed nor disposed.</param>
     /// <param name="options">The options, or null for the defaults, which write the document in its <see cref="GedcomDocument.SourceVersion"/>.</param>

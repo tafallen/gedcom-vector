@@ -55,6 +55,7 @@ public sealed class Family : GedcomRecord, ICitationOwner, IMediaOwner
     public IndividualReference? Wife { get; set; }
 
     /// <summary>Gets the children (<c>CHIL</c>, 7.0 <c>CHIL</c>), in file order, each with its 7.0 <c>PHRASE</c>. The list is created on first access.</summary>
+    /// <remarks>After a reorder or an insert, number the elements (see <see cref="GedcomElement.SourceOrder"/>), or a write undoes it.</remarks>
     public List<IndividualReference> Children => _children ??= [];
 
     /// <summary>Gets the list, or null when it has not been created.</summary>

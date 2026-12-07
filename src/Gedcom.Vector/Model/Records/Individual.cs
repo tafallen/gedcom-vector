@@ -25,6 +25,7 @@ public sealed class Individual : GedcomRecord, ICitationOwner, IMediaOwner
     public GedcomEnumValue<Restriction>? Restriction { get; set; }
 
     /// <summary>Gets the individual's names (<c>NAME</c>, 7.0 <c>INDI-NAME</c>), in file order. The list is created on first access.</summary>
+    /// <remarks>After a reorder or an insert, number the elements (see <see cref="GedcomElement.SourceOrder"/>), or a write undoes it.</remarks>
     public List<PersonalName> Names => _names ??= [];
 
     /// <summary>Gets the list, or null when it has not been created.</summary>
@@ -88,6 +89,7 @@ public sealed class Individual : GedcomRecord, ICitationOwner, IMediaOwner
     /// Gets the individual's events (7.0 <c>INDIVIDUAL_EVENT_STRUCTURE</c>: <c>BIRT</c>, <c>CHR</c>, <c>DEAT</c>,
     /// <c>INDI-CENS</c>, <c>INDI-EVEN</c> and the rest), in file order. The list is created on first access.
     /// </summary>
+    /// <remarks>After a reorder or an insert, number the elements (see <see cref="GedcomElement.SourceOrder"/>), or a write undoes it.</remarks>
     public List<IndividualEvent> Events => _events ??= [];
 
     /// <summary>Gets the list, or null when it has not been created.</summary>

@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Security.Cryptography;
 using System.Text;
 
 using Gedcom.Vector;
@@ -12,8 +13,10 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 
-// Nothing this app prints holds a value, a name or a path: only counts, codes, enum names, derived numbers and, for a
-// failure, the exception type (a message can hold a path or a value).
+// Nothing this app prints holds a value of the input, a name or a path. It prints counts, line numbers, record indexes,
+// codes, enum names, the two configured limits and, for a failure, the exception type (a message can hold a path or a
+// value). What the dates and ages parse to is printed only as counts and one hash; for a file with very few events,
+// trying every date could find the one behind the hash.
 const int ExitOk = 0;
 const int ExitUsage = 1;
 const int ExitRead = 2;
@@ -269,12 +272,37 @@ static int RunModel(string input, string output)
         using var stream = OpenInput(input);
         document = ReadModel(stream);
 
-        // One line per individual and family event in document order. Dates and ages are parsed on first use.
+        // One line per individual and family event in document order, hashed and never printed: the sort range of an
+        // exact date is the date itself. Dates and ages are parsed on first use.
+        var events = new StringBuilder();
+        int eventCount = 0;
+        int undated = 0;
+        var kinds = new SortedDictionary<GedcomDateKind, int>();
+        foreach (var kind in Enum.GetValues<GedcomDateKind>())
+        {
+            kinds[kind] = 0;
+        }
+
+        void AddEvent(GedcomDate? date, string ages)
+        {
+            eventCount++;
+            if (date is null)
+            {
+                undated++;
+            }
+            else
+            {
+                kinds[date.Kind]++;
+            }
+
+            AppendDate(events, date, ages);
+        }
+
         foreach (var record in document.Individuals)
         {
             foreach (var item in record.Events)
             {
-                AppendDate(summary, item.Detail.Date, AgeKind(item.Age));
+                AddEvent(item.Detail.Date, AgeKind(item.Age));
             }
         }
 
@@ -282,9 +310,18 @@ static int RunModel(string input, string output)
         {
             foreach (var item in record.Events)
             {
-                AppendDate(summary, item.Detail.Date, AgeKind(item.HusbandAge) + "," + AgeKind(item.WifeAge));
+                AddEvent(item.Detail.Date, AgeKind(item.HusbandAge) + "," + AgeKind(item.WifeAge));
             }
         }
+
+        AppendCount(summary, "Events", eventCount);
+        AppendCount(summary, "EventsWithoutDate", undated);
+        foreach (var (kind, count) in kinds)
+        {
+            AppendCount(summary, "Date" + kind, count);
+        }
+
+        AppendLine(summary, "EventsSha256", Convert.ToHexString(SHA256.HashData(new UTF8Encoding(false).GetBytes(events.ToString()))));
     }
     catch (Exception ex)
     {

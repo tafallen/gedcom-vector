@@ -21,8 +21,8 @@ Both binaries then run over:
 For every run the exit code, stdout, stderr and the bytes of the output file (compared by SHA-256) must be identical
 between the two binaries, and the exit code must be the expected one. A --structures run must print RoundTrip=ok
 (every record's text re-parses to the same structure), and so must a --model run (the same-version export, read back
-and exported again, is byte-identical). A run that fails must leave no output file, and no run may print its input's
-file name.
+and exported again, is byte-identical). A run that fails must leave no output file, and no run may print the name
+or the folder of its input, output or configuration file.
 
 One line per comparison is printed (file name, mode, match or DIFF); file contents are never printed. The script
 exits 0 only if everything matches and neither publish logged an IL warning.
@@ -151,13 +151,15 @@ function Add-Run {
         [int]$Expected = 0,
         # Lines that stdout must hold.
         [string[]]$Lines = @(),
+        # Text that stderr must hold.
+        [string]$ErrorText = '',
         # The extension of the output file.
         [string]$OutExtension = '.out',
         # Puts the output file in a folder that does not exist.
         [switch]$Unwritable
     )
     $runs.Add([pscustomobject]@{
-        Name = $Name; Mode = $Mode; Input = $InputPath; Arguments = $Arguments; Expected = $Expected; Lines = $Lines
+        Name = $Name; Mode = $Mode; Input = $InputPath; Arguments = $Arguments; Expected = $Expected; Lines = $Lines; ErrorText = $ErrorText
         OutExtension = $OutExtension; Unwritable = [bool]$Unwritable
     })
 }
@@ -221,7 +223,11 @@ foreach ($sample in $gedSample, $gdzSample) {
     Add-Run "(config: $([System.IO.Path]::GetExtension($sample)) input)" 'config' $sample @('--config', $validConfig) -Lines 'MaxFileSizeBytes=7654321', 'MaxDiagnostics=123'
     Add-Run '(config: file over limit)' 'config' $sample @('--config', $smallConfig) -Expected 2
 }
-foreach ($name in $badConfigs.Keys) { Add-Run $name 'config' $gedSample @('--config', $badConfigs[$name]) -Expected 2 }
+foreach ($name in $badConfigs.Keys) {
+    # The zero limit must be caught by the options validation, not by the adapter's constructor.
+    $errorText = if ($name -eq '(config: zero limit)') { 'OptionsValidationException' } else { '' }
+    Add-Run $name 'config' $gedSample @('--config', $badConfigs[$name]) -Expected 2 -ErrorText $errorText
+}
 
 Add-Run '(unknown argument)' 'none' $gedSample @('--unknown') -Expected 1
 Add-Run '(unknown target)' '6.0' $gedSample @('--target', '6.0') -Expected 1
@@ -251,7 +257,7 @@ foreach ($run in $runs) {
         $arguments = @($run.Input, $outFile) + $run.Arguments
         $r = Invoke-Smoke $build.Exe $arguments
         $hash = if (Test-Path $outFile) { (Get-FileHash -Algorithm SHA256 -Path $outFile).Hash } else { $null }
-        $results[$build.Id] = [pscustomobject]@{ Exit = $r.Exit; Stdout = $r.Stdout; Stderr = $r.Stderr; Hash = $hash }
+        $results[$build.Id] = [pscustomobject]@{ Exit = $r.Exit; Stdout = $r.Stdout; Stderr = $r.Stderr; Hash = $hash; OutFile = $outFile }
     }
 
     $a = $results['aot']
@@ -268,7 +274,15 @@ foreach ($run in $runs) {
         }
         if ($run.Expected -eq 0 -and -not $result.Hash) { $problems.Add('no output file') }
         if ($run.Expected -ne 0 -and $result.Hash) { $problems.Add('a failed run left an output file') }
-        if (($result.Stdout + $result.Stderr).Contains([System.IO.Path]::GetFileName($run.Input))) { $problems.Add('the input file name was printed') }
+        if (-not $result.Stderr.Contains($run.ErrorText)) { $problems.Add("no '$($run.ErrorText)' in stderr") }
+        $paths = @($run.Input, $result.OutFile)
+        if ($run.Arguments.Count -eq 2 -and $run.Arguments[0] -eq '--config') { $paths += $run.Arguments[1] }
+        $printed = $result.Stdout + $result.Stderr
+        foreach ($path in $paths) {
+            foreach ($part in [System.IO.Path]::GetFileName($path), [System.IO.Path]::GetDirectoryName($path)) {
+                if ($printed.Contains($part, [System.StringComparison]::OrdinalIgnoreCase)) { $problems.Add('a file name or path was printed') }
+            }
+        }
     }
 
     if ($problems.Count -eq 0) {

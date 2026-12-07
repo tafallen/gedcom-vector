@@ -108,28 +108,47 @@ public class GedcomImportAdapterStreamTests
         Assert.Equal(Enumerable.Range(0, 20).Select(i => $"@N{i}@"), documents.Select(d => Assert.Single(d.Individuals).Xref));
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task ParseParallelAsyncPropagatesAFailingStream()
     {
-        // The failing stream fails while the good one is in its first read, which then takes a while longer. The waits
-        // are bounded and unchecked, so one processor (no parallelism) only makes the test slower.
-        using var reading = new ManualResetEventSlim();
-        using var failing = new ManualResetEventSlim();
+        Skip.If(Environment.ProcessorCount == 1, "One processor reads one stream at a time.");
+
+        // The good stream is held in its first read until the bad one has failed. The long timeouts only end a run that
+        // has gone wrong.
+        var timeout = TimeSpan.FromSeconds(60);
+        var reading = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var failing = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var release = new ManualResetEventSlim();
+        var released = false;
         using var good = new HookedStream(AnsiFile, () =>
         {
-            reading.Set();
-            failing.Wait(TimeSpan.FromSeconds(5));
-            Thread.Sleep(200);
+            reading.SetResult();
+            released = release.Wait(timeout);
         });
         using var bad = new NonSeekableStream(() =>
         {
-            reading.Wait(TimeSpan.FromSeconds(5));
-            failing.Set();
+            reading.Task.Wait(timeout);
+            failing.TrySetResult();
         });
 
-        var exception = await Assert.ThrowsAsync<ArgumentException>(() => new GedcomImportAdapter().ParseParallelAsync([good, bad]));
+        var parsing = new GedcomImportAdapter().ParseParallelAsync([good, bad]);
+        try
+        {
+            await failing.Task.WaitAsync(timeout);
+
+            // The failure itself follows at once. The short delay gives a task that does not wait for the good stream
+            // the time to end and fail the test; a correct one cannot end here, however slow the machine is.
+            Assert.NotSame(parsing, await Task.WhenAny(parsing, Task.Delay(100)));
+        }
+        finally
+        {
+            release.Set();
+        }
+
+        var exception = await Assert.ThrowsAsync<ArgumentException>(() => parsing.WaitAsync(timeout));
 
         // The good stream was read to its end before the task completed.
+        Assert.True(released);
         Assert.Equal("gedcomFile", exception.ParamName);
         Assert.Equal(good.Length, good.Position);
         Assert.True(good.ReachedEnd);

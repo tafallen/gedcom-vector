@@ -28,6 +28,7 @@ internal sealed class WriteContext : ILineWriterObserver, IDisposable
     private string? _recordXref;
     private string _lineTag = "";
     private GedcomStructure? _extensionRoot;
+    private StructurePathFinder? _extensionPaths;
     private bool _probeHit;
     private bool _quiet;
 
@@ -288,27 +289,18 @@ internal sealed class WriteContext : ILineWriterObserver, IDisposable
     /// <inheritdoc/>
     void ILineWriterObserver.LineLengthExceeded(GedcomStructure? structure)
     {
-        if (_extensionRoot is null || structure is null)
+        if (structure is null)
         {
             Report(GedcomDiagnosticCode.LineLengthExceeded, _lineTag);
             return;
         }
 
-        // A line inside an extension is named by its full path from the extension root, not by the root's tag.
-        Report(GedcomDiagnosticCode.LineLengthExceeded, GedcomStructure.FindPath(_extensionRoot, structure), DiagnosticArguments.SafeTag(structure.Tag));
+        ReportInExtension(GedcomDiagnosticCode.LineLengthExceeded, structure);
     }
 
     /// <inheritdoc/>
-    void ILineWriterObserver.PointerFlagOnText(GedcomStructure structure)
-    {
-        if (_quiet)
-        {
-            return;
-        }
-
-        var suffix = _extensionRoot is null ? DiagnosticArguments.SafeTag(structure.Tag) ?? "?" : GedcomStructure.FindPath(_extensionRoot, structure);
-        Report(GedcomDiagnosticCode.PointerFlagOnText, suffix, DiagnosticArguments.SafeTag(structure.Tag));
-    }
+    void ILineWriterObserver.PointerFlagOnText(GedcomStructure structure) =>
+        ReportInExtension(GedcomDiagnosticCode.PointerFlagOnText, structure);
 
     /// <summary>Returns the line writers' chunks to the pool.</summary>
     public void Dispose()
@@ -389,6 +381,7 @@ internal sealed class WriteContext : ILineWriterObserver, IDisposable
         finally
         {
             _extensionRoot = null;
+            _extensionPaths = null;
         }
     }
 
@@ -413,6 +406,27 @@ internal sealed class WriteContext : ILineWriterObserver, IDisposable
     {
         _recordXref = DiagnosticArguments.SafeXref(xref);
         _path.Clear();
+    }
+
+    // A line inside an extension is named by its full path from the extension root, not by the root's tag. The path is
+    // looked up only when it will be kept, and each lookup goes on from the last one: an extension can have very many
+    // reported lines, and starting from its root for each would take quadratic time.
+    private void ReportInExtension(GedcomDiagnosticCode code, GedcomStructure structure)
+    {
+        if (_quiet)
+        {
+            return;
+        }
+
+        var tag = DiagnosticArguments.SafeTag(structure.Tag);
+        if (_extensionRoot is null || _diagnostics.IsFullFor(code))
+        {
+            Report(code, tag ?? "?", tag);
+            return;
+        }
+
+        _extensionPaths ??= new StructurePathFinder(_extensionRoot);
+        Report(code, _extensionPaths.Find(structure), tag);
     }
 
     private void Report(GedcomDiagnosticCode code, string? suffix, string? tag)

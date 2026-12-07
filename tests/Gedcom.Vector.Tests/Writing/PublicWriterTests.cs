@@ -190,6 +190,33 @@ public class PublicWriterTests
     }
 
     [Fact]
+    public void EveryReportedLineInsideExtensionsNamesItsOwnPath()
+    {
+        var tooLong = "a" + new string(' ', 60) + "b";
+        GedcomStructure Extension()
+        {
+            var root = GedcomStructure.ParseGedcomText("1 _A\n2 _B\n3 _C\n2 _D ok\n3 _E\n2 _B\n", GedcomSpecVersion.Gedcom551);
+            root.Children[0].Children[0].Value = tooLong + "\n" + tooLong;
+            root.Children[1].Children[0].Value = "text";
+            root.Children[1].Children[0].ValueIsPointer = true;
+            root.Children[2].Value = tooLong;
+            return root;
+        }
+
+        var document = Read(Head551 + "0 @I1@ INDI\n0 @I2@ INDI\n0 TRLR\n");
+        document.Individuals[0].Extensions.Add(new GedcomExtension { Structure = Extension() });
+        document.Individuals[0].Extensions.Add(new GedcomExtension { Structure = Extension() });
+        document.Individuals[1].Extensions.Add(new GedcomExtension { Structure = Extension() });
+
+        GedcomDocumentWriter.WriteToString(document, new GedcomWriteOptions { LineEnding = GedcomLineEnding.Lf, MaxLineLength = 32 }, out var result);
+
+        string[] each = ["4004 INDI._A._B._C", "4004 INDI._A._B._C", "4003 INDI._A._D._E", "4004 INDI._A._B"];
+        Assert.Equal(
+            [.. each.Select(e => "@I1@ " + e), .. each.Select(e => "@I1@ " + e), .. each.Select(e => "@I2@ " + e)],
+            result.Diagnostics.Select(d => d.RecordXref + " " + (int)d.Code + " " + d.TagPath));
+    }
+
+    [Fact]
     public void ValidationRunsBeforeConversion()
     {
         // The record's xref cannot be written, so the conversion's own-version write would throw InvalidOperationException.

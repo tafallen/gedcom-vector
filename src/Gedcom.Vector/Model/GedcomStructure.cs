@@ -303,41 +303,4 @@ public sealed class GedcomStructure
 
         return false;
     }
-
-    // Dot-separated tags from root to target, "?" for an empty or unsafe tag, so no value text can leak.
-    internal static string FindPath(GedcomStructure root, GedcomStructure target)
-    {
-        var chain = new List<GedcomStructure>();
-        var stack = new Stack<(GedcomStructure Structure, int Depth)>();
-        stack.Push((root, 0));
-        while (stack.Count > 0)
-        {
-            var (structure, depth) = stack.Pop();
-            chain.RemoveRange(depth, chain.Count - depth);
-            chain.Add(structure);
-            if (ReferenceEquals(structure, target))
-            {
-                break;
-            }
-
-            var children = structure.ChildSpan;
-            for (var i = children.Length - 1; i >= 0; i--)
-            {
-                stack.Push((children[i], depth + 1));
-            }
-        }
-
-        var path = new StringBuilder();
-        foreach (var node in chain)
-        {
-            if (path.Length > 0)
-            {
-                path.Append('.');
-            }
-
-            path.Append(DiagnosticArguments.SafeTag(node.Tag) ?? "?");
-        }
-
-        return path.ToString();
-    }
 }

@@ -144,7 +144,7 @@ internal sealed class GedcomLineWriter : IDisposable
             if (!node.IsWritable(nodeLevel))
             {
                 throw new InvalidOperationException(
-                    "The structure at " + GedcomStructure.FindPath(structure, node) + " cannot be written as GEDCOM text: its level is above 999, its xref is empty or does not start with @, its tag starts with @ without an xref, or its tag or xref has a space or a line break.");
+                    "The structure at " + new StructurePathFinder(structure).Find(node) + " cannot be written as GEDCOM text: its level is above 999, its xref is empty or does not start with @, its tag starts with @ without an xref, or its tag or xref has a space or a line break.");
             }
 
             var isPointer = node.ValueIsPointer;
@@ -153,7 +153,7 @@ internal sealed class GedcomLineWriter : IDisposable
                 if (_observer is null)
                 {
                     throw new InvalidOperationException(
-                        "The structure at " + GedcomStructure.FindPath(structure, node) + " has its pointer flag set, but its value is not a pointer.");
+                        "The structure at " + new StructurePathFinder(structure).Find(node) + " has its pointer flag set, but its value is not a pointer.");
                 }
 
                 _observer.PointerFlagOnText(node);

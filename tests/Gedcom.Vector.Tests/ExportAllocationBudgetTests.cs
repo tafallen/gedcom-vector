@@ -1,6 +1,8 @@
 using System;
 using System.IO;
+using System.Linq;
 using System.Text;
+using Gedcom.Vector.Diagnostics;
 using Gedcom.Vector.Model;
 using Gedcom.Vector.Parsing;
 using Gedcom.Vector.Writing;
@@ -59,6 +61,34 @@ public class ExportAllocationBudgetTests
         Assert.True(
             allocated < LargeObjectThreshold,
             $"Write to a stream allocated {allocated:N0} bytes in total; budget is under {LargeObjectThreshold:N0}.");
+    }
+
+    [Theory]
+    [InlineData(5_000, null)]
+    [InlineData(15_000, null)] // past the cap of 10,000 diagnostics
+    [InlineData(5_000, GedcomSpecVersion.Gedcom70)]
+    public void ReportingLongLinesOfOneExtensionTakesLinearWork(int lines, GedcomSpecVersion? target)
+    {
+        // Searching from the extension's root for each reported line allocated 1.3 GB for 5,000 lines, so the allocation
+        // shows quadratic work without a clock.
+        var root = new GedcomStructure { Tag = "_REC", Xref = "@X1@" };
+        for (int i = 0; i < lines; i++)
+        {
+            root.Children.Add(new GedcomStructure { Tag = "_V", Value = "a" + new string(' ', 300) + "b" });
+        }
+
+        var document = new GedcomDocument { SourceVersion = GedcomSpecVersion.Gedcom551 };
+        document.ExtensionRecords.Add(new ExtensionRecord { Structure = root });
+
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        var result = GedcomDocumentWriter.Write(document, Stream.Null, new GedcomWriteOptions { TargetVersion = target });
+        long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+
+        Assert.True(allocated < lines * 10_000L, $"The write allocated {allocated:N0} bytes for {lines:N0} lines.");
+        if (target is null)
+        {
+            Assert.Equal("_REC._V", result.Diagnostics.Last(d => d.Code == GedcomDiagnosticCode.LineLengthExceeded).TagPath);
+        }
     }
 
     // Similar shape to ParserBenchmarks (4000 individuals, 2000 families).

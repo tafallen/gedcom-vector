@@ -119,13 +119,40 @@ public class ReadmeSamplesTests
 
     private static List<string> GettingStartedBlocks()
     {
-        const string fence = "```csharp\n";
         var readme = Lines(File.ReadAllText(Path.Combine(Root, "README.md")));
         var start = readme.IndexOf(" Getting Started\n", StringComparison.Ordinal);
         Assert.True(start >= 0, "README.md has no Getting Started section.");
         var section = readme[start..readme.IndexOf("\n## ", start, StringComparison.Ordinal)];
 
-        return [.. section.Split(fence).Skip(1).Select(rest => rest[..rest.IndexOf("```", StringComparison.Ordinal)])];
+        // Only these two languages are allowed, so that a C# block fenced as cs, c# or C# is not skipped.
+        List<string> blocks = [];
+        string? language = null;
+        foreach (var line in section.Split('\n'))
+        {
+            var text = line.Trim();
+            if (text.StartsWith("```", StringComparison.Ordinal) || text.StartsWith("~~~", StringComparison.Ordinal))
+            {
+                if (language is null)
+                {
+                    Assert.True(text is "```csharp" or "```bash", $"Use csharp or bash as the fence language, not: {text}");
+                    language = text[3..];
+                    if (language == "csharp")
+                    {
+                        blocks.Add("");
+                    }
+                }
+                else
+                {
+                    language = null;
+                }
+            }
+            else if (language == "csharp")
+            {
+                blocks[^1] += line + "\n";
+            }
+        }
+
+        return blocks;
     }
 
     // The using directives, a blank line, and the body of Run without its indentation.

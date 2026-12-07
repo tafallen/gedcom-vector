@@ -108,6 +108,34 @@ public class OneDotXRegressionTests
         Assert.DoesNotContain(document.Diagnostics, d => d.Severity == GedcomDiagnosticSeverity.Error);
     }
 
+    // 1.x added an error when it found no records. The release notes give the replacement check below.
+    [Theory]
+    [InlineData("")]
+    [InlineData("<!DOCTYPE html>\n<html><body>Hello</body></html>\n")]
+    [InlineData("Just some text.\n")]
+    [InlineData("id,name\n1,Example\n")]
+    public void InputThatIsNotGedcomHasNoErrorsAndNoRecords(string content)
+    {
+        var document = new GedcomImportAdapter().Parse(GedcomTestData.RawToStream(content));
+
+        Assert.DoesNotContain(document.Diagnostics, d => d.Severity == GedcomDiagnosticSeverity.Error);
+        Assert.Contains(document.Diagnostics, d => d.Severity == GedcomDiagnosticSeverity.Warning);
+        bool rejected = document.Diagnostics.Any(d => d.Severity == GedcomDiagnosticSeverity.Error)
+            || (document.Individuals.Count == 0 && document.Families.Count == 0 && document.Multimedia.Count == 0);
+        Assert.True(rejected);
+    }
+
+    // 1.x kept the last name and birth; the first is the preferred one.
+    [Fact]
+    public void TheFirstOfSeveralNamesAndBirthsComesFirst()
+    {
+        var individual = Assert.Single(Parse(
+            "0 @I1@ INDI\n1 NAME Ann /Lee/\n1 NAME Ann /Married/\n1 BIRT\n2 DATE 1900\n1 BIRT\n2 DATE 1901\n").Individuals);
+
+        Assert.Equal(["Lee", "Married"], individual.Names.Select(name => name.Surname));
+        Assert.Equal("1900", individual.Events.FirstOrDefault(e => e.Kind == IndividualEventKind.Birth)?.Detail.Date?.Raw);
+    }
+
     // BAP is in neither specification. 1.x read it as a baptism; 2.0 keeps it as an extension.
     [Fact]
     public void BapIsKeptAsAnExtension()

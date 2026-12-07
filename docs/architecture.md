@@ -99,7 +99,7 @@ graph TD
 * **Index**: one node per individual and family, found by xref. Relationships come from the families' `HUSB`, `WIFE` and `CHIL`; a pointer to a missing individual is skipped. Most individuals are in one family per role, which is held without a list.
 * **Queries**: `ChildrenOf`, `SpousesOf` and `ParentsOf` cover every family, give each person once, and return lists that later edits do not change. A query takes about 22 ns, about 600 times faster than a LINQ scan of the benchmark tree (13.2 µs).
 * **Edits**: the add, update and delete methods change the document and the index together, without indexing the tree again. Updates and deletes search the document's record list. Family edits also keep the members' `FAMS` and `FAMC` links up to date.
-* **Snapshot**: a change made directly to the document's lists or a family's members is not seen until `Refresh()`, or `UpdateFamily` for that family. The model exposes plain `List<T>`s, so the context cannot watch them.
+* **Snapshot**: a change made directly to the document is not seen until the context is told. `UpdateFamily` takes in a change to a family's members and updates their links. `Refresh()` takes in a change to the document's lists; it does not repair links. The model exposes plain `List<T>`s, so the context cannot watch them.
 * **Cost**: indexing a 4,000-person tree takes 1.19 ms and 0.72 MB, and pays off after about 90 queries.
 
 ### Dependency Injection
@@ -115,4 +115,4 @@ graph TD
 
 ## 7. Cost
 
-On the 4,000-individual benchmark file (2026-12-07, commit `673ef08`), reading the raw structures takes 6.7 ms and the full parse to the typed model 14.9 ms (13.0 MB allocated, of which the finished model is about 8.2 MB). Writing to a string takes 6.5 ms. That is about three times as long as 1.x, which read and wrote a flat subset. A profile on 2026-12-05 put about 45% of a full read in garbage-collection pauses, driven by the raw tree and the model, so allocation is the main lever left; see the [performance roadmap](performance_roadmap.md).
+On the 4,000-individual benchmark file (2026-12-07, commit `673ef08`), reading the raw structures takes 6.7 ms and the full parse to the typed model 14.9 ms (13.0 MB allocated, of which the finished model is about 8.2 MB). Writing to a string takes 6.5 ms. That is about three times as long as 1.x, which read and wrote a few fields of each individual, family and media record, and other records only as raw lines. A profile on 2026-12-05 put about 45% of a full read in garbage-collection pauses, driven by the raw tree and the model, so allocation is the main lever left; see the [performance roadmap](performance_roadmap.md).

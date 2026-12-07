@@ -26,7 +26,7 @@ This README describes the 2.0 code in this repository, which is **not released y
 | **Diagnostics** (line, record and tag path, never the value) | ❌ | Types only (38 codes) | ✅ 50 codes |
 | **Raw structures** (`GedcomStructure` with an exact text round trip) | ❌ | ✅ | ✅ |
 
-**Upgrading from 1.x?** The [release notes](docs/release-notes/2.0.0.md#moving-from-1x-to-20) map every 1.x type to its 2.0 replacement and list what behaves differently.
+**Upgrading from 1.x?** The [release notes](docs/release-notes/2.0.0.md#moving-from-1x-to-20) map the 1.x API to its 2.0 replacements, and list what was removed and what behaves differently.
 
 The road to 2.0.0: the corpus and validator work, then a final performance pass.
 
@@ -184,7 +184,10 @@ tree.DeleteIndividual("@I1@"); // the family stays, without its husband
 Console.WriteLine(new GedcomExportWriter().WriteToString(tree.Document));
 ```
 
-Relationships cover every family, so an adopted child can have two sets of parents. The index is a snapshot: after changing the document's lists or a family's members directly, call `UpdateFamily` for that one family, or `Refresh()` to index the whole document again. Until then, queries return the old results.
+Relationships cover every family, so an adopted child can have two sets of parents. The index is a snapshot, so queries return the old results after a direct change to the document until you tell the context:
+
+* After changing a family's members, call `UpdateFamily`. It also updates the members' `FAMS` and `FAMC` links.
+* After adding records to the document's lists or removing them, call `Refresh()`. It indexes the document again but does not repair links, so prefer the context's add and delete methods.
 
 ---
 
@@ -285,7 +288,7 @@ BenchmarkDotNet results for the 2.0 code (commit `673ef08`) on .NET 10, measured
 | Children of one person (`QueryChildrenFluent`) | 34 ns | 22 ns |
 | Index the tree (`CreateTreeContext`) | 1.26 ms, 1.04 MB | 1.20 ms, 0.72 MB |
 
-The time buys completeness. 1.x kept a flat subset (individuals, families, events and media) and dropped the rest: from the benchmark file, every `GIVN` and `SURN` line. 2.0 keeps every structure, builds the full typed model, checks every date and pointer, and writes all of it back. The final performance pass before 2.0.0 (Plan 8 of the [roadmap](docs/superpowers/plans/2026-11-21-gv2-roadmap.md)) works on the parse and export times.
+The time buys completeness. 1.x kept a few fields of each individual, family and media record and dropped their other lines, and the header: from the benchmark file, every `GIVN` and `SURN` line. It kept other records, such as sources, only as raw lines, without their `CONC` and `CONT` lines. 2.0 keeps every structure, builds the full typed model, checks every date and pointer, and writes all of it back. The final performance pass before 2.0.0 (Plan 8 of the [roadmap](docs/superpowers/plans/2026-11-21-gv2-roadmap.md)) works on the parse and export times.
 
 ### 3. Relationship Query Interface (`LINQ` vs `GedcomTreeContext`)
 

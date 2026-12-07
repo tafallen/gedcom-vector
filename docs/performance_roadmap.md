@@ -46,7 +46,7 @@ Allocation is in decimal megabytes (1 MB = 1,000,000 bytes). This machine's spee
 | `QueryChildrenFluent` | 34 ns | 22 ns |
 | `CreateTreeContext` | 1.26 ms, 1.04 MB | 1.20 ms, 0.72 MB |
 
-**Parsing and exporting take about three times as long as in 1.x.** The benchmark rows keep their names and their 1.x gates, so the history shows this as it is. 1.x read and wrote a flat subset of the file; 2.0 keeps every structure, builds the full typed model, checks every date and pointer, and writes all of it back. Plan 8 works on these times.
+**Parsing and exporting take about three times as long as in 1.x.** The benchmark rows keep their names and their 1.x gates, so the history shows this as it is. 1.x read and wrote a few fields of each individual, family and media record, and other records only as raw lines; 2.0 keeps every structure, builds the full typed model, checks every date and pointer, and writes all of it back. Plan 8 works on these times.
 
 ### 3. The performance passes before preview.1 (2026-12-05)
 

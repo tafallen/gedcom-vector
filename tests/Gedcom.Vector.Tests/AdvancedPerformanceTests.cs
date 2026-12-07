@@ -5,7 +5,6 @@ using System.Text;
 using System.Threading.Tasks;
 using Gedcom.Vector;
 using Gedcom.Vector.Legacy;
-using Gedcom.Vector.Builder;
 using Gedcom.Vector.Parsing;
 using Xunit;
 
@@ -16,11 +15,10 @@ public class AdvancedPerformanceTests
     [Fact]
     public void Pillar1DirectContextSerializationExportsCorrectly()
     {
-        var result = new GedcomBuilder()
-            .AddPerson("@I1@", "John", "Doe", PersonSex.Male)
-            .AddPerson("@I2@", "Jane", "Doe", PersonSex.Female)
-            .AddFamily("@F1@", "@I1@", "@I2@")
-            .Build();
+        var result = new GedcomParseResult();
+        result.Persons.Add(new PersonRecord("@I1@", "John", "Doe", PersonSex.Male, null, null, null, null));
+        result.Persons.Add(new PersonRecord("@I2@", "Jane", "Doe", PersonSex.Female, null, null, null, null));
+        result.Families.Add(new FamilyRecord("@F1@", "@I1@", "@I2@", [], null, null));
 
         var tree = new LegacyGedcomTreeContext(result);
         var writer = new LegacyGedcomExportWriter();

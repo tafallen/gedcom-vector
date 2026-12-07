@@ -4,7 +4,6 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using Gedcom.Vector;
-using Gedcom.Vector.Builder;
 using Gedcom.Vector.Legacy;
 using Gedcom.Vector.Model;
 using Gedcom.Vector.Parsing;
@@ -85,16 +84,11 @@ public class GedcomFluentEdgeCaseTests
     [Fact]
     public async System.Threading.Tasks.Task ExportWriterWriteAsyncAndMediaExportWorks()
     {
-        var result = new GedcomBuilder()
-            .AddPerson("@I1@", "John", "Doe", PersonSex.Male)
-                .WithBirth("1 JAN 1900", "New York")
-                .WithEvent(FamTreeEventType.Burial, "10 JAN 1980", "Cemetery")
-            .AddFamily("@F1@", "@I1@", null)
-                .WithMarriage("1 JUN 1925", "Chicago")
-            .AddMedia("@M1@", "Photo", "photo.jpg", "jpg")
-                .LinkTo("@I1@")
-                .LinkTo("@F1@")
-            .Build();
+        var result = new GedcomParseResult();
+        result.Persons.Add(new PersonRecord("@I1@", "John", "Doe", PersonSex.Male, "1 JAN 1900", "New York", null, null));
+        result.Events.Add(new EventRecord("@I1@", FamTreeEventType.Burial, "10 JAN 1980", "Cemetery"));
+        result.Families.Add(new FamilyRecord("@F1@", "@I1@", null, [], "1 JUN 1925", "Chicago"));
+        result.Media.Add(new MediaReferenceRecord("@M1@", "Photo", "photo.jpg", "jpg", "image/jpeg", ["@I1@", "@F1@"]));
 
         var writer = new LegacyGedcomExportWriter();
 

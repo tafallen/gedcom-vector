@@ -4,7 +4,6 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using Gedcom.Vector;
-using Gedcom.Vector.Builder;
 using Gedcom.Vector.Legacy;
 using Gedcom.Vector.Model;
 using Gedcom.Vector.Parsing;
@@ -26,12 +25,11 @@ public class GedcomBranchCoverageTests
         await Assert.ThrowsAsync<ArgumentNullException>(() => writer.WriteAsync(new GedcomParseResult(), null!));
 
         // Person with FirstName only (no LastName) and Unknown sex
-        var result = new GedcomBuilder()
-            .AddPerson("@I1@", "Madonna", null, PersonSex.Unknown)
-            .AddPerson("@I2@", null, "SingleSurname", PersonSex.Male)
-            .AddFamily("@F1@", null, "@I2@")
-            .AddMedia("@M1@", null, null, null)
-            .Build();
+        var result = new GedcomParseResult();
+        result.Persons.Add(new PersonRecord("@I1@", "Madonna", null, PersonSex.Unknown, null, null, null, null));
+        result.Persons.Add(new PersonRecord("@I2@", null, "SingleSurname", PersonSex.Male, null, null, null, null));
+        result.Families.Add(new FamilyRecord("@F1@", null, "@I2@", [], null, null));
+        result.Media.Add(new MediaReferenceRecord("@M1@", null, null, null, null, []));
 
         string output = writer.Write(result);
         Assert.Contains("1 NAME Madonna", output);

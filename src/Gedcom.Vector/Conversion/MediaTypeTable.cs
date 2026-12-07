@@ -31,15 +31,7 @@ internal static class MediaTypeTable
             return null;
         }
 
-        foreach (var (word, type) in Known)
-        {
-            if (string.Equals(word, value, StringComparison.OrdinalIgnoreCase))
-            {
-                return type;
-            }
-        }
-
-        return ApplicationPrefix + value.ToLowerInvariant();
+        return FindType(value) ?? ApplicationPrefix + value.ToLowerInvariant();
     }
 
     /// <summary>Returns the 5.5.1 <c>FORM</c> word of a 7.0 media type, or null to leave the value as it is.</summary>
@@ -50,17 +42,42 @@ internal static class MediaTypeTable
             return null;
         }
 
-        foreach (var (word, type) in Known)
+        if (FindWord(value) is { } known)
         {
-            if (string.Equals(type, value, StringComparison.OrdinalIgnoreCase))
-            {
-                return word;
-            }
+            return known;
         }
 
         if (value.StartsWith(ApplicationPrefix, StringComparison.OrdinalIgnoreCase) && IsWord(value[ApplicationPrefix.Length..]))
         {
             return value[ApplicationPrefix.Length..].ToLowerInvariant();
+        }
+
+        return null;
+    }
+
+    /// <summary>Returns the media type the table lists for <paramref name="word"/> (any case), or null when it lists none.</summary>
+    public static string? FindType(string word)
+    {
+        foreach (var (known, type) in Known)
+        {
+            if (string.Equals(known, word, StringComparison.OrdinalIgnoreCase))
+            {
+                return type;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>Returns the first word the table lists for <paramref name="type"/> (any case), or null when it lists none.</summary>
+    public static string? FindWord(string type)
+    {
+        foreach (var (word, known) in Known)
+        {
+            if (string.Equals(known, type, StringComparison.OrdinalIgnoreCase))
+            {
+                return word;
+            }
         }
 
         return null;

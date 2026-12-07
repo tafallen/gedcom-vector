@@ -1190,3 +1190,57 @@ Gedcom.Vector.GedcomTreeContext.SpousesOf(Gedcom.Vector.Model.Individual! indivi
 Gedcom.Vector.GedcomTreeContext.UpdateFamily(Gedcom.Vector.Model.Family! family) -> void
 Gedcom.Vector.GedcomTreeContext.UpdateIndividual(Gedcom.Vector.Model.Individual! individual) -> void
 static Gedcom.Vector.GedcomTreeContextExtensions.ToContext(this Gedcom.Vector.Model.GedcomDocument! document) -> Gedcom.Vector.GedcomTreeContext!
+*REMOVED*Gedcom.Vector.Builder.FamilyBuilder.AddFamily(string! xrefId, string? husbandXref = null, string? wifeXref = null) -> Gedcom.Vector.Builder.FamilyBuilder!
+*REMOVED*Gedcom.Vector.Builder.FamilyBuilder.AddMedia(string! xrefId, string? title = null, string? filePath = null, string? format = null) -> Gedcom.Vector.Builder.MediaBuilder!
+*REMOVED*Gedcom.Vector.Builder.FamilyBuilder.AddPerson(string! xrefId, string? firstName = null, string? lastName = null, Gedcom.Vector.PersonSex sex = Gedcom.Vector.PersonSex.Unknown) -> Gedcom.Vector.Builder.PersonBuilder!
+*REMOVED*Gedcom.Vector.Builder.FamilyBuilder.Build() -> Gedcom.Vector.GedcomParseResult!
+*REMOVED*Gedcom.Vector.Builder.GedcomBuilder.AddFamily(string! xrefId, string? husbandXref = null, string? wifeXref = null) -> Gedcom.Vector.Builder.FamilyBuilder!
+*REMOVED*Gedcom.Vector.Builder.GedcomBuilder.AddMedia(string! xrefId, string? title = null, string? filePath = null, string? format = null) -> Gedcom.Vector.Builder.MediaBuilder!
+*REMOVED*Gedcom.Vector.Builder.GedcomBuilder.AddPerson(string! xrefId, string? firstName = null, string? lastName = null, Gedcom.Vector.PersonSex sex = Gedcom.Vector.PersonSex.Unknown) -> Gedcom.Vector.Builder.PersonBuilder!
+*REMOVED*Gedcom.Vector.Builder.GedcomBuilder.Build() -> Gedcom.Vector.GedcomParseResult!
+*REMOVED*Gedcom.Vector.Builder.GedcomBuilder.GedcomBuilder() -> void
+*REMOVED*Gedcom.Vector.Builder.MediaBuilder
+*REMOVED*Gedcom.Vector.Builder.MediaBuilder.AddFamily(string! xrefId, string? husbandXref = null, string? wifeXref = null) -> Gedcom.Vector.Builder.FamilyBuilder!
+*REMOVED*Gedcom.Vector.Builder.MediaBuilder.AddMedia(string! xrefId, string? title = null, string? filePath = null, string? format = null) -> Gedcom.Vector.Builder.MediaBuilder!
+*REMOVED*Gedcom.Vector.Builder.MediaBuilder.AddPerson(string! xrefId, string? firstName = null, string? lastName = null, Gedcom.Vector.PersonSex sex = Gedcom.Vector.PersonSex.Unknown) -> Gedcom.Vector.Builder.PersonBuilder!
+*REMOVED*Gedcom.Vector.Builder.MediaBuilder.Build() -> Gedcom.Vector.GedcomParseResult!
+*REMOVED*Gedcom.Vector.Builder.MediaBuilder.LinkTo(string! entityXref) -> Gedcom.Vector.Builder.MediaBuilder!
+*REMOVED*Gedcom.Vector.Builder.MediaBuilder.WithFilePath(string! filePath) -> Gedcom.Vector.Builder.MediaBuilder!
+*REMOVED*Gedcom.Vector.Builder.MediaBuilder.WithFormat(string! format) -> Gedcom.Vector.Builder.MediaBuilder!
+*REMOVED*Gedcom.Vector.Builder.MediaBuilder.WithTitle(string! title) -> Gedcom.Vector.Builder.MediaBuilder!
+*REMOVED*Gedcom.Vector.Builder.PersonBuilder
+*REMOVED*Gedcom.Vector.Builder.PersonBuilder.AddFamily(string! xrefId, string? husbandXref = null, string? wifeXref = null) -> Gedcom.Vector.Builder.FamilyBuilder!
+*REMOVED*Gedcom.Vector.Builder.PersonBuilder.AddMedia(string! xrefId, string? title = null, string? filePath = null, string? format = null) -> Gedcom.Vector.Builder.MediaBuilder!
+*REMOVED*Gedcom.Vector.Builder.PersonBuilder.AddPerson(string! xrefId, string? firstName = null, string? lastName = null, Gedcom.Vector.PersonSex sex = Gedcom.Vector.PersonSex.Unknown) -> Gedcom.Vector.Builder.PersonBuilder!
+*REMOVED*Gedcom.Vector.Builder.PersonBuilder.Build() -> Gedcom.Vector.GedcomParseResult!
+*REMOVED*Gedcom.Vector.Builder.PersonBuilder.WithBirth(string? date, string? place = null) -> Gedcom.Vector.Builder.PersonBuilder!
+*REMOVED*Gedcom.Vector.Builder.PersonBuilder.WithDeath(string? date, string? place = null) -> Gedcom.Vector.Builder.PersonBuilder!
+*REMOVED*Gedcom.Vector.Builder.PersonBuilder.WithEvent(Gedcom.Vector.FamTreeEventType eventType, string? date, string? place = null) -> Gedcom.Vector.Builder.PersonBuilder!
+*REMOVED*Gedcom.Vector.Builder.PersonBuilder.WithSex(Gedcom.Vector.PersonSex sex) -> Gedcom.Vector.Builder.PersonBuilder!
+Gedcom.Vector.Builder.FamilyBuilder.AddFamily(string! xref, string? husbandXref = null, string? wifeXref = null) -> Gedcom.Vector.Builder.FamilyBuilder!
+Gedcom.Vector.Builder.FamilyBuilder.AddIndividual(string! xref, string? givenName = null, string? surname = null, Gedcom.Vector.Model.Sex? sex = null) -> Gedcom.Vector.Builder.IndividualBuilder!
+Gedcom.Vector.Builder.FamilyBuilder.AddMultimedia(string! xref, string? title = null, string? filePath = null, string? format = null) -> Gedcom.Vector.Builder.MultimediaBuilder!
+Gedcom.Vector.Builder.FamilyBuilder.Build() -> Gedcom.Vector.Model.GedcomDocument!
+Gedcom.Vector.Builder.GedcomBuilder.AddFamily(string! xref, string? husbandXref = null, string? wifeXref = null) -> Gedcom.Vector.Builder.FamilyBuilder!
+Gedcom.Vector.Builder.GedcomBuilder.AddIndividual(string! xref, string? givenName = null, string? surname = null, Gedcom.Vector.Model.Sex? sex = null) -> Gedcom.Vector.Builder.IndividualBuilder!
+Gedcom.Vector.Builder.GedcomBuilder.AddMultimedia(string! xref, string? title = null, string? filePath = null, string? format = null) -> Gedcom.Vector.Builder.MultimediaBuilder!
+Gedcom.Vector.Builder.GedcomBuilder.Build() -> Gedcom.Vector.Model.GedcomDocument!
+Gedcom.Vector.Builder.IndividualBuilder
+Gedcom.Vector.Builder.IndividualBuilder.AddFamily(string! xref, string? husbandXref = null, string? wifeXref = null) -> Gedcom.Vector.Builder.FamilyBuilder!
+Gedcom.Vector.Builder.IndividualBuilder.AddIndividual(string! xref, string? givenName = null, string? surname = null, Gedcom.Vector.Model.Sex? sex = null) -> Gedcom.Vector.Builder.IndividualBuilder!
+Gedcom.Vector.Builder.IndividualBuilder.AddMultimedia(string! xref, string? title = null, string? filePath = null, string? format = null) -> Gedcom.Vector.Builder.MultimediaBuilder!
+Gedcom.Vector.Builder.IndividualBuilder.Build() -> Gedcom.Vector.Model.GedcomDocument!
+Gedcom.Vector.Builder.MultimediaBuilder
+Gedcom.Vector.Builder.MultimediaBuilder.AddFamily(string! xref, string? husbandXref = null, string? wifeXref = null) -> Gedcom.Vector.Builder.FamilyBuilder!
+Gedcom.Vector.Builder.MultimediaBuilder.AddIndividual(string! xref, string? givenName = null, string? surname = null, Gedcom.Vector.Model.Sex? sex = null) -> Gedcom.Vector.Builder.IndividualBuilder!
+Gedcom.Vector.Builder.MultimediaBuilder.AddMultimedia(string! xref, string? title = null, string? filePath = null, string? format = null) -> Gedcom.Vector.Builder.MultimediaBuilder!
+Gedcom.Vector.Builder.MultimediaBuilder.Build() -> Gedcom.Vector.Model.GedcomDocument!
+Gedcom.Vector.Builder.GedcomBuilder.GedcomBuilder(Gedcom.Vector.GedcomSpecVersion version = Gedcom.Vector.GedcomSpecVersion.Gedcom70) -> void
+Gedcom.Vector.Builder.IndividualBuilder.WithBirth(string? date, string? place = null) -> Gedcom.Vector.Builder.IndividualBuilder!
+Gedcom.Vector.Builder.IndividualBuilder.WithDeath(string? date, string? place = null) -> Gedcom.Vector.Builder.IndividualBuilder!
+Gedcom.Vector.Builder.IndividualBuilder.WithEvent(Gedcom.Vector.Model.IndividualEventKind kind, string? date, string? place = null) -> Gedcom.Vector.Builder.IndividualBuilder!
+Gedcom.Vector.Builder.IndividualBuilder.WithSex(Gedcom.Vector.Model.Sex sex) -> Gedcom.Vector.Builder.IndividualBuilder!
+Gedcom.Vector.Builder.MultimediaBuilder.LinkTo(string! xref) -> Gedcom.Vector.Builder.MultimediaBuilder!
+Gedcom.Vector.Builder.MultimediaBuilder.WithFilePath(string! filePath) -> Gedcom.Vector.Builder.MultimediaBuilder!
+Gedcom.Vector.Builder.MultimediaBuilder.WithFormat(string! format) -> Gedcom.Vector.Builder.MultimediaBuilder!
+Gedcom.Vector.Builder.MultimediaBuilder.WithTitle(string! title) -> Gedcom.Vector.Builder.MultimediaBuilder!

@@ -161,6 +161,8 @@ internal static class FamilyMaps
                 }
             }
         }
+
+        LdsMaps.CheckSpouseSealingKinds(family.LdsSpouseSealingsOrNull, context);
     }
 
     // The family's events share one list; each tag's rule writes the events of its kind, in list order.

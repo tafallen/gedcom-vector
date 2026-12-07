@@ -16,17 +16,22 @@ public sealed class GedcomWriteOptions
     /// <summary>
     /// Gets the GEDCOM version to write, or null for the document's <see cref="Model.GedcomDocument.SourceVersion"/>.
     /// A different version converts the document first (see <see cref="Conversion.GedcomVersionConverter"/>) and the
-    /// result carries the conversion report in <see cref="GedcomWriteResult.Conversion"/>.
+    /// result carries the conversion report in <see cref="GedcomWriteResult.Conversion"/>. A value that is not a
+    /// member throws <see cref="ArgumentOutOfRangeException"/> when the document is written.
     /// </summary>
     public GedcomSpecVersion? TargetVersion { get; init; }
 
     /// <summary>
     /// Gets what to do with structures the target version cannot hold when the document is converted;
     /// <see cref="Conversion.DowngradeStrategy.ReportAndDrop"/> by default. It has no effect without a conversion.
+    /// A value that is not a member throws <see cref="ArgumentOutOfRangeException"/> when the document is written.
     /// </summary>
     public Conversion.DowngradeStrategy DowngradeStrategy { get; init; } = Conversion.DowngradeStrategy.ReportAndDrop;
 
-    /// <summary>Gets the line terminator; CRLF by default.</summary>
+    /// <summary>
+    /// Gets the line terminator; CRLF by default. A value that is not a member throws
+    /// <see cref="ArgumentOutOfRangeException"/> when the document is written.
+    /// </summary>
     public GedcomLineEnding LineEnding { get; init; } = GedcomLineEnding.CrLf;
 
     /// <summary>

@@ -36,7 +36,9 @@ internal static class GedcomDocumentWriter
     /// </returns>
     /// <exception cref="ArgumentException">UTF-16 is asked for with GEDCOM 7.0 (parameter <c>options</c>).</exception>
     /// <exception cref="ArgumentOutOfRangeException">
-    /// The options name an unknown <see cref="GedcomWriteOptions.Encoding"/>, or a 5.5.1
+    /// The options name an unknown <see cref="GedcomWriteOptions.TargetVersion"/>,
+    /// <see cref="GedcomWriteOptions.DowngradeStrategy"/>, <see cref="GedcomWriteOptions.LineEnding"/> or
+    /// <see cref="GedcomWriteOptions.Encoding"/>, or a 5.5.1
     /// <see cref="GedcomWriteOptions.MaxLineLength"/> that is neither 0 nor at least 32 (parameter <c>options</c>).
     /// </exception>
     /// <exception cref="InvalidOperationException">A structure cannot be written as GEDCOM text (Ruling 9).</exception>
@@ -74,7 +76,9 @@ internal static class GedcomDocumentWriter
     /// <returns>The GEDCOM text.</returns>
     /// <exception cref="ArgumentException">UTF-16 is asked for with GEDCOM 7.0 (parameter <c>options</c>).</exception>
     /// <exception cref="ArgumentOutOfRangeException">
-    /// The options name an unknown <see cref="GedcomWriteOptions.Encoding"/>, or a 5.5.1
+    /// The options name an unknown <see cref="GedcomWriteOptions.TargetVersion"/>,
+    /// <see cref="GedcomWriteOptions.DowngradeStrategy"/>, <see cref="GedcomWriteOptions.LineEnding"/> or
+    /// <see cref="GedcomWriteOptions.Encoding"/>, or a 5.5.1
     /// <see cref="GedcomWriteOptions.MaxLineLength"/> that is neither 0 nor at least 32 (parameter <c>options</c>).
     /// </exception>
     /// <exception cref="InvalidOperationException">A structure cannot be written as GEDCOM text (Ruling 9).</exception>
@@ -203,6 +207,21 @@ internal static class GedcomDocumentWriter
     // bad option throws before the conversion's work; the version written is the same before and after it.
     private static GedcomSpecVersion Validate(GedcomDocument document, GedcomWriteOptions options)
     {
+        if (options.TargetVersion is not (null or GedcomSpecVersion.Gedcom551 or GedcomSpecVersion.Gedcom70))
+        {
+            throw new ArgumentOutOfRangeException(nameof(options), options.TargetVersion, "Unknown target version.");
+        }
+
+        if (options.DowngradeStrategy is not (DowngradeStrategy.ReportAndDrop or DowngradeStrategy.ReportAndKeepAsExtension))
+        {
+            throw new ArgumentOutOfRangeException(nameof(options), options.DowngradeStrategy, "Unknown downgrade strategy.");
+        }
+
+        if (options.LineEnding is not (GedcomLineEnding.CrLf or GedcomLineEnding.Lf))
+        {
+            throw new ArgumentOutOfRangeException(nameof(options), options.LineEnding, "Unknown line ending.");
+        }
+
         var version = options.TargetVersion ?? document.SourceVersion;
         if (options.Encoding == GedcomOutputEncoding.Utf16 && version == GedcomSpecVersion.Gedcom70)
         {

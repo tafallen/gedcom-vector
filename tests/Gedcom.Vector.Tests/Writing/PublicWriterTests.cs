@@ -216,6 +216,118 @@ public class PublicWriterTests
         Assert.Equal("options", exception.ParamName);
     }
 
+    [Theory]
+    [InlineData(GedcomSpecVersion.Gedcom551, LdsOrdinanceKind.Slgs)]
+    [InlineData(GedcomSpecVersion.Gedcom551, (LdsOrdinanceKind)999)]
+    [InlineData(GedcomSpecVersion.Gedcom70, LdsOrdinanceKind.Slgs)]
+    [InlineData(GedcomSpecVersion.Gedcom70, (LdsOrdinanceKind)999)]
+    public void AnIndividualOrdinanceOfTheWrongKindIsReportedNotWritable(GedcomSpecVersion version, LdsOrdinanceKind kind)
+    {
+        var document = Read(Head(version) + "0 @I1@ INDI\n0 TRLR\n");
+        document.Individuals[0].LdsOrdinances.Add(new LdsOrdinance { Kind = kind, Temple = "T" });
+
+        var text = GedcomDocumentWriter.WriteToString(document, Lf, out var result);
+        var converted = GedcomVersionConverter.Convert(document, version == GedcomSpecVersion.Gedcom70 ? GedcomSpecVersion.Gedcom551 : GedcomSpecVersion.Gedcom70);
+
+        Assert.EndsWith("0 @I1@ INDI\n0 TRLR\n", text, StringComparison.Ordinal);
+        AssertOrdinanceKindReported(result.Diagnostics, "@I1@", "INDI");
+        AssertOrdinanceKindReported(converted.Report.Diagnostics, "@I1@", "INDI");
+    }
+
+    [Fact]
+    public void AnInitiatoryInFiveFiveOneIsReportedOnceAsNotWrittenInVersion()
+    {
+        var document = Read(Head551 + "0 @I1@ INDI\n0 TRLR\n");
+        document.Individuals[0].LdsOrdinances.Add(new LdsOrdinance { Kind = LdsOrdinanceKind.Inil });
+
+        GedcomDocumentWriter.WriteToString(document, Lf, out var result);
+
+        Assert.Equal(GedcomDiagnosticCode.NotWrittenInVersion, Assert.Single(result.Diagnostics).Code);
+    }
+
+    [Theory]
+    [InlineData(GedcomSpecVersion.Gedcom551, LdsOrdinanceKind.Endl, true)]
+    [InlineData(GedcomSpecVersion.Gedcom70, LdsOrdinanceKind.Endl, true)]
+    [InlineData(GedcomSpecVersion.Gedcom70, (LdsOrdinanceKind)999, true)]
+    [InlineData(GedcomSpecVersion.Gedcom551, default(LdsOrdinanceKind), false)]
+    [InlineData(GedcomSpecVersion.Gedcom70, default(LdsOrdinanceKind), false)]
+    [InlineData(GedcomSpecVersion.Gedcom70, LdsOrdinanceKind.Slgs, false)]
+    public void ASpouseSealingIsWrittenAsSlgsAndAnotherKindIsReported(GedcomSpecVersion version, LdsOrdinanceKind kind, bool reported)
+    {
+        var document = Read(Head(version) + "0 @F1@ FAM\n0 TRLR\n");
+        document.Families[0].LdsSpouseSealings.Add(new LdsOrdinance { Kind = kind, Temple = "T" });
+
+        var text = GedcomDocumentWriter.WriteToString(document, Lf, out var result);
+
+        Assert.EndsWith("0 @F1@ FAM\n1 SLGS\n2 TEMP T\n0 TRLR\n", text, StringComparison.Ordinal);
+        if (reported)
+        {
+            AssertOrdinanceKindReported(result.Diagnostics, "@F1@", "FAM");
+        }
+        else
+        {
+            Assert.Empty(result.Diagnostics);
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(Versions))]
+    public void OrdinancesReadFromAFileRaiseNothingWhenWritten(GedcomSpecVersion version)
+    {
+        var initiatory = version == GedcomSpecVersion.Gedcom70 ? "1 INIL\n2 TEMP T\n" : "";
+
+        // AssertRoundTrip also asserts that the write raises no diagnostic.
+        AssertRoundTrip(
+            Head(version) + "0 @I1@ INDI\n1 BAPL\n2 TEMP T\n1 CONL\n2 TEMP T\n1 ENDL\n2 TEMP T\n" + initiatory
+            + "1 SLGC\n2 TEMP T\n2 FAMC @F1@\n0 @F1@ FAM\n1 SLGS\n2 TEMP T\n0 TRLR\n");
+    }
+
+    public static TheoryData<GedcomWriteOptions> UndefinedOptions => new()
+    {
+        new GedcomWriteOptions { TargetVersion = (GedcomSpecVersion)9 },
+        new GedcomWriteOptions { DowngradeStrategy = (DowngradeStrategy)9 },
+        new GedcomWriteOptions { LineEnding = (GedcomLineEnding)9 },
+    };
+
+    [Theory]
+    [MemberData(nameof(UndefinedOptions))]
+    public void AnUndefinedOptionIsRejectedBeforeAnyWork(GedcomWriteOptions options)
+    {
+        // The xref cannot be written, so any work on the document would throw InvalidOperationException.
+        var document = new GedcomDocument();
+        document.Individuals.Add(new Individual { Xref = "I1" });
+        using var stream = new MemoryStream();
+
+        var toString = Assert.Throws<ArgumentOutOfRangeException>(() => GedcomDocumentWriter.WriteToString(document, options, out _));
+        var toStream = Assert.Throws<ArgumentOutOfRangeException>(() => GedcomDocumentWriter.Write(document, stream, options));
+
+        Assert.Equal("options", toString.ParamName);
+        Assert.Equal("options", toStream.ParamName);
+        Assert.Equal(0, stream.Length);
+    }
+
+    [Theory]
+    [InlineData((GedcomSpecVersion)9, DowngradeStrategy.ReportAndDrop, "target")]
+    [InlineData(GedcomSpecVersion.Gedcom70, (DowngradeStrategy)9, "strategy")]
+    public void ConvertRejectsAnUndefinedArgumentBeforeAnyWork(GedcomSpecVersion target, DowngradeStrategy strategy, string parameter)
+    {
+        var document = new GedcomDocument();
+        document.Individuals.Add(new Individual { Xref = "I1" });
+
+        var exception = Assert.Throws<ArgumentOutOfRangeException>(() => GedcomVersionConverter.Convert(document, target, strategy));
+
+        Assert.Equal(parameter, exception.ParamName);
+    }
+
+    private static void AssertOrdinanceKindReported(IReadOnlyList<GedcomDiagnostic> diagnostics, string xref, string path)
+    {
+        var diagnostic = Assert.Single(diagnostics);
+        Assert.Equal(GedcomDiagnosticCode.ContentNotWritable, diagnostic.Code);
+        Assert.Equal(xref, diagnostic.RecordXref);
+        Assert.Equal(path, diagnostic.TagPath);
+        Assert.Equal("LdsOrdinance.Kind", Member(diagnostic));
+    }
+
     // The member name the ContentNotWritable message carries: the text between "member " and " holds".
     private static string Member(GedcomDiagnostic diagnostic)
     {

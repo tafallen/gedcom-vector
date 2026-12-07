@@ -1,6 +1,6 @@
 namespace Gedcom.Vector.Conversion;
 
-/// <summary>What a version conversion does with a structure the target GEDCOM version cannot hold (Ruling 3).</summary>
+/// <summary>What a version conversion does with a structure the target GEDCOM version cannot hold.</summary>
 public enum DowngradeStrategy
 {
     /// <summary>The structure is dropped with its substructures and reported (the default).</summary>

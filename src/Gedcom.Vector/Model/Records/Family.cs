@@ -75,7 +75,10 @@ public sealed class Family : GedcomRecord, ICitationOwner, IMediaOwner
     /// <summary>Gets the list, or null when it has not been created.</summary>
     internal List<string>? SubmitterXrefsOrNull => _submitterXrefs;
 
-    /// <summary>Gets the LDS spouse sealings (<c>SLGS</c>, 7.0 <c>SLGS</c>, 5.5.1 <c>LDS_SPOUSE_SEALING</c>). The list is created on first access.</summary>
+    /// <summary>
+    /// Gets the LDS spouse sealings (<c>SLGS</c>, 7.0 <c>SLGS</c>, 5.5.1 <c>LDS_SPOUSE_SEALING</c>). Every entry is written
+    /// as <c>SLGS</c>, whatever its <see cref="LdsOrdinance.Kind"/>. The list is created on first access.
+    /// </summary>
     public List<LdsOrdinance> LdsSpouseSealings => _ldsSpouseSealings ??= [];
 
     /// <summary>Gets the list, or null when it has not been created.</summary>

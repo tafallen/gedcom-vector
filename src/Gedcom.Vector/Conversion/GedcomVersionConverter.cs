@@ -35,10 +35,23 @@ public static class GedcomVersionConverter
     /// <see cref="ConversionReport.Diagnostics"/>; the new document's own diagnostics list is empty.
     /// </returns>
     /// <exception cref="ArgumentNullException"><paramref name="document"/> is null.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">
+    /// <paramref name="target"/> or <paramref name="strategy"/> is not a member of its enumeration.
+    /// </exception>
     /// <exception cref="InvalidOperationException">A structure of the document cannot be written as GEDCOM text.</exception>
     public static ConversionResult Convert(GedcomDocument document, GedcomSpecVersion target, DowngradeStrategy strategy = DowngradeStrategy.ReportAndDrop)
     {
         ArgumentNullException.ThrowIfNull(document);
+        if (target is not (GedcomSpecVersion.Gedcom551 or GedcomSpecVersion.Gedcom70))
+        {
+            throw new ArgumentOutOfRangeException(nameof(target), target, "Unknown GEDCOM version.");
+        }
+
+        if (strategy is not (DowngradeStrategy.ReportAndDrop or DowngradeStrategy.ReportAndKeepAsExtension))
+        {
+            throw new ArgumentOutOfRangeException(nameof(strategy), strategy, "Unknown downgrade strategy.");
+        }
+
         var source = document.SourceVersion;
         var report = new ConversionReport(source, target);
         var records = ReadRawRecords(document, source, report);

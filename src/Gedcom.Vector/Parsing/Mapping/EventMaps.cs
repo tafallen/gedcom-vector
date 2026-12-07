@@ -190,7 +190,7 @@ internal static class EventMaps
     // Each defined event and attribute kind has a rule of the individual record in both versions, so the only event or
     // attribute no rule writes is one whose kind is not a member of its enumeration (the model cannot put a family kind
     // on an individual's event): it is reported, not lost silently. The kinds are numbered from 0 with no gaps, and
-    // the last member is the generic one (EVEN, FACT).
+    // the last member is the generic one (EVEN, FACT). The LDS ordinances have their own check (LdsMaps).
     private static void CheckKinds(Individual individual, string typeId, WriteContext context)
     {
         if (individual.EventsOrNull is { } events)
@@ -214,6 +214,8 @@ internal static class EventMaps
                 }
             }
         }
+
+        LdsMaps.CheckIndividualKinds(individual.LdsOrdinancesOrNull, context);
     }
 
     // The individual's events share one list; each tag's rule writes the events of its kind, in list order.

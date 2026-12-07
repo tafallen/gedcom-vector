@@ -68,6 +68,47 @@ internal static class LdsMaps
             .AddNotes(versions)
             .AddCitations(versions);
 
+    /// <summary>
+    /// Reports each of an individual's <paramref name="ordinances"/> that no individual rule writes: the family's
+    /// <c>SLGS</c>, and a kind that is not a member of the enumeration. A 7.0 <c>INIL</c> in a 5.5.1 write is not reported
+    /// here: its rule is probed, which raises <see cref="GedcomDiagnosticCode.NotWrittenInVersion"/>.
+    /// </summary>
+    internal static void CheckIndividualKinds(List<LdsOrdinance>? ordinances, WriteContext context)
+    {
+        if (ordinances is null)
+        {
+            return;
+        }
+
+        foreach (var ordinance in ordinances)
+        {
+            if (ordinance.Kind is not (LdsOrdinanceKind.Bapl or LdsOrdinanceKind.Conl or LdsOrdinanceKind.Endl or LdsOrdinanceKind.Inil or LdsOrdinanceKind.Slgc))
+            {
+                context.ReportNotWritable("LdsOrdinance.Kind");
+            }
+        }
+    }
+
+    /// <summary>
+    /// Reports each of a family's <paramref name="sealings"/> whose kind is lost, since every one is written as
+    /// <c>SLGS</c>. The default kind (<c>BAPL</c>) cannot be told apart from one that was not set, so it is not reported.
+    /// </summary>
+    internal static void CheckSpouseSealingKinds(List<LdsOrdinance>? sealings, WriteContext context)
+    {
+        if (sealings is null)
+        {
+            return;
+        }
+
+        foreach (var sealing in sealings)
+        {
+            if (sealing.Kind is not (LdsOrdinanceKind.Slgs or default(LdsOrdinanceKind)))
+            {
+                context.ReportNotWritable("LdsOrdinance.Kind");
+            }
+        }
+    }
+
     // The individual's ordinances share one list; each tag's rule writes the ordinances of its kind, in list order. The
     // 7.0 INIL has a map of its own.
     private static void WriteOrdinances(Individual individual, WriteScope scope, LdsOrdinanceKind kind)

@@ -2,7 +2,7 @@ using System;
 using System.IO;
 
 using Gedcom.Vector;
-using Gedcom.Vector.Gedzip;
+using Gedcom.Vector.Legacy;
 
 using Xunit;
 
@@ -24,7 +24,7 @@ public class SmokeCorpusTests
     {
         using var stream = File.OpenRead(CorpusPaths.SmokeFile(fileName));
 
-        var result = new GedcomImportAdapter().Parse(stream);
+        var result = new LegacyGedcomImportAdapter().Parse(stream);
 
         Assert.Equal(spec, result.SpecVersion);
         Assert.Equal(persons, result.Persons.Count);
@@ -37,7 +37,7 @@ public class SmokeCorpusTests
     {
         using var stream = File.OpenRead(CorpusPaths.SmokeFile("sample-70.gdz"));
 
-        var result = GedzipAdapter.ParseGedzip(stream, new GedcomImportAdapter());
+        var result = LegacyGedzipAdapter.ParseGedzip(stream, new LegacyGedcomImportAdapter());
 
         Assert.Equal(GedcomSpecVersion.Gedcom70, result.SpecVersion);
         Assert.Equal(3, result.Persons.Count);

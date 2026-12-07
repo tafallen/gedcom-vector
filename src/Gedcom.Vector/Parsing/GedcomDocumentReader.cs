@@ -25,7 +25,7 @@ internal sealed record GedcomReadResult(GedcomDocument Document, LineAccounting?
 /// </summary>
 internal static class GedcomDocumentReader
 {
-    private const string NonSeekableMessage =
+    internal const string NonSeekableMessage =
         "The provided stream must be seekable. For network or compressed streams, please buffer the content into a MemoryStream first.";
 
     // About one xref or pointer target per this many bytes of input. The benchmark shape has one record per 120 bytes;

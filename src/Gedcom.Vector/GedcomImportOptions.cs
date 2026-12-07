@@ -12,7 +12,8 @@ public class GedcomImportOptions
 
     /// <summary>
     /// Gets or sets the maximum allowed size of a GEDCOM file in bytes.
-    /// Files exceeding this size will fail to parse and return an error.
+    /// A larger file is not read: the result is a document with no records and one
+    /// <see cref="Diagnostics.GedcomDiagnosticCode.FileTooLarge"/> diagnostic.
     /// </summary>
     public long MaxFileSizeBytes { get; set; } = 100 * 1024 * 1024; // 100 MB
 

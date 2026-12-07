@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using Gedcom.Vector;
+using Gedcom.Vector.Legacy;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 
@@ -61,8 +62,8 @@ sealed class Program
         Console.WriteLine($"\n[1] Written sample family tree to: {inputPath}");
 
         // 2. Initialize the importer (direct use, non-DI)
-        var importer = new GedcomImportAdapter(
-            NullLogger<GedcomImportAdapter>.Instance,
+        var importer = new LegacyGedcomImportAdapter(
+            NullLogger<LegacyGedcomImportAdapter>.Instance,
             Options.Create(new GedcomImportOptions { MaxFileSizeBytes = 10 * 1024 * 1024 })
         );
 

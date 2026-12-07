@@ -1,5 +1,8 @@
+using Gedcom.Vector.Diagnostics;
+using Gedcom.Vector.Model;
 using Gedcom.Vector.Parsing;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 
 namespace Gedcom.Vector;
@@ -9,12 +12,13 @@ public partial class GedcomImportAdapter : IGedcomImportAdapter
 {
     private readonly ILogger<GedcomImportAdapter> _logger;
     private readonly GedcomImportOptions _options;
+    private readonly GedcomReadOptions _readOptions;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="GedcomImportAdapter"/> class with default settings.
     /// </summary>
     public GedcomImportAdapter()
-        : this(Microsoft.Extensions.Logging.Abstractions.NullLogger<GedcomImportAdapter>.Instance, Microsoft.Extensions.Options.Options.Create(new GedcomImportOptions()))
+        : this(NullLogger<GedcomImportAdapter>.Instance, Microsoft.Extensions.Options.Options.Create(new GedcomImportOptions()))
     {
     }
 
@@ -23,60 +27,94 @@ public partial class GedcomImportAdapter : IGedcomImportAdapter
     /// </summary>
     /// <param name="logger">The logger instance.</param>
     /// <param name="options">The configuration options.</param>
+    /// <exception cref="ArgumentOutOfRangeException"><see cref="GedcomImportOptions.MaxDiagnostics"/> is below 1.</exception>
     public GedcomImportAdapter(ILogger<GedcomImportAdapter> logger, IOptions<GedcomImportOptions> options)
     {
-        _logger = logger ?? Microsoft.Extensions.Logging.Abstractions.NullLogger<GedcomImportAdapter>.Instance;
+        _logger = logger ?? NullLogger<GedcomImportAdapter>.Instance;
         _options = options?.Value ?? new GedcomImportOptions();
+        if (_options.MaxDiagnostics < 1)
+        {
+            throw new ArgumentOutOfRangeException(nameof(options), "GedcomImportOptions.MaxDiagnostics must be a positive number.");
+        }
+
+        _readOptions = new GedcomReadOptions { MaxDiagnostics = _options.MaxDiagnostics };
     }
 
     /// <inheritdoc />
-    public GedcomParseResult Parse(Stream gedcomFile)
+    public GedcomDocument Parse(Stream gedcomFile)
     {
-        ArgumentNullException.ThrowIfNull(gedcomFile);
-
-        if (!gedcomFile.CanSeek)
-        {
-            throw new ArgumentException("The provided stream must be seekable. For network or compressed streams, please buffer the content into a MemoryStream first.", nameof(gedcomFile));
-        }
-
-        if (gedcomFile.Length > _options.MaxFileSizeBytes)
-        {
-            var errResult = new GedcomParseResult();
-            errResult.Errors.Add(
-                $"GEDCOM file is {gedcomFile.Length} bytes, exceeding the maximum supported size of {_options.MaxFileSizeBytes} bytes.");
-            return errResult;
-        }
-
-        var encodingResult = GedcomEncodingDetector.Detect(gedcomFile);
-        var result = StreamingGedcomParser.Parse(gedcomFile, encodingResult, _logger);
-
-        if (result.Persons.Count == 0 && result.Families.Count == 0 && result.Media.Count == 0)
-        {
-            result.Errors.Add("No individuals or families were found. The input may not be valid GEDCOM.");
-            return result;
-        }
-
-        LogParsed(result.Persons.Count, result.Families.Count, result.Events.Count, result.Media.Count);
-
-        return result;
+        ThrowIfNotSeekable(gedcomFile);
+        return IsTooLarge(gedcomFile) ? TooLargeDocument() : Read(gedcomFile);
     }
 
     /// <inheritdoc />
-    public async Task<GedcomParseResult[]> ParseParallelAsync(IEnumerable<Stream> gedcomFiles, System.Threading.CancellationToken cancellationToken = default)
+    public async Task<GedcomDocument> ParseAsync(Stream gedcomFile, CancellationToken cancellationToken = default)
+    {
+        ThrowIfNotSeekable(gedcomFile);
+        cancellationToken.ThrowIfCancellationRequested();
+        if (IsTooLarge(gedcomFile))
+        {
+            return TooLargeDocument();
+        }
+
+        var length = gedcomFile.Length;
+        if (length > Array.MaxLength)
+        {
+            return Read(gedcomFile);
+        }
+
+        using var buffer = new MemoryStream((int)length);
+        gedcomFile.Position = 0;
+        await gedcomFile.CopyToAsync(buffer, cancellationToken).ConfigureAwait(false);
+        cancellationToken.ThrowIfCancellationRequested();
+        return Read(buffer);
+    }
+
+    /// <inheritdoc />
+    public async Task<GedcomDocument[]> ParseParallelAsync(IEnumerable<Stream> gedcomFiles, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(gedcomFiles);
-        var streamList = System.Linq.Enumerable.ToList(gedcomFiles);
-        var results = new GedcomParseResult[streamList.Count];
+        var streams = gedcomFiles.ToList();
+        var documents = new GedcomDocument[streams.Count];
 
-        await System.Threading.Tasks.Parallel.ForAsync(0, streamList.Count, cancellationToken, (i, ct) =>
+        // The body ignores the loop's token, which a failing stream cancels: a started read runs to its end, ForAsync
+        // waits for it, and awaiting gives the failing stream's exception, not a cancellation.
+        await Parallel.ForAsync(0, streams.Count, cancellationToken, (i, _) =>
         {
-            results[i] = Parse(streamList[i]);
-            return System.Threading.Tasks.ValueTask.CompletedTask;
+            documents[i] = Parse(streams[i]);
+            return ValueTask.CompletedTask;
         }).ConfigureAwait(false);
 
-        return results;
+        return documents;
     }
 
-    [LoggerMessage(Level = LogLevel.Information, Message = "Parsed GEDCOM input: {PersonCount} persons, {FamilyCount} families, {EventCount} events, {MediaCount} media")]
-    private partial void LogParsed(int personCount, int familyCount, int eventCount, int mediaCount);
+    private static void ThrowIfNotSeekable(Stream gedcomFile)
+    {
+        ArgumentNullException.ThrowIfNull(gedcomFile);
+        if (!gedcomFile.CanSeek)
+        {
+            throw new ArgumentException(GedcomDocumentReader.NonSeekableMessage, nameof(gedcomFile));
+        }
+    }
+
+    private bool IsTooLarge(Stream gedcomFile) => gedcomFile.Length > _options.MaxFileSizeBytes;
+
+    private static GedcomDocument TooLargeDocument()
+    {
+        var document = new GedcomDocument();
+        document.Diagnostics.Add(new DiagnosticBag(1).Add(GedcomDiagnosticCode.FileTooLarge));
+        return document;
+    }
+
+    private GedcomDocument Read(Stream stream)
+    {
+        // The encoding is detected from the current position, so it must be the start.
+        stream.Position = 0;
+        var document = GedcomDocumentReader.Read(stream, _readOptions).Document;
+        LogParsed(document.Individuals.Count, document.Families.Count, document.Diagnostics.Count);
+        return document;
+    }
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Parsed GEDCOM input: {IndividualCount} individuals, {FamilyCount} families, {DiagnosticCount} diagnostics")]
+    private partial void LogParsed(int individualCount, int familyCount, int diagnosticCount);
 }

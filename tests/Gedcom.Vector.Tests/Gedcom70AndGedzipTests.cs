@@ -4,7 +4,7 @@ using System.IO.Compression;
 using System.Text;
 
 using Gedcom.Vector;
-using Gedcom.Vector.Gedzip;
+using Gedcom.Vector.Legacy;
 using Gedcom.Vector.Parsing;
 
 using Xunit;
@@ -81,14 +81,14 @@ public class Gedcom70AndGedzipTests
         using var gedzipMs = new MemoryStream();
 
         // Package into .gdz archive
-        GedzipAdapter.CreateGedzip(result, writer, gedzipMs);
+        LegacyGedzipAdapter.CreateGedzip(result, writer, gedzipMs);
 
         Assert.True(gedzipMs.Length > 0);
 
         // Read .gdz archive back
         gedzipMs.Position = 0;
-        var importAdapter = new GedcomImportAdapter();
-        var parsedResult = GedzipAdapter.ParseGedzip(gedzipMs, importAdapter);
+        var importAdapter = new LegacyGedcomImportAdapter();
+        var parsedResult = LegacyGedzipAdapter.ParseGedzip(gedzipMs, importAdapter);
 
         Assert.Equal(GedcomSpecVersion.Gedcom70, parsedResult.SpecVersion);
         Assert.Single(parsedResult.Persons);
@@ -104,7 +104,7 @@ public class Gedcom70AndGedzipTests
             result.Persons.Add(new PersonRecord("@I1@", "Gedzip", "User", PersonSex.Male, null, null, null, null));
 
             using var ms = new MemoryStream();
-            GedzipAdapter.CreateGedzip(result, new GedcomExportWriter(), ms);
+            LegacyGedzipAdapter.CreateGedzip(result, new GedcomExportWriter(), ms);
             return ms.ToArray();
         }
 
@@ -137,7 +137,7 @@ public class Gedcom70AndGedzipTests
     public void ParseUtf8Gedcom70ReportsNoEncodingError()
     {
         using var ms = new MemoryStream(new UTF8Encoding(false).GetBytes(MinimalGedcom70));
-        var result = new GedcomImportAdapter().Parse(ms);
+        var result = new LegacyGedcomImportAdapter().Parse(ms);
 
         Assert.Equal(GedcomSpecVersion.Gedcom70, result.SpecVersion);
         Assert.Empty(result.Errors);
@@ -149,7 +149,7 @@ public class Gedcom70AndGedzipTests
     {
         byte[] bytes = [.. Encoding.UTF8.GetPreamble(), .. new UTF8Encoding(false).GetBytes(MinimalGedcom70)];
         using var ms = new MemoryStream(bytes);
-        var result = new GedcomImportAdapter().Parse(ms);
+        var result = new LegacyGedcomImportAdapter().Parse(ms);
 
         Assert.Equal(GedcomSpecVersion.Gedcom70, result.SpecVersion);
         Assert.Empty(result.Errors);
@@ -160,7 +160,7 @@ public class Gedcom70AndGedzipTests
     {
         string content = MinimalGedcom70.Replace("2 VERS 7.0\n", "2 VERS 7.0\n1 CHAR ANSI\n", StringComparison.Ordinal);
         using var ms = new MemoryStream(Encoding.Latin1.GetBytes(content));
-        var result = new GedcomImportAdapter().Parse(ms);
+        var result = new LegacyGedcomImportAdapter().Parse(ms);
 
         Assert.Contains(result.Errors, e => e.Contains("GEDCOM 7.0 requires UTF-8", StringComparison.Ordinal));
     }
@@ -172,7 +172,7 @@ public class Gedcom70AndGedzipTests
     {
         string content = MinimalGedcom70.Replace("2 VERS 7.0\n", "2 VERS 7.0\n1 CHAR MACINTOSH\n", StringComparison.Ordinal);
         using var ms = new MemoryStream(Encoding.Latin1.GetBytes(content));
-        var result = new GedcomImportAdapter().Parse(ms);
+        var result = new LegacyGedcomImportAdapter().Parse(ms);
 
         Assert.Contains(result.Errors, e => e.Contains("GEDCOM 7.0 requires UTF-8", StringComparison.Ordinal));
     }

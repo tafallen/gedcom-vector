@@ -46,6 +46,7 @@ public static class GedcomServiceCollectionExtensions
     {
         builder
             .Validate(o => o.MaxFileSizeBytes > 0, "GedcomImport:MaxFileSizeBytes must be a positive number of bytes.")
+            .Validate(o => o.MaxDiagnostics > 0, "GedcomImport:MaxDiagnostics must be a positive number.")
             .ValidateOnStart();
 
         services.AddSingleton<IGedcomImportAdapter, GedcomImportAdapter>();

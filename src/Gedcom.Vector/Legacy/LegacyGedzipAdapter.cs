@@ -5,17 +5,17 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 
-namespace Gedcom.Vector.Gedzip;
+namespace Gedcom.Vector.Legacy;
 
 /// <summary>
-/// Provides support for reading and writing GEDZIP (.gdz) archives containing GEDCOM 7.0 datasets.
+/// The 1.x GEDZIP adapter, kept until Plan 6 Task 9 removes the 1.x code. Provides support for reading and writing GEDZIP (.gdz) archives containing GEDCOM 7.0 datasets.
 /// </summary>
-public static class GedzipAdapter
+internal static class LegacyGedzipAdapter
 {
     /// <summary>
     /// Extracts and parses the primary GEDCOM manifest (.ged file) from a GEDZIP (.gdz) stream.
     /// </summary>
-    public static GedcomParseResult ParseGedzip(Stream gedzipStream, IGedcomImportAdapter importAdapter)
+    public static GedcomParseResult ParseGedzip(Stream gedzipStream, LegacyGedcomImportAdapter importAdapter)
     {
         ArgumentNullException.ThrowIfNull(gedzipStream);
         ArgumentNullException.ThrowIfNull(importAdapter);

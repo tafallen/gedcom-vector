@@ -2,6 +2,7 @@ using System.IO;
 using System.Text;
 using System.Threading.Tasks;
 using Gedcom.Vector;
+using Gedcom.Vector.Legacy;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Xunit;
@@ -10,13 +11,13 @@ namespace Gedcom.Vector.Tests;
 
 public class GedcomExportWriterTests
 {
-    private readonly GedcomImportAdapter _importer;
+    private readonly LegacyGedcomImportAdapter _importer;
     private readonly GedcomExportWriter _exporter;
 
     public GedcomExportWriterTests()
     {
-        _importer = new GedcomImportAdapter(
-            NullLogger<GedcomImportAdapter>.Instance,
+        _importer = new LegacyGedcomImportAdapter(
+            NullLogger<LegacyGedcomImportAdapter>.Instance,
             Options.Create(new GedcomImportOptions { MaxFileSizeBytes = 10_000_000 })
         );
         _exporter = new GedcomExportWriter();

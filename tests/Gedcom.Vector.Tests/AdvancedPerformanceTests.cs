@@ -4,6 +4,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using Gedcom.Vector;
+using Gedcom.Vector.Legacy;
 using Gedcom.Vector.Builder;
 using Gedcom.Vector.Parsing;
 using Xunit;
@@ -49,7 +50,7 @@ public class AdvancedPerformanceTests
             .Select(_ => new MemoryStream(Encoding.UTF8.GetBytes(gedContent)))
             .ToList();
 
-        var adapter = new GedcomImportAdapter();
+        var adapter = new LegacyGedcomImportAdapter();
         var results = await adapter.ParseParallelAsync(streams);
 
         Assert.Equal(10, results.Length);

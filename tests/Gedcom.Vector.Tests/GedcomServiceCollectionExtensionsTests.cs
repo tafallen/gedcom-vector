@@ -69,6 +69,7 @@ public class GedcomServiceCollectionExtensionsTests
         var options = provider.GetRequiredService<IOptions<GedcomImportOptions>>().Value;
 
         Assert.Equal(100L * 1024 * 1024, options.MaxFileSizeBytes);
+        Assert.Equal(10_000, options.MaxDiagnostics);
     }
 
     [Fact]
@@ -148,5 +149,27 @@ public class GedcomServiceCollectionExtensionsTests
 
         Assert.Throws<OptionsValidationException>(() => provider.GetRequiredService<IOptions<GedcomImportOptions>>().Value);
     }
-}
 
+    [Fact]
+    public void MaxDiagnosticsIsBoundAndValidated()
+    {
+        using var valid = ProviderWithMaxDiagnostics("7");
+        valid.GetRequiredService<IStartupValidator>().Validate();
+        Assert.Equal(7, valid.GetRequiredService<IOptions<GedcomImportOptions>>().Value.MaxDiagnostics);
+
+        using var invalid = ProviderWithMaxDiagnostics("0");
+        var exception = Assert.Throws<OptionsValidationException>(() => invalid.GetRequiredService<IStartupValidator>().Validate());
+        Assert.Contains("GedcomImport:MaxDiagnostics", exception.Message, StringComparison.Ordinal);
+    }
+
+    private static ServiceProvider ProviderWithMaxDiagnostics(string value)
+    {
+        var configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?> { ["GedcomImport:MaxDiagnostics"] = value })
+            .Build();
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddGedcomImport(configuration);
+        return services.BuildServiceProvider();
+    }
+}

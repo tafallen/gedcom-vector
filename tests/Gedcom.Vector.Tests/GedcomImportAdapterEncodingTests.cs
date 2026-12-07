@@ -28,9 +28,9 @@ public class GedcomImportAdapterEncodingTests
 
         var result = CreateAdapter().Parse(new MemoryStream(bytes));
 
-        Assert.Single(result.Persons);
-        Assert.Equal("Renée", result.Persons[0].FirstName);
-        Assert.Equal("École", result.Persons[0].LastName);
+        var name = Assert.Single(Assert.Single(result.Individuals).Names);
+        Assert.Equal("Renée", name.GivenName);
+        Assert.Equal("École", name.Surname);
     }
 
     [Fact]
@@ -41,9 +41,9 @@ public class GedcomImportAdapterEncodingTests
 
         var result = CreateAdapter().Parse(new MemoryStream(bytes));
 
-        Assert.Single(result.Persons);
-        Assert.Equal("Björn", result.Persons[0].FirstName);
-        Assert.Equal("Sørensen", result.Persons[0].LastName);
+        var name = Assert.Single(Assert.Single(result.Individuals).Names);
+        Assert.Equal("Björn", name.GivenName);
+        Assert.Equal("Sørensen", name.Surname);
     }
 
     [Fact]
@@ -64,9 +64,9 @@ public class GedcomImportAdapterEncodingTests
 
         var result = CreateAdapter().Parse(new MemoryStream(bytes));
 
-        Assert.Single(result.Persons);
-        Assert.Equal("Muñoz", result.Persons[0].FirstName);
-        Assert.Equal("García", result.Persons[0].LastName);
+        var name = Assert.Single(Assert.Single(result.Individuals).Names);
+        Assert.Equal("Muñoz", name.GivenName);
+        Assert.Equal("García", name.Surname);
     }
 
     [Fact]
@@ -77,9 +77,9 @@ public class GedcomImportAdapterEncodingTests
 
         var result = CreateAdapter().Parse(new MemoryStream(bytes));
 
-        Assert.Single(result.Persons);
-        Assert.Equal("François", result.Persons[0].FirstName);
-        Assert.Equal("Müller", result.Persons[0].LastName);
+        var name = Assert.Single(Assert.Single(result.Individuals).Names);
+        Assert.Equal("François", name.GivenName);
+        Assert.Equal("Müller", name.Surname);
     }
 
     [Fact]
@@ -90,9 +90,9 @@ public class GedcomImportAdapterEncodingTests
 
         var result = CreateAdapter().Parse(new MemoryStream(bytes));
 
-        Assert.Single(result.Persons);
-        Assert.Equal("John", result.Persons[0].FirstName);
-        Assert.Equal("Doe", result.Persons[0].LastName);
+        var name = Assert.Single(Assert.Single(result.Individuals).Names);
+        Assert.Equal("John", name.GivenName);
+        Assert.Equal("Doe", name.Surname);
     }
 }
 

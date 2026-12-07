@@ -3,7 +3,7 @@ using System.IO.Compression;
 using System.Text;
 
 using Gedcom.Vector;
-using Gedcom.Vector.Gedzip;
+using Gedcom.Vector.Legacy;
 using Gedcom.Vector.Model;
 using Gedcom.Vector.Parsing;
 using Gedcom.Vector.Writing;
@@ -66,10 +66,10 @@ if (structuresMode || modelMode)
 GedcomParseResult result;
 try
 {
-    var importAdapter = new GedcomImportAdapter();
+    var importAdapter = new LegacyGedcomImportAdapter();
     using var inputStream = new FileStream(input, FileMode.Open, FileAccess.Read, FileShare.Read);
     result = isGedzip
-        ? GedzipAdapter.ParseGedzip(inputStream, importAdapter)
+        ? LegacyGedzipAdapter.ParseGedzip(inputStream, importAdapter)
         : importAdapter.Parse(inputStream);
 }
 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException)
@@ -89,7 +89,7 @@ try
     var writer = new GedcomExportWriter();
     if (isGedzip)
     {
-        GedzipAdapter.CreateGedzip(result, writer, outputStream);
+        LegacyGedzipAdapter.CreateGedzip(result, writer, outputStream);
     }
     else
     {

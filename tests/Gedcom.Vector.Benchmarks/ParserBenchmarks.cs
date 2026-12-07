@@ -4,6 +4,7 @@ using System.Linq;
 using System.Text;
 using BenchmarkDotNet.Attributes;
 using Gedcom.Vector;
+using Gedcom.Vector.Legacy;
 using Gedcom.Vector.Model;
 using Gedcom.Vector.Parsing;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -15,7 +16,7 @@ namespace Gedcom.Vector.Benchmarks;
 public class ParserBenchmarks
 {
     private byte[] _gedcomBytes = null!;
-    private GedcomImportAdapter _importAdapter = null!;
+    private LegacyGedcomImportAdapter _importAdapter = null!;
     private GedcomParseResult _parsedResult = null!;
     private GedcomExportWriter _exportWriter = null!;
     private PersonRecord _targetPerson = null!;
@@ -71,8 +72,8 @@ public class ParserBenchmarks
 
         _gedcomBytes = Encoding.UTF8.GetBytes(sb.ToString());
 
-        _importAdapter = new GedcomImportAdapter(
-            NullLogger<GedcomImportAdapter>.Instance,
+        _importAdapter = new LegacyGedcomImportAdapter(
+            NullLogger<LegacyGedcomImportAdapter>.Instance,
             Options.Create(new GedcomImportOptions { MaxFileSizeBytes = 10_000_000 })
         );
 

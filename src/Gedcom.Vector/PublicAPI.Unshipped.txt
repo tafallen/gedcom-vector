@@ -1123,3 +1123,16 @@ static Gedcom.Vector.Writing.GedcomWriteResult.operator !=(Gedcom.Vector.Writing
 static Gedcom.Vector.Writing.GedcomWriteResult.operator ==(Gedcom.Vector.Writing.GedcomWriteResult? left, Gedcom.Vector.Writing.GedcomWriteResult? right) -> bool
 Gedcom.Vector.GedcomImportOptions.MaxDiagnostics.get -> int
 Gedcom.Vector.GedcomImportOptions.MaxDiagnostics.set -> void
+*REMOVED*Gedcom.Vector.GedcomImportAdapter.Parse(System.IO.Stream! gedcomFile) -> Gedcom.Vector.GedcomParseResult!
+*REMOVED*Gedcom.Vector.GedcomImportAdapter.ParseParallelAsync(System.Collections.Generic.IEnumerable<System.IO.Stream!>! gedcomFiles, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Gedcom.Vector.GedcomParseResult![]!>!
+*REMOVED*Gedcom.Vector.Gedzip.GedzipAdapter
+*REMOVED*Gedcom.Vector.IGedcomImportAdapter.Parse(System.IO.Stream! gedcomFile) -> Gedcom.Vector.GedcomParseResult!
+*REMOVED*Gedcom.Vector.IGedcomImportAdapter.ParseParallelAsync(System.Collections.Generic.IEnumerable<System.IO.Stream!>! gedcomFiles, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Gedcom.Vector.GedcomParseResult![]!>!
+*REMOVED*static Gedcom.Vector.Gedzip.GedzipAdapter.CreateGedzip(Gedcom.Vector.GedcomParseResult! parseResult, Gedcom.Vector.IGedcomExportWriter! exportWriter, System.IO.Stream! outputStream) -> void
+*REMOVED*static Gedcom.Vector.Gedzip.GedzipAdapter.ParseGedzip(System.IO.Stream! gedzipStream, Gedcom.Vector.IGedcomImportAdapter! importAdapter) -> Gedcom.Vector.GedcomParseResult!
+Gedcom.Vector.GedcomImportAdapter.Parse(System.IO.Stream! gedcomFile) -> Gedcom.Vector.Model.GedcomDocument!
+Gedcom.Vector.GedcomImportAdapter.ParseAsync(System.IO.Stream! gedcomFile, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Gedcom.Vector.Model.GedcomDocument!>!
+Gedcom.Vector.GedcomImportAdapter.ParseParallelAsync(System.Collections.Generic.IEnumerable<System.IO.Stream!>! gedcomFiles, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Gedcom.Vector.Model.GedcomDocument![]!>!
+Gedcom.Vector.IGedcomImportAdapter.Parse(System.IO.Stream! gedcomFile) -> Gedcom.Vector.Model.GedcomDocument!
+Gedcom.Vector.IGedcomImportAdapter.ParseAsync(System.IO.Stream! gedcomFile, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Gedcom.Vector.Model.GedcomDocument!>!
+Gedcom.Vector.IGedcomImportAdapter.ParseParallelAsync(System.Collections.Generic.IEnumerable<System.IO.Stream!>! gedcomFiles, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Gedcom.Vector.Model.GedcomDocument![]!>!

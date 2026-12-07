@@ -86,7 +86,7 @@ if (target is { } version)
 try
 {
     using var outputStream = new FileStream(output, FileMode.Create, FileAccess.Write, FileShare.None);
-    var writer = new GedcomExportWriter();
+    var writer = new LegacyGedcomExportWriter();
     if (isGedzip)
     {
         LegacyGedzipAdapter.CreateGedzip(result, writer, outputStream);

@@ -61,7 +61,7 @@ public class Gedcom70AndGedzipTests
         };
         result.Persons.Add(new PersonRecord("@I1@", "Jane", "Doe", PersonSex.Female, null, null, null, null));
 
-        var writer = new GedcomExportWriter();
+        var writer = new LegacyGedcomExportWriter();
         string exported = writer.Write(result);
 
         Assert.Contains("2 VERS 7.0.0", exported);
@@ -77,7 +77,7 @@ public class Gedcom70AndGedzipTests
         };
         result.Persons.Add(new PersonRecord("@I1@", "Gedzip", "User", PersonSex.Male, null, null, null, null));
 
-        var writer = new GedcomExportWriter();
+        var writer = new LegacyGedcomExportWriter();
         using var gedzipMs = new MemoryStream();
 
         // Package into .gdz archive
@@ -104,7 +104,7 @@ public class Gedcom70AndGedzipTests
             result.Persons.Add(new PersonRecord("@I1@", "Gedzip", "User", PersonSex.Male, null, null, null, null));
 
             using var ms = new MemoryStream();
-            LegacyGedzipAdapter.CreateGedzip(result, new GedcomExportWriter(), ms);
+            LegacyGedzipAdapter.CreateGedzip(result, new LegacyGedcomExportWriter(), ms);
             return ms.ToArray();
         }
 

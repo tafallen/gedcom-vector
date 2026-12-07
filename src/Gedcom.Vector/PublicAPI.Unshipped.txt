@@ -1136,3 +1136,26 @@ Gedcom.Vector.GedcomImportAdapter.ParseParallelAsync(System.Collections.Generic.
 Gedcom.Vector.IGedcomImportAdapter.Parse(System.IO.Stream! gedcomFile) -> Gedcom.Vector.Model.GedcomDocument!
 Gedcom.Vector.IGedcomImportAdapter.ParseAsync(System.IO.Stream! gedcomFile, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Gedcom.Vector.Model.GedcomDocument!>!
 Gedcom.Vector.IGedcomImportAdapter.ParseParallelAsync(System.Collections.Generic.IEnumerable<System.IO.Stream!>! gedcomFiles, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Gedcom.Vector.Model.GedcomDocument![]!>!
+*REMOVED*Gedcom.Vector.GedcomExportWriter.Write(Gedcom.Vector.GedcomParseResult! parseResult) -> string!
+*REMOVED*Gedcom.Vector.GedcomExportWriter.Write(Gedcom.Vector.GedcomParseResult! parseResult, System.IO.Stream! output) -> void
+*REMOVED*Gedcom.Vector.GedcomExportWriter.Write(Gedcom.Vector.GedcomTreeContext! context) -> string!
+*REMOVED*Gedcom.Vector.GedcomExportWriter.Write(Gedcom.Vector.GedcomTreeContext! context, System.IO.Stream! output) -> void
+*REMOVED*Gedcom.Vector.GedcomExportWriter.WriteAsync(Gedcom.Vector.GedcomParseResult! parseResult, System.IO.Stream! output, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+*REMOVED*Gedcom.Vector.GedcomExportWriter.WriteAsync(Gedcom.Vector.GedcomTreeContext! context, System.IO.Stream! output, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+*REMOVED*Gedcom.Vector.IGedcomExportWriter.Write(Gedcom.Vector.GedcomParseResult! parseResult) -> string!
+*REMOVED*Gedcom.Vector.IGedcomExportWriter.Write(Gedcom.Vector.GedcomParseResult! parseResult, System.IO.Stream! output) -> void
+*REMOVED*Gedcom.Vector.IGedcomExportWriter.Write(Gedcom.Vector.GedcomTreeContext! context) -> string!
+*REMOVED*Gedcom.Vector.IGedcomExportWriter.Write(Gedcom.Vector.GedcomTreeContext! context, System.IO.Stream! output) -> void
+*REMOVED*Gedcom.Vector.IGedcomExportWriter.WriteAsync(Gedcom.Vector.GedcomParseResult! parseResult, System.IO.Stream! output, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+*REMOVED*Gedcom.Vector.IGedcomExportWriter.WriteAsync(Gedcom.Vector.GedcomTreeContext! context, System.IO.Stream! output, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+Gedcom.Vector.GedcomExportWriter.GedcomExportWriter(Microsoft.Extensions.Logging.ILogger<Gedcom.Vector.GedcomExportWriter!>! logger) -> void
+Gedcom.Vector.GedcomExportWriter.Write(Gedcom.Vector.Model.GedcomDocument! document, System.IO.Stream! output, Gedcom.Vector.Writing.GedcomWriteOptions? options = null) -> Gedcom.Vector.Writing.GedcomWriteResult!
+Gedcom.Vector.GedcomExportWriter.WriteAsync(Gedcom.Vector.Model.GedcomDocument! document, System.IO.Stream! output, Gedcom.Vector.Writing.GedcomWriteOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Gedcom.Vector.Writing.GedcomWriteResult!>!
+Gedcom.Vector.GedcomExportWriter.WriteToString(Gedcom.Vector.Model.GedcomDocument! document) -> string!
+Gedcom.Vector.GedcomExportWriter.WriteToString(Gedcom.Vector.Model.GedcomDocument! document, Gedcom.Vector.Writing.GedcomWriteOptions? options) -> string!
+Gedcom.Vector.GedcomExportWriter.WriteToString(Gedcom.Vector.Model.GedcomDocument! document, Gedcom.Vector.Writing.GedcomWriteOptions? options, out Gedcom.Vector.Writing.GedcomWriteResult! result) -> string!
+Gedcom.Vector.IGedcomExportWriter.Write(Gedcom.Vector.Model.GedcomDocument! document, System.IO.Stream! output, Gedcom.Vector.Writing.GedcomWriteOptions? options = null) -> Gedcom.Vector.Writing.GedcomWriteResult!
+Gedcom.Vector.IGedcomExportWriter.WriteAsync(Gedcom.Vector.Model.GedcomDocument! document, System.IO.Stream! output, Gedcom.Vector.Writing.GedcomWriteOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Gedcom.Vector.Writing.GedcomWriteResult!>!
+Gedcom.Vector.IGedcomExportWriter.WriteToString(Gedcom.Vector.Model.GedcomDocument! document) -> string!
+Gedcom.Vector.IGedcomExportWriter.WriteToString(Gedcom.Vector.Model.GedcomDocument! document, Gedcom.Vector.Writing.GedcomWriteOptions? options) -> string!
+Gedcom.Vector.IGedcomExportWriter.WriteToString(Gedcom.Vector.Model.GedcomDocument! document, Gedcom.Vector.Writing.GedcomWriteOptions? options, out Gedcom.Vector.Writing.GedcomWriteResult! result) -> string!

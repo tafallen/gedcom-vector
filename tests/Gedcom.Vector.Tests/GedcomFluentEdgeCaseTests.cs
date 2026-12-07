@@ -5,6 +5,7 @@ using System.Linq;
 using System.Text;
 using Gedcom.Vector;
 using Gedcom.Vector.Builder;
+using Gedcom.Vector.Legacy;
 using Gedcom.Vector.Parsing;
 using Xunit;
 
@@ -216,7 +217,7 @@ public class GedcomFluentEdgeCaseTests
                 .LinkTo("@F1@")
             .Build();
 
-        var writer = new GedcomExportWriter();
+        var writer = new LegacyGedcomExportWriter();
 
         // 1. String export
         string text = writer.Write(result);
@@ -344,7 +345,7 @@ public class GedcomFluentEdgeCaseTests
         Assert.Contains("@F1@", result.Media[0].LinkedXrefIds);
 
         // Test export of complex tree
-        var exporter = new GedcomExportWriter();
+        var exporter = new LegacyGedcomExportWriter();
         string exportedText = exporter.Write(result);
         Assert.Contains("1 FAMC @F1@", exportedText);
         Assert.Contains("1 FAMS @F1@", exportedText);

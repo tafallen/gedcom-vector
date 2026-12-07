@@ -50,7 +50,7 @@ internal static class LegacyGedzipAdapter
     /// <summary>
     /// Creates a GEDZIP (.gdz) zip archive containing the serialized GEDCOM 7.0 dataset.
     /// </summary>
-    public static void CreateGedzip(GedcomParseResult parseResult, IGedcomExportWriter exportWriter, Stream outputStream)
+    public static void CreateGedzip(GedcomParseResult parseResult, LegacyGedcomExportWriter exportWriter, Stream outputStream)
     {
         ArgumentNullException.ThrowIfNull(parseResult);
         ArgumentNullException.ThrowIfNull(exportWriter);

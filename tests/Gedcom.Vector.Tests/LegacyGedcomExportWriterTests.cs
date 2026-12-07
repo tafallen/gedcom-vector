@@ -9,18 +9,18 @@ using Xunit;
 
 namespace Gedcom.Vector.Tests;
 
-public class GedcomExportWriterTests
+public class LegacyGedcomExportWriterTests
 {
     private readonly LegacyGedcomImportAdapter _importer;
-    private readonly GedcomExportWriter _exporter;
+    private readonly LegacyGedcomExportWriter _exporter;
 
-    public GedcomExportWriterTests()
+    public LegacyGedcomExportWriterTests()
     {
         _importer = new LegacyGedcomImportAdapter(
             NullLogger<LegacyGedcomImportAdapter>.Instance,
             Options.Create(new GedcomImportOptions { MaxFileSizeBytes = 10_000_000 })
         );
-        _exporter = new GedcomExportWriter();
+        _exporter = new LegacyGedcomExportWriter();
     }
 
     [Fact]

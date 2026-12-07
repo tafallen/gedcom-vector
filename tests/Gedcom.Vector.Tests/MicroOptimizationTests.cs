@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Text;
 using Gedcom.Vector;
+using Gedcom.Vector.Legacy;
 using Gedcom.Vector.Parsing;
 using Xunit;
 
@@ -22,7 +23,7 @@ public class MicroOptimizationTests
             result.Events.Add(new EventRecord("@I1@", ev, "1 JAN 1900", "City"));
         }
 
-        var exporter = new GedcomExportWriter();
+        var exporter = new LegacyGedcomExportWriter();
         string exported = exporter.Write(result);
 
         Assert.Contains("1 CENS", exported);

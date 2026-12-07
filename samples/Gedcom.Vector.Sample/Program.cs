@@ -124,7 +124,7 @@ sealed class Program
         Console.WriteLine($"\n[3] Exporting structural tree to output: {outputPath}...");
         {
             using var outputStream = File.Create(outputPath);
-            var exporter = new GedcomExportWriter();
+            var exporter = new LegacyGedcomExportWriter();
             exporter.Write(result, outputStream);
         }
 

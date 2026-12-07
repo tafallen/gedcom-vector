@@ -5,6 +5,7 @@ using System.Text;
 using System.Threading.Tasks;
 using Gedcom.Vector;
 using Gedcom.Vector.Builder;
+using Gedcom.Vector.Legacy;
 using Gedcom.Vector.Parsing;
 using Xunit;
 
@@ -15,7 +16,7 @@ public class GedcomBranchCoverageTests
     [Fact]
     public async Task GedcomExportWriterNullChecksAndBranchCoverage()
     {
-        var writer = new GedcomExportWriter();
+        var writer = new LegacyGedcomExportWriter();
         Assert.Throws<ArgumentNullException>(() => writer.Write((GedcomParseResult)null!));
         Assert.Throws<ArgumentNullException>(() => writer.Write((GedcomTreeContext)null!));
         Assert.Throws<ArgumentNullException>(() => writer.Write((GedcomParseResult)null!, new MemoryStream()));

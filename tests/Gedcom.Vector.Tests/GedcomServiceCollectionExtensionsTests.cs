@@ -1,6 +1,8 @@
 using Gedcom.Vector;
+using Gedcom.Vector.Model;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Xunit;
 
@@ -104,6 +106,34 @@ public class GedcomServiceCollectionExtensionsTests
         Assert.Equal(42, options.MaxFileSizeBytes);
         Assert.Same(adapter1, adapter2);
         Assert.Same(provider.GetRequiredService<IGedcomExportWriter>(), provider.GetRequiredService<IGedcomExportWriter>());
+    }
+
+    [Fact]
+    public void AddGedcomImportRegistersTheExportWriterWithItsLogger()
+    {
+        var logger = new CapturingLogger<GedcomExportWriter>();
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddSingleton<ILogger<GedcomExportWriter>>(logger);
+        services.AddGedcomImport(new ConfigurationBuilder().Build());
+        using var provider = services.BuildServiceProvider();
+
+        var writer = provider.GetRequiredService<IGedcomExportWriter>();
+        var text = writer.WriteToString(new GedcomDocument());
+
+        Assert.IsType<GedcomExportWriter>(writer);
+        Assert.EndsWith("0 TRLR\r\n", text, StringComparison.Ordinal);
+        Assert.Single(logger.Messages);
+    }
+
+    [Fact]
+    public void AddGedcomImportResolvesTheExportWriterWithoutLogging()
+    {
+        var services = new ServiceCollection();
+        services.AddGedcomImport(new ConfigurationBuilder().Build());
+        using var provider = services.BuildServiceProvider();
+
+        Assert.IsType<GedcomExportWriter>(provider.GetRequiredService<IGedcomExportWriter>());
     }
 
     [Fact]

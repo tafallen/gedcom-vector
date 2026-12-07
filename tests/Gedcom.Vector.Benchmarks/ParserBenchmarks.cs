@@ -18,7 +18,7 @@ public class ParserBenchmarks
     private byte[] _gedcomBytes = null!;
     private LegacyGedcomImportAdapter _importAdapter = null!;
     private GedcomParseResult _parsedResult = null!;
-    private GedcomExportWriter _exportWriter = null!;
+    private LegacyGedcomExportWriter _exportWriter = null!;
     private PersonRecord _targetPerson = null!;
     private GedcomTreeContext _context = null!;
 
@@ -79,7 +79,7 @@ public class ParserBenchmarks
 
         using var stream = new MemoryStream(_gedcomBytes);
         _parsedResult = _importAdapter.Parse(stream);
-        _exportWriter = new GedcomExportWriter();
+        _exportWriter = new LegacyGedcomExportWriter();
         _targetPerson = _parsedResult.Persons.First(p => p.XrefId == "@I50@");
         _context = _parsedResult.ToContext();
     }

@@ -3,6 +3,7 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using Gedcom.Vector;
+using Gedcom.Vector.Legacy;
 using Gedcom.Vector.Parsing;
 using Xunit;
 
@@ -52,7 +53,7 @@ public class BirtDeatBapmFixTests
         Assert.Equal("Boston, USA", deathEv.Place);
 
         // Verify export contains exactly one BIRT block and one DEAT block
-        var exporter = new GedcomExportWriter();
+        var exporter = new LegacyGedcomExportWriter();
         string exportedGed = exporter.Write(result);
         Assert.Contains("1 BIRT", exportedGed);
         Assert.Contains("1 DEAT", exportedGed);
@@ -92,7 +93,7 @@ public class BirtDeatBapmFixTests
         Assert.Equal("12 JAN 1905", bapEv.Date);
 
         // Export round-trip
-        var exporter = new GedcomExportWriter();
+        var exporter = new LegacyGedcomExportWriter();
         string exported = exporter.Write(result);
         Assert.Contains("1 BAPM", exported);
     }

@@ -4,6 +4,7 @@ using System.Linq;
 using System.Text;
 using Gedcom.Vector;
 using Gedcom.Vector.Builder;
+using Gedcom.Vector.Legacy;
 using Gedcom.Vector.Parsing;
 using Xunit;
 
@@ -99,7 +100,7 @@ public class TechnicalDebtFixesTests
         Assert.Equal("1 DATA Extra Information", custom.RawLines[0]);
 
         // Verify 100% lossless export round-tripping
-        var exporter = new GedcomExportWriter();
+        var exporter = new LegacyGedcomExportWriter();
         string exportedGed = exporter.Write(parserResult);
 
         Assert.Contains("0 @SUBM1@ SUBM", exportedGed);

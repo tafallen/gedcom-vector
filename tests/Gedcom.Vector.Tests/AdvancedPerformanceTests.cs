@@ -23,7 +23,7 @@ public class AdvancedPerformanceTests
             .Build();
 
         var tree = result.ToContext();
-        var writer = new GedcomExportWriter();
+        var writer = new LegacyGedcomExportWriter();
 
         // Export directly from context
         string contextExported = writer.Write(tree);

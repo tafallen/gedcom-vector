@@ -1,5 +1,7 @@
 # .NET Standard 2.1 Targeting Analysis
 
+> **This document describes Gedcom.Vector 1.x.** The types and pipeline it names were replaced in 2.0; see the [architecture guide](architecture.md).
+
 ## Executive Summary
 
 Targeting **.NET Standard 2.1** alongside **.NET 8.0** via multi-targeting (`<TargetFrameworks>net8.0;netstandard2.1</TargetFrameworks>`) is fully feasible and straightforward. 

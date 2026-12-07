@@ -1,5 +1,7 @@
 # .NET Standard 2.0 Targeting Analysis
 
+> **This document describes Gedcom.Vector 1.x.** The types and pipeline it names were replaced in 2.0; see the [architecture guide](architecture.md).
+
 ## Executive Summary
 
 Targeting **.NET Standard 2.0** via multi-targeting (`<TargetFrameworks>net8.0;netstandard2.0</TargetFrameworks>`) allows `Gedcom.Vector` to reach **.NET Framework 4.6.1–4.8.1**, legacy UWP, and older Mono/Unity environments.

@@ -1,5 +1,7 @@
 # Documentation Strategy & Improvements Plan
 
+> **This document describes Gedcom.Vector 1.x.** The types and pipeline it names were replaced in 2.0; see the [architecture guide](architecture.md).
+
 This document outlines the proposed roadmap to make `Gedcom.Vector` the best-documented, easiest-to-use GEDCOM library for .NET. 
 
 ---

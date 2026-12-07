@@ -1,15 +1,17 @@
 # Gedcom.Vector Technical Debt Audit & Architectural Critique
 
+> **This document describes Gedcom.Vector 1.x.** The types and pipeline it names were replaced in 2.0; see the [architecture guide](architecture.md).
+
 This document provides a comprehensive technical audit of the `Gedcom.Vector` codebase, categorizing identified technical debt, performance edge cases, architectural trade-offs, and recommended future refactoring strategies.
 
-> **Status at 2.0.0-preview.1 (2026-12-05).** The audit below covers the 1.x API.
+> **Status after Plan 6 of 2.0 (2026-12-07).** The audit below covers the 1.x API.
 >
 > | ID | Status |
 > | :--- | :--- |
 > | TD-01 $O(N)$ media cleanup | Fixed: deletion unlinks media through the `_mediaByEntityId` index. |
-> | TD-02 Unbounded string pool | Fixed in practice: each parse creates its own pool, and `GedcomStringPool.Clear()` exists. 2.0.0 may make the pool internal. |
-> | TD-03 Mutable `List<T>` desync | Open for 1.x. The 2.0 model also exposes `List<T>`; Plan 6 decides how `GedcomTreeContext` indexes stay correct when callers edit those lists. |
-> | TD-04 Lost vendor tags | Partly fixed in 1.x (`UnparsedRecords` keeps unknown level-0 records); fixed fully by the 2.0 pipeline, which keeps every line, including vendor tags at any level, in its original position. |
+> | TD-02 Unbounded string pool | Fixed in practice: each parse creates its own pool, and `GedcomStringPool.Clear()` exists. The pool is internal in 2.0. |
+> | TD-03 Mutable `List<T>` desync | Settled in 2.0: the model exposes `List<T>`, the `GedcomTreeContext` index is a documented snapshot, and `Refresh()` indexes the document again. |
+> | TD-04 Lost vendor tags | Partly fixed in 1.x (`UnparsedRecords` keeps unknown level-0 records); fixed fully by the 2.0 pipeline, which keeps every line, including vendor tags at any level. |
 >
 > Debt carried in the 2.0 code itself is listed in the [2.0 roadmap](superpowers/plans/2026-11-21-gv2-roadmap.md) under "Still open from the review".
 

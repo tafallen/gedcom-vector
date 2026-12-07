@@ -1,5 +1,7 @@
 # Gedcom.Vector Future Performance & Efficiency Opportunities
 
+> **This document describes Gedcom.Vector 1.x.** The types and pipeline it names were replaced in 2.0; see the [architecture guide](architecture.md).
+
 This document presents an architectural critique and performance roadmap detailing potential future efficiency improvements for `Gedcom.Vector`.
 
 > **Status at 2.0.0-preview.1 (2026-12-05).** This analysis was written against 1.2.1 and covers the 1.x pipeline, which 2.0.0 replaces. Current figures and the 2.0 opportunities are in the [performance roadmap](performance_roadmap.md).
@@ -7,7 +9,7 @@ This document presents an architectural critique and performance roadmap detaili
 > | Item | Status |
 > | :--- | :--- |
 > | 1.1 `Utf8GedcomParser` | Written but never wired in; removed in 2.0.0. The 2.0 pipeline reads characters through `GedcomLineReader` instead. |
-> | 1.2 Compact micro-collections in `GedcomTreeContext` | Not done. `GedcomTreeContext` moves to the 2.0 model in 2.0.0, so this is reconsidered there. |
+> | 1.2 Compact micro-collections in `GedcomTreeContext` | Done in the 2.0 `GedcomTreeContext`, which holds a first family without a list. |
 > | 1.3 `GedcomExportWriter.Write(GedcomTreeContext)` | Shipped (with `WriteAsync`), but it allocates the same as `Write(GedcomParseResult)` (4.79 MB); the 2.0 writer allocates about 1x its output. |
 > | 1.4 Parallel batch import | Shipped as `GedcomImportAdapter.ParseParallelAsync`. |
 > | 3.1 `TagByEventTypeArray` | Shipped in `GedcomExportWriter`. |

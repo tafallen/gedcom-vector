@@ -1,5 +1,7 @@
 # Multi-Targeting Architecture Strategy
 
+> **This document describes Gedcom.Vector 1.x.** The types and pipeline it names were replaced in 2.0; see the [architecture guide](architecture.md).
+
 ## Overview
 
 Yes! A single project (`Gedcom.Vector.csproj`) can target `net8.0`, `netstandard2.1`, and `netstandard2.0` simultaneously using .NET SDK **Multi-Targeting**.

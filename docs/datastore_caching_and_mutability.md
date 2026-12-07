@@ -1,5 +1,7 @@
 # Architectural Proposal: Mutability and Datastore Caching for GedcomTreeContext
 
+> **This document describes Gedcom.Vector 1.x.** The types and pipeline it names were replaced in 2.0; see the [architecture guide](architecture.md).
+
 This document explores options for caching `GedcomTreeContext` in database stores, and discusses how to support incremental updates (Add/Remove/Update) to avoid full recomputation when a tree changes.
 
 ---

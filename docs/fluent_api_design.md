@@ -1,5 +1,7 @@
 # Fluent API Design Proposal for Gedcom.Vector
 
+> **This document describes Gedcom.Vector 1.x.** The types and pipeline it names were replaced in 2.0; see the [architecture guide](architecture.md).
+
 This document proposes adding a Fluent API layer to `Gedcom.Vector`. The goal is to make it the easiest-to-use .NET library for both **building** family trees programmatically and **querying** complex relationships.
 
 We propose two main fluent interfaces:

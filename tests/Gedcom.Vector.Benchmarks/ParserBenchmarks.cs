@@ -24,8 +24,35 @@ public class ParserBenchmarks
     private Individual _targetIndividual = null!;
     private GedcomTreeContext _context = null!;
 
+    // Each setup keeps only what its rows use: a second tree held in memory changes the garbage collections of every row.
     [GlobalSetup]
     public void Setup()
+    {
+        _gedcomBytes = CreateGedcom();
+
+        _importAdapter = new LegacyGedcomImportAdapter(
+            NullLogger<LegacyGedcomImportAdapter>.Instance,
+            Options.Create(new GedcomImportOptions { MaxFileSizeBytes = 10_000_000 })
+        );
+
+        using var stream = new MemoryStream(_gedcomBytes);
+        _parsedResult = _importAdapter.Parse(stream);
+        _exportWriter = new LegacyGedcomExportWriter();
+        _legacyContext = new LegacyGedcomTreeContext(_parsedResult);
+    }
+
+    [GlobalSetup(Targets = [nameof(QueryChildrenLinq), nameof(QueryChildrenFluent), nameof(CreateTreeContext)])]
+    public void SetupDocument()
+    {
+        _gedcomBytes = CreateGedcom();
+
+        using var stream = new MemoryStream(_gedcomBytes);
+        _document = GedcomDocumentReader.Read(stream, new GedcomReadOptions { MapModel = true }).Document;
+        _targetIndividual = _document.Individuals.First(i => i.Xref == "@I50@");
+        _context = _document.ToContext();
+    }
+
+    private static byte[] CreateGedcom()
     {
         var sb = new StringBuilder();
         sb.AppendLine("0 HEAD");
@@ -72,22 +99,7 @@ public class ParserBenchmarks
 
         sb.AppendLine("0 TRLR");
 
-        _gedcomBytes = Encoding.UTF8.GetBytes(sb.ToString());
-
-        _importAdapter = new LegacyGedcomImportAdapter(
-            NullLogger<LegacyGedcomImportAdapter>.Instance,
-            Options.Create(new GedcomImportOptions { MaxFileSizeBytes = 10_000_000 })
-        );
-
-        using var stream = new MemoryStream(_gedcomBytes);
-        _parsedResult = _importAdapter.Parse(stream);
-        _exportWriter = new LegacyGedcomExportWriter();
-        _legacyContext = new LegacyGedcomTreeContext(_parsedResult);
-
-        using var documentStream = new MemoryStream(_gedcomBytes);
-        _document = GedcomDocumentReader.Read(documentStream, new GedcomReadOptions { MapModel = true }).Document;
-        _targetIndividual = _document.Individuals.First(i => i.Xref == "@I50@");
-        _context = _document.ToContext();
+        return Encoding.UTF8.GetBytes(sb.ToString());
     }
 
     [Benchmark(Baseline = true)]

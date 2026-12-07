@@ -1,10 +1,10 @@
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text;
 using BenchmarkDotNet.Attributes;
 using Gedcom.Vector;
-using Gedcom.Vector.Legacy;
 using Gedcom.Vector.Model;
 using Gedcom.Vector.Parsing;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -16,40 +16,49 @@ namespace Gedcom.Vector.Benchmarks;
 public class ParserBenchmarks
 {
     private byte[] _gedcomBytes = null!;
-    private LegacyGedcomImportAdapter _importAdapter = null!;
-    private GedcomParseResult _parsedResult = null!;
-    private LegacyGedcomExportWriter _exportWriter = null!;
-    private LegacyGedcomTreeContext _legacyContext = null!;
+    private GedcomImportAdapter _importAdapter = null!;
+    private GedcomExportWriter _exportWriter = null!;
     private GedcomDocument _document = null!;
     private Individual _targetIndividual = null!;
     private GedcomTreeContext _context = null!;
 
-    // Each setup keeps only what its rows use: a second tree held in memory changes the garbage collections of every row.
+    // Each setup keeps only what its rows use: a tree held in memory changes the garbage collections of every row.
     [GlobalSetup]
     public void Setup()
     {
         _gedcomBytes = CreateGedcom();
-
-        _importAdapter = new LegacyGedcomImportAdapter(
-            NullLogger<LegacyGedcomImportAdapter>.Instance,
+        _importAdapter = new GedcomImportAdapter(
+            NullLogger<GedcomImportAdapter>.Instance,
             Options.Create(new GedcomImportOptions { MaxFileSizeBytes = 10_000_000 })
         );
+    }
 
-        using var stream = new MemoryStream(_gedcomBytes);
-        _parsedResult = _importAdapter.Parse(stream);
-        _exportWriter = new LegacyGedcomExportWriter();
-        _legacyContext = new LegacyGedcomTreeContext(_parsedResult);
+    [GlobalSetup(Target = nameof(MeasureExporting))]
+    public void SetupExport()
+    {
+        _document = ReadDocument();
+        _exportWriter = new GedcomExportWriter();
+    }
+
+    [GlobalSetup(Target = nameof(MeasureExportingContext))]
+    public void SetupExportContext()
+    {
+        _context = ReadDocument().ToContext();
+        _exportWriter = new GedcomExportWriter();
     }
 
     [GlobalSetup(Targets = [nameof(QueryChildrenLinq), nameof(QueryChildrenFluent), nameof(CreateTreeContext)])]
     public void SetupDocument()
     {
-        _gedcomBytes = CreateGedcom();
-
-        using var stream = new MemoryStream(_gedcomBytes);
-        _document = GedcomDocumentReader.Read(stream, new GedcomReadOptions { MapModel = true }).Document;
+        _document = ReadDocument();
         _targetIndividual = _document.Individuals.First(i => i.Xref == "@I50@");
         _context = _document.ToContext();
+    }
+
+    private static GedcomDocument ReadDocument()
+    {
+        using var stream = new MemoryStream(CreateGedcom());
+        return GedcomDocumentReader.Read(stream, new GedcomReadOptions { MapModel = true }).Document;
     }
 
     private static byte[] CreateGedcom()
@@ -65,8 +74,8 @@ public class ParserBenchmarks
         // Generate 4000 individuals
         for (int i = 1; i <= 4000; i++)
         {
-            sb.AppendLine(System.Globalization.CultureInfo.InvariantCulture, $"0 @I{i}@ INDI");
-            sb.AppendLine(System.Globalization.CultureInfo.InvariantCulture, $"1 NAME John{i} /Doe/");
+            sb.AppendLine(CultureInfo.InvariantCulture, $"0 @I{i}@ INDI");
+            sb.AppendLine(CultureInfo.InvariantCulture, $"1 NAME John{i} /Doe/");
             sb.AppendLine("2 GIVN John");
             sb.AppendLine("2 SURN Doe");
             sb.AppendLine("1 SEX M");
@@ -77,22 +86,22 @@ public class ParserBenchmarks
             // Individuals 1 to 2000 are spouses in families 1 to 1000
             if (i <= 2000)
             {
-                sb.AppendLine(System.Globalization.CultureInfo.InvariantCulture, $"1 FAMS @F{(i + 1) / 2}@");
+                sb.AppendLine(CultureInfo.InvariantCulture, $"1 FAMS @F{(i + 1) / 2}@");
             }
             // Individuals 2001 to 4000 are children in families 1 to 2000
             else
             {
-                sb.AppendLine(System.Globalization.CultureInfo.InvariantCulture, $"1 FAMC @F{i - 2000}@");
+                sb.AppendLine(CultureInfo.InvariantCulture, $"1 FAMC @F{i - 2000}@");
             }
         }
 
         // Generate 2000 families
         for (int i = 1; i <= 2000; i++)
         {
-            sb.AppendLine(System.Globalization.CultureInfo.InvariantCulture, $"0 @F{i}@ FAM");
-            sb.AppendLine(System.Globalization.CultureInfo.InvariantCulture, $"1 HUSB @I{i * 2 - 1}@");
-            sb.AppendLine(System.Globalization.CultureInfo.InvariantCulture, $"1 WIFE @I{i * 2}@");
-            sb.AppendLine(System.Globalization.CultureInfo.InvariantCulture, $"1 CHIL @I{i + 2000}@");
+            sb.AppendLine(CultureInfo.InvariantCulture, $"0 @F{i}@ FAM");
+            sb.AppendLine(CultureInfo.InvariantCulture, $"1 HUSB @I{i * 2 - 1}@");
+            sb.AppendLine(CultureInfo.InvariantCulture, $"1 WIFE @I{i * 2}@");
+            sb.AppendLine(CultureInfo.InvariantCulture, $"1 CHIL @I{i + 2000}@");
             sb.AppendLine("1 MARR");
             sb.AppendLine("2 DATE 1 JUN 1925");
         }
@@ -103,7 +112,7 @@ public class ParserBenchmarks
     }
 
     [Benchmark(Baseline = true)]
-    public GedcomParseResult MeasureParsingGedcomVector()
+    public GedcomDocument MeasureParsingGedcomVector()
     {
         using var stream = new MemoryStream(_gedcomBytes);
         return _importAdapter.Parse(stream);
@@ -149,13 +158,13 @@ public class ParserBenchmarks
     [Benchmark]
     public string MeasureExporting()
     {
-        return _exportWriter.Write(_parsedResult);
+        return _exportWriter.WriteToString(_document);
     }
 
     [Benchmark]
     public string MeasureExportingContext()
     {
-        return _exportWriter.Write(_legacyContext);
+        return _exportWriter.WriteToString(_context.Document);
     }
 
     [Benchmark]

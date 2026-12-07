@@ -2,7 +2,7 @@ using System.Text;
 
 namespace Gedcom.Vector.Parsing;
 
-/// <summary>Creates the character reader shared by the 1.3.2 parser and the line reader.</summary>
+/// <summary>Creates the character reader that the line reader reads from.</summary>
 internal static class GedcomTextReaderFactory
 {
     /// <summary>

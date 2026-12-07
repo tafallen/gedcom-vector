@@ -456,6 +456,25 @@ public class GedcomMutableContextTests
     }
 
     [Fact]
+    public void MediaForIsEmptyAfterDeleteIndividualAndDeleteFamily()
+    {
+        var document = TreeDocuments.Create(["@I1@", "@I2@"], TreeDocuments.NewFamily("@F1@", "@I1@", "@I2@"));
+        document.Multimedia.Add(new MultimediaRecord { Xref = "@M1@" });
+        document.Individuals[0].Media.Add(new MultimediaLink { MultimediaXref = "@M1@" });
+        document.Families[0].Media.Add(new MultimediaLink { MultimediaXref = "@M1@" });
+        var tree = document.ToContext();
+
+        Assert.Single(tree.MediaFor("@I1@"));
+        tree.DeleteIndividual("@I1@");
+        Assert.Empty(tree.MediaFor("@I1@"));
+        Assert.Single(tree.MediaFor("@F1@"));
+
+        tree.DeleteFamily("@F1@");
+        Assert.Empty(tree.MediaFor("@F1@"));
+        Assert.Same(document.Multimedia[0], tree.GetMultimedia("@M1@"));
+    }
+
+    [Fact]
     public void TheFirstOfTwoRecordsWithOneXrefIsUsed()
     {
         var document = Read(

@@ -6,7 +6,7 @@ namespace Gedcom.Vector.Parsing;
 /// A fast span-based string pool for deduplicating repeated string instances
 /// (tags, xrefs, dates, places, surnames, given names) without allocating on pool hits.
 /// </summary>
-public sealed class GedcomStringPool
+internal sealed class GedcomStringPool
 {
     private struct Entry
     {
@@ -67,15 +67,6 @@ public sealed class GedcomStringPool
         _buckets[bucket] = index;
 
         return s;
-    }
-
-    /// <summary>
-    /// Gets an interned string for the provided string, or null if the string is null.
-    /// </summary>
-    public string? GetOrAdd(string? s)
-    {
-        if (s == null) return null;
-        return GetOrAdd(s.AsSpan());
     }
 
     private void Resize()

@@ -1216,6 +1216,159 @@ static Gedcom.Vector.GedcomTreeContextExtensions.ToContext(this Gedcom.Vector.Mo
 *REMOVED*Gedcom.Vector.Builder.PersonBuilder.WithDeath(string? date, string? place = null) -> Gedcom.Vector.Builder.PersonBuilder!
 *REMOVED*Gedcom.Vector.Builder.PersonBuilder.WithEvent(Gedcom.Vector.FamTreeEventType eventType, string? date, string? place = null) -> Gedcom.Vector.Builder.PersonBuilder!
 *REMOVED*Gedcom.Vector.Builder.PersonBuilder.WithSex(Gedcom.Vector.PersonSex sex) -> Gedcom.Vector.Builder.PersonBuilder!
+*REMOVED*Gedcom.Vector.EventRecord
+*REMOVED*Gedcom.Vector.EventRecord.Date.get -> string?
+*REMOVED*Gedcom.Vector.EventRecord.Date.init -> void
+*REMOVED*Gedcom.Vector.EventRecord.Deconstruct(out string! PersonXrefId, out Gedcom.Vector.FamTreeEventType EventType, out string? Date, out string? Place) -> void
+*REMOVED*Gedcom.Vector.EventRecord.EventRecord(Gedcom.Vector.EventRecord! original) -> void
+*REMOVED*Gedcom.Vector.EventRecord.EventRecord(string! PersonXrefId, Gedcom.Vector.FamTreeEventType EventType, string? Date, string? Place) -> void
+*REMOVED*Gedcom.Vector.EventRecord.EventType.get -> Gedcom.Vector.FamTreeEventType
+*REMOVED*Gedcom.Vector.EventRecord.EventType.init -> void
+*REMOVED*Gedcom.Vector.EventRecord.PersonXrefId.get -> string!
+*REMOVED*Gedcom.Vector.EventRecord.PersonXrefId.init -> void
+*REMOVED*Gedcom.Vector.EventRecord.Place.get -> string?
+*REMOVED*Gedcom.Vector.EventRecord.Place.init -> void
+*REMOVED*Gedcom.Vector.FamilyRecord
+*REMOVED*Gedcom.Vector.FamilyRecord.ChildXrefs.get -> System.Collections.Generic.IReadOnlyList<string!>!
+*REMOVED*Gedcom.Vector.FamilyRecord.ChildXrefs.init -> void
+*REMOVED*Gedcom.Vector.FamilyRecord.Deconstruct(out string! XrefId, out string? HusbandXref, out string? WifeXref, out System.Collections.Generic.IReadOnlyList<string!>! ChildXrefs, out string? MarriageDate, out string? MarriagePlace) -> void
+*REMOVED*Gedcom.Vector.FamilyRecord.FamilyRecord(Gedcom.Vector.FamilyRecord! original) -> void
+*REMOVED*Gedcom.Vector.FamilyRecord.FamilyRecord(string! XrefId, string? HusbandXref, string? WifeXref, System.Collections.Generic.IReadOnlyList<string!>! ChildXrefs, string? MarriageDate, string? MarriagePlace) -> void
+*REMOVED*Gedcom.Vector.FamilyRecord.HusbandXref.get -> string?
+*REMOVED*Gedcom.Vector.FamilyRecord.HusbandXref.init -> void
+*REMOVED*Gedcom.Vector.FamilyRecord.MarriageDate.get -> string?
+*REMOVED*Gedcom.Vector.FamilyRecord.MarriageDate.init -> void
+*REMOVED*Gedcom.Vector.FamilyRecord.MarriagePlace.get -> string?
+*REMOVED*Gedcom.Vector.FamilyRecord.MarriagePlace.init -> void
+*REMOVED*Gedcom.Vector.FamilyRecord.WifeXref.get -> string?
+*REMOVED*Gedcom.Vector.FamilyRecord.WifeXref.init -> void
+*REMOVED*Gedcom.Vector.FamilyRecord.XrefId.get -> string!
+*REMOVED*Gedcom.Vector.FamilyRecord.XrefId.init -> void
+*REMOVED*Gedcom.Vector.FamTreeEventType
+*REMOVED*Gedcom.Vector.FamTreeEventType.Baptism = 8 -> Gedcom.Vector.FamTreeEventType
+*REMOVED*Gedcom.Vector.FamTreeEventType.Birth = 0 -> Gedcom.Vector.FamTreeEventType
+*REMOVED*Gedcom.Vector.FamTreeEventType.Burial = 7 -> Gedcom.Vector.FamTreeEventType
+*REMOVED*Gedcom.Vector.FamTreeEventType.Census = 2 -> Gedcom.Vector.FamTreeEventType
+*REMOVED*Gedcom.Vector.FamTreeEventType.Christening = 6 -> Gedcom.Vector.FamTreeEventType
+*REMOVED*Gedcom.Vector.FamTreeEventType.Death = 1 -> Gedcom.Vector.FamTreeEventType
+*REMOVED*Gedcom.Vector.FamTreeEventType.Emigration = 4 -> Gedcom.Vector.FamTreeEventType
+*REMOVED*Gedcom.Vector.FamTreeEventType.Immigration = 3 -> Gedcom.Vector.FamTreeEventType
+*REMOVED*Gedcom.Vector.FamTreeEventType.Residence = 5 -> Gedcom.Vector.FamTreeEventType
+*REMOVED*Gedcom.Vector.GedcomParseResult
+*REMOVED*Gedcom.Vector.GedcomParseResult.Errors.get -> System.Collections.Generic.List<string!>!
+*REMOVED*Gedcom.Vector.GedcomParseResult.Events.get -> System.Collections.Generic.List<Gedcom.Vector.EventRecord!>!
+*REMOVED*Gedcom.Vector.GedcomParseResult.Families.get -> System.Collections.Generic.List<Gedcom.Vector.FamilyRecord!>!
+*REMOVED*Gedcom.Vector.GedcomParseResult.GedcomParseResult() -> void
+*REMOVED*Gedcom.Vector.GedcomParseResult.Media.get -> System.Collections.Generic.List<Gedcom.Vector.MediaReferenceRecord!>!
+*REMOVED*Gedcom.Vector.GedcomParseResult.Persons.get -> System.Collections.Generic.List<Gedcom.Vector.PersonRecord!>!
+*REMOVED*Gedcom.Vector.GedcomParseResult.SpecVersion.get -> Gedcom.Vector.GedcomSpecVersion
+*REMOVED*Gedcom.Vector.GedcomParseResult.SpecVersion.set -> void
+*REMOVED*Gedcom.Vector.GedcomParseResult.UnparsedRecords.get -> System.Collections.Generic.List<Gedcom.Vector.UnparsedRecord!>!
+*REMOVED*Gedcom.Vector.MediaReferenceRecord
+*REMOVED*Gedcom.Vector.MediaReferenceRecord.Deconstruct(out string! XrefId, out string? Title, out string? FilePath, out string? Format, out string? MimeType, out System.Collections.Generic.IReadOnlyList<string!>! LinkedXrefIds) -> void
+*REMOVED*Gedcom.Vector.MediaReferenceRecord.FilePath.get -> string?
+*REMOVED*Gedcom.Vector.MediaReferenceRecord.FilePath.init -> void
+*REMOVED*Gedcom.Vector.MediaReferenceRecord.Format.get -> string?
+*REMOVED*Gedcom.Vector.MediaReferenceRecord.Format.init -> void
+*REMOVED*Gedcom.Vector.MediaReferenceRecord.LinkedXrefIds.get -> System.Collections.Generic.IReadOnlyList<string!>!
+*REMOVED*Gedcom.Vector.MediaReferenceRecord.LinkedXrefIds.init -> void
+*REMOVED*Gedcom.Vector.MediaReferenceRecord.MediaReferenceRecord(Gedcom.Vector.MediaReferenceRecord! original) -> void
+*REMOVED*Gedcom.Vector.MediaReferenceRecord.MediaReferenceRecord(string! XrefId, string? Title, string? FilePath, string? Format, string? MimeType, System.Collections.Generic.IReadOnlyList<string!>! LinkedXrefIds) -> void
+*REMOVED*Gedcom.Vector.MediaReferenceRecord.MimeType.get -> string?
+*REMOVED*Gedcom.Vector.MediaReferenceRecord.MimeType.init -> void
+*REMOVED*Gedcom.Vector.MediaReferenceRecord.Title.get -> string?
+*REMOVED*Gedcom.Vector.MediaReferenceRecord.Title.init -> void
+*REMOVED*Gedcom.Vector.MediaReferenceRecord.XrefId.get -> string!
+*REMOVED*Gedcom.Vector.MediaReferenceRecord.XrefId.init -> void
+*REMOVED*Gedcom.Vector.Parsing.GedcomStringPool
+*REMOVED*Gedcom.Vector.Parsing.GedcomStringPool.Clear() -> void
+*REMOVED*Gedcom.Vector.Parsing.GedcomStringPool.Count.get -> int
+*REMOVED*Gedcom.Vector.Parsing.GedcomStringPool.GedcomStringPool(int capacity = 256) -> void
+*REMOVED*Gedcom.Vector.Parsing.GedcomStringPool.GetOrAdd(string? s) -> string?
+*REMOVED*Gedcom.Vector.Parsing.GedcomStringPool.GetOrAdd(System.ReadOnlySpan<char> span) -> string!
+*REMOVED*Gedcom.Vector.Parsing.Utf8GedcomParser
+*REMOVED*Gedcom.Vector.PersonRecord
+*REMOVED*Gedcom.Vector.PersonRecord.BirthDate.get -> string?
+*REMOVED*Gedcom.Vector.PersonRecord.BirthDate.init -> void
+*REMOVED*Gedcom.Vector.PersonRecord.BirthPlace.get -> string?
+*REMOVED*Gedcom.Vector.PersonRecord.BirthPlace.init -> void
+*REMOVED*Gedcom.Vector.PersonRecord.DeathDate.get -> string?
+*REMOVED*Gedcom.Vector.PersonRecord.DeathDate.init -> void
+*REMOVED*Gedcom.Vector.PersonRecord.DeathPlace.get -> string?
+*REMOVED*Gedcom.Vector.PersonRecord.DeathPlace.init -> void
+*REMOVED*Gedcom.Vector.PersonRecord.Deconstruct(out string! XrefId, out string? FirstName, out string? LastName, out Gedcom.Vector.PersonSex Sex, out string? BirthDate, out string? BirthPlace, out string? DeathDate, out string? DeathPlace) -> void
+*REMOVED*Gedcom.Vector.PersonRecord.FirstName.get -> string?
+*REMOVED*Gedcom.Vector.PersonRecord.FirstName.init -> void
+*REMOVED*Gedcom.Vector.PersonRecord.LastName.get -> string?
+*REMOVED*Gedcom.Vector.PersonRecord.LastName.init -> void
+*REMOVED*Gedcom.Vector.PersonRecord.PersonRecord(Gedcom.Vector.PersonRecord! original) -> void
+*REMOVED*Gedcom.Vector.PersonRecord.PersonRecord(string! XrefId, string? FirstName, string? LastName, Gedcom.Vector.PersonSex Sex, string? BirthDate, string? BirthPlace, string? DeathDate, string? DeathPlace) -> void
+*REMOVED*Gedcom.Vector.PersonRecord.Sex.get -> Gedcom.Vector.PersonSex
+*REMOVED*Gedcom.Vector.PersonRecord.Sex.init -> void
+*REMOVED*Gedcom.Vector.PersonRecord.XrefId.get -> string!
+*REMOVED*Gedcom.Vector.PersonRecord.XrefId.init -> void
+*REMOVED*Gedcom.Vector.PersonSex
+*REMOVED*Gedcom.Vector.PersonSex.Female = 2 -> Gedcom.Vector.PersonSex
+*REMOVED*Gedcom.Vector.PersonSex.Male = 1 -> Gedcom.Vector.PersonSex
+*REMOVED*Gedcom.Vector.PersonSex.Unknown = 0 -> Gedcom.Vector.PersonSex
+*REMOVED*Gedcom.Vector.UnparsedRecord
+*REMOVED*Gedcom.Vector.UnparsedRecord.Deconstruct(out string? XrefId, out string! Tag, out string? Value, out System.Collections.Generic.IReadOnlyList<string!>? RawLines) -> void
+*REMOVED*Gedcom.Vector.UnparsedRecord.RawLines.get -> System.Collections.Generic.IReadOnlyList<string!>?
+*REMOVED*Gedcom.Vector.UnparsedRecord.RawLines.init -> void
+*REMOVED*Gedcom.Vector.UnparsedRecord.Tag.get -> string!
+*REMOVED*Gedcom.Vector.UnparsedRecord.Tag.init -> void
+*REMOVED*Gedcom.Vector.UnparsedRecord.UnparsedRecord(Gedcom.Vector.UnparsedRecord! original) -> void
+*REMOVED*Gedcom.Vector.UnparsedRecord.UnparsedRecord(string? XrefId, string! Tag, string? Value, System.Collections.Generic.IReadOnlyList<string!>? RawLines = null) -> void
+*REMOVED*Gedcom.Vector.UnparsedRecord.Value.get -> string?
+*REMOVED*Gedcom.Vector.UnparsedRecord.Value.init -> void
+*REMOVED*Gedcom.Vector.UnparsedRecord.XrefId.get -> string?
+*REMOVED*Gedcom.Vector.UnparsedRecord.XrefId.init -> void
+*REMOVED*override Gedcom.Vector.EventRecord.Equals(object? obj) -> bool
+*REMOVED*override Gedcom.Vector.EventRecord.GetHashCode() -> int
+*REMOVED*override Gedcom.Vector.EventRecord.ToString() -> string!
+*REMOVED*override Gedcom.Vector.FamilyRecord.Equals(object? obj) -> bool
+*REMOVED*override Gedcom.Vector.FamilyRecord.GetHashCode() -> int
+*REMOVED*override Gedcom.Vector.FamilyRecord.ToString() -> string!
+*REMOVED*override Gedcom.Vector.MediaReferenceRecord.Equals(object? obj) -> bool
+*REMOVED*override Gedcom.Vector.MediaReferenceRecord.GetHashCode() -> int
+*REMOVED*override Gedcom.Vector.MediaReferenceRecord.ToString() -> string!
+*REMOVED*override Gedcom.Vector.PersonRecord.Equals(object? obj) -> bool
+*REMOVED*override Gedcom.Vector.PersonRecord.GetHashCode() -> int
+*REMOVED*override Gedcom.Vector.PersonRecord.ToString() -> string!
+*REMOVED*override Gedcom.Vector.UnparsedRecord.Equals(object? obj) -> bool
+*REMOVED*override Gedcom.Vector.UnparsedRecord.GetHashCode() -> int
+*REMOVED*override Gedcom.Vector.UnparsedRecord.ToString() -> string!
+*REMOVED*static Gedcom.Vector.EventRecord.operator !=(Gedcom.Vector.EventRecord? left, Gedcom.Vector.EventRecord? right) -> bool
+*REMOVED*static Gedcom.Vector.EventRecord.operator ==(Gedcom.Vector.EventRecord? left, Gedcom.Vector.EventRecord? right) -> bool
+*REMOVED*static Gedcom.Vector.FamilyRecord.operator !=(Gedcom.Vector.FamilyRecord? left, Gedcom.Vector.FamilyRecord? right) -> bool
+*REMOVED*static Gedcom.Vector.FamilyRecord.operator ==(Gedcom.Vector.FamilyRecord? left, Gedcom.Vector.FamilyRecord? right) -> bool
+*REMOVED*static Gedcom.Vector.MediaReferenceRecord.operator !=(Gedcom.Vector.MediaReferenceRecord? left, Gedcom.Vector.MediaReferenceRecord? right) -> bool
+*REMOVED*static Gedcom.Vector.MediaReferenceRecord.operator ==(Gedcom.Vector.MediaReferenceRecord? left, Gedcom.Vector.MediaReferenceRecord? right) -> bool
+*REMOVED*static Gedcom.Vector.Parsing.Utf8GedcomParser.Parse(System.IO.Stream! stream, Microsoft.Extensions.Logging.ILogger? logger = null) -> Gedcom.Vector.GedcomParseResult!
+*REMOVED*static Gedcom.Vector.PersonRecord.operator !=(Gedcom.Vector.PersonRecord? left, Gedcom.Vector.PersonRecord? right) -> bool
+*REMOVED*static Gedcom.Vector.PersonRecord.operator ==(Gedcom.Vector.PersonRecord? left, Gedcom.Vector.PersonRecord? right) -> bool
+*REMOVED*static Gedcom.Vector.UnparsedRecord.operator !=(Gedcom.Vector.UnparsedRecord? left, Gedcom.Vector.UnparsedRecord? right) -> bool
+*REMOVED*static Gedcom.Vector.UnparsedRecord.operator ==(Gedcom.Vector.UnparsedRecord? left, Gedcom.Vector.UnparsedRecord? right) -> bool
+*REMOVED*virtual Gedcom.Vector.EventRecord.<Clone>$() -> Gedcom.Vector.EventRecord!
+*REMOVED*virtual Gedcom.Vector.EventRecord.EqualityContract.get -> System.Type!
+*REMOVED*virtual Gedcom.Vector.EventRecord.Equals(Gedcom.Vector.EventRecord? other) -> bool
+*REMOVED*virtual Gedcom.Vector.EventRecord.PrintMembers(System.Text.StringBuilder! builder) -> bool
+*REMOVED*virtual Gedcom.Vector.FamilyRecord.<Clone>$() -> Gedcom.Vector.FamilyRecord!
+*REMOVED*virtual Gedcom.Vector.FamilyRecord.EqualityContract.get -> System.Type!
+*REMOVED*virtual Gedcom.Vector.FamilyRecord.Equals(Gedcom.Vector.FamilyRecord? other) -> bool
+*REMOVED*virtual Gedcom.Vector.FamilyRecord.PrintMembers(System.Text.StringBuilder! builder) -> bool
+*REMOVED*virtual Gedcom.Vector.MediaReferenceRecord.<Clone>$() -> Gedcom.Vector.MediaReferenceRecord!
+*REMOVED*virtual Gedcom.Vector.MediaReferenceRecord.EqualityContract.get -> System.Type!
+*REMOVED*virtual Gedcom.Vector.MediaReferenceRecord.Equals(Gedcom.Vector.MediaReferenceRecord? other) -> bool
+*REMOVED*virtual Gedcom.Vector.MediaReferenceRecord.PrintMembers(System.Text.StringBuilder! builder) -> bool
+*REMOVED*virtual Gedcom.Vector.PersonRecord.<Clone>$() -> Gedcom.Vector.PersonRecord!
+*REMOVED*virtual Gedcom.Vector.PersonRecord.EqualityContract.get -> System.Type!
+*REMOVED*virtual Gedcom.Vector.PersonRecord.Equals(Gedcom.Vector.PersonRecord? other) -> bool
+*REMOVED*virtual Gedcom.Vector.PersonRecord.PrintMembers(System.Text.StringBuilder! builder) -> bool
+*REMOVED*virtual Gedcom.Vector.UnparsedRecord.<Clone>$() -> Gedcom.Vector.UnparsedRecord!
+*REMOVED*virtual Gedcom.Vector.UnparsedRecord.EqualityContract.get -> System.Type!
+*REMOVED*virtual Gedcom.Vector.UnparsedRecord.Equals(Gedcom.Vector.UnparsedRecord? other) -> bool
+*REMOVED*virtual Gedcom.Vector.UnparsedRecord.PrintMembers(System.Text.StringBuilder! builder) -> bool
 Gedcom.Vector.Builder.FamilyBuilder.AddFamily(string! xref, string? husbandXref = null, string? wifeXref = null) -> Gedcom.Vector.Builder.FamilyBuilder!
 Gedcom.Vector.Builder.FamilyBuilder.AddIndividual(string! xref, string? givenName = null, string? surname = null, Gedcom.Vector.Model.Sex? sex = null) -> Gedcom.Vector.Builder.IndividualBuilder!
 Gedcom.Vector.Builder.FamilyBuilder.AddMultimedia(string! xref, string? title = null, string? filePath = null, string? format = null) -> Gedcom.Vector.Builder.MultimediaBuilder!

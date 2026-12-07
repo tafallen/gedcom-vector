@@ -3,7 +3,7 @@ using System.IO.Compression;
 using System.Text;
 
 using Gedcom.Vector;
-using Gedcom.Vector.Legacy;
+using Gedcom.Vector.Gedzip;
 using Gedcom.Vector.Model;
 using Gedcom.Vector.Parsing;
 using Gedcom.Vector.Writing;
@@ -63,13 +63,13 @@ if (structuresMode || modelMode)
     return structuresMode ? await RunStructuresAsync(input, output) : await RunModelAsync(input, output);
 }
 
-GedcomParseResult result;
+GedcomDocument result;
 try
 {
-    var importAdapter = new LegacyGedcomImportAdapter();
+    var importAdapter = new GedcomImportAdapter();
     using var inputStream = new FileStream(input, FileMode.Open, FileAccess.Read, FileShare.Read);
     result = isGedzip
-        ? LegacyGedzipAdapter.ParseGedzip(inputStream, importAdapter)
+        ? GedzipAdapter.ParseGedzip(inputStream, importAdapter)
         : importAdapter.Parse(inputStream);
 }
 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException)
@@ -78,22 +78,19 @@ catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or I
     return ExitUnreadable;
 }
 
-if (target is { } version)
-{
-    result.SpecVersion = version;
-}
-
+GedcomWriteResult written;
 try
 {
     using var outputStream = new FileStream(output, FileMode.Create, FileAccess.Write, FileShare.None);
-    var writer = new LegacyGedcomExportWriter();
+    var writer = new GedcomExportWriter();
     if (isGedzip)
     {
-        LegacyGedzipAdapter.CreateGedzip(result, writer, outputStream);
+        // A GEDZIP always holds 7.0, whatever the target.
+        written = GedzipAdapter.CreateGedzip(result, writer, outputStream);
     }
     else
     {
-        writer.Write(result, outputStream);
+        written = writer.Write(result, outputStream, new GedcomWriteOptions { TargetVersion = target });
     }
 }
 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
@@ -103,16 +100,21 @@ catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
 }
 
 var summary = new StringBuilder();
-AppendLine(summary, "SpecVersion", result.SpecVersion.ToString());
-AppendLine(summary, "Persons", result.Persons.Count.ToString(CultureInfo.InvariantCulture));
-AppendLine(summary, "Families", result.Families.Count.ToString(CultureInfo.InvariantCulture));
-AppendLine(summary, "Events", result.Events.Count.ToString(CultureInfo.InvariantCulture));
-AppendLine(summary, "Media", result.Media.Count.ToString(CultureInfo.InvariantCulture));
-AppendLine(summary, "Unparsed", result.UnparsedRecords.Count.ToString(CultureInfo.InvariantCulture));
-AppendLine(summary, "Errors", result.Errors.Count.ToString(CultureInfo.InvariantCulture));
-foreach (string error in result.Errors)
+AppendLine(summary, "SourceVersion", result.SourceVersion.ToString());
+AppendCount(summary, "Individuals", result.Individuals.Count);
+AppendCount(summary, "Families", result.Families.Count);
+AppendCount(summary, "Multimedia", result.Multimedia.Count);
+AppendCount(summary, "ExtensionRecords", result.ExtensionRecords.Count);
+AppendCount(summary, "ReadDiagnostics", result.Diagnostics.Count);
+foreach (var diagnostic in result.Diagnostics)
 {
-    AppendLine(summary, "Error", error);
+    AppendLine(summary, "ReadDiagnostic", "GV" + ((int)diagnostic.Code).ToString(CultureInfo.InvariantCulture));
+}
+
+AppendCount(summary, "WriteDiagnostics", written.Diagnostics.Count);
+foreach (var diagnostic in written.Diagnostics)
+{
+    AppendLine(summary, "WriteDiagnostic", "GV" + ((int)diagnostic.Code).ToString(CultureInfo.InvariantCulture));
 }
 
 using (var stdout = Console.OpenStandardOutput())

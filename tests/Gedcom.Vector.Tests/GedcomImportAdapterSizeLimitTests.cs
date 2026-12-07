@@ -6,7 +6,6 @@ using Gedcom.Vector.Tests.Writing;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
-using Moq;
 using Xunit;
 
 namespace Gedcom.Vector.Tests.Gedcom;
@@ -107,16 +106,15 @@ public class GedcomImportAdapterSizeLimitTests
     public async Task AFileThatGrowsPastTheMaximumSizeGivesFileTooLarge(string path)
     {
         const int Limit = 10_000;
-        var logger = new Mock<ILogger<GedcomImportAdapter>>();
-        logger.Setup(l => l.IsEnabled(It.IsAny<LogLevel>())).Returns(true);
+        var logger = new CapturingLogger<GedcomImportAdapter>();
         using var stream = new GrowingStream(GedcomOfLength(500_000), initialLength: 1000);
 
-        var document = await Run(path, Options.Create(new GedcomImportOptions { MaxFileSizeBytes = Limit }), stream, logger.Object);
+        var document = await Run(path, Options.Create(new GedcomImportOptions { MaxFileSizeBytes = Limit }), stream, logger);
 
         Assert.Equal(GedcomDiagnosticCode.FileTooLarge, Assert.Single(document.Diagnostics).Code);
         Assert.Empty(document.Individuals);
         Assert.Empty(document.ExtensionRecords);
-        Assert.DoesNotContain(logger.Invocations, i => i.Method.Name == nameof(ILogger.Log));
+        Assert.Empty(logger.Messages);
 
         // One byte past the limit shows that there is more; the encoding detection reads its 4096 bytes first.
         Assert.InRange(stream.BytesRead, Limit, Limit + 1 + 4096);

@@ -394,8 +394,9 @@ public sealed class GedcomTreeContext
     /// <summary>
     /// Removes a family, and every <c>FAMS</c> and <c>FAMC</c> link to it (<see cref="Individual.SpouseOfFamilies"/>,
     /// <see cref="Individual.ChildOfFamilies"/>). The individuals stay. Other pointers to the family, such as the
-    /// <c>FAMC</c> of a birth, an adoption or an LDS sealing, also stay, and then point to no record. When another family
-    /// has the same xref, it takes the deleted one's place, and its members get new links.
+    /// <c>FAMC</c> of a birth, an adoption or an LDS sealing, also stay, and then point to no record. When other
+    /// families have the same xref, the next one moves to the deleted one's place in <see cref="GedcomDocument.Families"/>,
+    /// and its members get new links.
     /// </summary>
     /// <param name="xref">The family's xref, including the <c>@</c> delimiters.</param>
     /// <returns>True when the family was removed; false when there is none with that xref.</returns>
@@ -408,7 +409,15 @@ public sealed class GedcomTreeContext
             return false;
         }
 
-        var successor = Remove(Document.Families, xref);
+        var families = Document.Families;
+        var place = families.FindIndex(family => family.Xref == xref);
+        var successor = Remove(families, xref);
+        if (successor is not null)
+        {
+            // It takes over the deleted family's order in the index, so it must also have its place in the list.
+            families.Remove(successor);
+            families.Insert(place, successor);
+        }
 
         // Every individual in the document, because a link can name a family that does not name the individual.
         foreach (var individual in Document.Individuals)

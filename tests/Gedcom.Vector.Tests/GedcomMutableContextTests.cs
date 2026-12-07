@@ -48,10 +48,11 @@ public class GedcomMutableContextTests
         return text.ToString();
     }
 
-    // Every family member has exactly one link back, and every link has its member.
+    // Every family member has exactly one link back, and every link has its member. Only the first of several records with
+    // one xref counts for families; a later individual must have no links at all.
     private static void AssertLinksConsistent(GedcomDocument document)
     {
-        var fromFamilies = document.Families.SelectMany(f =>
+        var fromFamilies = document.Families.DistinctBy(f => f.Xref).SelectMany(f =>
             new[] { f.Husband?.Xref, f.Wife?.Xref }.OfType<string>().Distinct().Select(x => $"S {x} {f.Xref}")
                 .Concat(f.Children.Select(c => $"C {c.Xref} {f.Xref}").Distinct()));
         var known = Xrefs(document.Individuals).ToHashSet();
@@ -494,6 +495,70 @@ public class GedcomMutableContextTests
         AssertLinksConsistent(document);
     }
 
+    // F2 stands between the first F1, which is empty, and two later ones.
+    private static GedcomDocument FamilyBetweenDuplicates()
+    {
+        var document = TreeDocuments.Create(["@I1@", "@I2@", "@I3@", "@I4@", "@I5@"]);
+        document.Families.AddRange([
+            TreeDocuments.NewFamily("@F1@", null, null),
+            TreeDocuments.NewFamily("@F2@", "@I1@", "@I4@", "@I2@"),
+            TreeDocuments.NewFamily("@F1@", "@I1@", "@I5@", "@I3@", "@I2@"),
+            TreeDocuments.NewFamily("@F1@", "@I1@", null)]);
+        return document;
+    }
+
+    [Fact]
+    public void ChildrenOfKeepsDocumentOrderWhenADuplicateFamilyIsPromoted()
+    {
+        var document = FamilyBetweenDuplicates();
+        var tree = document.ToContext();
+
+        Assert.True(tree.DeleteFamily("@F1@"));
+
+        Assert.Equal(Xrefs(document.ToContext().ChildrenOf(Person("@I1@"))), Xrefs(tree.ChildrenOf(Person("@I1@"))));
+        Assert.Equal(["@I3@", "@I2@"], Xrefs(tree.ChildrenOf(Person("@I1@"))));
+    }
+
+    [Fact]
+    public void SpousesOfKeepsDocumentOrderWhenADuplicateFamilyIsPromoted()
+    {
+        var document = FamilyBetweenDuplicates();
+        var tree = document.ToContext();
+
+        Assert.True(tree.DeleteFamily("@F1@"));
+
+        Assert.Equal(Xrefs(document.ToContext().SpousesOf(Person("@I1@"))), Xrefs(tree.SpousesOf(Person("@I1@"))));
+        Assert.Equal(["@I5@", "@I4@"], Xrefs(tree.SpousesOf(Person("@I1@"))));
+    }
+
+    [Fact]
+    public void ParentsOfKeepsDocumentOrderWhenADuplicateFamilyIsPromoted()
+    {
+        var document = FamilyBetweenDuplicates();
+        var tree = document.ToContext();
+
+        Assert.True(tree.DeleteFamily("@F1@"));
+
+        Assert.Equal(Xrefs(document.ToContext().ParentsOf(Person("@I2@"))), Xrefs(tree.ParentsOf(Person("@I2@"))));
+        Assert.Equal(["@I1@", "@I5@", "@I4@"], Xrefs(tree.ParentsOf(Person("@I2@"))));
+    }
+
+    [Fact]
+    public void DuplicateFamiliesArePromotedInDocumentOrderIntoTheDeletedPlace()
+    {
+        var document = FamilyBetweenDuplicates();
+        var (between, second, third) = (document.Families[1], document.Families[2], document.Families[3]);
+        var tree = document.ToContext();
+
+        Assert.True(tree.DeleteFamily("@F1@"));
+        Assert.Same(second, tree.GetFamily("@F1@"));
+        Assert.Equal([second, between, third], document.Families);
+
+        Assert.True(tree.DeleteFamily("@F1@"));
+        Assert.Same(third, tree.GetFamily("@F1@"));
+        Assert.Equal([third, between], document.Families);
+    }
+
     [Fact]
     public void UpdatingWithADuplicateAlreadyInTheDocumentDoesNotListItTwice()
     {
@@ -560,11 +625,11 @@ public class GedcomMutableContextTests
         {
             var person = Xref('I', 12);
             var family = Xref('F', 8);
-            switch (Next(6))
+            switch (Next(7))
             {
                 case 0 or 1 when tree.GetIndividual(person) is null:
                     // The new individual brings the links of the families that already name it.
-                    tree.AddIndividual(TreeDocuments.Create([person], [.. document.Families]).Individuals[0]);
+                    tree.AddIndividual(TreeDocuments.Create([person], [.. document.Families.DistinctBy(f => f.Xref)]).Individuals[0]);
                     break;
                 case 2:
                     Assert.Equal(tree.GetIndividual(person) is not null, tree.DeleteIndividual(person));
@@ -587,6 +652,20 @@ public class GedcomMutableContextTests
                     break;
                 case 5 when Next(3) == 0:
                     Assert.Equal(tree.GetFamily(family) is not null, tree.DeleteFamily(family));
+                    break;
+                case 6 when Next(3) == 0:
+                    // A direct edit the context need not see: a later record with a taken xref is ignored until the
+                    // earlier one is deleted.
+                    if (tree.GetIndividual(person) is not null)
+                    {
+                        document.Individuals.Add(Person(person));
+                    }
+
+                    if (tree.GetFamily(family) is not null)
+                    {
+                        document.Families.Add(RandomFamily(family));
+                    }
+
                     break;
                 default:
                     break;

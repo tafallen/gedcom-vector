@@ -38,7 +38,7 @@ The road to 2.0.0: the corpus and validator work, then a final performance pass.
 | :--- | :--- | :--- |
 | **Vectorised Line Reader**: splits lines and tokens without allocating per line. | **$O(1)$ Relationship Traversal**: about 600x faster than LINQ scans. | **Dual Spec Support**: GEDCOM 5.5.1 and 7.0 / 7.0.x, and conversion between them. |
 | **Lossless Reader**: every structure is kept, vendor (`_TAG`) and unknown ones verbatim. | **Incremental Mutability**: add, update, and delete without re-indexing the tree. | **GEDZIP (.gdz) Support**: read and write the GEDCOM file of an archive. |
-| **Streaming 5.5.1 Writer**: about 1 KB allocated when writing the 4,000-person benchmark tree to a stream. | **Consistent Links**: family edits keep `FAMS` and `FAMC` in step. | **Encoding Auto-Detect**: UTF-8, UTF-16, ANSEL, ANSI (Windows-1252). |
+| **Streaming 5.5.1 Writer**: about 1 KB allocated when writing the 4,000-person benchmark tree to a stream. | **Consistent Links**: adding records and editing families keep `FAMS` and `FAMC` in step. | **Encoding Auto-Detect**: UTF-8, UTF-16, ANSEL, ANSI (Windows-1252). |
 
 **New in 2.0:** a typed model with every GEDCOM 5.5.1 and 7.0 structure, calendar-aware dates that sort across calendars, structured diagnostics that are safe to log, and conversion between 5.5.1 and 7.0 that reports every change and loss.
 
@@ -184,7 +184,9 @@ tree.DeleteIndividual("@I1@"); // the family stays, without its husband
 Console.WriteLine(new GedcomExportWriter().WriteToString(tree.Document));
 ```
 
-Relationships cover every family, so an adopted child can have two sets of parents. The index is a snapshot, so queries return the old results after a direct change to the document until you tell the context:
+Relationships cover every family, so an adopted child can have two sets of parents. Individuals and families can be added in either order: `AddIndividual` and `AddFamily` add the missing `FAMS` and `FAMC` links.
+
+The index is a snapshot, so queries return the old results after a direct change to the document until you tell the context:
 
 * After changing a family's members, call `UpdateFamily`. It also updates the members' `FAMS` and `FAMC` links.
 * After adding records to the document's lists or removing them, call `Refresh()`. It indexes the document again but does not repair links, so prefer the context's add and delete methods.

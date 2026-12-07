@@ -98,7 +98,7 @@ graph TD
 ### Fluent Query & Mutation Context (`GedcomTreeContext`)
 * **Index**: one node per individual and family, found by xref. Relationships come from the families' `HUSB`, `WIFE` and `CHIL`; a pointer to a missing individual is skipped. Most individuals are in one family per role, which is held without a list.
 * **Queries**: `ChildrenOf`, `SpousesOf` and `ParentsOf` cover every family, give each person once, and return lists that later edits do not change. A query takes about 22 ns, about 600 times faster than a LINQ scan of the benchmark tree (13.2 µs).
-* **Edits**: the add, update and delete methods change the document and the index together, without indexing the tree again. Updates and deletes search the document's record list. Family edits also keep the members' `FAMS` and `FAMC` links up to date.
+* **Edits**: the add, update and delete methods change the document and the index together, without indexing the tree again. Updates and deletes search the document's record list. Family edits also keep the members' `FAMS` and `FAMC` links up to date, and `AddIndividual` adds the links to families that already name the individual.
 * **Snapshot**: a change made directly to the document is not seen until the context is told. `UpdateFamily` takes in a change to a family's members and updates their links. `Refresh()` takes in a change to the document's lists; it does not repair links. The model exposes plain `List<T>`s, so the context cannot watch them.
 * **Cost**: indexing a 4,000-person tree takes 1.19 ms and 0.72 MB, and pays off after about 90 queries.
 

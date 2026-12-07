@@ -251,9 +251,10 @@ public sealed class GedcomTreeContext
 
     /// <summary>
     /// Adds an individual to the end of the document's list. Families that already name its xref become visible in its
-    /// queries; no family is changed, and neither are the individual's own <c>FAMS</c> and <c>FAMC</c> links.
+    /// queries, and the individual gets the <c>FAMS</c> and <c>FAMC</c> links to them that it misses, so individuals and
+    /// families can be added in either order. A link that exists is kept as it is, and no family is changed.
     /// </summary>
-    /// <param name="individual">The individual to add.</param>
+    /// <param name="individual">The individual to add. Missing links are added to this object.</param>
     /// <exception cref="ArgumentNullException"><paramref name="individual"/> is null.</exception>
     /// <exception cref="ArgumentException">
     /// The xref is empty or <c>@VOID@</c>, or a record of any type already has it.
@@ -264,7 +265,17 @@ public sealed class GedcomTreeContext
         ThrowIfCannotAdd(individual.Xref, nameof(individual));
 
         Document.Individuals.Add(individual);
-        SetRecord(GetOrAddPerson(individual.Xref), individual);
+        var person = GetOrAddPerson(individual.Xref);
+        SetRecord(person, individual);
+        for (var i = 0; i < person.AsSpouse.Count; i++)
+        {
+            AddMissingSpouseLink(individual, person.AsSpouse[i].Record.Xref);
+        }
+
+        for (var i = 0; i < person.AsChild.Count; i++)
+        {
+            AddMissingChildLink(individual, person.AsChild[i].Record.Xref);
+        }
     }
 
     /// <summary>
@@ -584,10 +595,15 @@ public sealed class GedcomTreeContext
         AddMissingSpouseLink(family.Wife?.Record, xref);
         foreach (var child in family.ChildNodes)
         {
-            if (child.Record is { } record && !record.ChildOfFamilies.Exists(link => link?.FamilyXref == xref))
-            {
-                record.ChildOfFamilies.Add(new ChildFamilyLink { FamilyXref = xref });
-            }
+            AddMissingChildLink(child.Record, xref);
+        }
+    }
+
+    private static void AddMissingChildLink(Individual? individual, string xref)
+    {
+        if (individual is not null && !individual.ChildOfFamilies.Exists(link => link?.FamilyXref == xref))
+        {
+            individual.ChildOfFamilies.Add(new ChildFamilyLink { FamilyXref = xref });
         }
     }
 

@@ -1159,3 +1159,34 @@ Gedcom.Vector.IGedcomExportWriter.WriteAsync(Gedcom.Vector.Model.GedcomDocument!
 Gedcom.Vector.IGedcomExportWriter.WriteToString(Gedcom.Vector.Model.GedcomDocument! document) -> string!
 Gedcom.Vector.IGedcomExportWriter.WriteToString(Gedcom.Vector.Model.GedcomDocument! document, Gedcom.Vector.Writing.GedcomWriteOptions? options) -> string!
 Gedcom.Vector.IGedcomExportWriter.WriteToString(Gedcom.Vector.Model.GedcomDocument! document, Gedcom.Vector.Writing.GedcomWriteOptions? options, out Gedcom.Vector.Writing.GedcomWriteResult! result) -> string!
+*REMOVED*Gedcom.Vector.GedcomTreeContext.AddFamily(Gedcom.Vector.FamilyRecord! family) -> void
+*REMOVED*Gedcom.Vector.GedcomTreeContext.AddPerson(Gedcom.Vector.PersonRecord! person) -> void
+*REMOVED*Gedcom.Vector.GedcomTreeContext.BackingResult.get -> Gedcom.Vector.GedcomParseResult!
+*REMOVED*Gedcom.Vector.GedcomTreeContext.ChildrenOf(Gedcom.Vector.PersonRecord! person) -> System.Collections.Generic.IEnumerable<Gedcom.Vector.PersonRecord!>!
+*REMOVED*Gedcom.Vector.GedcomTreeContext.DeleteFamily(string! xref) -> void
+*REMOVED*Gedcom.Vector.GedcomTreeContext.DeletePerson(string! xref) -> void
+*REMOVED*Gedcom.Vector.GedcomTreeContext.GedcomTreeContext(Gedcom.Vector.GedcomParseResult! result) -> void
+*REMOVED*Gedcom.Vector.GedcomTreeContext.GetFamily(string! xref) -> Gedcom.Vector.FamilyRecord?
+*REMOVED*Gedcom.Vector.GedcomTreeContext.GetPerson(string! xref) -> Gedcom.Vector.PersonRecord?
+*REMOVED*Gedcom.Vector.GedcomTreeContext.MediaFor(string! entityXref) -> System.Collections.Generic.IEnumerable<Gedcom.Vector.MediaReferenceRecord!>!
+*REMOVED*Gedcom.Vector.GedcomTreeContext.ParentsOf(Gedcom.Vector.PersonRecord! person) -> System.Collections.Generic.IEnumerable<Gedcom.Vector.PersonRecord!>!
+*REMOVED*Gedcom.Vector.GedcomTreeContext.SpousesOf(Gedcom.Vector.PersonRecord! person) -> System.Collections.Generic.IEnumerable<Gedcom.Vector.PersonRecord!>!
+*REMOVED*Gedcom.Vector.GedcomTreeContext.UpdatePerson(Gedcom.Vector.PersonRecord! person) -> void
+*REMOVED*static Gedcom.Vector.GedcomTreeContextExtensions.ToContext(this Gedcom.Vector.GedcomParseResult! result) -> Gedcom.Vector.GedcomTreeContext!
+Gedcom.Vector.GedcomTreeContext.AddFamily(Gedcom.Vector.Model.Family! family) -> void
+Gedcom.Vector.GedcomTreeContext.AddIndividual(Gedcom.Vector.Model.Individual! individual) -> void
+Gedcom.Vector.GedcomTreeContext.ChildrenOf(Gedcom.Vector.Model.Individual! individual) -> System.Collections.Generic.IReadOnlyList<Gedcom.Vector.Model.Individual!>!
+Gedcom.Vector.GedcomTreeContext.DeleteFamily(string! xref) -> bool
+Gedcom.Vector.GedcomTreeContext.DeleteIndividual(string! xref) -> bool
+Gedcom.Vector.GedcomTreeContext.Document.get -> Gedcom.Vector.Model.GedcomDocument!
+Gedcom.Vector.GedcomTreeContext.GedcomTreeContext(Gedcom.Vector.Model.GedcomDocument! document) -> void
+Gedcom.Vector.GedcomTreeContext.GetFamily(string! xref) -> Gedcom.Vector.Model.Family?
+Gedcom.Vector.GedcomTreeContext.GetIndividual(string! xref) -> Gedcom.Vector.Model.Individual?
+Gedcom.Vector.GedcomTreeContext.GetMultimedia(string! xref) -> Gedcom.Vector.Model.MultimediaRecord?
+Gedcom.Vector.GedcomTreeContext.MediaFor(string! xref) -> System.Collections.Generic.IReadOnlyList<Gedcom.Vector.Model.MultimediaRecord!>!
+Gedcom.Vector.GedcomTreeContext.ParentsOf(Gedcom.Vector.Model.Individual! individual) -> System.Collections.Generic.IReadOnlyList<Gedcom.Vector.Model.Individual!>!
+Gedcom.Vector.GedcomTreeContext.Refresh() -> void
+Gedcom.Vector.GedcomTreeContext.SpousesOf(Gedcom.Vector.Model.Individual! individual) -> System.Collections.Generic.IReadOnlyList<Gedcom.Vector.Model.Individual!>!
+Gedcom.Vector.GedcomTreeContext.UpdateFamily(Gedcom.Vector.Model.Family! family) -> void
+Gedcom.Vector.GedcomTreeContext.UpdateIndividual(Gedcom.Vector.Model.Individual! individual) -> void
+static Gedcom.Vector.GedcomTreeContextExtensions.ToContext(this Gedcom.Vector.Model.GedcomDocument! document) -> Gedcom.Vector.GedcomTreeContext!

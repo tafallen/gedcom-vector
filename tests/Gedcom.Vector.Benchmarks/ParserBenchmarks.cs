@@ -19,7 +19,9 @@ public class ParserBenchmarks
     private LegacyGedcomImportAdapter _importAdapter = null!;
     private GedcomParseResult _parsedResult = null!;
     private LegacyGedcomExportWriter _exportWriter = null!;
-    private PersonRecord _targetPerson = null!;
+    private LegacyGedcomTreeContext _legacyContext = null!;
+    private GedcomDocument _document = null!;
+    private Individual _targetIndividual = null!;
     private GedcomTreeContext _context = null!;
 
     [GlobalSetup]
@@ -80,8 +82,12 @@ public class ParserBenchmarks
         using var stream = new MemoryStream(_gedcomBytes);
         _parsedResult = _importAdapter.Parse(stream);
         _exportWriter = new LegacyGedcomExportWriter();
-        _targetPerson = _parsedResult.Persons.First(p => p.XrefId == "@I50@");
-        _context = _parsedResult.ToContext();
+        _legacyContext = new LegacyGedcomTreeContext(_parsedResult);
+
+        using var documentStream = new MemoryStream(_gedcomBytes);
+        _document = GedcomDocumentReader.Read(documentStream, new GedcomReadOptions { MapModel = true }).Document;
+        _targetIndividual = _document.Individuals.First(i => i.Xref == "@I50@");
+        _context = _document.ToContext();
     }
 
     [Benchmark(Baseline = true)]
@@ -137,31 +143,31 @@ public class ParserBenchmarks
     [Benchmark]
     public string MeasureExportingContext()
     {
-        return _exportWriter.Write(_context);
+        return _exportWriter.Write(_legacyContext);
     }
 
     [Benchmark]
-    public List<PersonRecord> QueryChildrenLinq()
+    public List<Individual> QueryChildrenLinq()
     {
-        var targetId = _targetPerson.XrefId;
-        return _parsedResult.Families
-            .Where(f => f.HusbandXref == targetId || f.WifeXref == targetId)
-            .SelectMany(f => f.ChildXrefs)
-            .Select(xref => _parsedResult.Persons.FirstOrDefault(p => p.XrefId == xref))
-            .Where(p => p is not null)
+        var targetXref = _targetIndividual.Xref;
+        return _document.Families
+            .Where(f => f.Husband?.Xref == targetXref || f.Wife?.Xref == targetXref)
+            .SelectMany(f => f.Children)
+            .Select(child => _document.Individuals.FirstOrDefault(i => i.Xref == child.Xref))
+            .Where(i => i is not null)
             .ToList()!;
     }
 
     [Benchmark]
-    public List<PersonRecord> QueryChildrenFluent()
+    public List<Individual> QueryChildrenFluent()
     {
-        return _context.ChildrenOf(_targetPerson).ToList();
+        return _context.ChildrenOf(_targetIndividual).ToList();
     }
 
     [Benchmark]
     public GedcomTreeContext CreateTreeContext()
     {
-        return _parsedResult.ToContext();
+        return _document.ToContext();
     }
 
     [Benchmark]

@@ -3,8 +3,8 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using Gedcom.Vector;
-using Gedcom.Vector.Builder;
 using Gedcom.Vector.Legacy;
+using Gedcom.Vector.Model;
 using Gedcom.Vector.Parsing;
 using Xunit;
 
@@ -13,35 +13,22 @@ namespace Gedcom.Vector.Tests;
 public class TechnicalDebtFixesTests
 {
     [Fact]
-    public void TD01O1MediaUnlinkingInGedcomTreeContextDeletePersonAndDeleteFamily()
+    public void TD01MediaForIsEmptyAfterDeleteIndividualAndDeleteFamily()
     {
-        var result = new GedcomBuilder()
-            .AddPerson("@I1@", "Father", "Doe", PersonSex.Male)
-            .AddPerson("@I2@", "Mother", "Doe", PersonSex.Female)
-            .AddFamily("@F1@", "@I1@", "@I2@")
-            .AddMedia("@M1@", "Family Photo")
-                .LinkTo("@I1@")
-                .LinkTo("@F1@")
-            .Build();
+        var document = TreeDocuments.Create(["@I1@", "@I2@"], TreeDocuments.NewFamily("@F1@", "@I1@", "@I2@"));
+        document.Multimedia.Add(new MultimediaRecord { Xref = "@M1@" });
+        document.Individuals[0].Media.Add(new MultimediaLink { MultimediaXref = "@M1@" });
+        document.Families[0].Media.Add(new MultimediaLink { MultimediaXref = "@M1@" });
+        var tree = document.ToContext();
 
-        var tree = result.ToContext();
-
-        // Verify media link before deletion
-        var father = tree.GetPerson("@I1@");
-        Assert.NotNull(father);
-        Assert.Single(tree.MediaFor(father!.XrefId));
-
-        // TD-01: Delete person unlinks media directly via _mediaByEntityId
-        tree.DeletePerson("@I1@");
+        Assert.Single(tree.MediaFor("@I1@"));
+        tree.DeleteIndividual("@I1@");
         Assert.Empty(tree.MediaFor("@I1@"));
-        var links = result.Media[0].LinkedXrefIds;
-        Assert.DoesNotContain("@I1@", links);
-        Assert.Contains("@F1@", links);
+        Assert.Single(tree.MediaFor("@F1@"));
 
-        // TD-01: Delete family unlinks media directly via _mediaByEntityId
         tree.DeleteFamily("@F1@");
         Assert.Empty(tree.MediaFor("@F1@"));
-        Assert.Empty(result.Media[0].LinkedXrefIds);
+        Assert.Same(document.Multimedia[0], tree.GetMultimedia("@M1@"));
     }
 
     [Fact]

@@ -1,152 +1,599 @@
+using System;
 using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
 using System.Linq;
-using Gedcom.Vector;
-using Gedcom.Vector.Builder;
+using System.Text;
+using Gedcom.Vector.Model;
+using Gedcom.Vector.Parsing;
 using Xunit;
 
 namespace Gedcom.Vector.Tests;
 
 public class GedcomMutableContextTests
 {
-    [Fact]
-    public void AddPersonAddsToIndexAndBackingResult()
+    private static GedcomDocument OneFamily() =>
+        TreeDocuments.Create(["@I1@", "@I2@", "@I3@"], TreeDocuments.NewFamily("@F1@", "@I1@", "@I2@", "@I3@"));
+
+    private static Individual Person(string xref) => new() { Xref = xref };
+
+    private static IEnumerable<string> Xrefs(IEnumerable<GedcomRecord> records) => records.Select(r => r.Xref);
+
+    private static IEnumerable<string?> SpouseLinks(GedcomTreeContext tree, string xref) =>
+        tree.GetIndividual(xref)!.SpouseOfFamilies.Select(l => l.FamilyXref);
+
+    private static IEnumerable<string?> ChildLinks(GedcomTreeContext tree, string xref) =>
+        tree.GetIndividual(xref)!.ChildOfFamilies.Select(l => l.FamilyXref);
+
+    private static GedcomDocument Read(string content)
     {
-        var result = new GedcomParseResult();
-        var tree = result.ToContext();
+        using var stream = new MemoryStream(Encoding.UTF8.GetBytes(content));
+        return GedcomDocumentReader.Read(stream, new GedcomReadOptions { MapModel = true }).Document;
+    }
 
-        var person = new PersonRecord("@I1@", "John", "Doe", PersonSex.Male, null, null, null, null);
-        tree.AddPerson(person);
+    // Everything the queries say, as text.
+    private static string Describe(GedcomTreeContext tree, IEnumerable<string> xrefs)
+    {
+        var text = new StringBuilder();
+        foreach (var xref in xrefs)
+        {
+            var person = Person(xref);
+            text.Append(CultureInfo.InvariantCulture, $"{xref} {tree.GetIndividual(xref) is not null}")
+                .Append(" C ").AppendJoin(',', Xrefs(tree.ChildrenOf(person)))
+                .Append(" S ").AppendJoin(',', Xrefs(tree.SpousesOf(person)))
+                .Append(" P ").AppendJoin(',', Xrefs(tree.ParentsOf(person)))
+                .Append('\n');
+        }
 
-        Assert.Single(result.Persons);
-        Assert.Same(person, result.Persons[0]);
-        Assert.Same(person, tree.GetPerson("@I1@"));
+        return text.ToString();
+    }
+
+    // Every family member has exactly one link back, and every link has its member.
+    private static void AssertLinksConsistent(GedcomDocument document)
+    {
+        var fromFamilies = document.Families.SelectMany(f =>
+            new[] { f.Husband?.Xref, f.Wife?.Xref }.OfType<string>().Distinct().Select(x => $"S {x} {f.Xref}")
+                .Concat(f.Children.Select(c => $"C {c.Xref} {f.Xref}").Distinct()));
+        var known = Xrefs(document.Individuals).ToHashSet();
+        var fromIndividuals = document.Individuals.SelectMany(i =>
+            i.SpouseOfFamilies.Select(l => $"S {i.Xref} {l.FamilyXref}")
+                .Concat(i.ChildOfFamilies.Select(l => $"C {i.Xref} {l.FamilyXref}")));
+        Assert.Equal(
+            fromFamilies.Where(x => known.Contains(x.Split(' ')[1])).Order(StringComparer.Ordinal),
+            fromIndividuals.Order(StringComparer.Ordinal));
     }
 
     [Fact]
-    public void UpdatePersonUpdatesDetailsAndReferences()
+    public void AddIndividualAddsToIndexAndDocument()
     {
-        var result = new GedcomBuilder()
-            .AddPerson("@I1@", "John", "Doe", PersonSex.Male)
-            .AddPerson("@I2@", "Jane", "Smith", PersonSex.Female)
-            .AddPerson("@I3@", "Bobby", "Doe", PersonSex.Male)
-            .AddFamily("@F1@", "@I1@", "@I2@")
-                .WithChild("@I3@")
-            .Build();
+        var document = new GedcomDocument();
+        var tree = document.ToContext();
+        var person = Person("@I1@");
 
-        var tree = result.ToContext();
+        tree.AddIndividual(person);
 
-        var updatedBobby = new PersonRecord("@I3@", "Robert", "Doe", PersonSex.Male, "1 JAN 2000", "New York", null, null);
-        tree.UpdatePerson(updatedBobby);
-
-        // Verify updated in backing result
-        var BobbyInList = result.Persons.First(p => p.XrefId == "@I3@");
-        Assert.Equal("Robert", BobbyInList.FirstName);
-        Assert.Equal("1 JAN 2000", BobbyInList.BirthDate);
-
-        // Verify updated in GetPerson
-        var BobbyInGet = tree.GetPerson("@I3@");
-        Assert.Same(updatedBobby, BobbyInGet);
-
-        // Verify updated in ChildrenOf query
-        var john = tree.GetPerson("@I1@")!;
-        var children = tree.ChildrenOf(john).ToList();
-        Assert.Single(children);
-        Assert.Same(updatedBobby, children[0]);
+        Assert.Same(person, Assert.Single(document.Individuals));
+        Assert.Same(person, tree.GetIndividual("@I1@"));
     }
 
     [Fact]
-    public void DeletePersonRemovesFromIndexesAndUnlinksSpouseAndChildren()
+    public void AddIndividualBecomesVisibleToFamiliesThatNameIt()
     {
-        var result = new GedcomBuilder()
-            .AddPerson("@I1@", "John", "Doe", PersonSex.Male)
-            .AddPerson("@I2@", "Jane", "Smith", PersonSex.Female)
-            .AddPerson("@I3@", "Bobby", "Doe", PersonSex.Male)
-            .AddFamily("@F1@", "@I1@", "@I2@")
-                .WithChild("@I3@")
-            .Build();
+        var tree = TreeDocuments.Create(["@I1@"], TreeDocuments.NewFamily("@F1@", "@I1@", "@I2@", "@I4@", "@I3@")).ToContext();
+        var father = tree.GetIndividual("@I1@")!;
+        Assert.Empty(tree.ChildrenOf(father));
 
-        var tree = result.ToContext();
+        var mother = Person("@I2@");
+        var child = Person("@I3@");
+        var elder = Person("@I4@");
+        tree.AddIndividual(mother);
+        tree.AddIndividual(child);
+        tree.AddIndividual(elder);
 
-        // Delete John
-        tree.DeletePerson("@I1@");
+        Assert.Equal([mother], tree.SpousesOf(father));
+        Assert.Equal([elder, child], tree.ChildrenOf(father));
+        Assert.Equal([father, mother], tree.ParentsOf(child));
+        Assert.Empty(child.ChildOfFamilies);
+        Assert.Equal(["@I4@", "@I3@"], tree.GetFamily("@F1@")!.Children.Select(c => c.Xref));
+    }
 
-        // Verify removed from context and backing lists
-        Assert.Null(tree.GetPerson("@I1@"));
-        Assert.DoesNotContain(result.Persons, p => p.XrefId == "@I1@");
+    [Theory]
+    [InlineData("")]
+    [InlineData("@VOID@")]
+    [InlineData("@I1@")]
+    [InlineData("@F1@")]
+    [InlineData("@M1@")]
+    [InlineData("@S1@")]
+    [InlineData("@X1@")]
+    public void AddsRejectAnUnusableOrTakenXrefAndChangeNothing(string xref)
+    {
+        var document = OneFamily();
+        document.Multimedia.Add(new MultimediaRecord { Xref = "@M1@" });
+        document.Sources.Add(new SourceRecord { Xref = "@S1@" });
+        document.ExtensionRecords.Add(new ExtensionRecord { Structure = new GedcomStructure { Tag = "_X", Xref = "@X1@" } });
+        var tree = document.ToContext();
+        var before = Describe(tree, ["@I1@", "@I2@", "@I3@"]);
+        var person = Person(xref);
+        person.Names.Add(new PersonalName { Value = "Secret /Name/" });
 
-        // Verify Jane's spouse link is unlinked
-        var jane = tree.GetPerson("@I2@")!;
-        Assert.Empty(tree.SpousesOf(jane));
+        var individualError = Assert.Throws<ArgumentException>(() => tree.AddIndividual(person));
+        Assert.Throws<ArgumentException>(() => tree.AddFamily(TreeDocuments.NewFamily(xref, "@I3@", null, "@I1@")));
 
-        // Verify the family record husband xref is cleared
-        var family = result.Families.First(f => f.XrefId == "@F1@");
-        Assert.Null(family.HusbandXref);
-        Assert.Equal("@I2@", family.WifeXref);
-
-        // Verify Bobby's parents list only contains Jane now
-        var bobby = tree.GetPerson("@I3@")!;
-        var parents = tree.ParentsOf(bobby).ToList();
-        Assert.Single(parents);
-        Assert.Equal("@I2@", parents[0].XrefId);
+        Assert.DoesNotContain("Secret", individualError.Message, StringComparison.Ordinal);
+        Assert.Equal(3, document.Individuals.Count);
+        Assert.Single(document.Families);
+        Assert.Equal(before, Describe(tree, ["@I1@", "@I2@", "@I3@"]));
+        AssertLinksConsistent(document);
     }
 
     [Fact]
-    public void AddFamilyHooksUpSpouseAndChildren()
+    public void UpdateIndividualReplacesTheRecordEverywhere()
     {
-        var result = new GedcomBuilder()
-            .AddPerson("@I1@", "John", "Doe", PersonSex.Male)
-            .AddPerson("@I2@", "Jane", "Smith", PersonSex.Female)
-            .AddPerson("@I3@", "Bobby", "Doe", PersonSex.Male)
-            .Build();
+        var document = TreeDocuments.Create(
+            ["@I1@", "@I2@", "@I3@"],
+            TreeDocuments.NewFamily("@F1@", "@I1@", "@I2@", "@I3@"),
+            TreeDocuments.NewFamily("@F2@", "@I1@", null, "@I3@"));
+        var tree = document.ToContext();
+        var mother = Person("@I2@");
+        var child = Person("@I3@");
+        var oldChildren = tree.ChildrenOf(mother);
 
-        var tree = result.ToContext();
+        tree.UpdateIndividual(mother);
+        tree.UpdateIndividual(child);
 
-        var family = new FamilyRecord("@F1@", "@I1@", "@I2@", new List<string> { "@I3@" }, "1 JUN 1970", "Boston");
+        Assert.Same(mother, document.Individuals[1]);
+        Assert.Same(child, document.Individuals[2]);
+        Assert.Same(child, tree.GetIndividual("@I3@"));
+        Assert.Same(child, Assert.Single(tree.ChildrenOf(mother)));
+        Assert.Same(child, Assert.Single(tree.ChildrenOf(document.Individuals[0])));
+        Assert.Same(mother, Assert.Single(tree.SpousesOf(document.Individuals[0])));
+        Assert.Contains(mother, tree.ParentsOf(child));
+        Assert.NotSame(child, Assert.Single(oldChildren));
+        Assert.Empty(child.ChildOfFamilies);
+        Assert.Equal("@I3@", Assert.Single(document.Families[0].Children).Xref);
+    }
+
+    [Fact]
+    public void DeleteIndividualKeepsLinksConsistent()
+    {
+        var document = TreeDocuments.Create(
+            ["@I1@", "@I2@", "@I3@"],
+            TreeDocuments.NewFamily("@F1@", "@I1@", "@I2@", "@I3@"),
+            TreeDocuments.NewFamily("@F2@", "@I2@", "@I1@"),
+            TreeDocuments.NewFamily("@F3@", null, null, "@I1@", "@I2@", "@I1@"));
+        document.Families.Add(TreeDocuments.NewFamily("", "@I1@", null, "@I1@"));
+        document.Individuals[1].Associations.Add(new Association { IndividualXref = "@I1@" });
+        var tree = document.ToContext();
+
+        Assert.True(tree.DeleteIndividual("@I1@"));
+        Assert.False(tree.DeleteIndividual("@I1@"));
+
+        Assert.Null(tree.GetIndividual("@I1@"));
+        Assert.Equal(["@I2@", "@I3@"], Xrefs(document.Individuals));
+        Assert.Equal(4, document.Families.Count);
+        Assert.All(document.Families, f =>
+        {
+            Assert.NotEqual("@I1@", f.Husband?.Xref);
+            Assert.NotEqual("@I1@", f.Wife?.Xref);
+            Assert.DoesNotContain(f.Children, c => c.Xref == "@I1@");
+        });
+        Assert.Equal("@I2@", document.Families[0].Wife?.Xref);
+        Assert.Equal("@I1@", document.Individuals[0].Associations[0].IndividualXref);
+        Assert.Empty(tree.SpousesOf(tree.GetIndividual("@I2@")!));
+        Assert.Equal(["@I2@"], Xrefs(tree.ParentsOf(tree.GetIndividual("@I3@")!)));
+        AssertLinksConsistent(document);
+
+        // The xref is free again, and the new individual does not inherit the old relationships.
+        tree.AddIndividual(Person("@I1@"));
+        Assert.Empty(tree.ChildrenOf(Person("@I1@")));
+        Assert.Empty(tree.ParentsOf(Person("@I1@")));
+    }
+
+    [Fact]
+    public void AddFamilyAddsTheMissingLinksOnly()
+    {
+        var document = TreeDocuments.Create(["@I1@", "@I2@", "@I3@"]);
+        var pedigree = new ChildFamilyLink { FamilyXref = "@F1@", PedigreePhrase = "kept" };
+        document.Individuals[2].ChildOfFamilies.Add(pedigree);
+        var tree = document.ToContext();
+        var family = TreeDocuments.NewFamily("@F1@", "@I1@", "@I2@", "@I3@", "@VOID@", "@I3@", "@GONE@");
+
         tree.AddFamily(family);
 
-        // Verify indexed in backing list
-        Assert.Single(result.Families);
-        Assert.Same(family, result.Families[0]);
+        Assert.Same(family, Assert.Single(document.Families));
+        Assert.Same(family, tree.GetFamily("@F1@"));
+        Assert.Equal(["@F1@"], SpouseLinks(tree, "@I1@"));
+        Assert.Equal(["@F1@"], SpouseLinks(tree, "@I2@"));
+        Assert.Same(pedigree, Assert.Single(document.Individuals[2].ChildOfFamilies));
+        Assert.Equal(["@I3@"], Xrefs(tree.ChildrenOf(document.Individuals[0])));
+        Assert.Equal(["@I1@", "@I2@"], Xrefs(tree.ParentsOf(document.Individuals[2])));
+    }
 
-        // Verify spouses and children linked
-        var john = tree.GetPerson("@I1@")!;
-        var spouses = tree.SpousesOf(john).ToList();
-        Assert.Single(spouses);
-        Assert.Equal("@I2@", spouses[0].XrefId);
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void UpdateFamilyKeepsLinksConsistentInBothDirections(bool inPlace)
+    {
+        var document = TreeDocuments.Create(
+            ["@I1@", "@I2@", "@I3@", "@I4@", "@I5@"],
+            TreeDocuments.NewFamily("@F1@", "@I1@", "@I2@", "@I3@", "@I4@"));
+        var kept = document.Individuals[2].ChildOfFamilies[0];
+        kept.PedigreePhrase = "kept";
+        var tree = document.ToContext();
+        var family = inPlace ? document.Families[0] : new Family { Xref = "@F1@" };
 
-        var children = tree.ChildrenOf(john).ToList();
-        Assert.Single(children);
-        Assert.Equal("@I3@", children[0].XrefId);
+        // I2 leaves, I5 comes in as wife, I3 stays, and I4 goes from child to husband in place of I1.
+        family.Husband = new IndividualReference { Xref = "@I4@" };
+        family.Wife = new IndividualReference { Xref = "@I5@" };
+        family.Children.Clear();
+        family.Children.Add(new IndividualReference { Xref = "@I3@" });
+        tree.UpdateFamily(family);
+        tree.UpdateFamily(family);
 
-        var bobby = tree.GetPerson("@I3@")!;
-        Assert.Equal(2, tree.ParentsOf(bobby).Count());
+        Assert.Same(family, Assert.Single(document.Families));
+        Assert.Same(family, tree.GetFamily("@F1@"));
+        Assert.Same(kept, Assert.Single(document.Individuals[2].ChildOfFamilies));
+        AssertLinksConsistent(document);
+        Assert.Equal(["@F1@"], SpouseLinks(tree, "@I4@"));
+        Assert.Empty(ChildLinks(tree, "@I4@"));
+        Assert.Equal(["@I4@", "@I5@"], Xrefs(tree.ParentsOf(Person("@I3@"))));
+        Assert.Empty(tree.ChildrenOf(Person("@I1@")));
+        Assert.Empty(tree.SpousesOf(Person("@I2@")));
     }
 
     [Fact]
-    public void DeleteFamilyCleansUpAllReferences()
+    public void UpdateFamilyKeepsDocumentOrderForANewMember()
     {
-        var result = new GedcomBuilder()
-            .AddPerson("@I1@", "John", "Doe", PersonSex.Male)
-            .AddPerson("@I2@", "Jane", "Smith", PersonSex.Female)
-            .AddPerson("@I3@", "Bobby", "Doe", PersonSex.Male)
-            .AddFamily("@F1@", "@I1@", "@I2@")
-                .WithChild("@I3@")
-            .Build();
+        var document = TreeDocuments.Create(
+            ["@I1@", "@I2@", "@I3@", "@I4@"],
+            TreeDocuments.NewFamily("@F1@", null, null, "@I2@"),
+            TreeDocuments.NewFamily("@F2@", null, null, "@I3@"),
+            TreeDocuments.NewFamily("@F3@", "@I1@", null, "@I4@"));
+        var tree = document.ToContext();
 
-        var tree = result.ToContext();
+        tree.UpdateFamily(TreeDocuments.NewFamily("@F2@", "@I1@", null, "@I3@"));
+        tree.UpdateFamily(TreeDocuments.NewFamily("@F1@", "@I1@", null, "@I2@"));
 
-        tree.DeleteFamily("@F1@");
+        Assert.Equal(["@I2@", "@I3@", "@I4@"], Xrefs(tree.ChildrenOf(Person("@I1@"))));
+    }
 
-        // Verify family removed
+    [Fact]
+    public void DeleteFamilyRemovesEveryLinkToIt()
+    {
+        var document = OneFamily();
+        document.Individuals.Add(Person("@I4@"));
+        // A link the family does not return.
+        document.Individuals[3].SpouseOfFamilies.Add(new SpouseFamilyLink { FamilyXref = "@F1@" });
+        document.Individuals[3].ChildOfFamilies.Add(new ChildFamilyLink { FamilyXref = "@F2@" });
+        var tree = document.ToContext();
+
+        Assert.True(tree.DeleteFamily("@F1@"));
+        Assert.False(tree.DeleteFamily("@F1@"));
+
         Assert.Null(tree.GetFamily("@F1@"));
-        Assert.Empty(result.Families);
+        Assert.Empty(document.Families);
+        Assert.Equal(4, document.Individuals.Count);
+        Assert.All(document.Individuals, i => Assert.Empty(i.SpouseOfFamilies));
+        Assert.Equal("@F2@", Assert.Single(document.Individuals.SelectMany(i => i.ChildOfFamilies)).FamilyXref);
+        Assert.Empty(tree.SpousesOf(Person("@I1@")));
+        Assert.Empty(tree.ChildrenOf(Person("@I1@")));
+        Assert.Empty(tree.ParentsOf(Person("@I3@")));
+    }
 
-        // Verify relationships unlinked
-        var john = tree.GetPerson("@I1@")!;
-        Assert.Empty(tree.SpousesOf(john));
-        Assert.Empty(tree.ChildrenOf(john));
+    [Fact]
+    public void ParentsOfCoversEveryFamilyOfAnAdoptedChild()
+    {
+        var tree = TreeDocuments.Create(
+            ["@I1@", "@I2@", "@I3@", "@I4@"],
+            TreeDocuments.NewFamily("@F1@", "@I1@", "@I2@", "@I4@"),
+            TreeDocuments.NewFamily("@F2@", "@I3@", "@I2@", "@I4@")).ToContext();
 
-        var bobby = tree.GetPerson("@I3@")!;
-        Assert.Empty(tree.ParentsOf(bobby));
+        Assert.Equal(["@I1@", "@I2@", "@I3@"], Xrefs(tree.ParentsOf(Person("@I4@"))));
+    }
+
+    [Fact]
+    public void ChildrenOfIsDistinctAcrossFamilies()
+    {
+        var many = Enumerable.Range(10, 40).Select(i => string.Create(CultureInfo.InvariantCulture, $"@I{i}@")).ToArray();
+        var tree = TreeDocuments.Create(
+            ["@I1@", "@I2@", "@I3@", .. many],
+            TreeDocuments.NewFamily("@F1@", "@I1@", "@I2@", many),
+            TreeDocuments.NewFamily("@F2@", "@I1@", "@I2@", [many[39], "@I3@", many[0]])).ToContext();
+
+        Assert.Equal([.. many, "@I3@"], Xrefs(tree.ChildrenOf(Person("@I1@"))));
+        Assert.Equal(["@I2@"], Xrefs(tree.SpousesOf(Person("@I1@"))));
+    }
+
+    [Fact]
+    public void ChildrenOfIsDistinctWithinAFamily()
+    {
+        var tree = TreeDocuments.Create(
+            ["@I1@", "@I2@", "@I3@"],
+            TreeDocuments.NewFamily("@F1@", "@I1@", "@I1@", "@I2@", "@I3@", "@I2@")).ToContext();
+
+        Assert.Equal(["@I2@", "@I3@"], Xrefs(tree.ChildrenOf(Person("@I1@"))));
+        Assert.Empty(tree.SpousesOf(Person("@I1@")));
+    }
+
+    [Fact]
+    public void ADanglingSpouseIsSkipped()
+    {
+        var tree = TreeDocuments.Create(
+            ["@I2@", "@I3@"],
+            TreeDocuments.NewFamily("@F1@", "@GONE@", "@I2@", "@I3@", "@LOST@")).ToContext();
+
+        Assert.Empty(tree.SpousesOf(Person("@I2@")));
+        Assert.Equal(["@I2@"], Xrefs(tree.ParentsOf(Person("@I3@"))));
+        Assert.Equal(["@I3@"], Xrefs(tree.ChildrenOf(Person("@I2@"))));
+        Assert.Null(tree.GetIndividual("@GONE@"));
+    }
+
+    [Fact]
+    public void QueriesAreStaleButDoNotThrowAfterDirectEdits()
+    {
+        var document = OneFamily();
+        var tree = document.ToContext();
+        var before = Describe(tree, ["@I1@", "@I2@", "@I3@", "@I4@"]);
+
+        document.Individuals.RemoveAt(0);
+        document.Individuals.Add(Person("@I4@"));
+        document.Families[0].Husband = null;
+        document.Families[0].Children.Clear();
+        document.Families[0].Children.Add(new IndividualReference { Xref = "@I4@" });
+
+        Assert.Equal(before, Describe(tree, ["@I1@", "@I2@", "@I3@", "@I4@"]));
+    }
+
+    [Fact]
+    public void RefreshSeesDirectListEdits()
+    {
+        var document = OneFamily();
+        var tree = document.ToContext();
+
+        document.Individuals.RemoveAt(0);
+        document.Individuals.Add(Person("@I4@"));
+        document.Families.Add(TreeDocuments.NewFamily("@F2@", "@I2@", null, "@I4@"));
+        document.Multimedia.Add(new MultimediaRecord { Xref = "@M1@" });
+        Assert.Null(tree.GetFamily("@F2@"));
+        Assert.Null(tree.GetMultimedia("@M1@"));
+        tree.Refresh();
+
+        Assert.Null(tree.GetIndividual("@I1@"));
+        Assert.Same(document.Families[1], tree.GetFamily("@F2@"));
+        Assert.Same(document.Multimedia[0], tree.GetMultimedia("@M1@"));
+        Assert.Equal(["@I3@", "@I4@"], Xrefs(tree.ChildrenOf(Person("@I2@"))));
+        Assert.Equal(["@I2@"], Xrefs(tree.ParentsOf(Person("@I3@"))));
+    }
+
+    [Fact]
+    public void UpdatesThrowWhenTheRecordWasRemovedDirectly()
+    {
+        var document = OneFamily();
+        var tree = document.ToContext();
+        document.Individuals.RemoveAt(0);
+        document.Families.Clear();
+
+        Assert.Throws<KeyNotFoundException>(() => tree.UpdateIndividual(Person("@I1@")));
+        Assert.Throws<KeyNotFoundException>(() => tree.UpdateFamily(TreeDocuments.NewFamily("@F1@", "@I3@", null)));
+
+        Assert.Equal(["@I2@"], Xrefs(tree.SpousesOf(Person("@I1@"))));
+        Assert.Empty(document.Individuals[1].SpouseOfFamilies);
+    }
+
+    [Fact]
+    public void ContextQueriesAllocateNothingOnASingleFamily()
+    {
+        var document = OneFamily();
+        var tree = document.ToContext();
+        var other = document.ToContext();
+        var father = document.Individuals[0];
+        _ = other.ChildrenOf(father);
+
+        // The list is ready when the context is: the first query on it allocates nothing either.
+        var before = GC.GetAllocatedBytesForCurrentThread();
+        var children = tree.ChildrenOf(father);
+        var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+
+        Assert.Equal(0, allocated);
+        Assert.Same(children, tree.ChildrenOf(father));
+        Assert.Same(children, tree.ChildrenOf(document.Individuals[1]));
+    }
+
+    [Fact]
+    public void DeletingInsideAForeachOverAQueryWorks()
+    {
+        var document = TreeDocuments.Create(
+            ["@I1@", "@I2@", "@I3@", "@I4@"],
+            TreeDocuments.NewFamily("@F1@", "@I1@", null, "@I2@", "@I3@", "@I4@"));
+        var tree = document.ToContext();
+        var children = tree.ChildrenOf(document.Individuals[0]);
+
+        foreach (var child in children)
+        {
+            Assert.True(tree.DeleteIndividual(child.Xref));
+        }
+
+        Assert.Equal(["@I2@", "@I3@", "@I4@"], Xrefs(children));
+        Assert.Empty(tree.ChildrenOf(document.Individuals[0]));
+        Assert.Empty(document.Families[0].Children);
+    }
+
+    [Fact]
+    public void MediaForCoversEveryRecordTypeWithMediaLinks()
+    {
+        var document = OneFamily();
+        document.Sources.Add(new SourceRecord { Xref = "@S1@" });
+        document.Submitters.Add(new SubmitterRecord { Xref = "@U1@" });
+        document.Multimedia.AddRange([new MultimediaRecord { Xref = "@M1@" }, new MultimediaRecord { Xref = "@M2@" }]);
+        var tree = document.ToContext();
+        var owners = new (string Xref, List<MultimediaLink> Media)[]
+        {
+            ("@I1@", document.Individuals[0].Media),
+            ("@F1@", document.Families[0].Media),
+            ("@S1@", document.Sources[0].Media),
+            ("@U1@", document.Submitters[0].Media),
+        };
+        var birth = new IndividualEvent();
+        birth.Detail.Media.Add(new MultimediaLink { MultimediaXref = "@M1@" });
+        document.Individuals[1].Events.Add(birth);
+
+        foreach (var (xref, media) in owners)
+        {
+            Assert.Empty(tree.MediaFor(xref));
+
+            // The links are read at each call, so no Refresh is needed.
+            foreach (var target in new[] { "@M2@", null, "@VOID@", "@GONE@", "@M1@", "@M2@" })
+            {
+                media.Add(new MultimediaLink { MultimediaXref = target });
+            }
+
+            Assert.Equal(["@M2@", "@M1@"], Xrefs(tree.MediaFor(xref)));
+        }
+
+        Assert.Empty(tree.MediaFor("@I2@"));
+        Assert.Empty(tree.MediaFor("@M1@"));
+    }
+
+    [Fact]
+    public void TheFirstOfTwoRecordsWithOneXrefIsUsed()
+    {
+        var document = Read(
+            "0 HEAD\n1 GEDC\n2 VERS 7.0\n" +
+            "0 @I1@ INDI\n1 NAME First\n0 @I1@ INDI\n1 NAME Second\n0 INDI\n1 NAME None\n0 @I2@ INDI\n" +
+            "0 @F1@ FAM\n1 HUSB @I1@\n1 CHIL @I2@\n0 @F1@ FAM\n1 HUSB @I2@\n0 FAM\n1 HUSB @I2@\n1 CHIL @I1@\n" +
+            "0 @X1@ FAM\n1 OBJE @M1@\n0 @X1@ INDI\n1 OBJE @M2@\n" +
+            "0 @M1@ OBJE\n0 @M2@ OBJE\n0 TRLR\n");
+        var tree = document.ToContext();
+
+        Assert.Same(document.Individuals[0], tree.GetIndividual("@I1@"));
+        Assert.Same(document.Families[0], tree.GetFamily("@F1@"));
+        Assert.Null(tree.GetIndividual(""));
+        Assert.Equal([document.Individuals[0]], tree.ParentsOf(Person("@I2@")));
+        Assert.Empty(tree.ParentsOf(Person("@I1@")));
+        Assert.Empty(tree.ChildrenOf(Person("@I2@")));
+        Assert.Equal(["@M1@"], Xrefs(tree.MediaFor("@X1@")));
+    }
+
+    [Fact]
+    public void ADuplicateTakesTheDeletedRecordsPlace()
+    {
+        var document = OneFamily();
+        var secondPerson = Person("@I3@");
+        var secondFamily = TreeDocuments.NewFamily("@F1@", "@I2@", null);
+        document.Individuals.Add(secondPerson);
+        document.Families.Add(secondFamily);
+        var tree = document.ToContext();
+
+        Assert.True(tree.DeleteIndividual("@I3@"));
+        Assert.Same(secondPerson, tree.GetIndividual("@I3@"));
+        Assert.Empty(tree.ParentsOf(secondPerson));
+
+        Assert.True(tree.DeleteFamily("@F1@"));
+        Assert.Same(secondFamily, tree.GetFamily("@F1@"));
+        Assert.Equal([secondFamily], document.Families);
+        AssertLinksConsistent(document);
+    }
+
+    [Fact]
+    public void UpdatingWithADuplicateAlreadyInTheDocumentDoesNotListItTwice()
+    {
+        var document = OneFamily();
+        var second = Person("@I1@");
+        document.Individuals.Add(second);
+        var tree = document.ToContext();
+
+        tree.UpdateIndividual(second);
+
+        Assert.Equal(["@I1@", "@I2@", "@I3@"], Xrefs(document.Individuals));
+        Assert.Same(second, document.Individuals[0]);
+        Assert.Same(second, tree.GetIndividual("@I1@"));
+    }
+
+    [Fact]
+    public void AddingRecordsOneByOneDoesNotReindexTheDocument()
+    {
+        const int Count = 20_000;
+        string[] xrefs = [.. Enumerable.Range(0, Count).Select(i => string.Create(CultureInfo.InvariantCulture, $"@I{i}@"))];
+        Family[] families = [.. Enumerable.Range(0, Count).Select(i => TreeDocuments.NewFamily(string.Create(CultureInfo.InvariantCulture, $"@F{i}@"), xrefs[i], null))];
+        var tree = new GedcomDocument().ToContext();
+
+        // One family names every individual as a child before any of them is added. Work per add that grew with the
+        // document would allocate gigabytes here.
+        tree.AddFamily(TreeDocuments.NewFamily("@P@", "@I0@", null, xrefs));
+        var before = GC.GetAllocatedBytesForCurrentThread();
+        foreach (var xref in xrefs)
+        {
+            tree.AddIndividual(Person(xref));
+        }
+
+        foreach (var family in families)
+        {
+            tree.AddFamily(family);
+        }
+
+        Assert.InRange(GC.GetAllocatedBytesForCurrentThread() - before, 0, Count * 2000L);
+        Assert.Equal(Count, tree.ChildrenOf(Person("@I0@")).Count);
+    }
+
+    [Fact]
+    public void AnyRowOfEditsLeavesTheContextEqualToAFreshOne()
+    {
+        // A fixed sequence, so a failure repeats.
+        uint state = 12345;
+        int Next(int limit)
+        {
+            state = (state * 1103515245u) + 12345u;
+            return (int)((state >> 16) % (uint)limit);
+        }
+
+        string Xref(char kind, int count) => string.Create(CultureInfo.InvariantCulture, $"@{kind}{Next(count)}@");
+        var all = Enumerable.Range(0, 12).Select(i => string.Create(CultureInfo.InvariantCulture, $"@I{i}@")).ToArray();
+        Family RandomFamily(string xref) => TreeDocuments.NewFamily(
+            xref,
+            Next(4) == 0 ? null : Xref('I', 12),
+            Next(4) == 0 ? null : Xref('I', 12),
+            [.. Enumerable.Range(0, Next(4)).Select(_ => Xref('I', 12))]);
+
+        var document = new GedcomDocument();
+        var tree = document.ToContext();
+        for (var step = 0; step < 3000; step++)
+        {
+            var person = Xref('I', 12);
+            var family = Xref('F', 8);
+            switch (Next(6))
+            {
+                case 0 or 1 when tree.GetIndividual(person) is null:
+                    // The new individual brings the links of the families that already name it.
+                    tree.AddIndividual(TreeDocuments.Create([person], [.. document.Families]).Individuals[0]);
+                    break;
+                case 2:
+                    Assert.Equal(tree.GetIndividual(person) is not null, tree.DeleteIndividual(person));
+                    break;
+                case 3 when tree.GetFamily(family) is null:
+                    tree.AddFamily(RandomFamily(family));
+                    break;
+                case 4 when tree.GetFamily(family) is { } existing:
+                    var changed = RandomFamily(family);
+                    if (Next(2) == 0)
+                    {
+                        existing.Husband = changed.Husband;
+                        existing.Wife = changed.Wife;
+                        existing.Children.Clear();
+                        existing.Children.AddRange(changed.Children);
+                        changed = existing;
+                    }
+
+                    tree.UpdateFamily(changed);
+                    break;
+                case 5 when Next(3) == 0:
+                    Assert.Equal(tree.GetFamily(family) is not null, tree.DeleteFamily(family));
+                    break;
+                default:
+                    break;
+            }
+
+            Assert.Equal(Describe(document.ToContext(), all), Describe(tree, all));
+            AssertLinksConsistent(document);
+        }
     }
 }

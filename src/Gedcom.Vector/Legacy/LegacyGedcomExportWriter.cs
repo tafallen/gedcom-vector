@@ -77,19 +77,19 @@ internal sealed class LegacyGedcomExportWriter
         await ms.CopyToAsync(output, cancellationToken).ConfigureAwait(false);
     }
 
-    public string Write(GedcomTreeContext context)
+    public string Write(LegacyGedcomTreeContext context)
     {
         ArgumentNullException.ThrowIfNull(context);
         return Write(context.BackingResult);
     }
 
-    public void Write(GedcomTreeContext context, Stream output)
+    public void Write(LegacyGedcomTreeContext context, Stream output)
     {
         ArgumentNullException.ThrowIfNull(context);
         Write(context.BackingResult, output);
     }
 
-    public Task WriteAsync(GedcomTreeContext context, Stream output, CancellationToken cancellationToken = default)
+    public Task WriteAsync(LegacyGedcomTreeContext context, Stream output, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(context);
         return WriteAsync(context.BackingResult, output, cancellationToken);

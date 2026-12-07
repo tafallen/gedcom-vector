@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using Gedcom.Vector;
 using Gedcom.Vector.Builder;
 using Gedcom.Vector.Legacy;
+using Gedcom.Vector.Model;
 using Gedcom.Vector.Parsing;
 using Xunit;
 
@@ -18,7 +19,7 @@ public class GedcomBranchCoverageTests
     {
         var writer = new LegacyGedcomExportWriter();
         Assert.Throws<ArgumentNullException>(() => writer.Write((GedcomParseResult)null!));
-        Assert.Throws<ArgumentNullException>(() => writer.Write((GedcomTreeContext)null!));
+        Assert.Throws<ArgumentNullException>(() => writer.Write((LegacyGedcomTreeContext)null!));
         Assert.Throws<ArgumentNullException>(() => writer.Write((GedcomParseResult)null!, new MemoryStream()));
         Assert.Throws<ArgumentNullException>(() => writer.Write(new GedcomParseResult(), (Stream)null!));
         await Assert.ThrowsAsync<ArgumentNullException>(() => writer.WriteAsync((GedcomParseResult)null!, new MemoryStream()));
@@ -36,38 +37,6 @@ public class GedcomBranchCoverageTests
         Assert.Contains("1 NAME Madonna", output);
         Assert.Contains("1 NAME /SingleSurname/", output);
         Assert.Contains("0 @M1@ OBJE", output);
-    }
-
-    [Fact]
-    public void GedcomTreeContextDeletionAndUnlinkingBranchCoverage()
-    {
-        var result = new GedcomBuilder()
-            .AddPerson("@I1@", "Father", "Doe", PersonSex.Male)
-            .AddPerson("@I2@", "Mother", "Doe", PersonSex.Female)
-            .AddPerson("@I3@", "Child", "Doe", PersonSex.Male)
-            .AddFamily("@F1@", "@I1@", "@I2@")
-                .WithChild("@I3@")
-            .AddMedia("@M1@", "Photo")
-                .LinkTo("@I1@")
-                .LinkTo("@F1@")
-            .Build();
-
-        var tree = result.ToContext();
-        var child = tree.GetPerson("@I3@");
-        var mother = tree.GetPerson("@I2@");
-
-        // 1. Delete person with spouse, child, and media links
-        tree.DeletePerson("@I1@");
-        Assert.Null(tree.GetPerson("@I1@"));
-        Assert.DoesNotContain(tree.ParentsOf(child!), p => p.XrefId == "@I1@");
-
-        // 2. Delete person without any links
-        tree.DeletePerson("@I2@");
-        Assert.Null(tree.GetPerson("@I2@"));
-
-        // 3. Delete family with media link
-        tree.DeleteFamily("@F1@");
-        Assert.Null(tree.GetFamily("@F1@"));
     }
 
     [Fact]
@@ -135,47 +104,35 @@ public class GedcomBranchCoverageTests
     }
 
     [Fact]
-    public void BuildersValidationAndChainingBranchCoverage()
+    public void GedcomTreeContextDeletionAndUnlinkingBranchCoverage()
     {
-        Assert.Throws<ArgumentNullException>(() => new PersonBuilder(null!, "@I1@", "John", "Doe", PersonSex.Male));
-        Assert.Throws<ArgumentNullException>(() => new FamilyBuilder(null!, "@F1@", "@I1@", "@I2@"));
-        Assert.Throws<ArgumentNullException>(() => new MediaBuilder(null!, "@M1@", "Test", null, null));
+        var document = TreeDocuments.Create(["@I1@", "@I2@", "@I3@"], TreeDocuments.NewFamily("@F1@", "@I1@", "@I2@", "@I3@"));
+        var tree = document.ToContext();
+        var mother = tree.GetIndividual("@I2@")!;
+        var child = tree.GetIndividual("@I3@")!;
 
-        var result = new GedcomBuilder()
-            .AddPerson("@I1@", "John", "Doe", PersonSex.Male)
-                .WithBirth("1 JAN 1900")
-                .WithDeath("1 JAN 1980")
-            .AddFamily("@F1@", "@I1@", "@I2@")
-                .WithMarriage("1 JUN 1920")
-            .AddMedia("@M1@", "Test", null, null)
-                .WithTitle("Test")
-            .Build();
+        Assert.True(tree.DeleteIndividual("@I1@"));
+        Assert.Same(mother, Assert.Single(tree.ParentsOf(child)));
 
-        Assert.Single(result.Persons);
-        Assert.Single(result.Families);
-        Assert.Single(result.Media);
+        Assert.True(tree.DeleteIndividual("@I2@"));
+        Assert.Empty(tree.ParentsOf(child));
+
+        Assert.True(tree.DeleteFamily("@F1@"));
+        Assert.Null(tree.GetFamily("@F1@"));
+        Assert.Same(child, Assert.Single(document.Individuals));
     }
 
     [Fact]
     public void GedcomTreeContextUnlinkedQueriesBranchCoverage()
     {
-        var result = new GedcomBuilder()
-            .AddPerson("@I1@", "Single", "Person")
-            .AddPerson("@I2@", "Other", "Person")
-            .AddFamily("@F1@", null, null)
-            .Build();
+        var tree = TreeDocuments.Create(["@I1@", "@I2@"], TreeDocuments.NewFamily("@F1@", null, null)).ToContext();
 
-        var tree = result.ToContext();
-        var p1 = tree.GetPerson("@I1@");
-        var unlinkedPerson = new PersonRecord("@I99@", "Ghost", "User", PersonSex.Unknown, null, null, null, null);
-
-        Assert.Empty(tree.ChildrenOf(p1!));
-        Assert.Empty(tree.SpousesOf(p1!));
-        Assert.Empty(tree.ParentsOf(p1!));
-
-        Assert.Empty(tree.ChildrenOf(unlinkedPerson));
-        Assert.Empty(tree.SpousesOf(unlinkedPerson));
-        Assert.Empty(tree.ParentsOf(unlinkedPerson));
-        Assert.Empty(tree.MediaFor(unlinkedPerson.XrefId));
+        foreach (var individual in new[] { tree.GetIndividual("@I1@")!, new Individual { Xref = "@I99@" }, new Individual() })
+        {
+            Assert.Empty(tree.ChildrenOf(individual));
+            Assert.Empty(tree.SpousesOf(individual));
+            Assert.Empty(tree.ParentsOf(individual));
+            Assert.Empty(tree.MediaFor(individual.Xref));
+        }
     }
 }

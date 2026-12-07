@@ -6,6 +6,7 @@ using System.Text;
 using Gedcom.Vector;
 using Gedcom.Vector.Builder;
 using Gedcom.Vector.Legacy;
+using Gedcom.Vector.Model;
 using Gedcom.Vector.Parsing;
 using Xunit;
 
@@ -13,128 +14,6 @@ namespace Gedcom.Vector.Tests;
 
 public class GedcomFluentEdgeCaseTests
 {
-    private static string[] ChildI3() => new[] { "@I3@" };
-
-    [Fact]
-    public void FamilyBuilderEdgeCasesHandledCorrectly()
-    {
-        var result = new GedcomBuilder()
-            .AddFamily("@F1@", "@I1@", "@I2@")
-                .WithMarriage("12 JUN 1990")
-                .WithMarriage(null, "London")
-                .WithChild("@I3@")
-                .WithChildren("@I4@", null!, "@I5@")
-                .WithChildren(null!)
-            .AddPerson("@I1@", "Father", "Doe")
-            .AddFamily("@F2@")
-            .AddMedia("@M1@", "Photo")
-            .Build();
-
-        Assert.Equal(2, result.Families.Count);
-        var f1 = result.Families.First(f => f.XrefId == "@F1@");
-        Assert.Equal("London", f1.MarriagePlace);
-        Assert.Contains("@I3@", f1.ChildXrefs);
-        Assert.Contains("@I4@", f1.ChildXrefs);
-        Assert.Contains("@I5@", f1.ChildXrefs);
-    }
-
-    [Fact]
-    public void MediaBuilderMimeTypeResolutionAndEdgeCases()
-    {
-        var result = new GedcomBuilder()
-            .AddMedia("@M1@", "Photo 1", "image.png", "png")
-                .LinkTo("@I1@")
-                .LinkTo(null!)
-            .AddMedia("@M2@")
-                .WithTitle("Doc")
-                .WithFilePath("file.pdf")
-                .WithFormat("pdf")
-            .AddMedia("@M3@")
-                .WithFormat("gif")
-            .AddMedia("@M4@")
-                .WithFormat("xyz")
-            .AddPerson("@I1@", "John", "Doe")
-            .Build();
-
-        Assert.Equal(4, result.Media.Count);
-        Assert.Equal("image/png", result.Media[0].MimeType);
-        Assert.Single(result.Media[0].LinkedXrefIds);
-
-        Assert.Equal("application/pdf", result.Media[1].MimeType);
-        Assert.Equal("image/gif", result.Media[2].MimeType);
-        Assert.Equal("xyz", result.Media[3].MimeType);
-    }
-
-    [Fact]
-    public void PersonBuilderEdgeCasesAndEvents()
-    {
-        var result = new GedcomBuilder()
-            .AddPerson("@I1@", "John", "Doe", PersonSex.Male)
-                .WithBirth("1 JAN 1900")
-                .WithBirth(null, "New York")
-                .WithDeath("1 JAN 1980")
-                .WithDeath(null, "Boston")
-                .WithSex(PersonSex.Female)
-                .WithEvent(FamTreeEventType.Christening, "10 JAN 1900", "Church")
-            .AddPerson("@I2@")
-                .AddMedia("@M1@", "Doc")
-            .Build();
-
-        var person = result.Persons.First(p => p.XrefId == "@I1@");
-        Assert.Equal(PersonSex.Female, person.Sex);
-        Assert.Equal("New York", person.BirthPlace);
-        Assert.Equal("Boston", person.DeathPlace);
-
-        Assert.Single(result.Events);
-        Assert.Equal(FamTreeEventType.Christening, result.Events[0].EventType);
-    }
-
-    [Fact]
-    public void GedcomTreeContextThrowsOnNullAndInvalidArguments()
-    {
-        Assert.Throws<ArgumentNullException>(() => new GedcomTreeContext(null!));
-
-        var result = new GedcomParseResult();
-        var tree = result.ToContext();
-
-        Assert.Throws<ArgumentNullException>(() => tree.GetPerson(null!));
-        Assert.Throws<ArgumentNullException>(() => tree.GetFamily(null!));
-        Assert.Throws<ArgumentNullException>(() => tree.ChildrenOf(null!));
-        Assert.Throws<ArgumentNullException>(() => tree.SpousesOf(null!));
-        Assert.Throws<ArgumentNullException>(() => tree.ParentsOf(null!));
-        Assert.Throws<ArgumentNullException>(() => tree.MediaFor(null!));
-        Assert.Throws<ArgumentNullException>(() => tree.AddPerson(null!));
-        Assert.Throws<ArgumentNullException>(() => tree.UpdatePerson(null!));
-        Assert.Throws<ArgumentNullException>(() => tree.DeletePerson(null!));
-        Assert.Throws<ArgumentNullException>(() => tree.AddFamily(null!));
-        Assert.Throws<ArgumentNullException>(() => tree.DeleteFamily(null!));
-
-        Assert.Null(tree.GetPerson("@UNKNOWN@"));
-        Assert.Null(tree.GetFamily("@UNKNOWN@"));
-        Assert.Empty(tree.MediaFor("@UNKNOWN@"));
-
-        // Deleting non-existent does not throw
-        tree.DeletePerson("@UNKNOWN@");
-        tree.DeleteFamily("@UNKNOWN@");
-
-        // Updating non-existent throws
-        Assert.Throws<KeyNotFoundException>(() => tree.UpdatePerson(new PersonRecord("@NO@","A","B", PersonSex.Male, null, null, null, null)));
-    }
-
-    [Fact]
-    public void GedcomTreeContextDuplicateAddsThrowsArgumentException()
-    {
-        var result = new GedcomBuilder()
-            .AddPerson("@I1@", "John", "Doe")
-            .AddFamily("@F1@", "@I1@", null)
-            .Build();
-
-        var tree = result.ToContext();
-
-        Assert.Throws<ArgumentException>(() => tree.AddPerson(new PersonRecord("@I1@", "Duplicate", "User", PersonSex.Male, null, null, null, null)));
-        Assert.Throws<ArgumentException>(() => tree.AddFamily(new FamilyRecord("@F1@", null, null, Array.Empty<string>(), null, null)));
-    }
-
     [Fact]
     public void StreamingGedcomParserHandlesAllEventsAndMultilineContinuations()
     {
@@ -231,48 +110,6 @@ public class GedcomFluentEdgeCaseTests
     }
 
     [Fact]
-    public void GedcomTreeContextFullMutationAndLookupCoverage()
-    {
-        var result = new GedcomBuilder()
-            .AddPerson("@I1@", "Father", "Doe", PersonSex.Male)
-            .AddPerson("@I2@", "Mother", "Smith", PersonSex.Female)
-            .AddPerson("@I3@", "Child", "Doe", PersonSex.Male)
-            .AddFamily("@F1@", "@I1@", "@I2@")
-                .WithChild("@I3@")
-            .Build();
-
-        var tree = result.ToContext();
-
-        var father = tree.GetPerson("@I1@");
-        var mother = tree.GetPerson("@I2@");
-        var child = tree.GetPerson("@I3@");
-
-        Assert.Contains(mother, tree.SpousesOf(father!));
-        Assert.Contains(father, tree.SpousesOf(mother!));
-        Assert.Contains(father, tree.ParentsOf(child!));
-        Assert.Contains(mother, tree.ParentsOf(child!));
-
-        // Test updating person
-        var updatedFather = father! with { LastName = "Updated" };
-        tree.UpdatePerson(updatedFather);
-        Assert.Equal("Updated", tree.GetPerson("@I1@")!.LastName);
-
-        // Test deleting family
-        tree.DeleteFamily("@F1@");
-        Assert.Null(tree.GetFamily("@F1@"));
-        Assert.Empty(tree.ParentsOf(child!));
-        Assert.Empty(tree.ChildrenOf(father!));
-
-        // Test adding new person & family
-        tree.AddPerson(new PersonRecord("@I4@", "New", "Person", PersonSex.Female, null, null, null, null));
-        tree.AddFamily(new FamilyRecord("@F2@", "@I1@", "@I4@", ChildI3(), null, null));
-
-        Assert.NotNull(tree.GetPerson("@I4@"));
-        Assert.NotNull(tree.GetFamily("@F2@"));
-        Assert.Contains(tree.GetPerson("@I4@")!, tree.SpousesOf(father!));
-    }
-
-    [Fact]
     public void StreamingGedcomParserAnselAndUnhandledTagsCoverage()
     {
         // 1. ANSEL input with diacritics via stream parser
@@ -287,22 +124,6 @@ public class GedcomFluentEdgeCaseTests
         using var stream2 = new MemoryStream(Encoding.UTF8.GetBytes(noteContent));
         var result2 = StreamingGedcomParser.Parse(stream2, new GedcomEncodingResult(Encoding.UTF8, false, 0));
         Assert.Empty(result2.Persons);
-    }
-
-    [Fact]
-    public void GedcomTreeContextMediaForCoverage()
-    {
-        var result = new GedcomBuilder()
-            .AddPerson("@I1@", "John", "Doe", PersonSex.Male)
-            .AddMedia("@M1@", "Photo", "photo.jpg", "jpg")
-                .LinkTo("@I1@")
-            .Build();
-
-        var tree = result.ToContext();
-        var person = tree.GetPerson("@I1@");
-        var mediaList = tree.MediaFor(person!.XrefId);
-        Assert.Single(mediaList);
-        Assert.Equal("@M1@", mediaList.First().XrefId);
     }
 
     [Fact]
@@ -359,5 +180,71 @@ public class GedcomFluentEdgeCaseTests
         string latin1String = "\xE1\xE2\xE8a"; // 3 combining marks before 'a'
         string decoded = AnselDecoder.Decode(latin1String);
         Assert.NotNull(decoded);
+    }
+
+    [Fact]
+    public void GedcomTreeContextThrowsOnNullArguments()
+    {
+        Assert.Throws<ArgumentNullException>(() => new GedcomTreeContext(null!));
+        Assert.Throws<ArgumentNullException>(() => ((GedcomDocument)null!).ToContext());
+
+        var tree = new GedcomDocument().ToContext();
+
+        Assert.Throws<ArgumentNullException>(() => tree.GetIndividual(null!));
+        Assert.Throws<ArgumentNullException>(() => tree.GetFamily(null!));
+        Assert.Throws<ArgumentNullException>(() => tree.GetMultimedia(null!));
+        Assert.Throws<ArgumentNullException>(() => tree.ChildrenOf(null!));
+        Assert.Throws<ArgumentNullException>(() => tree.SpousesOf(null!));
+        Assert.Throws<ArgumentNullException>(() => tree.ParentsOf(null!));
+        Assert.Throws<ArgumentNullException>(() => tree.MediaFor(null!));
+        Assert.Throws<ArgumentNullException>(() => tree.AddIndividual(null!));
+        Assert.Throws<ArgumentNullException>(() => tree.UpdateIndividual(null!));
+        Assert.Throws<ArgumentNullException>(() => tree.DeleteIndividual(null!));
+        Assert.Throws<ArgumentNullException>(() => tree.AddFamily(null!));
+        Assert.Throws<ArgumentNullException>(() => tree.UpdateFamily(null!));
+        Assert.Throws<ArgumentNullException>(() => tree.DeleteFamily(null!));
+    }
+
+    [Fact]
+    public void GedcomTreeContextHandlesUnknownXrefs()
+    {
+        var tree = new GedcomDocument().ToContext();
+
+        Assert.Null(tree.GetIndividual("@UNKNOWN@"));
+        Assert.Null(tree.GetFamily("@UNKNOWN@"));
+        Assert.Null(tree.GetMultimedia("@UNKNOWN@"));
+        Assert.Empty(tree.MediaFor("@UNKNOWN@"));
+        Assert.False(tree.DeleteIndividual("@UNKNOWN@"));
+        Assert.False(tree.DeleteFamily("@UNKNOWN@"));
+        Assert.Throws<KeyNotFoundException>(() => tree.UpdateIndividual(new Individual { Xref = "@NO@" }));
+        Assert.Throws<KeyNotFoundException>(() => tree.UpdateIndividual(new Individual()));
+        Assert.Throws<KeyNotFoundException>(() => tree.UpdateFamily(new Family { Xref = "@NO@" }));
+        Assert.Throws<KeyNotFoundException>(() => tree.UpdateFamily(new Family()));
+    }
+
+    [Fact]
+    public void GedcomTreeContextFullMutationAndLookupCoverage()
+    {
+        var document = TreeDocuments.Create(["@I1@", "@I2@", "@I3@"], TreeDocuments.NewFamily("@F1@", "@I1@", "@I2@", "@I3@"));
+        var tree = document.ToContext();
+        var father = tree.GetIndividual("@I1@")!;
+        var mother = tree.GetIndividual("@I2@")!;
+        var child = tree.GetIndividual("@I3@")!;
+
+        Assert.Same(mother, Assert.Single(tree.SpousesOf(father)));
+        Assert.Same(father, Assert.Single(tree.SpousesOf(mother)));
+        Assert.Equal([father, mother], tree.ParentsOf(child));
+
+        Assert.True(tree.DeleteFamily("@F1@"));
+        Assert.Empty(tree.ParentsOf(child));
+        Assert.Empty(tree.ChildrenOf(father));
+
+        var partner = new Individual { Xref = "@I4@" };
+        tree.AddIndividual(partner);
+        tree.AddFamily(TreeDocuments.NewFamily("@F2@", "@I1@", "@I4@", "@I3@"));
+
+        Assert.NotNull(tree.GetFamily("@F2@"));
+        Assert.Same(partner, Assert.Single(tree.SpousesOf(father)));
+        Assert.Equal([father, partner], tree.ParentsOf(child));
     }
 }

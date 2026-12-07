@@ -1,472 +1,782 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
+using System.Diagnostics.CodeAnalysis;
+using System.Runtime.InteropServices;
+using Gedcom.Vector.Diagnostics;
+using Gedcom.Vector.Model;
 
 namespace Gedcom.Vector;
 
 /// <summary>
-/// A query-optimized context that builds index tables on a <see cref="GedcomParseResult"/>
-/// for O(1) family tree relationship traversal, supporting incremental mutable updates.
+/// An index over a <see cref="GedcomDocument"/> for looking up records and relatives, and for adding, replacing and
+/// deleting individuals and families while the links between them stay consistent.
 /// </summary>
-public class GedcomTreeContext
+/// <remarks>
+/// <para>
+/// Relationships come from the families (<c>HUSB</c>, <c>WIFE</c> and <c>CHIL</c>). A <c>FAMS</c> or <c>FAMC</c> link to a
+/// family that does not name the individual is not a relationship. A pointer to an individual that is not in the document
+/// is skipped.
+/// </para>
+/// <para>
+/// The index is a snapshot. A change made directly to the document (a record added to or removed from its lists, a changed
+/// <see cref="GedcomRecord.Xref"/>, or a changed <see cref="Family.Husband"/>, <see cref="Family.Wife"/> or
+/// <see cref="Family.Children"/>) leaves the query results as they were, without an exception, until
+/// <see cref="Refresh"/> is called; <see cref="UpdateFamily"/> also takes in the changes made to that one family. Other
+/// content, including a record's own <c>Media</c> links, is read from the record at each call.
+/// </para>
+/// <para>
+/// Of several records of one type with the same xref, the first in the document's list is used, as when pointers are
+/// resolved on reading; the others are ignored. A record whose xref is empty or <c>@VOID@</c> cannot be pointed to and is
+/// ignored.
+/// </para>
+/// <para>
+/// A list returned by a query is never changed by a later edit through the context. Queries may run concurrently with each
+/// other, but not with an edit, with <see cref="Refresh"/> or with a direct change to the document.
+/// </para>
+/// </remarks>
+public sealed class GedcomTreeContext
 {
-    private readonly GedcomParseResult _backingResult;
-    private readonly Dictionary<string, PersonRecord> _personsById;
-    private readonly Dictionary<string, FamilyRecord> _familiesById;
-    private readonly Dictionary<string, List<FamilyRecord>> _familiesAsSpouse;
-    private readonly Dictionary<string, FamilyRecord> _familiesAsChild;
-    private readonly Dictionary<string, List<PersonRecord>> _childrenByFamilyId;
-    private readonly Dictionary<string, List<MediaReferenceRecord>> _mediaByEntityId;
+    private const string VoidPointer = "@VOID@";
 
-    /// <summary>
-    /// Gets the backing <see cref="GedcomParseResult"/> instance.
-    /// </summary>
-    public GedcomParseResult BackingResult => _backingResult;
+    // Every xref of an individual, and every xref a family names as a member (its Record is null while there is none).
+    private Dictionary<string, PersonNode> _people;
+    private Dictionary<string, FamilyNode> _families;
+    private Dictionary<string, MultimediaRecord> _multimedia;
 
-    /// <summary>
-    /// Initializes a new instance of the <see cref="GedcomTreeContext"/> class, indexing the tree.
-    /// </summary>
-    public GedcomTreeContext(GedcomParseResult result)
+    // Sources, repositories, shared notes, submitters, the submission and extension records.
+    private Dictionary<string, GedcomElement> _others;
+    private int _nextOrder;
+
+    /// <summary>Creates a context over <paramref name="document"/> and indexes it.</summary>
+    /// <param name="document">The document to index. The context keeps it and edits it in place.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="document"/> is null.</exception>
+    public GedcomTreeContext(GedcomDocument document)
     {
-        _backingResult = result ?? throw new ArgumentNullException(nameof(result));
+        ArgumentNullException.ThrowIfNull(document);
+        Document = document;
+        Refresh();
+    }
 
-        // 1. Index persons
-        var persons = result.Persons;
-        _personsById = new Dictionary<string, PersonRecord>(persons.Count, StringComparer.Ordinal);
-        for (int i = 0; i < persons.Count; i++)
+    /// <summary>Gets the document the context indexes and edits.</summary>
+    public GedcomDocument Document { get; }
+
+    /// <summary>
+    /// Indexes the whole document again, so that queries see the changes made directly to it. It does not change the
+    /// document: links that a direct change left inconsistent stay so.
+    /// </summary>
+    [MemberNotNull(nameof(_people), nameof(_families), nameof(_multimedia), nameof(_others))]
+    public void Refresh()
+    {
+        var individuals = Document.IndividualsOrNull ?? [];
+        _people = new Dictionary<string, PersonNode>(individuals.Count, StringComparer.Ordinal);
+        foreach (var individual in individuals)
         {
-            var p = persons[i];
-            _personsById[p.XrefId] = p;
+            if (IsUsable(individual.Xref))
+            {
+                GetOrAddPerson(individual.Xref).Record ??= individual;
+            }
         }
 
-        // 2. Index families
-        var families = result.Families;
-        _familiesById = new Dictionary<string, FamilyRecord>(families.Count, StringComparer.Ordinal);
-        _familiesAsSpouse = new Dictionary<string, List<FamilyRecord>>(persons.Count / 2, StringComparer.Ordinal);
-        _familiesAsChild = new Dictionary<string, FamilyRecord>(persons.Count, StringComparer.Ordinal);
-        _childrenByFamilyId = new Dictionary<string, List<PersonRecord>>(families.Count, StringComparer.Ordinal);
-
-        for (int i = 0; i < families.Count; i++)
+        var families = Document.FamiliesOrNull ?? [];
+        _families = new Dictionary<string, FamilyNode>(families.Count, StringComparer.Ordinal);
+        _nextOrder = 0;
+        foreach (var family in families)
         {
-            var fam = families[i];
-            _familiesById[fam.XrefId] = fam;
-
-            if (fam.HusbandXref is not null)
+            if (IsUsable(family.Xref) && !_families.ContainsKey(family.Xref))
             {
-                if (!_familiesAsSpouse.TryGetValue(fam.HusbandXref, out var list))
-                {
-                    list = new List<FamilyRecord>();
-                    _familiesAsSpouse[fam.HusbandXref] = list;
-                }
-                list.Add(fam);
+                IndexFamily(family, _nextOrder++);
             }
-
-            if (fam.WifeXref is not null)
-            {
-                if (!_familiesAsSpouse.TryGetValue(fam.WifeXref, out var list))
-                {
-                    list = new List<FamilyRecord>();
-                    _familiesAsSpouse[fam.WifeXref] = list;
-                }
-                list.Add(fam);
-            }
-
-            var childrenList = new List<PersonRecord>(fam.ChildXrefs.Count);
-            for (int j = 0; j < fam.ChildXrefs.Count; j++)
-            {
-                var childXref = fam.ChildXrefs[j];
-                if (childXref is not null)
-                {
-                    _familiesAsChild[childXref] = fam;
-                    if (_personsById.TryGetValue(childXref, out var childRecord))
-                    {
-                        childrenList.Add(childRecord);
-                    }
-                }
-            }
-            _childrenByFamilyId[fam.XrefId] = childrenList;
         }
 
-        // 3. Index media
-        var mediaList = result.Media;
-        _mediaByEntityId = new Dictionary<string, List<MediaReferenceRecord>>(StringComparer.Ordinal);
-        for (int i = 0; i < mediaList.Count; i++)
+        var multimedia = Document.MultimediaOrNull ?? [];
+        _multimedia = new Dictionary<string, MultimediaRecord>(multimedia.Count, StringComparer.Ordinal);
+        foreach (var record in multimedia)
         {
-            var med = mediaList[i];
-            for (int j = 0; j < med.LinkedXrefIds.Count; j++)
+            if (IsUsable(record.Xref))
             {
-                var linkedXref = med.LinkedXrefIds[j];
-                if (linkedXref is not null)
-                {
-                    if (!_mediaByEntityId.TryGetValue(linkedXref, out var list))
-                    {
-                        list = new List<MediaReferenceRecord>();
-                        _mediaByEntityId[linkedXref] = list;
-                    }
-                    list.Add(med);
-                }
+                _multimedia.TryAdd(record.Xref, record);
             }
+        }
+
+        _others = new Dictionary<string, GedcomElement>(StringComparer.Ordinal);
+        IndexOthers(Document.SourcesOrNull);
+        IndexOthers(Document.RepositoriesOrNull);
+        IndexOthers(Document.SharedNotesOrNull);
+        IndexOthers(Document.SubmittersOrNull);
+        IndexOther(Document.Submission?.Xref, Document.Submission);
+        foreach (var extension in Document.ExtensionRecordsOrNull ?? [])
+        {
+            IndexOther(extension.Structure.Xref, extension);
         }
     }
 
-    /// <summary>
-    /// Gets a person record by their unique cross-reference identifier (e.g., "@I1@").
-    /// </summary>
-    public PersonRecord? GetPerson(string xref)
+    /// <summary>Gets the individual with the given xref, or null when there is none.</summary>
+    /// <param name="xref">The xref, including the <c>@</c> delimiters (for example <c>@I1@</c>).</param>
+    /// <exception cref="ArgumentNullException"><paramref name="xref"/> is null.</exception>
+    public Individual? GetIndividual(string xref)
     {
         ArgumentNullException.ThrowIfNull(xref);
-        return _personsById.TryGetValue(xref, out var person) ? person : null;
+        return FindPerson(xref)?.Record;
     }
 
-    /// <summary>
-    /// Gets a family record by its unique cross-reference identifier (e.g., "@F1@").
-    /// </summary>
-    public FamilyRecord? GetFamily(string xref)
+    /// <summary>Gets the family with the given xref, or null when there is none.</summary>
+    /// <param name="xref">The xref, including the <c>@</c> delimiters (for example <c>@F1@</c>).</param>
+    /// <exception cref="ArgumentNullException"><paramref name="xref"/> is null.</exception>
+    public Family? GetFamily(string xref)
     {
         ArgumentNullException.ThrowIfNull(xref);
-        return _familiesById.TryGetValue(xref, out var family) ? family : null;
+        return _families.GetValueOrDefault(xref)?.Record;
     }
 
-    /// <summary>
-    /// Gets the children of an individual.
-    /// </summary>
-    public IEnumerable<PersonRecord> ChildrenOf(PersonRecord person)
-    {
-        ArgumentNullException.ThrowIfNull(person);
-        if (!_familiesAsSpouse.TryGetValue(person.XrefId, out var families) || families.Count == 0)
-        {
-            return Array.Empty<PersonRecord>();
-        }
-
-        if (families.Count == 1)
-        {
-            return _childrenByFamilyId.TryGetValue(families[0].XrefId, out var list) ? list : Array.Empty<PersonRecord>();
-        }
-
-        var children = new List<PersonRecord>();
-        for (int i = 0; i < families.Count; i++)
-        {
-            var fam = families[i];
-            if (_childrenByFamilyId.TryGetValue(fam.XrefId, out var list))
-            {
-                children.AddRange(list);
-            }
-        }
-        return children;
-    }
-
-    /// <summary>
-    /// Gets the spouses of an individual.
-    /// </summary>
-    public IEnumerable<PersonRecord> SpousesOf(PersonRecord person)
-    {
-        ArgumentNullException.ThrowIfNull(person);
-        if (!_familiesAsSpouse.TryGetValue(person.XrefId, out var families) || families.Count == 0)
-        {
-            return Array.Empty<PersonRecord>();
-        }
-
-        var spouses = new List<PersonRecord>(families.Count);
-        for (int i = 0; i < families.Count; i++)
-        {
-            var fam = families[i];
-            string? spouseId = fam.HusbandXref == person.XrefId ? fam.WifeXref : fam.HusbandXref;
-            if (spouseId is not null && _personsById.TryGetValue(spouseId, out var spouse))
-            {
-                spouses.Add(spouse);
-            }
-        }
-        return spouses;
-    }
-
-    /// <summary>
-    /// Gets the parents of an individual.
-    /// </summary>
-    public IEnumerable<PersonRecord> ParentsOf(PersonRecord person)
-    {
-        ArgumentNullException.ThrowIfNull(person);
-        if (_familiesAsChild.TryGetValue(person.XrefId, out var fam))
-        {
-            var parents = new List<PersonRecord>(2);
-            if (fam.HusbandXref is not null && _personsById.TryGetValue(fam.HusbandXref, out var dad))
-            {
-                parents.Add(dad);
-            }
-            if (fam.WifeXref is not null && _personsById.TryGetValue(fam.WifeXref, out var mom))
-            {
-                parents.Add(mom);
-            }
-            return parents;
-        }
-        return Array.Empty<PersonRecord>();
-    }
-
-    /// <summary>
-    /// Gets the media reference records linked to a specific person or family.
-    /// </summary>
-    public IEnumerable<MediaReferenceRecord> MediaFor(string entityXref)
-    {
-        ArgumentNullException.ThrowIfNull(entityXref);
-        return _mediaByEntityId.TryGetValue(entityXref, out var list) ? list : Array.Empty<MediaReferenceRecord>();
-    }
-
-    /// <summary>
-    /// Adds a new person to both the index dictionaries and the backing parsed result.
-    /// </summary>
-    /// <param name="person">The person record to add.</param>
-    public void AddPerson(PersonRecord person)
-    {
-        ArgumentNullException.ThrowIfNull(person);
-        if (_personsById.ContainsKey(person.XrefId))
-        {
-            throw new ArgumentException($"Person with ID '{person.XrefId}' already exists.", nameof(person));
-        }
-
-        _personsById[person.XrefId] = person;
-        _backingResult.Persons.Add(person);
-    }
-
-    /// <summary>
-    /// Updates an existing person's details in the index dictionaries and the backing parsed result.
-    /// </summary>
-    /// <param name="person">The updated person record.</param>
-    public void UpdatePerson(PersonRecord person)
-    {
-        ArgumentNullException.ThrowIfNull(person);
-        if (!_personsById.TryGetValue(person.XrefId, out var existing))
-        {
-            throw new KeyNotFoundException($"Person with ID '{person.XrefId}' not found.");
-        }
-
-        // 1. Replace in dictionary
-        _personsById[person.XrefId] = person;
-
-        // 2. Replace in backing list
-        int idx = _backingResult.Persons.IndexOf(existing);
-        if (idx >= 0)
-        {
-            _backingResult.Persons[idx] = person;
-        }
-
-        // 3. Update in children lookup reference lists
-        if (_familiesAsChild.TryGetValue(person.XrefId, out var childFam))
-        {
-            if (_childrenByFamilyId.TryGetValue(childFam.XrefId, out var childrenList))
-            {
-                for (int i = 0; i < childrenList.Count; i++)
-                {
-                    if (childrenList[i].XrefId == person.XrefId)
-                    {
-                        childrenList[i] = person;
-                    }
-                }
-            }
-        }
-    }
-
-    /// <summary>
-    /// Removes a person from the index dictionaries and the backing result, unlinking them from relations.
-    /// </summary>
-    /// <param name="xref">The ID of the person to delete.</param>
-    public void DeletePerson(string xref)
+    /// <summary>Gets the multimedia record with the given xref, or null when there is none.</summary>
+    /// <param name="xref">The xref, including the <c>@</c> delimiters (for example <c>@O1@</c>).</param>
+    /// <exception cref="ArgumentNullException"><paramref name="xref"/> is null.</exception>
+    public MultimediaRecord? GetMultimedia(string xref)
     {
         ArgumentNullException.ThrowIfNull(xref);
-        if (!_personsById.TryGetValue(xref, out var person)) return;
-
-        // 1. Remove from primary index and backing list
-        _personsById.Remove(xref);
-        _backingResult.Persons.Remove(person);
-
-        // 2. Unlink from families where this person is a child
-        if (_familiesAsChild.TryGetValue(xref, out var childFam))
-        {
-            if (_childrenByFamilyId.TryGetValue(childFam.XrefId, out var children))
-            {
-                children.RemoveAll(c => c.XrefId == xref);
-            }
-            _familiesAsChild.Remove(xref);
-
-            var updatedChildren = childFam.ChildXrefs.Where(id => id != xref).ToList();
-            var updatedFam = childFam with { ChildXrefs = updatedChildren };
-            ReplaceFamilyInBacking(childFam, updatedFam);
-        }
-
-        // 3. Unlink from families where this person is a spouse
-        if (_familiesAsSpouse.TryGetValue(xref, out var spouseFamilies))
-        {
-            for (int i = 0; i < spouseFamilies.Count; i++)
-            {
-                var fam = spouseFamilies[i];
-                if (fam.HusbandXref == xref)
-                {
-                    var updated = fam with { HusbandXref = null };
-                    ReplaceFamilyInBacking(fam, updated);
-                }
-                else if (fam.WifeXref == xref)
-                {
-                    var updated = fam with { WifeXref = null };
-                    ReplaceFamilyInBacking(fam, updated);
-                }
-            }
-            _familiesAsSpouse.Remove(xref);
-        }
-
-        // 4. Clean up media references
-        UnlinkEntityFromMedia(xref);
+        return _multimedia.GetValueOrDefault(xref);
     }
 
     /// <summary>
-    /// Adds a new family to both the index dictionaries and the backing parsed result.
+    /// Gets the children of every family the individual is a spouse in, each child once: the families in document order,
+    /// and the children in each family's order.
     /// </summary>
-    /// <param name="family">The family record to add.</param>
-    public void AddFamily(FamilyRecord family)
+    /// <param name="individual">The individual, looked up by its <see cref="GedcomRecord.Xref"/>.</param>
+    /// <returns>The children; empty when there are none.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="individual"/> is null.</exception>
+    public IReadOnlyList<Individual> ChildrenOf(Individual individual)
+    {
+        ArgumentNullException.ThrowIfNull(individual);
+        if (FindPerson(individual.Xref) is not { } person)
+        {
+            return [];
+        }
+
+        if (person.AsSpouse.Count == 1)
+        {
+            return person.AsSpouse[0].Children;
+        }
+
+        var children = new DistinctList<Individual>();
+        for (var i = 0; i < person.AsSpouse.Count; i++)
+        {
+            foreach (var child in person.AsSpouse[i].ChildNodes)
+            {
+                children.Add(child.Record);
+            }
+        }
+
+        return children.Items;
+    }
+
+    /// <summary>
+    /// Gets the other spouse of every family the individual is a spouse in, each spouse once, the families in document
+    /// order.
+    /// </summary>
+    /// <param name="individual">The individual, looked up by its <see cref="GedcomRecord.Xref"/>.</param>
+    /// <returns>The spouses; empty when there are none.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="individual"/> is null.</exception>
+    public IReadOnlyList<Individual> SpousesOf(Individual individual)
+    {
+        ArgumentNullException.ThrowIfNull(individual);
+        if (FindPerson(individual.Xref) is not { } person)
+        {
+            return [];
+        }
+
+        var spouses = new DistinctList<Individual>();
+        for (var i = 0; i < person.AsSpouse.Count; i++)
+        {
+            // A malformed family can name one individual as both husband and wife: nobody is their own spouse.
+            var family = person.AsSpouse[i];
+            var spouse = family.Husband == person ? family.Wife : family.Husband;
+            spouses.Add(spouse == person ? null : spouse?.Record);
+        }
+
+        return spouses.Items;
+    }
+
+    /// <summary>
+    /// Gets the parents in every family the individual is a child of (an adopted child can have two), each parent once:
+    /// the families in document order, and the husband before the wife.
+    /// </summary>
+    /// <param name="individual">The individual, looked up by its <see cref="GedcomRecord.Xref"/>.</param>
+    /// <returns>The parents; empty when there are none.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="individual"/> is null.</exception>
+    public IReadOnlyList<Individual> ParentsOf(Individual individual)
+    {
+        ArgumentNullException.ThrowIfNull(individual);
+        if (FindPerson(individual.Xref) is not { } person)
+        {
+            return [];
+        }
+
+        var parents = new DistinctList<Individual>();
+        for (var i = 0; i < person.AsChild.Count; i++)
+        {
+            parents.Add(person.AsChild[i].Husband?.Record);
+            parents.Add(person.AsChild[i].Wife?.Record);
+        }
+
+        return parents.Items;
+    }
+
+    /// <summary>
+    /// Gets the multimedia records that the record-level <c>Media</c> links of an individual, family, source or submitter
+    /// point to, each once, in link order. Embedded files, links on events and citations, and links to no record are not
+    /// included. The links are read from the record at each call; the records are found in the index.
+    /// </summary>
+    /// <param name="xref">
+    /// The xref of the record that has the links, including the <c>@</c> delimiters. When records of different types share
+    /// it, the one first in the file is used.
+    /// </param>
+    /// <returns>The multimedia records; empty when there are none or no such record.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="xref"/> is null.</exception>
+    public IReadOnlyList<MultimediaRecord> MediaFor(string xref)
+    {
+        ArgumentNullException.ThrowIfNull(xref);
+        if ((FindRecord(xref) as IMediaOwner)?.MediaOrNull is not { } links)
+        {
+            return [];
+        }
+
+        var media = new DistinctList<MultimediaRecord>();
+        foreach (var link in links)
+        {
+            media.Add(link.MultimediaXref is { } target ? _multimedia.GetValueOrDefault(target) : null);
+        }
+
+        return media.Items;
+    }
+
+    /// <summary>
+    /// Adds an individual to the end of the document's list. Families that already name its xref become visible in its
+    /// queries; no family is changed, and neither are the individual's own <c>FAMS</c> and <c>FAMC</c> links.
+    /// </summary>
+    /// <param name="individual">The individual to add.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="individual"/> is null.</exception>
+    /// <exception cref="ArgumentException">
+    /// The xref is empty or <c>@VOID@</c>, or a record of any type already has it.
+    /// </exception>
+    public void AddIndividual(Individual individual)
+    {
+        ArgumentNullException.ThrowIfNull(individual);
+        ThrowIfCannotAdd(individual.Xref, nameof(individual));
+
+        Document.Individuals.Add(individual);
+        SetRecord(GetOrAddPerson(individual.Xref), individual);
+    }
+
+    /// <summary>
+    /// Replaces the individual that has the same xref, in the document's list and in every query result from now on.
+    /// Families are not changed. The new record's own links are the caller's job: copy the <c>FAMS</c> and <c>FAMC</c>
+    /// links (<see cref="Individual.SpouseOfFamilies"/>, <see cref="Individual.ChildOfFamilies"/>) that should stay, and
+    /// the <see cref="GedcomElement.SourceOrder"/> to keep the record's place in a written file.
+    /// </summary>
+    /// <param name="individual">The new record. It may be the existing one, edited in place.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="individual"/> is null.</exception>
+    /// <exception cref="KeyNotFoundException">No individual has the xref.</exception>
+    public void UpdateIndividual(Individual individual)
+    {
+        ArgumentNullException.ThrowIfNull(individual);
+        if (FindPerson(individual.Xref) is not { Record: not null } person || !Replace(Document.Individuals, individual))
+        {
+            throw new KeyNotFoundException($"There is no individual with the xref {Describe(individual.Xref)}.");
+        }
+
+        SetRecord(person, individual);
+    }
+
+    /// <summary>
+    /// Removes an individual, and its references from every family (<see cref="Family.Husband"/>, <see cref="Family.Wife"/>
+    /// and <see cref="Family.Children"/>). The families stay, even when empty. Associations, aliases and any other pointers
+    /// to the individual also stay, and then point to no record. When another individual has the same xref, it takes the
+    /// deleted one's place in lookups, without family relationships.
+    /// </summary>
+    /// <param name="xref">The individual's xref, including the <c>@</c> delimiters.</param>
+    /// <returns>True when the individual was removed; false when there is none with that xref.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="xref"/> is null.</exception>
+    public bool DeleteIndividual(string xref)
+    {
+        ArgumentNullException.ThrowIfNull(xref);
+        if (FindPerson(xref) is not { Record: not null } person)
+        {
+            return false;
+        }
+
+        person.Record = Remove(Document.Individuals, xref);
+
+        // Every family in the document, not only the indexed ones, so that no reference is left behind.
+        foreach (var family in Document.Families)
+        {
+            if (family.Husband?.Xref == xref)
+            {
+                family.Husband = null;
+            }
+
+            if (family.Wife?.Xref == xref)
+            {
+                family.Wife = null;
+            }
+
+            family.ChildrenOrNull?.RemoveAll(child => child?.Xref == xref);
+        }
+
+        for (var i = 0; i < person.AsSpouse.Count; i++)
+        {
+            var family = person.AsSpouse[i];
+            family.Husband = family.Husband == person ? null : family.Husband;
+            family.Wife = family.Wife == person ? null : family.Wife;
+        }
+
+        for (var i = 0; i < person.AsChild.Count; i++)
+        {
+            var family = person.AsChild[i];
+            family.ChildNodes = Array.FindAll(family.ChildNodes, child => child != person);
+        }
+
+        person.AsSpouse = default;
+        person.AsChild = default;
+        return true;
+    }
+
+    /// <summary>
+    /// Adds a family to the end of the document's list, and adds the missing <c>FAMS</c> and <c>FAMC</c> links to its
+    /// members that are in the document. A link that exists is kept as it is.
+    /// </summary>
+    /// <param name="family">The family to add.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="family"/> is null.</exception>
+    /// <exception cref="ArgumentException">
+    /// The xref is empty or <c>@VOID@</c>, or a record of any type already has it.
+    /// </exception>
+    public void AddFamily(Family family)
     {
         ArgumentNullException.ThrowIfNull(family);
-        if (_familiesById.ContainsKey(family.XrefId))
-        {
-            throw new ArgumentException($"Family with ID '{family.XrefId}' already exists.", nameof(family));
-        }
+        ThrowIfCannotAdd(family.Xref, nameof(family));
 
-        _familiesById[family.XrefId] = family;
-        _backingResult.Families.Add(family);
-
-        // Map spouse lookups
-        if (family.HusbandXref is not null)
-        {
-            if (!_familiesAsSpouse.TryGetValue(family.HusbandXref, out var list))
-            {
-                list = new List<FamilyRecord>();
-                _familiesAsSpouse[family.HusbandXref] = list;
-            }
-            list.Add(family);
-        }
-
-        if (family.WifeXref is not null)
-        {
-            if (!_familiesAsSpouse.TryGetValue(family.WifeXref, out var list))
-            {
-                list = new List<FamilyRecord>();
-                _familiesAsSpouse[family.WifeXref] = list;
-            }
-            list.Add(family);
-        }
-
-        // Map children lookups
-        var childrenList = new List<PersonRecord>(family.ChildXrefs.Count);
-        for (int i = 0; i < family.ChildXrefs.Count; i++)
-        {
-            var childXref = family.ChildXrefs[i];
-            if (childXref is not null)
-            {
-                _familiesAsChild[childXref] = family;
-                if (_personsById.TryGetValue(childXref, out var child))
-                {
-                    childrenList.Add(child);
-                }
-            }
-        }
-        _childrenByFamilyId[family.XrefId] = childrenList;
+        Document.Families.Add(family);
+        AddMissingLinks(IndexFamily(family, _nextOrder++));
     }
 
     /// <summary>
-    /// Removes a family from the index dictionaries and the backing result, unlinking all relations.
+    /// Replaces the family that has the same xref, in the document's list and the index. Members in the document get the
+    /// <c>FAMS</c> and <c>FAMC</c> links they miss, and individuals who are no longer members lose theirs; a link that
+    /// still applies is kept as it is. Former members are those the context last indexed, so call this, and not
+    /// <see cref="Refresh"/>, after editing a family in place. Copy the <see cref="GedcomElement.SourceOrder"/> to a new
+    /// record to keep its place in a written file.
     /// </summary>
-    /// <param name="xref">The ID of the family to delete.</param>
-    public void DeleteFamily(string xref)
+    /// <param name="family">The new record. It may be the existing one, edited in place.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="family"/> is null.</exception>
+    /// <exception cref="KeyNotFoundException">No family has the xref.</exception>
+    public void UpdateFamily(Family family)
     {
-        ArgumentNullException.ThrowIfNull(xref);
-        if (!_familiesById.TryGetValue(xref, out var family)) return;
-
-        _familiesById.Remove(xref);
-        _backingResult.Families.Remove(family);
-
-        // Remove from spouse lookups
-        if (family.HusbandXref is not null && _familiesAsSpouse.TryGetValue(family.HusbandXref, out var husbList))
+        ArgumentNullException.ThrowIfNull(family);
+        if (!IsUsable(family.Xref) || !_families.TryGetValue(family.Xref, out var old) || !Replace(Document.Families, family))
         {
-            husbList.Remove(family);
-        }
-        if (family.WifeXref is not null && _familiesAsSpouse.TryGetValue(family.WifeXref, out var wifeList))
-        {
-            wifeList.Remove(family);
+            throw new KeyNotFoundException($"There is no family with the xref {Describe(family.Xref)}.");
         }
 
-        // Remove children parent maps
-        for (int i = 0; i < family.ChildXrefs.Count; i++)
+        Unindex(old);
+        var updated = IndexFamily(family, old.Order);
+        RemoveStaleSpouseLink(old.Husband, updated);
+        RemoveStaleSpouseLink(old.Wife, updated);
+        foreach (var child in old.ChildNodes)
         {
-            var childXref = family.ChildXrefs[i];
-            if (childXref is not null)
+            if (!child.AsChild.Contains(updated))
             {
-                _familiesAsChild.Remove(childXref);
+                child.Record?.ChildOfFamiliesOrNull?.RemoveAll(link => link?.FamilyXref == family.Xref);
             }
         }
-        _childrenByFamilyId.Remove(xref);
 
-        // Clean up media references
-        UnlinkEntityFromMedia(xref);
+        AddMissingLinks(updated);
     }
 
-    private void UnlinkEntityFromMedia(string xref)
+    /// <summary>
+    /// Removes a family, and every <c>FAMS</c> and <c>FAMC</c> link to it (<see cref="Individual.SpouseOfFamilies"/>,
+    /// <see cref="Individual.ChildOfFamilies"/>). The individuals stay. Other pointers to the family, such as the
+    /// <c>FAMC</c> of a birth, an adoption or an LDS sealing, also stay, and then point to no record. When another family
+    /// has the same xref, it takes the deleted one's place, and its members get new links.
+    /// </summary>
+    /// <param name="xref">The family's xref, including the <c>@</c> delimiters.</param>
+    /// <returns>True when the family was removed; false when there is none with that xref.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="xref"/> is null.</exception>
+    public bool DeleteFamily(string xref)
     {
-        if (_mediaByEntityId.TryGetValue(xref, out var linkedMediaList))
+        ArgumentNullException.ThrowIfNull(xref);
+        if (!_families.TryGetValue(xref, out var node))
         {
-            var mediaToUpdate = linkedMediaList.ToList();
-            _mediaByEntityId.Remove(xref);
+            return false;
+        }
 
-            for (int i = 0; i < mediaToUpdate.Count; i++)
+        var successor = Remove(Document.Families, xref);
+
+        // Every individual in the document, because a link can name a family that does not name the individual.
+        foreach (var individual in Document.Individuals)
+        {
+            individual.SpouseOfFamiliesOrNull?.RemoveAll(link => link?.FamilyXref == xref);
+            individual.ChildOfFamiliesOrNull?.RemoveAll(link => link?.FamilyXref == xref);
+        }
+
+        Unindex(node);
+        _families.Remove(xref);
+        if (successor is not null)
+        {
+            AddMissingLinks(IndexFamily(successor, node.Order));
+        }
+
+        return true;
+    }
+
+    private static bool IsUsable([NotNullWhen(true)] string? xref) => !string.IsNullOrEmpty(xref) && xref != VoidPointer;
+
+    // Names an xref in a message only when it is one: anything else could be record data.
+    private static string Describe(string? xref) => DiagnosticArguments.SafeXref(xref) ?? "(not a valid xref)";
+
+    private void ThrowIfCannotAdd(string xref, string parameterName)
+    {
+        if (!IsUsable(xref))
+        {
+            throw new ArgumentException("The record needs an xref that is not empty or @VOID@.", parameterName);
+        }
+
+        if (FindRecord(xref) is not null)
+        {
+            throw new ArgumentException($"A record with the xref {Describe(xref)} already exists.", parameterName);
+        }
+    }
+
+    private PersonNode? FindPerson(string? xref) =>
+        xref is not null && _people.TryGetValue(xref, out var person) ? person : null;
+
+    // The record of any type with the xref: the first in the file, then those created in code.
+    private GedcomElement? FindRecord(string xref)
+    {
+        var record = Earlier(FindPerson(xref)?.Record, _families.GetValueOrDefault(xref)?.Record);
+        record = Earlier(record, _multimedia.GetValueOrDefault(xref));
+        return Earlier(record, _others.GetValueOrDefault(xref));
+    }
+
+    private static GedcomElement? Earlier(GedcomElement? first, GedcomElement? second)
+    {
+        if (first is null || second is null)
+        {
+            return first ?? second;
+        }
+
+        return (second.SourceOrder ?? int.MaxValue) < (first.SourceOrder ?? int.MaxValue) ? second : first;
+    }
+
+    private void IndexOthers<T>(List<T>? records)
+        where T : GedcomRecord
+    {
+        if (records is null)
+        {
+            return;
+        }
+
+        _others.EnsureCapacity(_others.Count + records.Count);
+        foreach (var record in records)
+        {
+            IndexOther(record.Xref, record);
+        }
+    }
+
+    private void IndexOther(string? xref, GedcomElement? record)
+    {
+        if (IsUsable(xref) && record is not null)
+        {
+            ref var slot = ref CollectionsMarshal.GetValueRefOrAddDefault(_others, xref, out _);
+            slot = Earlier(slot, record);
+        }
+    }
+
+    private PersonNode GetOrAddPerson(string xref)
+    {
+        ref var slot = ref CollectionsMarshal.GetValueRefOrAddDefault(_people, xref, out _);
+        return slot ??= new PersonNode();
+    }
+
+    private static void SetRecord(PersonNode person, Individual individual)
+    {
+        person.Record = individual;
+        for (var i = 0; i < person.AsChild.Count; i++)
+        {
+            person.AsChild[i].ForgetChildren();
+        }
+    }
+
+    // Captures the family's members, so that later in-place edits do not show until the family is indexed again.
+    private FamilyNode IndexFamily(Family family, int order)
+    {
+        var node = new FamilyNode(family, order);
+        node.Husband = IndexSpouse(family.Husband?.Xref, node);
+        node.Wife = IndexSpouse(family.Wife?.Xref, node);
+        if (family.ChildrenOrNull is { Count: > 0 } references)
+        {
+            var children = new PersonNode[references.Count];
+            var count = 0;
+            foreach (var reference in references)
             {
-                var med = mediaToUpdate[i];
-                var updatedLinked = med.LinkedXrefIds.Where(id => id != xref).ToList();
-                var updatedMed = med with { LinkedXrefIds = updatedLinked };
-
-                int bIdx = _backingResult.Media.IndexOf(med);
-                if (bIdx >= 0)
+                var xref = reference?.Xref;
+                if (IsUsable(xref))
                 {
-                    _backingResult.Media[bIdx] = updatedMed;
-                }
-
-                foreach (var entityId in updatedLinked)
-                {
-                    if (_mediaByEntityId.TryGetValue(entityId, out var mediaList))
+                    var child = GetOrAddPerson(xref);
+                    if (child.AsChild.Add(node))
                     {
-                        for (int j = 0; j < mediaList.Count; j++)
-                        {
-                            if (mediaList[j].XrefId == med.XrefId)
-                            {
-                                mediaList[j] = updatedMed;
-                            }
-                        }
+                        children[count++] = child;
                     }
                 }
             }
+
+            Array.Resize(ref children, count);
+            node.ChildNodes = children;
+            node.BuildChildren();
+        }
+
+        _families[family.Xref] = node;
+        return node;
+    }
+
+    private PersonNode? IndexSpouse(string? xref, FamilyNode family)
+    {
+        if (!IsUsable(xref))
+        {
+            return null;
+        }
+
+        var person = GetOrAddPerson(xref);
+        person.AsSpouse.Add(family);
+        return person;
+    }
+
+    // Takes the family out of its members' entries. The node keeps its members, for UpdateFamily to compare with.
+    private static void Unindex(FamilyNode family)
+    {
+        family.Husband?.AsSpouse.Remove(family);
+        family.Wife?.AsSpouse.Remove(family);
+        foreach (var child in family.ChildNodes)
+        {
+            child.AsChild.Remove(family);
         }
     }
 
-    private void ReplaceFamilyInBacking(FamilyRecord oldFam, FamilyRecord newFam)
+    private static void RemoveStaleSpouseLink(PersonNode? person, FamilyNode family)
     {
-        int idx = _backingResult.Families.IndexOf(oldFam);
-        if (idx >= 0)
+        if (person is not null && !person.AsSpouse.Contains(family))
         {
-            _backingResult.Families[idx] = newFam;
+            person.Record?.SpouseOfFamiliesOrNull?.RemoveAll(link => link?.FamilyXref == family.Record.Xref);
         }
-        _familiesById[oldFam.XrefId] = newFam;
+    }
 
-        if (oldFam.HusbandXref is not null && _familiesAsSpouse.TryGetValue(oldFam.HusbandXref, out var husbList))
+    private static void AddMissingLinks(FamilyNode family)
+    {
+        var xref = family.Record.Xref;
+        AddMissingSpouseLink(family.Husband?.Record, xref);
+        AddMissingSpouseLink(family.Wife?.Record, xref);
+        foreach (var child in family.ChildNodes)
         {
-            int hIdx = husbList.IndexOf(oldFam);
-            if (hIdx >= 0) husbList[hIdx] = newFam;
-        }
-        if (oldFam.WifeXref is not null && _familiesAsSpouse.TryGetValue(oldFam.WifeXref, out var wifeList))
-        {
-            int wIdx = wifeList.IndexOf(oldFam);
-            if (wIdx >= 0) wifeList[wIdx] = newFam;
-        }
-
-        for (int i = 0; i < oldFam.ChildXrefs.Count; i++)
-        {
-            var childXref = oldFam.ChildXrefs[i];
-            if (childXref is not null)
+            if (child.Record is { } record && !record.ChildOfFamilies.Exists(link => link?.FamilyXref == xref))
             {
-                _familiesAsChild[childXref] = newFam;
+                record.ChildOfFamilies.Add(new ChildFamilyLink { FamilyXref = xref });
+            }
+        }
+    }
+
+    private static void AddMissingSpouseLink(Individual? individual, string xref)
+    {
+        if (individual is not null && !individual.SpouseOfFamilies.Exists(link => link?.FamilyXref == xref))
+        {
+            individual.SpouseOfFamilies.Add(new SpouseFamilyLink { FamilyXref = xref });
+        }
+    }
+
+    // Puts the record in the place of the first one with its xref. False, with nothing changed, when there is none.
+    private static bool Replace<T>(List<T> records, T record)
+        where T : GedcomRecord
+    {
+        var index = records.FindIndex(candidate => candidate.Xref == record.Xref);
+        if (index < 0)
+        {
+            return false;
+        }
+
+        records[index] = record;
+
+        // The record can be a later duplicate that is already in the list: it moves, so that it is not written twice.
+        var duplicate = records.FindIndex(index + 1, candidate => ReferenceEquals(candidate, record));
+        if (duplicate >= 0)
+        {
+            records.RemoveAt(duplicate);
+        }
+
+        return true;
+    }
+
+    // Removes the first record with the xref and returns the next one with it, if any.
+    private static T? Remove<T>(List<T> records, string xref)
+        where T : GedcomRecord
+    {
+        var index = records.FindIndex(candidate => candidate.Xref == xref);
+        if (index < 0)
+        {
+            return null;
+        }
+
+        records.RemoveAt(index);
+        var next = records.FindIndex(index, candidate => candidate.Xref == xref);
+        return next < 0 ? null : records[next];
+    }
+
+    private sealed class PersonNode
+    {
+        public Individual? Record;
+
+        // The families that name the xref, as indexed.
+        public FamilySet AsSpouse;
+        public FamilySet AsChild;
+    }
+
+    private sealed class FamilyNode(Family record, int order)
+    {
+        private PersonNode[] _childNodes = [];
+        private IReadOnlyList<Individual>? _children;
+
+        public Family Record { get; } = record;
+
+        // The family's place in document order, for sorting a member's families.
+        public int Order { get; } = order;
+
+        public PersonNode? Husband { get; set; }
+
+        public PersonNode? Wife { get; set; }
+
+        // The distinct children named, in the document or not. Never changed in place.
+        public PersonNode[] ChildNodes
+        {
+            get => _childNodes;
+            set
+            {
+                _childNodes = value;
+                _children = null;
+            }
+        }
+
+        // The children in the document. The list is handed out, so an edit drops it and never changes it. After an edit
+        // it is built on the next query, so that adding the children of a large family one by one stays linear.
+        public IReadOnlyList<Individual> Children => _children ?? BuildChildren();
+
+        public void ForgetChildren() => _children = null;
+
+        public IReadOnlyList<Individual> BuildChildren()
+        {
+            if (_childNodes.Length == 0)
+            {
+                return _children = [];
+            }
+
+            var children = new List<Individual>(_childNodes.Length);
+            foreach (var child in _childNodes)
+            {
+                if (child.Record is { } individual)
+                {
+                    children.Add(individual);
+                }
+            }
+
+            return _children = children;
+        }
+    }
+
+    // Distinct families in document order. Most individuals have at most one, which is held without a list.
+    private struct FamilySet
+    {
+        private FamilyNode? _first;
+        private List<FamilyNode>? _rest;
+
+        public readonly int Count => _first is null ? 0 : 1 + (_rest?.Count ?? 0);
+
+        public readonly FamilyNode this[int index] => index == 0 ? _first! : _rest![index - 1];
+
+        public readonly bool Contains(FamilyNode family) => _first == family || (_rest?.Contains(family) ?? false);
+
+        // Adds the family at its place; false when it is already there. Adding the last family is O(1).
+        public bool Add(FamilyNode family)
+        {
+            if (_first is null)
+            {
+                _first = family;
+                return true;
+            }
+
+            var index = Count;
+            while (index > 0 && this[index - 1].Order > family.Order)
+            {
+                index--;
+            }
+
+            if (index > 0 && this[index - 1] == family)
+            {
+                return false;
+            }
+
+            _rest ??= new List<FamilyNode>(1);
+            if (index == 0)
+            {
+                _rest.Insert(0, _first);
+                _first = family;
+            }
+            else
+            {
+                _rest.Insert(index - 1, family);
+            }
+
+            return true;
+        }
+
+        public void Remove(FamilyNode family)
+        {
+            if (_first != family)
+            {
+                _rest?.Remove(family);
+            }
+            else if (_rest is { Count: > 0 })
+            {
+                _first = _rest[0];
+                _rest.RemoveAt(0);
+            }
+            else
+            {
+                _first = null;
+            }
+        }
+    }
+
+    // Collects records in order, each once. Null is skipped. The set starts once a linear search would be slow.
+    private struct DistinctList<T>
+        where T : GedcomRecord
+    {
+        private const int LinearLimit = 16;
+        private List<T>? _items;
+        private HashSet<T>? _seen;
+
+        public readonly IReadOnlyList<T> Items => _items ?? (IReadOnlyList<T>)[];
+
+        public void Add(T? item)
+        {
+            if (item is null)
+            {
+                return;
+            }
+
+            _items ??= new List<T>(2);
+            if (_items.Count >= LinearLimit)
+            {
+                _seen ??= [.. _items];
+            }
+
+            if (_seen?.Add(item) ?? !_items.Contains(item))
+            {
+                _items.Add(item);
             }
         }
     }

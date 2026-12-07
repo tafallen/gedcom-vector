@@ -22,7 +22,7 @@ public class AdvancedPerformanceTests
             .AddFamily("@F1@", "@I1@", "@I2@")
             .Build();
 
-        var tree = result.ToContext();
+        var tree = new LegacyGedcomTreeContext(result);
         var writer = new LegacyGedcomExportWriter();
 
         // Export directly from context

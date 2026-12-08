@@ -1,3 +1,4 @@
+using Gedcom.Vector.Conversion;
 using Gedcom.Vector.Diagnostics;
 using Gedcom.Vector.Model;
 
@@ -41,13 +42,21 @@ internal static class MisplacedMedia
     public static MisplacedChildren FindInLink(GedcomStructure link, GedcomVersions versions) =>
         versions == GedcomVersions.V551 ? Find(link, versions, withTitle: false) : MisplacedChildren.None;
 
-    /// <summary>Reads the <paramref name="misplaced"/> children of <paramref name="owner"/> into <paramref name="file"/>, as its own lines are read.</summary>
+    /// <summary>
+    /// Reads the <paramref name="misplaced"/> children of <paramref name="owner"/> into <paramref name="file"/>, as its own
+    /// lines are read. In 7.0 a format word becomes its media type (<see cref="MediaTypeTable.To70"/>): version 1.x wrote
+    /// 5.5.1 words such as <c>jpg</c> in its 7.0 files too.
+    /// </summary>
     public static void MapInto(MultimediaFile file, GedcomStructure owner, MisplacedChildren misplaced, MapContext context)
     {
         var children = owner.ChildSpan;
         if (misplaced.First >= 0)
         {
             NoteCitationMediaMaps.MapFileFormat(file, children[misplaced.First], new MapScope(context, misplaced.First, "FORM"));
+            if (context.Versions == GedcomVersions.V70)
+            {
+                file.Format = MediaTypeTable.To70(file.Format) ?? file.Format;
+            }
         }
 
         if (misplaced.Second >= 0 && context.Leaf(children[misplaced.Second], file, new MapScope(context, misplaced.Second, "TITL")))
@@ -60,19 +69,21 @@ internal static class MisplacedMedia
     /// Moves the misplaced lines of <paramref name="node"/>, a structure of type <paramref name="typeId"/>, under its
     /// <c>FILE</c>, and raises <see cref="GedcomDiagnosticCode.MisplacedMediaValue"/> for each. For the converter, whose raw
     /// trees are its own: an extension of the source document is then converted like the same line read from a file.
+    /// A <c>FORM</c> moves when either version can hold it, as the rows and the target's rules then treat it like one that
+    /// was under the file all along.
     /// </summary>
     /// <param name="node">The raw structure; it is changed.</param>
     /// <param name="typeId">Its structure type id; only an <c>OBJE</c> record or link is looked at.</param>
-    /// <param name="versions">The version the tree is written in.</param>
+    /// <param name="source">The version the tree is written in.</param>
     /// <param name="path">The tags from the level-0 record to <paramref name="node"/>.</param>
     /// <param name="recordXref">The enclosing record's xref, filtered for diagnostics.</param>
     /// <param name="diagnostics">Receives the diagnostics.</param>
-    public static void MoveRaw(GedcomStructure node, string typeId, GedcomVersions versions, List<string> path, string? recordXref, DiagnosticBag diagnostics)
+    public static void MoveRaw(GedcomStructure node, string typeId, GedcomVersions source, List<string> path, string? recordXref, DiagnosticBag diagnostics)
     {
         var misplaced = typeId switch
         {
-            "record-OBJE" => FindInRecord(node, versions),
-            "OBJE" => FindInLink(node, versions),
+            "record-OBJE" => Find(node, GedcomVersions.Both, withTitle: true),
+            "OBJE" when source == GedcomVersions.V551 => Find(node, GedcomVersions.Both, withTitle: false),
             _ => MisplacedChildren.None,
         };
         if (!misplaced.Any)
@@ -91,8 +102,10 @@ internal static class MisplacedMedia
         }
     }
 
+    // holders: the versions of which one must be able to hold a FORM's substructures. A FORM that moves has at most one
+    // MEDI or TYPE, so Both accepts exactly what either version does.
     // One pass over the children, without allocating: an ordinary OBJE pays only for comparing its few tags.
-    private static MisplacedChildren Find(GedcomStructure owner, GedcomVersions versions, bool withTitle)
+    private static MisplacedChildren Find(GedcomStructure owner, GedcomVersions holders, bool withTitle)
     {
         var children = owner.ChildSpan;
         GedcomStructure? file = null;
@@ -124,7 +137,7 @@ internal static class MisplacedMedia
         }
 
         return new MisplacedChildren(
-            forms == 1 && Lacks(file, "FORM") && IsText(children[form]) && NoteCitationMediaMaps.FileHoldsFormat(children[form], versions) ? form : -1,
+            forms == 1 && Lacks(file, "FORM") && IsText(children[form]) && NoteCitationMediaMaps.FileHoldsFormat(children[form], holders) ? form : -1,
             titles == 1 && Lacks(file, "TITL") && IsText(children[title]) && children[title].ChildCount == 0 ? title : -1);
     }
 

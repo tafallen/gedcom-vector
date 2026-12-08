@@ -124,7 +124,8 @@ public enum GedcomDiagnosticCode
 
     /// <summary>
     /// A <c>FORM</c> or <c>TITL</c> stands beside the one <c>FILE</c> of an <c>OBJE</c> instead of under it, as GEDCOM 5.5
-    /// and version 1.x of this library wrote it; it was read as the file's own, and is written under the file (Info).
+    /// and version 1.x of this library wrote it; it was read as the file's own, and is written under the file.
+    /// In 7.0 a <c>FORM</c> word such as <c>jpg</c> was also read as its media type, <c>image/jpeg</c> (Info).
     /// </summary>
     MisplacedMediaValue = 3016,
 

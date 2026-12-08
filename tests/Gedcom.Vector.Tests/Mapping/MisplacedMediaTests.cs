@@ -1,5 +1,7 @@
+using System.IO.Compression;
 using Gedcom.Vector.Conversion;
 using Gedcom.Vector.Diagnostics;
+using Gedcom.Vector.Gedzip;
 using Gedcom.Vector.Model;
 using Gedcom.Vector.Tests.Conversion;
 using Xunit;
@@ -28,7 +30,8 @@ public class MisplacedMediaTests
 
         var media = Assert.Single(document.Multimedia);
         var file = Assert.Single(media.Files);
-        Assert.Equal(("a.jpg", "jpg", "Photo"), (file.Path, file.Format, file.Title));
+        var format = version == V70 ? "image/jpeg" : "jpg";
+        Assert.Equal(("a.jpg", format, "Photo"), (file.Path, file.Format, file.Title));
         Assert.Empty(media.Extensions);
         Assert.Empty(file.Extensions);
         var record = MappingTestReader.HeaderLines(version) + 1;
@@ -38,7 +41,7 @@ public class MisplacedMediaTests
         Assert.All(document.Diagnostics, d => Assert.Equal(GedcomDiagnosticSeverity.Info, d.Severity));
 
         var text = ConversionTestHelper.Write(document, version, out _);
-        Assert.Contains("0 @M1@ OBJE\n1 FILE a.jpg\n2 FORM jpg\n2 TITL Photo\n0 TRLR\n", text, StringComparison.Ordinal);
+        Assert.Contains("0 @M1@ OBJE\n1 FILE a.jpg\n2 FORM " + format + "\n2 TITL Photo\n0 TRLR\n", text, StringComparison.Ordinal);
         Assert.Empty(ConversionTestHelper.Read(text).Diagnostics);
     }
 
@@ -126,7 +129,7 @@ public class MisplacedMediaTests
         Assert.Equal(moved ? Misplaced : Unmodelled, Assert.Single(document.Diagnostics).Code);
         if (moved)
         {
-            Assert.Equal(("jpg", Medium.Photo, version == V70 ? "print" : null), (file.Format, file.Medium?.Known, file.MediumPhrase));
+            Assert.Equal((version == V70 ? "image/jpeg" : "jpg", Medium.Photo, version == V70 ? "print" : null), (file.Format, file.Medium?.Known, file.MediumPhrase));
             Assert.Empty(media.Extensions);
         }
         else
@@ -178,6 +181,89 @@ public class MisplacedMediaTests
         var copy = GedcomVersionConverter.Convert(source, V551);
         Assert.Contains(copy.Report.Diagnostics, d => d.Code == Misplaced);
         Assert.Contains("FILE a.jpg\n" + (embedded ? "3" : "2") + " FORM jpg\n", ConversionTestHelper.Write(copy.Document, V551, out _), StringComparison.Ordinal);
+    }
+
+    // The file 1.3.2 put in a GEDZIP archive. Written again, its format is a 7.0 media type, and nothing is left to report.
+    [Fact]
+    public void SevenWrittenByOneDotXIsWrittenBackAsValidSeven()
+    {
+        var document = ConversionTestHelper.Read(
+            "0 HEAD\n1 GEDC\n2 VERS 7.0.0\n1 CHAR UTF-8\n0 @I1@ INDI\n1 OBJE @M1@\n"
+            + "0 @M1@ OBJE\n1 FORM jpg\n1 TITL Photo\n1 FILE a.jpg\n1 _LINK @I1@\n0 TRLR");
+        const string expected = "0 @M1@ OBJE\n1 FILE a.jpg\n2 FORM image/jpeg\n2 TITL Photo\n1 _LINK @I1@\n0 TRLR\n";
+
+        var written = ConversionTestHelper.Write(document, V70, out _);
+        using var zip = new MemoryStream();
+        GedzipAdapter.CreateGedzip(document, new GedcomExportWriter(), zip);
+        using var archive = new ZipArchive(zip, ZipArchiveMode.Read);
+        using var reader = new StreamReader(Assert.Single(archive.Entries).Open());
+        var zipped = reader.ReadToEnd().ReplaceLineEndings("\n");
+
+        foreach (var text in new[] { written, zipped })
+        {
+            Assert.EndsWith(expected, text, StringComparison.Ordinal);
+            Assert.DoesNotContain(ConversionTestHelper.Read(text).Diagnostics, d => d.TagPath is { } path && path.StartsWith("OBJE", StringComparison.Ordinal));
+        }
+    }
+
+    // The converter's mapping: an unknown word is kept in a private media type (in lower case, as media types ignore
+    // case), and what is not one word stays as written.
+    [Theory]
+    [InlineData(" JPG", "image/jpeg")]
+    [InlineData(" Mp4", "application/x-mp4")]
+    [InlineData(" Image/JPEG", "Image/JPEG")]
+    [InlineData(" two words", "two words")]
+    [InlineData(" .jpg", ".jpg")]
+    [InlineData("", "")]
+    public void MisplacedFormatBecomesAMediaTypeInSeven(string payload, string format)
+    {
+        var document = MappingTestReader.Read("0 @M1@ OBJE\n1 FORM" + payload + "\n1 FILE a.jpg\n", V70).Document;
+
+        Assert.Equal(format, Assert.Single(document.Multimedia).Files[0].Format);
+        Assert.Equal(Misplaced, Assert.Single(document.Diagnostics).Code);
+        var old = MappingTestReader.Read("0 @M1@ OBJE\n1 FORM" + payload + "\n1 FILE a.jpg\n", V551).Document;
+        Assert.Equal(payload.TrimStart(), Assert.Single(old.Multimedia).Files[0].Format);
+    }
+
+    [Fact]
+    public void FormatUnderTheFileStaysAsWrittenInSeven()
+    {
+        var document = MappingTestReader.Read("0 @M1@ OBJE\n1 FILE a.jpg\n2 FORM jpg\n", V70).Document;
+
+        Assert.Equal("jpg", Assert.Single(document.Multimedia).Files[0].Format);
+        Assert.Empty(document.Diagnostics);
+    }
+
+    // 5.5.1 has no PHRASE, so the reader keeps the FORM whole; 7.0 holds it, so it converts like a FORM under the file.
+    [Theory]
+    [InlineData("0 @O1@ OBJE\n1 FORM jpg\n2 MEDI photo\n3 PHRASE print\n1 FILE a.jpg\n", "OBJE")]
+    [InlineData("0 @I1@ INDI\n1 OBJE\n2 FORM jpg\n3 MEDI photo\n4 PHRASE print\n2 FILE a.jpg\n", "INDI.OBJE")]
+    public void FormatOnlyTheTargetHoldsIsMovedBeforeItIsConverted(string body, string path)
+    {
+        var source = MappingTestReader.Read(body, V551).Document;
+        Assert.DoesNotContain(source.Diagnostics, d => d.Code == Misplaced);
+
+        var result = GedcomVersionConverter.Convert(source, V70);
+
+        Assert.Equal(
+            [path + ".FILE.FORM.MEDI", path + ".FILE.FORM"],
+            result.Report.Entries.Where(e => e.Code == GedcomDiagnosticCode.ValueRewritten).Select(e => e.TagPath));
+        Assert.Equal((Misplaced, path + ".FORM"), Assert.Single(result.Report.Diagnostics.Select(d => (d.Code, d.TagPath!))));
+        var text = ConversionTestHelper.Write(result.Document, V70, out _);
+        Assert.Contains("0 @O1@ OBJE\n1 FILE a.jpg\n2 FORM image/jpeg\n3 MEDI PHOTO\n4 PHRASE print\n0 TRLR\n", text, StringComparison.Ordinal);
+        Assert.DoesNotContain("\n2 FORM jpg", text, StringComparison.Ordinal);
+        Assert.Empty(ConversionTestHelper.Read(text).Diagnostics);
+    }
+
+    // The other way: 7.0 has no FORM.TYPE, 5.5.1 does.
+    [Fact]
+    public void FormatOnlyFiveFiveOneHoldsIsMovedOnTheWayDown()
+    {
+        var source = MappingTestReader.Read("0 @O1@ OBJE\n1 FORM image/jpeg\n2 TYPE photo\n1 FILE a.jpg\n", V70).Document;
+
+        var text = ConversionTestHelper.Write(GedcomVersionConverter.Convert(source, V551).Document, V551, out _);
+
+        Assert.Contains("0 @O1@ OBJE\n1 FILE a.jpg\n2 FORM jpg\n3 TYPE photo\n0 @U1@ SUBM\n", text, StringComparison.Ordinal);
     }
 
     private static void AssertConverted(ConversionResult result)

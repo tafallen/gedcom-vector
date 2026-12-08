@@ -1,4 +1,5 @@
 using System.Text;
+using Gedcom.Vector.Parsing;
 
 namespace Gedcom.Vector;
 
@@ -70,21 +71,21 @@ internal static class GedcomEncodingDetector
 
     private static GedcomEncodingResult Utf8() => new(new UTF8Encoding(false), false, 0);
 
-    // The value of the first line "<digits> CHAR <value>", trimmed and in upper case, or null. Lines end with CR, LF or
-    // CRLF; the empty line this scan sees inside a CRLF never matches.
+    // The value of the first line that the parser reads as a CHAR structure with a value, trimmed and in upper case, or
+    // null. Lines end with CR, LF or CRLF; the empty line this scan sees inside a CRLF never matches.
     private static string? DeclaredCharacterSet(ReadOnlySpan<byte> header)
     {
-        while (!header.IsEmpty)
+        var rest = Encoding.Latin1.GetString(header).AsSpan();
+        while (!rest.IsEmpty)
         {
-            var end = header.IndexOfAny((byte)'\r', (byte)'\n');
-            var line = end < 0 ? header : header[..end];
-            header = end < 0 ? default : header[(end + 1)..];
-
-            var level = line.IndexOfAnyExceptInRange((byte)'0', (byte)'9');
-            if (level > 0 && line[level..].StartsWith(" CHAR "u8) && line.Length > level + " CHAR "u8.Length)
+            var end = rest.IndexOfAny('\r', '\n');
+            var line = GedcomLineTokenizer.Tokenize(end < 0 ? rest : rest[..end]);
+            if (line.HasValue && line.Tag.SequenceEqual("CHAR"))
             {
-                return Encoding.Latin1.GetString(line[(level + " CHAR "u8.Length)..]).Trim().ToUpperInvariant();
+                return line.Value.Trim().ToString().ToUpperInvariant();
             }
+
+            rest = end < 0 ? default : rest[(end + 1)..];
         }
 
         return null;

@@ -204,8 +204,8 @@ internal static class GedcomDocumentReader
     }
 
     // ANSEL values are converted after CONC folding, so a diacritic split across lines composes. A pointer stays as it
-    // is, like the xref it names, so the two still match. Escapes and pointer
-    // flags are not handled here: the structure reader already did both, line by line, on the raw text.
+    // is, like the xref it names, so the two still match. Escapes and pointer flags are not handled here: the
+    // structure reader already did both, line by line, on the raw text.
     private static void DecodeAnsel(GedcomStructure record, List<GedcomStructure> work)
     {
         work.Clear();

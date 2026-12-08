@@ -268,6 +268,21 @@ public class UndecodableTextTests
         Assert.Empty(document.Diagnostics);
     }
 
+    [Theory]
+    [InlineData("5.5.1", "", "1 _GAME x\n2 CHAR ANSI\n")]
+    [InlineData("5.5.1", "1 SOUR X\n2 _DB y\n3 CHAR ANSI\n1 CHAR UTF-8\n", "")]
+    [InlineData("7.0", "", "1 _GAME x\n2 CHAR ANSI\n")]
+    [InlineData("5.5.1", "", "0 @C1@ CHAR ANSEL\n")]
+    public void CharLineOutsideTheHeaderDoesNotChangeTheEncoding(string version, string header, string after)
+    {
+        var text = "0 HEAD\n1 GEDC\n2 VERS " + version + "\n" + header + "0 @I1@ INDI\n1 NAME René /Müller/\n" + after + "0 TRLR\n";
+
+        var document = Parse(Encoding.UTF8.GetBytes(text));
+
+        Assert.Equal("René /Müller/", document.Individuals[0].Names[0].Value);
+        Assert.DoesNotContain(document.Diagnostics, d => d.Code is GedcomDiagnosticCode.NonUtf8Encoding or GedcomDiagnosticCode.UndecodableText);
+    }
+
     [Fact]
     public void UnicodeDeclaredInAnEightBitFileIsUtf8()
     {

@@ -8,26 +8,36 @@ namespace Gedcom.Vector;
 internal readonly record struct GedcomEncodingResult(Encoding? Encoding, bool IsAnsel, int PreambleLength, bool DeclaredNonUtf8 = false);
 
 /// <summary>
-/// Chooses the encoding of a GEDCOM file from its first 4 KB: a byte order mark decides, then UTF-16 text without one
-/// (a file starts with <c>0</c> and a space), then the first <c>CHAR</c> line; UTF-8 is the fallback.
+/// Chooses the encoding of a GEDCOM file from its start: a byte order mark decides, then UTF-16 text without one (a file
+/// starts with <c>0</c> and a space), then the header's <c>CHAR</c> line; UTF-8 is the fallback. The first 4 KB are read,
+/// and up to 64 KB when the header is longer.
 /// </summary>
 internal static class GedcomEncodingDetector
 {
     // The header is at the start of the file and, unless the file is UTF-16, its lines up to CHAR can be read as ASCII
     // whatever encoding CHAR goes on to declare.
     private const int HeaderScanLength = 4096;
+    private const int MaxHeaderScanLength = 65536;
+    private const int HeaderScanGrowth = 4;
 
     static GedcomEncodingDetector()
     {
         Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
     }
 
+    /// <summary>Reads the start of <paramref name="stream"/>, which must be at its start, and sets it back there.</summary>
     public static GedcomEncodingResult Detect(Stream stream)
+    {
+        var result = DetectFromStart(stream);
+        stream.Position = 0;
+        return result;
+    }
+
+    private static GedcomEncodingResult DetectFromStart(Stream stream)
     {
         var buffer = new byte[HeaderScanLength];
         // One Read may return less than the window, which would hide the byte order mark or the CHAR line.
         var readLength = stream.ReadAtLeast(buffer, buffer.Length, throwOnEndOfStream: false);
-        stream.Position = 0;
         ReadOnlySpan<byte> header = buffer.AsSpan(0, readLength);
 
         if (header.StartsWith((ReadOnlySpan<byte>)[0xEF, 0xBB, 0xBF]))
@@ -56,7 +66,7 @@ internal static class GedcomEncodingDetector
             return new GedcomEncodingResult(Encoding.BigEndianUnicode, false, 0);
         }
 
-        return DeclaredCharacterSet(header) switch
+        return DeclaredCharacterSet(stream, buffer, readLength) switch
         {
             null or "UTF-8" or "UTF8" or "ASCII" => Utf8(),
             "ANSI" or "WINDOWS-1252" or "WINDOWS1252" or "CP1252" or "CP-1252" => new GedcomEncodingResult(Encoding.GetEncoding(1252), false, 0),
@@ -71,23 +81,65 @@ internal static class GedcomEncodingDetector
 
     private static GedcomEncodingResult Utf8() => new(new UTF8Encoding(false), false, 0);
 
-    // The value of the first line that the parser reads as a CHAR structure with a value, trimmed and in upper case, or
-    // null. Lines end with CR, LF or CRLF; the empty line this scan sees inside a CRLF never matches.
-    private static string? DeclaredCharacterSet(ReadOnlySpan<byte> header)
+    // The value of the header's CHAR line, trimmed and in upper case, or null. The scan starts again with a larger buffer
+    // while the buffer is full and the header goes on.
+    private static string? DeclaredCharacterSet(Stream stream, byte[] buffer, int readLength)
     {
-        var rest = Encoding.Latin1.GetString(header).AsSpan();
+        while (true)
+        {
+            var endOfFile = readLength < buffer.Length;
+            if (TryScanHeader(buffer.AsSpan(0, readLength), endOfFile, out var value) || endOfFile || buffer.Length >= MaxHeaderScanLength)
+            {
+                return value;
+            }
+
+            Array.Resize(ref buffer, buffer.Length * HeaderScanGrowth);
+            readLength += stream.ReadAtLeast(buffer.AsSpan(readLength), buffer.Length - readLength, throwOnEndOfStream: false);
+        }
+    }
+
+    // Looks for the first level-1 CHAR line with a value and no xref. It must be in HEAD, which must be the first record
+    // with a tag, or before any level-0 line, in a file that lost its "0 HEAD". Returns true when the answer is final: the
+    // line was found (value is set) or the header ended. Lines end with CR, LF or CRLF; the empty line this scan sees
+    // inside a CRLF is blank. A last line without an end may be cut, so it counts only at the end of the file.
+    private static bool TryScanHeader(ReadOnlySpan<byte> bytes, bool endOfFile, out string? value)
+    {
+        value = null;
+        var inHeader = false;
+        var inTaglessRecord = false;
+        var rest = Encoding.Latin1.GetString(bytes).AsSpan();
         while (!rest.IsEmpty)
         {
             var end = rest.IndexOfAny('\r', '\n');
-            var line = GedcomLineTokenizer.Tokenize(end < 0 ? rest : rest[..end]);
-            if (line.HasValue && line.Tag.SequenceEqual("CHAR"))
+            if (end < 0 && !endOfFile)
             {
-                return line.Value.Trim().ToString().ToUpperInvariant();
+                return false;
             }
 
+            var line = GedcomLineTokenizer.Tokenize(end < 0 ? rest : rest[..end]);
             rest = end < 0 ? default : rest[(end + 1)..];
+            if (line.Kind is GedcomLineKind.Blank or GedcomLineKind.NoLevel)
+            {
+                continue;
+            }
+
+            if (line.Level == 0)
+            {
+                inTaglessRecord = line.Kind == GedcomLineKind.NoTag;
+                if (inHeader || !(inTaglessRecord || line.Tag.SequenceEqual("HEAD")))
+                {
+                    return true;
+                }
+
+                inHeader = !inTaglessRecord;
+            }
+            else if (line.Level == 1 && !inTaglessRecord && line.HasValue && line.Xref.IsEmpty && line.Tag.SequenceEqual("CHAR"))
+            {
+                value = line.Value.Trim().ToString().ToUpperInvariant();
+                return true;
+            }
         }
 
-        return null;
+        return false;
     }
 }

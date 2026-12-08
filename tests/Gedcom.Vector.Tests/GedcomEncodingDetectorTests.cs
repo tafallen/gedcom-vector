@@ -128,26 +128,98 @@ public class GedcomEncodingDetectorTests
     }
 
     [Theory]
-    [InlineData("1 CHAR ANSEL", true)]
-    [InlineData("x\r\n12 CHAR ANSEL", true)]
-    [InlineData("1 CHAR \n1 CHAR ANSEL", true)]
-    [InlineData("  1 CHAR ANSEL", true)]
-    [InlineData("\t1 CHAR ANSEL", true)]
+    [InlineData("0 HEAD\n1 CHAR ANSEL", true)]
+    [InlineData("0 HEAD\n1 CHAR \n1 CHAR ANSEL", true)]
     [InlineData("0 HEAD\r \t 1   CHAR   ANSEL", true)]
-    [InlineData("1 @X@  CHAR ANSEL", true)]
-    [InlineData("1\tCHAR ANSEL", false)]
-    [InlineData("1 CHAR\tANSEL", false)]
-    [InlineData("1 char ANSEL", false)]
-    [InlineData("1 NOTE x\n1 1 CHAR ANSEL", false)]
-    [InlineData("1 CHAR UTF-8\n1 CHAR ANSEL", false)]
-    [InlineData("1 NOTE 1 CHAR ANSEL", false)]
-    [InlineData(" CHAR ANSEL", false)]
-    [InlineData("1 CHARS ANSEL", false)]
-    public void TheFirstCharLineWithAValueDecides(string text, bool isAnsel)
+    [InlineData("  0  HEAD\n\t1 CHAR ANSEL", true)]
+    [InlineData("stray\n\n0\n0 HEAD\n1 CHAR ANSEL", true)]
+    [InlineData("1 CHAR ANSEL", true)]
+    [InlineData("1 SOUR x\n2 VERS 1\n1 CHAR ANSEL\n0 @I1@ INDI", true)]
+    [InlineData("0 HEAD\n1 CHAR UTF-8\n1 CHAR ANSEL", false)]
+    [InlineData("0 HEAD\n1 @X@ CHAR ANSEL", false)]
+    [InlineData("0 HEAD\n1 SOUR x\n2 CHAR ANSEL", false)]
+    [InlineData("0 HEAD\n0 HEAD\n1 CHAR ANSEL", false)]
+    [InlineData("0 HEAD\n0\n1 CHAR ANSEL", false)]
+    [InlineData("0\n1 CHAR ANSEL", false)]
+    [InlineData("0 @I1@ INDI\n1 CHAR ANSEL", false)]
+    [InlineData("0 @I1@ INDI\n0 HEAD\n1 CHAR ANSEL", false)]
+    [InlineData("0 CHAR ANSEL", false)]
+    [InlineData("0 HEAD\n1\tCHAR ANSEL", false)]
+    [InlineData("0 HEAD\n1 CHAR\tANSEL", false)]
+    [InlineData("0 HEAD\n1 char ANSEL", false)]
+    [InlineData("0 HEAD\n1 1 CHAR ANSEL", false)]
+    [InlineData("0 HEAD\n1 NOTE 1 CHAR ANSEL", false)]
+    [InlineData("0 HEAD\n CHAR ANSEL", false)]
+    [InlineData("0 HEAD\n1 CHARS ANSEL", false)]
+    public void OnlyTheFirstCharLineOfTheHeaderDecides(string text, bool isAnsel)
     {
         using var stream = new MemoryStream(Encoding.ASCII.GetBytes(text));
 
         Assert.Equal(isAnsel, GedcomEncodingDetector.Detect(stream).IsAnsel);
+    }
+
+    // The CHAR line starts at the offset. The scan covers 4 KB, then 16 KB, then 64 KB while the header goes on.
+    [Theory]
+    [InlineData(4080, 25, true)]
+    [InlineData(16370, 25, true)]
+    [InlineData(40000, 1, true)]
+    [InlineData(65500, 1, true)]
+    [InlineData(65520, 1, true)]
+    [InlineData(65524, 25, false)]
+    [InlineData(70000, 1, false)]
+    public void CharLineIsFoundWithinTheFirst64KB(int first, int count, bool isAnsel)
+    {
+        for (var offset = first; offset < first + count; offset++)
+        {
+            var start = "0 HEAD\n1 NOTE ";
+            var text = start + new string('x', offset - start.Length - 1) + "\n1 CHAR ANSEL\n0 @I1@ INDI\n" + new string('y', 100_000);
+            using var stream = new MemoryStream(Encoding.ASCII.GetBytes(text));
+            var result = GedcomEncodingDetector.Detect(stream);
+
+            Assert.Equal(isAnsel, result.IsAnsel);
+            Assert.False(result.DeclaredNonUtf8);
+            Assert.Equal(0, stream.Position);
+        }
+    }
+
+    [Theory]
+    [InlineData(4095)]
+    [InlineData(4096)]
+    [InlineData(4097)]
+    [InlineData(16384)]
+    public void UnterminatedCharLineCountsAtTheEndOfTheFile(int length)
+    {
+        const string Start = "0 HEAD\n1 NOTE ";
+        const string End = "\n1 CHAR ANSEL";
+        var text = Start + new string('x', length - Start.Length - End.Length) + End;
+        using var stream = new MemoryStream(Encoding.ASCII.GetBytes(text));
+
+        Assert.True(GedcomEncodingDetector.Detect(stream).IsAnsel);
+    }
+
+    [Theory]
+    [InlineData("1 CHAR ANSEL\n")]
+    [InlineData("1 GEDC\n2 VERS 7.0\n0 @I1@ INDI\n")]
+    public void OrdinaryFileIsScannedFor4KBOnly(string header)
+    {
+        using var stream = new CountingStream(Encoding.ASCII.GetBytes("0 HEAD\n" + header + new string('x', 100_000)));
+
+        GedcomEncodingDetector.Detect(stream);
+
+        Assert.Equal(4096, stream.BytesRead);
+    }
+
+    // MemoryStream sends the span reads of a derived class here.
+    private sealed class CountingStream(byte[] bytes) : MemoryStream(bytes)
+    {
+        public int BytesRead { get; private set; }
+
+        public override int Read(byte[] buffer, int offset, int count)
+        {
+            var read = base.Read(buffer, offset, count);
+            BytesRead += read;
+            return read;
+        }
     }
 
     [Fact]

@@ -1,3 +1,4 @@
+using Gedcom.Vector.Diagnostics;
 using Gedcom.Vector.Model;
 using Gedcom.Vector.Parsing;
 using Gedcom.Vector.Parsing.Mapping;
@@ -60,6 +61,28 @@ public class MapperAllocationTests
         }
 
         Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
+    }
+
+    // The converter calls MoveRaw for every structure, so one small object per call was 6% of what a conversion allocates.
+    [Theory]
+    [InlineData("record-OBJE")]
+    [InlineData("OBJE")]
+    [InlineData("NOTE")]
+    public void MovingNoMisplacedMediaValueAllocatesNothing(string typeId)
+    {
+        var record = GedcomStructure.ParseGedcomText("0 @M1@ OBJE\n1 FILE a.jpg\n2 FORM jpg\n2 TITL Photo\n1 NOTE n\n", GedcomSpecVersion.Gedcom551);
+        var path = new List<string> { "OBJE" };
+        var diagnostics = new DiagnosticBag(10);
+
+        var allocated = AllocationBudgetGroup.MeasureSmallest(() =>
+        {
+            for (var i = 0; i < 1000; i++)
+            {
+                MisplacedMedia.MoveRaw(record, typeId, GedcomVersions.V551, path, "@M1@", diagnostics);
+            }
+        });
+
+        Assert.Equal(0, allocated);
     }
 
     // The ParserBenchmarks workload: 4,000 INDI with NAME (GIVN, SURN), SEX, BIRT (DATE, PLAC) and one FAMS or FAMC,

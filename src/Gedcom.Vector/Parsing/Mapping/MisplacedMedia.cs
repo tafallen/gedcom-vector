@@ -86,11 +86,16 @@ internal static class MisplacedMedia
             "OBJE" when source == GedcomVersions.V551 => Find(node, GedcomVersions.Both, withTitle: false),
             _ => MisplacedChildren.None,
         };
-        if (!misplaced.Any)
+        if (misplaced.Any)
         {
-            return;
+            MoveUnderFile(node, misplaced, path, recordXref, diagnostics);
         }
+    }
 
+    // Apart from MoveRaw, which runs for every structure of a conversion: the lambda below captures, and a captured local
+    // of MoveRaw would allocate on every call.
+    private static void MoveUnderFile(GedcomStructure node, MisplacedChildren misplaced, List<string> path, string? recordXref, DiagnosticBag diagnostics)
+    {
         var children = node.Children;
         var file = children.Find(static c => c.Tag == "FILE")!;
         var moved = children.Where((_, i) => misplaced.Contains(i)).ToArray();

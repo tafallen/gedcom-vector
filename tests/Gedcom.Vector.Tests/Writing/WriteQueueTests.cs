@@ -1,4 +1,6 @@
+using System.Runtime.CompilerServices;
 using Gedcom.Vector.Model;
+using Gedcom.Vector.Parsing.Mapping;
 using Gedcom.Vector.Writing;
 using Xunit;
 
@@ -65,6 +67,67 @@ public class WriteQueueTests
         for (var i = 1; i < queue.Count; i++)
         {
             Assert.True(queue[i - 1].Order < queue[i].Order || queue[i - 1].Sequence < queue[i].Sequence);
+        }
+    }
+
+    // The level-0 queue holds every record of a document, so a larger item costs every write.
+    [Fact]
+    public void AnItemTakes64Bytes() => Assert.Equal(64, Unsafe.SizeOf<WriteItem>());
+
+    [Fact]
+    public void ArrangeMatchesThePlainAlgorithm()
+    {
+        var random = new Random(1);
+        var map = RecordMaps.RepositoryMap;
+        var rules = map.Rules;
+        using var queue = new WriteQueue();
+        for (var round = 0; round < 3_000; round++)
+        {
+            queue.Clear();
+            var plain = new List<(int List, int Index, int? Order, int Sequence)>();
+            for (var list = 0; list < 3; list++)
+            {
+                var elements = new RepositoryRecord[random.Next(6)];
+                var kinds = new int[elements.Length];
+                var kindCount = random.Next(1, 4);
+                for (var i = 0; i < elements.Length; i++)
+                {
+                    // The last kind is not written.
+                    elements[i] = new RepositoryRecord { SourceOrder = random.Next(3) == 0 ? null : (round % 2 * i * 4) + random.Next(5) };
+                    kinds[i] = random.Next(kindCount);
+                }
+
+                int? next = null;
+                var orders = new int?[elements.Length];
+                for (var i = elements.Length - 1; i >= 0; i--)
+                {
+                    if (kinds[i] < 2)
+                    {
+                        orders[i] = next = elements[i].SourceOrder ?? next;
+                    }
+                }
+
+                for (var kind = 0; kind < 2; kind++)
+                {
+                    for (var i = 0; i < elements.Length; i++)
+                    {
+                        if (kinds[i] == kind)
+                        {
+                            plain.Add((list, i, orders[i], queue.Count));
+                            var id = queue.Enter(elements, elements, oneRule: kindCount == 1);
+                            queue.Add(WriteItem.ForElement(elements[i], map, rules[0], list + ":" + i, false, null, id, i));
+                        }
+                    }
+                }
+            }
+
+            var sorted = plain.OrderBy(p => p.Order is null).ThenBy(p => p.Order).ThenBy(p => p.Sequence).ToList();
+            var inListOrder = plain.GroupBy(p => p.List).ToDictionary(g => g.Key, g => new Queue<int>(g.Select(p => p.Index).Order()));
+            var expected = sorted.Select(p => p.List + ":" + inListOrder[p.List].Dequeue()).ToArray();
+
+            queue.Arrange();
+
+            Assert.Equal(expected, queue.Items.ToArray().Select(i => i.Value));
         }
     }
 

@@ -495,11 +495,12 @@ internal static class NoteCitationMediaMaps
                 return;
             }
 
-            foreach (var note in notes)
+            for (var i = 0; i < notes.Count; i++)
             {
+                var note = notes[i];
                 if (note.SharedNoteXref is null)
                 {
-                    scope.Element(note, note.Text, NoteMap);
+                    scope.ListElement(notes, i, note.Text, NoteMap);
                 }
             }
         };
@@ -512,11 +513,12 @@ internal static class NoteCitationMediaMaps
                 return;
             }
 
-            foreach (var note in notes)
+            for (var i = 0; i < notes.Count; i++)
             {
+                var note = notes[i];
                 if (note.SharedNoteXref is { } xref)
                 {
-                    scope.Element(note, xref, NoteMap, isPointer: true);
+                    scope.ListElement(notes, i, xref, NoteMap, isPointer: true);
                 }
             }
         };
@@ -529,9 +531,10 @@ internal static class NoteCitationMediaMaps
                 return;
             }
 
-            foreach (var note in notes)
+            for (var i = 0; i < notes.Count; i++)
             {
-                scope.Element(note, note.SharedNoteXref ?? note.Text, NoteMap, isPointer: note.SharedNoteXref is not null);
+                var note = notes[i];
+                scope.ListElement(notes, i, note.SharedNoteXref ?? note.Text, NoteMap, isPointer: note.SharedNoteXref is not null, oneRule: true);
             }
         };
     }
@@ -550,11 +553,12 @@ internal static class NoteCitationMediaMaps
                 return;
             }
 
-            foreach (var citation in citations)
+            for (var i = 0; i < citations.Count; i++)
             {
+                var citation = citations[i];
                 if (citation.SourceXref is { } xref)
                 {
-                    scope.Element(citation, xref, CitationMap, isPointer: true);
+                    scope.ListElement(citations, i, xref, CitationMap, isPointer: true, oneRule: true);
                 }
                 else
                 {
@@ -571,9 +575,10 @@ internal static class NoteCitationMediaMaps
                 return;
             }
 
-            foreach (var citation in citations)
+            for (var i = 0; i < citations.Count; i++)
             {
-                scope.Element(citation, citation.SourceXref ?? citation.InlineDescription, CitationMap, isPointer: citation.SourceXref is not null);
+                var citation = citations[i];
+                scope.ListElement(citations, i, citation.SourceXref ?? citation.InlineDescription, CitationMap, isPointer: citation.SourceXref is not null, oneRule: true);
             }
         };
     }
@@ -597,11 +602,12 @@ internal static class NoteCitationMediaMaps
                 return;
             }
 
-            foreach (var link in links)
+            for (var i = 0; i < links.Count; i++)
             {
+                var link = links[i];
                 if (link.MultimediaXref is { } xref)
                 {
-                    scope.Element(link, xref, MediaLinkMap, isPointer: true);
+                    scope.ListElement(links, i, xref, MediaLinkMap, isPointer: true, oneRule: true);
                 }
                 else
                 {
@@ -618,9 +624,10 @@ internal static class NoteCitationMediaMaps
                 return;
             }
 
-            foreach (var link in links)
+            for (var i = 0; i < links.Count; i++)
             {
-                scope.Element(link, link.MultimediaXref, MediaLinkMap, isPointer: link.MultimediaXref is not null);
+                var link = links[i];
+                scope.ListElement(links, i, link.MultimediaXref, MediaLinkMap, isPointer: link.MultimediaXref is not null, oneRule: true);
             }
         };
     }

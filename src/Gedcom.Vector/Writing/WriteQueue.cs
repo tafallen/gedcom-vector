@@ -1,5 +1,7 @@
 using System.Buffers;
 using System.Diagnostics;
+using System.Runtime.InteropServices;
+using Gedcom.Vector.Model;
 
 namespace Gedcom.Vector.Writing;
 
@@ -15,10 +17,17 @@ internal sealed class WriteQueue : IDisposable
 
     private WriteItem[] _items = [];
 
+    // The lists that the sort alone would not write in their own order: the list with id n is at n - 1.
+    private List<EditedList>? _editedLists;
+
+    // The list entered last and its id: a list written by many rules (the events, one per kind) is checked only once.
+    private object? _lastList;
+    private ushort _lastListId;
+
     /// <summary>Gets the number of items queued.</summary>
     public int Count { get; private set; }
 
-    /// <summary>Gets the queued items, in queue order until <see cref="Sort"/>.</summary>
+    /// <summary>Gets the queued items, in queue order until <see cref="Arrange"/>.</summary>
     public ReadOnlySpan<WriteItem> Items => _items.AsSpan(0, Count);
 
     /// <summary>
@@ -47,6 +56,48 @@ internal sealed class WriteQueue : IDisposable
         Count++;
     }
 
+    /// <summary>
+    /// Returns the <see cref="WriteItem.ListId"/> for the elements of <paramref name="list"/>: 0 when <see cref="Sort"/>
+    /// alone puts them in list order, as it does for every list as it was read.
+    /// </summary>
+    /// <param name="list">The list, which identifies itself: an element can be in several lists.</param>
+    /// <param name="elements">The elements of <paramref name="list"/>.</param>
+    /// <param name="oneRule">
+    /// Whether one rule queues the whole list. Its elements are then queued in list order, which the sort keeps for equal
+    /// orders and for none.
+    /// </param>
+    public ushort Enter(object list, ReadOnlySpan<GedcomElement?> elements, bool oneRule)
+    {
+        if (!ReferenceEquals(list, _lastList))
+        {
+            _lastListId = SortsInListOrder(elements, oneRule) ? (ushort)0 : Register(list, elements.Length);
+            _lastList = list;
+        }
+
+        return _lastListId;
+    }
+
+    /// <summary>
+    /// Puts the queued items in the order they are written in:
+    /// <list type="number">
+    /// <item>An element without an order takes that of the next element of its list that has one.</item>
+    /// <item>The items are sorted with <see cref="WriteItem.Compare"/>.</item>
+    /// <item>The places that the elements of a list then hold are filled again in list order.</item>
+    /// </list>
+    /// Only the items change, never the model. Lists with id 0 need neither the first nor the last step.
+    /// </summary>
+    public void Arrange()
+    {
+        if (_editedLists is { Count: > 0 })
+        {
+            ArrangeLists(_editedLists);
+        }
+        else if (!WriteItem.IsSorted(Items))
+        {
+            Sort();
+        }
+    }
+
     /// <summary>Sorts the queued items with <see cref="WriteItem.Compare"/>.</summary>
     public void Sort() => _items.AsSpan(0, Count).Sort(WriteItem.Compare);
 
@@ -55,6 +106,8 @@ internal sealed class WriteQueue : IDisposable
     {
         _items.AsSpan(0, Count).Clear();
         Count = 0;
+        _lastList = null;
+        _editedLists?.Clear();
     }
 
     /// <summary>Returns the array to the pool and empties the queue.</summary>
@@ -63,9 +116,142 @@ internal sealed class WriteQueue : IDisposable
         var items = _items;
         _items = [];
         Count = 0;
+        _lastList = null;
+        _editedLists = null;
         if (items.Length > 0)
         {
             ArrayPool<WriteItem>.Shared.Return(items, clearArray: true);
+        }
+    }
+
+    private static bool SortsInListOrder(ReadOnlySpan<GedcomElement?> elements, bool oneRule)
+    {
+        // A null element is never written, so it has no say.
+        var first = true;
+        int? previous = null;
+        foreach (var element in elements)
+        {
+            if (element is null)
+            {
+                continue;
+            }
+
+            var order = element.SourceOrder;
+            if (!first)
+            {
+                var rises = previous is { } before && (order is not { } after || after > before);
+                if (!rises && !(oneRule && order == previous))
+                {
+                    return false;
+                }
+            }
+
+            first = false;
+            previous = order;
+        }
+
+        return true;
+    }
+
+    private ushort Register(object list, int length)
+    {
+        // Another list can have been entered since this one was.
+        var lists = _editedLists ??= [];
+        var index = 0;
+        while (index < lists.Count && !ReferenceEquals(lists[index].List, list))
+        {
+            index++;
+        }
+
+        if (index == lists.Count)
+        {
+            lists.Add(new EditedList(list, index == 0 ? 0 : lists[^1].Start + lists[^1].Length, length));
+        }
+
+        return checked((ushort)(index + 1));
+    }
+
+    // Linear but for the sort. The items of each list are found by their queue position (Sequence), which the sort keeps.
+    private void ArrangeLists(List<EditedList> lists)
+    {
+        var items = _items.AsSpan(0, Count);
+        var slotCount = lists[^1].Start + lists[^1].Length;
+        var rented = ArrayPool<int>.Shared.Rent(slotCount + Count);
+
+        // For each list, one slot per element with the Sequence of its item, or -1 for an element that is not written.
+        var slots = rented.AsSpan(0, slotCount);
+        slots.Fill(-1);
+        foreach (ref readonly var item in items)
+        {
+            if (item.ListId != 0)
+            {
+                slots[lists[item.ListId - 1].Start + item.ListIndex] = item.Sequence;
+            }
+        }
+
+        foreach (var list in lists)
+        {
+            TakeNextOrders(items, slots.Slice(list.Start, list.Length));
+        }
+
+        if (!WriteItem.IsSorted(items))
+        {
+            Sort();
+        }
+
+        // Where each item is now, by Sequence.
+        var places = rented.AsSpan(slotCount, Count);
+        for (var i = 0; i < items.Length; i++)
+        {
+            places[items[i].Sequence] = i;
+        }
+
+        // Going through the places in order, each place of a list gets the list's next item, in exchange for the one it
+        // has. The places before it are final, so the next item is here or further on.
+        Span<EditedList> cursors = CollectionsMarshal.AsSpan(lists);
+        for (var i = 0; i < items.Length; i++)
+        {
+            if (items[i].ListId == 0)
+            {
+                continue;
+            }
+
+            ref var cursor = ref cursors[items[i].ListId - 1];
+            while (slots[cursor.Start] < 0)
+            {
+                cursor.Start++;
+            }
+
+            var from = places[slots[cursor.Start++]];
+            if (from != i)
+            {
+                (items[i], items[from]) = (items[from], items[i]);
+                places[items[from].Sequence] = from;
+            }
+        }
+
+        ArrayPool<int>.Shared.Return(rented);
+    }
+
+    private static void TakeNextOrders(Span<WriteItem> items, ReadOnlySpan<int> slots)
+    {
+        int? next = null;
+        for (var i = slots.Length - 1; i >= 0; i--)
+        {
+            if (slots[i] < 0)
+            {
+                continue;
+            }
+
+            ref var item = ref items[slots[i]];
+            if (item.HasOrder)
+            {
+                next = item.Order;
+            }
+            else if (next is { } order)
+            {
+                item = item with { HasOrder = true, Order = order };
+            }
         }
     }
 
@@ -80,4 +266,7 @@ internal sealed class WriteQueue : IDisposable
             ArrayPool<WriteItem>.Shared.Return(old, clearArray: true);
         }
     }
+
+    // A list and the part of the slots that holds its elements; Start moves forward as its places are filled.
+    private record struct EditedList(object List, int Start, int Length);
 }

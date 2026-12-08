@@ -138,11 +138,12 @@ internal static class SourceMaps
             return;
         }
 
-        foreach (var citation in citations)
+        for (var i = 0; i < citations.Count; i++)
         {
+            var citation = citations[i];
             if (citation.RepositoryXref is { } xref)
             {
-                scope.Element(citation, xref, RepositoryCitationMap, isPointer: true);
+                scope.ListElement(citations, i, xref, RepositoryCitationMap, isPointer: true, oneRule: true);
             }
             else
             {
@@ -159,9 +160,10 @@ internal static class SourceMaps
             return;
         }
 
-        foreach (var citation in citations)
+        for (var i = 0; i < citations.Count; i++)
         {
-            scope.Element(citation, citation.RepositoryXref, RepositoryCitationMap, isPointer: citation.RepositoryXref is not null);
+            var citation = citations[i];
+            scope.ListElement(citations, i, citation.RepositoryXref, RepositoryCitationMap, isPointer: citation.RepositoryXref is not null, oneRule: true);
         }
     }
 

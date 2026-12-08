@@ -502,7 +502,7 @@ internal sealed class StructureMap<T> : StructureMap
     /// (Ruling 5).</item>
     /// <item>The parent's extensions (for the document, its extension records) are queued.</item>
     /// <item>The queue is written: items with a <c>SourceOrder</c> in ascending order, ties in queue order, then the items
-    /// without one in queue order.</item>
+    /// without one in queue order; the elements of one list in list order (<see cref="WriteQueue.Arrange"/>).</item>
     /// </list>
     /// </summary>
     internal void WriteChildren(T parent, string typeId, WriteContext context, int level, string? pairedTypeId = null)

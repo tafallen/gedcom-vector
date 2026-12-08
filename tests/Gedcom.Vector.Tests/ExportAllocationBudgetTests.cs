@@ -64,6 +64,35 @@ public class ExportAllocationBudgetTests
             $"Write to a stream allocated {allocated:N0} bytes in total; budget is under {LargeObjectThreshold:N0}.");
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ListOrderUsesNoExtraAllocation(bool edited)
+    {
+        // Any allocation per record, or per list, would exceed the budget. An edited document uses pooled arrays.
+        const int Budget = 16_000;
+        var sb = new StringBuilder("0 HEAD\n1 GEDC\n2 VERS 5.5.1\n2 FORM LINEAGE-LINKED\n1 CHAR UTF-8\n");
+        for (int i = 1; i <= 2000; i++)
+        {
+            sb.Append(System.Globalization.CultureInfo.InvariantCulture, $"0 @I{i}@ INDI\n1 DEAT Y\n1 NAME A\n1 OCCU b\n1 BIRT Y\n1 NAME B\n1 CAST c\n1 NOTE d\n");
+        }
+
+        var document = WriterTestHelper.Read(sb.Append("0 TRLR\n").ToString());
+        if (edited)
+        {
+            document.Individuals.Reverse();
+            document.Individuals.ForEach(i => i.Events.Reverse());
+        }
+
+        _ = GedcomDocumentWriter.Write(document, Stream.Null); // warm-up: JIT, static initialisation and the pools
+
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        _ = GedcomDocumentWriter.Write(document, Stream.Null);
+        long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+
+        Assert.True(allocated < Budget, $"The write allocated {allocated:N0} bytes; budget is {Budget:N0}.");
+    }
+
     [Fact]
     public void WriteToStreamUsesNoLargeObjectHeapBuffer()
     {

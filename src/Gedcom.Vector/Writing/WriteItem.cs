@@ -6,11 +6,11 @@ namespace Gedcom.Vector.Writing;
 /// <summary>
 /// One child queued while an element's rules run: a modelled element (with its rule, line value and map) or an
 /// extension kept verbatim. Items are written in <c>SourceOrder</c> order, ties and unordered items in queue
-/// order (<see cref="Compare"/>).
+/// order (<see cref="Compare"/>), and the items of one list in list order (<see cref="WriteQueue.Arrange"/>).
 /// </summary>
 internal readonly struct WriteItem
 {
-    private WriteItem(GedcomElement? element, StructureMap? map, ChildRule? rule, GedcomStructure? structure, string? value, string? xref, bool isPointer, int? sourceOrder)
+    private WriteItem(GedcomElement? element, StructureMap? map, ChildRule? rule, GedcomStructure? structure, string? value, string? xref, bool isPointer, int? sourceOrder, ushort listId = 0, int listIndex = 0)
     {
         Element = element;
         Map = map;
@@ -21,6 +21,8 @@ internal readonly struct WriteItem
         IsPointer = isPointer;
         HasOrder = sourceOrder.HasValue;
         Order = sourceOrder.GetValueOrDefault();
+        ListId = listId;
+        ListIndex = listIndex;
     }
 
     /// <summary>Orders items by <c>SourceOrder</c> ascending, then the unordered ones; ties keep queue order.</summary>
@@ -48,17 +50,26 @@ internal readonly struct WriteItem
     public bool IsPointer { get; }
 
     /// <summary>Gets a value indicating whether the item has a source order.</summary>
-    public bool HasOrder { get; }
+    public bool HasOrder { get; init; }
 
     /// <summary>Gets the source order, when <see cref="HasOrder"/>.</summary>
-    public int Order { get; }
+    public int Order { get; init; }
 
     /// <summary>Gets the position in the queue, set when queued.</summary>
     public int Sequence { get; init; }
 
+    /// <summary>
+    /// Gets the id that <see cref="WriteQueue.Enter"/> gave the element's list, or 0 when <see cref="Compare"/> alone puts
+    /// it in list order.
+    /// </summary>
+    public ushort ListId { get; }
+
+    /// <summary>Gets the element's index in its list, when <see cref="ListId"/> is not 0.</summary>
+    public int ListIndex { get; }
+
     /// <summary>Creates the item of a modelled element.</summary>
-    public static WriteItem ForElement(GedcomElement element, StructureMap map, ChildRule rule, string? value, bool isPointer, string? xref) =>
-        new(element, map, rule, null, value, xref, isPointer, element.SourceOrder);
+    public static WriteItem ForElement(GedcomElement element, StructureMap map, ChildRule rule, string? value, bool isPointer, string? xref, ushort listId = 0, int listIndex = 0) =>
+        new(element, map, rule, null, value, xref, isPointer, element.SourceOrder, listId, listIndex);
 
     /// <summary>Creates the item of an extension kept verbatim.</summary>
     public static WriteItem ForExtension(GedcomStructure structure, int? sourceOrder) =>

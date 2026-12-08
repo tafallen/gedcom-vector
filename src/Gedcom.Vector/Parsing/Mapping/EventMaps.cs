@@ -226,11 +226,12 @@ internal static class EventMaps
             return;
         }
 
-        foreach (var individualEvent in events)
+        for (var i = 0; i < events.Count; i++)
         {
+            var individualEvent = events[i];
             if (individualEvent.Kind == kind)
             {
-                scope.Element(individualEvent, individualEvent.Value, IndividualEventMap);
+                scope.ListElement(events, i, individualEvent.Value, IndividualEventMap);
             }
         }
     }
@@ -243,11 +244,12 @@ internal static class EventMaps
             return;
         }
 
-        foreach (var attribute in attributes)
+        for (var i = 0; i < attributes.Count; i++)
         {
+            var attribute = attributes[i];
             if (attribute.Kind == kind)
             {
-                scope.Element(attribute, attribute.Value, IndividualAttributeMap);
+                scope.ListElement(attributes, i, attribute.Value, IndividualAttributeMap);
             }
         }
     }

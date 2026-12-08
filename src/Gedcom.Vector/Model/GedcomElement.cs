@@ -15,23 +15,19 @@ public abstract class GedcomElement
     /// <summary>
     /// Gets or sets the position among the parent's children, set when read; null when the element has none. An element
     /// created in code has none unless the code sets it, as <see cref="Builder.GedcomBuilder"/> does for the names and events
-    /// of individuals. Elements are written in this order, and those without one after the others.
+    /// of individuals. It places the element among the parent's other children; within a list, the order of the list counts.
     /// </summary>
     /// <remarks>
     /// <para>
-    /// A write follows these numbers, not the order of a list. So in a document that was read, reordering a list, or
-    /// inserting a new element anywhere but at its end, is undone by a write, without a diagnostic. New events and attributes
-    /// are also written grouped by kind. To keep the order of a list, number its elements after the change:
+    /// A write sorts the children of a parent by this number, with those that have none at the end. The places that the
+    /// elements of one list then hold are filled in list order. So a list can be reordered or inserted into without setting
+    /// any number: a new element is written next to the one that follows it in the list, and after all numbered children
+    /// when no numbered element follows it. A write never changes the numbers.
     /// </para>
-    /// <code>
-    /// for (int i = 0; i &lt; family.Children.Count; i++)
-    /// {
-    ///     family.Children[i].SourceOrder = i;
-    /// }
-    /// </code>
     /// <para>
-    /// The numbers only have to rise within the list. They may repeat those of the parent's other children; then only the
-    /// place of the list's elements among those children can change. Lists of strings are written in list order.
+    /// <see cref="Extensions"/> and <see cref="GedcomDocument.ExtensionRecords"/> are the exception: they are written by
+    /// their numbers, not in list order. Text values and lists of strings have no number and are written before the other
+    /// children, the strings in list order.
     /// </para>
     /// </remarks>
     public int? SourceOrder { get; set; }

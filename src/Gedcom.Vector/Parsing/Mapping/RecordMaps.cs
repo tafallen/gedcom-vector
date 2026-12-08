@@ -205,11 +205,12 @@ internal static class RecordMaps
             return;
         }
 
-        foreach (var identifier in identifiers)
+        for (var i = 0; i < identifiers.Count; i++)
         {
+            var identifier = identifiers[i];
             if (identifier.Kind == kind)
             {
-                scope.Element(identifier, identifier.Value, CommonMaps.IdentifierMap);
+                scope.ListElement(identifiers, i, identifier.Value, CommonMaps.IdentifierMap);
             }
         }
     }

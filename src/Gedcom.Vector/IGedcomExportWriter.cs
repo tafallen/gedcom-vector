@@ -14,8 +14,8 @@ public interface IGedcomExportWriter
     /// part of the file in it; in 7.0 the text is held in memory and nothing is written when a structure cannot be.
     /// </summary>
     /// <remarks>
-    /// Elements are written by their <see cref="GedcomElement.SourceOrder"/>, not by their place in a list. That property
-    /// tells how to keep the order of a list that was reordered or inserted into.
+    /// The elements of a list are written in list order. Their <see cref="GedcomElement.SourceOrder"/> places them among the
+    /// other children of their parent.
     /// </remarks>
     /// <param name="document">The document; it is not changed, even when the write converts it.</param>
     /// <param name="output">The target, written from its current position. It need not be seekable, and is neither flushed nor disposed.</param>

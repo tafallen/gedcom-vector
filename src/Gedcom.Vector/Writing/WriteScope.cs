@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Runtime.CompilerServices;
 using Gedcom.Vector.Diagnostics;
 using Gedcom.Vector.Model;
 using Gedcom.Vector.Parsing.Mapping;
@@ -150,24 +151,30 @@ internal readonly struct WriteScope
 
     /// <summary>
     /// Queues <paramref name="element"/> with its <see cref="GedcomElement.SourceOrder"/>, to be written with
-    /// <paramref name="value"/> on its line and its children by <paramref name="map"/>. Null queues nothing.
+    /// <paramref name="value"/> on its line and its children by <paramref name="map"/>. Null queues nothing. For an
+    /// element of a list use <see cref="ListElement"/>, which keeps the list's order.
     /// </summary>
     public void Element<TElement>(TElement? element, string? value, StructureMap<TElement> map, bool isPointer = false)
-        where TElement : GedcomElement
-    {
-        if (element is null)
-        {
-            return;
-        }
+        where TElement : GedcomElement =>
+        Queue(element, value, map, isPointer, xref: null, listId: 0, listIndex: 0);
 
-        if (_probe)
-        {
-            _context.ProbeHit();
-            return;
-        }
-
-        _context.Enqueue(_level, WriteItem.ForElement(element, map, _rule, value, isPointer, xref: null));
-    }
+    /// <summary>
+    /// Queues the element at <paramref name="index"/> of <paramref name="elements"/> as <see cref="Element"/> does, to be
+    /// written in list order among those of the list that are queued, by this rule or another. Null queues nothing.
+    /// </summary>
+    /// <param name="elements">The list.</param>
+    /// <param name="index">The element's index.</param>
+    /// <param name="value">The value of the element's line.</param>
+    /// <param name="map">The map that writes the element's children.</param>
+    /// <param name="isPointer">Whether <paramref name="value"/> is a pointer.</param>
+    /// <param name="oneRule">
+    /// Whether no other rule queues elements of the list in the version written, and this one goes through it in order.
+    /// </param>
+    /// <remarks>Not inlined, so that the many rules that find no element of their kind in a list stay small.</remarks>
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public void ListElement<TElement>(List<TElement> elements, int index, string? value, StructureMap<TElement> map, bool isPointer = false, bool oneRule = false)
+        where TElement : GedcomElement =>
+        Queue(elements[index], value, map, isPointer, xref: null, EnterList(elements, oneRule), index);
 
     /// <summary>Queues every element of <paramref name="elements"/>, each with no value on its line.</summary>
     public void Elements<TElement>(List<TElement>? elements, StructureMap<TElement> map)
@@ -178,9 +185,10 @@ internal readonly struct WriteScope
             return;
         }
 
-        foreach (var element in elements)
+        var listId = EnterList(elements, oneRule: true);
+        for (var i = 0; i < elements.Count; i++)
         {
-            Element(element, null, map);
+            Queue(elements[i], null, map, isPointer: false, xref: null, listId, i);
         }
     }
 
@@ -193,9 +201,10 @@ internal readonly struct WriteScope
             return;
         }
 
-        foreach (var element in elements)
+        var listId = EnterList(elements, oneRule: true);
+        for (var i = 0; i < elements.Count; i++)
         {
-            Element(element, value(element), map, isPointer);
+            Queue(elements[i], value(elements[i]), map, isPointer, xref: null, listId, i);
         }
     }
 
@@ -204,21 +213,8 @@ internal readonly struct WriteScope
     /// <paramref name="value"/> on its line. Null queues nothing.
     /// </summary>
     public void Record<TRecord>(TRecord? record, StructureMap<TRecord> map, string? value = null)
-        where TRecord : GedcomRecord
-    {
-        if (record is null)
-        {
-            return;
-        }
-
-        if (_probe)
-        {
-            _context.ProbeHit();
-            return;
-        }
-
-        _context.Enqueue(_level, WriteItem.ForElement(record, map, _rule, value, isPointer: false, record.Xref.Length == 0 ? null : record.Xref));
-    }
+        where TRecord : GedcomRecord =>
+        Queue(record, value, map, isPointer: false, XrefOf(record), listId: 0, listIndex: 0);
 
     /// <summary>Queues every record of <paramref name="records"/>, each with the value <paramref name="value"/> gives it (a static lambda), if any.</summary>
     public void Records<TRecord>(List<TRecord>? records, StructureMap<TRecord> map, Func<TRecord, string?>? value = null)
@@ -229,9 +225,10 @@ internal readonly struct WriteScope
             return;
         }
 
-        foreach (var record in records)
+        var listId = EnterList(records, oneRule: true);
+        for (var i = 0; i < records.Count; i++)
         {
-            Record(record, map, value?.Invoke(record));
+            Queue(records[i], value?.Invoke(records[i]), map, isPointer: false, XrefOf(records[i]), listId, i);
         }
     }
 
@@ -264,6 +261,30 @@ internal readonly struct WriteScope
         }
 
         _context.ReportNotWritable(member);
+    }
+
+    private static string? XrefOf(GedcomRecord? record) => string.IsNullOrEmpty(record?.Xref) ? null : record.Xref;
+
+    // Most lists have one element, so they are let through without a call.
+    private ushort EnterList<TElement>(List<TElement> elements, bool oneRule)
+        where TElement : GedcomElement =>
+        elements.Count < 2 || _probe ? (ushort)0 : _context.EnterList(_level, elements, oneRule);
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private void Queue(GedcomElement? element, string? value, StructureMap map, bool isPointer, string? xref, ushort listId, int listIndex)
+    {
+        if (element is null)
+        {
+            return;
+        }
+
+        if (_probe)
+        {
+            _context.ProbeHit();
+            return;
+        }
+
+        _context.Enqueue(_level, WriteItem.ForElement(element, map, _rule, value, isPointer, xref, listId, listIndex));
     }
 
     private void Emit(ReadOnlySpan<char> value, bool isPointer)

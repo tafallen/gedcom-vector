@@ -514,6 +514,20 @@ public class GedcomBuilderTests
     }
 
     [Fact]
+    public void NamesAndEventsAreWrittenBeforeTheFamilyLinksAndInListOrder()
+    {
+        var document = new GedcomBuilder().AddIndividual("@I1@", "John").WithDeath(null).WithBirth(null).AddFamily("@F1@", "@I1@").Build();
+        Assert.Equal(["1 NAME John", "1 DEAT Y", "1 BIRT Y", "1 FAMS @F1@"], Lines());
+
+        document.Individuals[0].Names.Insert(0, new PersonalName { Value = "Jack" });
+        document.Individuals[0].Events.Insert(1, new IndividualEvent { Kind = IndividualEventKind.Will, Occurred = true });
+        Assert.Equal(["1 NAME Jack", "1 NAME John", "1 DEAT Y", "1 WILL Y", "1 BIRT Y", "1 FAMS @F1@"], Lines());
+
+        string[] Lines() =>
+            [.. new GedcomExportWriter().WriteToString(document).Split("\r\n").SkipWhile(l => l != "0 @I1@ INDI").Skip(1).TakeWhile(l => l[0] != '0').Where(l => l[0] == '1')];
+    }
+
+    [Fact]
     public void ALowerSourceOrderPutsANewNameAndEventFirst()
     {
         var document = new GedcomBuilder().AddIndividual("@I1@", "John").WithBirth("1900").Build();

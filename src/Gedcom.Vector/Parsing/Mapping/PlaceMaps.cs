@@ -61,11 +61,12 @@ internal static class PlaceMaps
             return;
         }
 
-        foreach (var variant in variants)
+        for (var i = 0; i < variants.Count; i++)
         {
+            var variant = variants[i];
             if (variant.Kind == kind)
             {
-                scope.Element(variant, variant.Name, PlaceVariantMap);
+                scope.ListElement(variants, i, variant.Name, PlaceVariantMap);
             }
         }
     }

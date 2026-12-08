@@ -119,19 +119,20 @@ public class WriteOrderTests
     }
 
     [Fact]
-    public void ItemsWithoutSourceOrderFollowInRuleOrder()
+    public void ItemsWithoutSourceOrderFollowInRuleOrderUnlessTheirListGoesOn()
     {
         var probe = new Probe();
         probe.Extensions.Add(Extension("_LATE", null, null));
         probe.Items.Add(new Probe { Name = "item" });
-        probe.Subs.Add(new Probe { Name = "code" });
+        probe.Subs.Add(new Probe { Name = "before" });
         probe.Subs.Add(new Probe { Name = "read", SourceOrder = 5 });
+        probe.Subs.Add(new Probe { Name = "after" });
         probe.Extensions.Add(Extension("_EARLY", null, 4));
 
         var written = Write(probe);
 
         Assert.Equal(
-            "0 PROBE\n1 _EARLY\n1 SUB\n2 NAME read\n1 SUB\n2 NAME code\n1 ITEM item\n2 NAME item\n1 _LATE\n",
+            "0 PROBE\n1 _EARLY\n1 SUB\n2 NAME before\n1 SUB\n2 NAME read\n1 SUB\n2 NAME after\n1 ITEM item\n2 NAME item\n1 _LATE\n",
             written.Text);
     }
 

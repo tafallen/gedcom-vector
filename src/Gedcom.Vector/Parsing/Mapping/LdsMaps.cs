@@ -118,11 +118,12 @@ internal static class LdsMaps
             return;
         }
 
-        foreach (var ordinance in ordinances)
+        for (var i = 0; i < ordinances.Count; i++)
         {
+            var ordinance = ordinances[i];
             if (ordinance.Kind == kind)
             {
-                scope.Element(ordinance, null, kind == LdsOrdinanceKind.Inil ? InitiatoryMap : OrdinanceMap);
+                scope.ListElement(ordinances, i, null, kind == LdsOrdinanceKind.Inil ? InitiatoryMap : OrdinanceMap);
             }
         }
     }

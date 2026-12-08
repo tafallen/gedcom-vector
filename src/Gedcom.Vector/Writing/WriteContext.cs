@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using System.Text;
 using Gedcom.Vector.Diagnostics;
 using Gedcom.Vector.Model;
@@ -192,6 +193,11 @@ internal sealed class WriteContext : ILineWriterObserver, IDisposable
         _queues[level].Add(item);
     }
 
+    /// <summary>Returns the <see cref="WriteItem.ListId"/> for the elements of <paramref name="list"/> among the children at <paramref name="level"/> (see <see cref="WriteQueue.Enter"/>).</summary>
+    internal ushort EnterList<TElement>(int level, List<TElement> list, bool oneRule)
+        where TElement : GedcomElement =>
+        _queues[level].Enter(list, ReadOnlySpan<GedcomElement?>.CastUp<TElement>(CollectionsMarshal.AsSpan(list)), oneRule);
+
     /// <summary>Queues <paramref name="extensions"/> among the children at <paramref name="level"/>.</summary>
     internal void EnqueueExtensions(List<GedcomExtension>? extensions, int level)
     {
@@ -226,13 +232,13 @@ internal sealed class WriteContext : ILineWriterObserver, IDisposable
         }
     }
 
-    /// <summary>Writes the children queued at <paramref name="level"/> in <see cref="WriteItem.Compare"/> order and empties the queue.</summary>
+    /// <summary>Writes the children queued at <paramref name="level"/> in <see cref="WriteQueue.Arrange"/> order and empties the queue.</summary>
     internal void FlushQueue(int level)
     {
         var queue = _queues[level];
-        if (queue.Count > 1 && !WriteItem.IsSorted(queue.Items))
+        if (queue.Count > 1)
         {
-            queue.Sort();
+            queue.Arrange();
         }
 
         // Writing an item fills the queues of deeper levels only, so this queue is not changed while it is read.

@@ -283,7 +283,7 @@ public sealed class GedcomTreeContext
     /// Replaces the individual that has the same xref, in the document's list and in every query result from now on.
     /// Families are not changed. The new record's own links are the caller's job: copy the <c>FAMS</c> and <c>FAMC</c>
     /// links (<see cref="Individual.SpouseOfFamilies"/>, <see cref="Individual.ChildOfFamilies"/>) that should stay, and
-    /// the <see cref="GedcomElement.SourceOrder"/> to keep the record's place in a written file.
+    /// the <see cref="GedcomElement.SourceOrder"/> to keep the record's place among records of other types in a written file.
     /// </summary>
     /// <param name="individual">The new record. It may be the existing one, edited in place.</param>
     /// <exception cref="ArgumentNullException"><paramref name="individual"/> is null.</exception>
@@ -375,9 +375,7 @@ public sealed class GedcomTreeContext
     /// <c>FAMS</c> and <c>FAMC</c> links they miss, and individuals who are no longer members lose theirs; a link that
     /// still applies is kept as it is. Former members are those the context last indexed, so call this, and not
     /// <see cref="Refresh"/>, after editing a family in place. Copy the <see cref="GedcomElement.SourceOrder"/> to a new
-    /// record to keep its place in a written file. After reordering <see cref="Family.Children"/>, or inserting a child
-    /// anywhere but at the end, also number the children as <see cref="GedcomElement.SourceOrder"/> describes, or a write
-    /// undoes the new order.
+    /// record to keep its place among records of other types in a written file.
     /// </summary>
     /// <param name="family">The new record. It may be the existing one, edited in place.</param>
     /// <exception cref="ArgumentNullException"><paramref name="family"/> is null.</exception>

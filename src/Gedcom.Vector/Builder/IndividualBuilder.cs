@@ -102,7 +102,7 @@ public sealed class IndividualBuilder
     /// <summary>Builds a new record, without its family and multimedia links.</summary>
     internal Individual BuildRecord()
     {
-        // The writer groups events without a SourceOrder by kind. With one they stay in call order, after the name.
+        // The SourceOrder puts the name and the events before the family links, which the writer would otherwise write first.
         var individual = new Individual { Xref = _xref, Sex = _sex };
         var order = 0;
         if (BuildName() is { } name)

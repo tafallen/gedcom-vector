@@ -120,9 +120,8 @@ public sealed class GedcomBuilder
     /// </para>
     /// <para>
     /// The names and events of individuals have a <see cref="GedcomElement.SourceOrder"/>, from 0 up, so that they are
-    /// written in call order. A name or event added to the document later without one is written after them, wherever it is
-    /// in its list. To put a new one first, insert it at the start of the list with a lower
-    /// <see cref="GedcomElement.SourceOrder"/>, such as -1.
+    /// written before the individual's other structures, such as the family links. Names and events added to the document
+    /// later need none: each list is written in its own order.
     /// </para>
     /// <para>
     /// The header holds only what the version requires. In GEDCOM 5.5.1 that includes a source system, <c>Gedcom.Vector</c>,

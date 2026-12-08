@@ -195,11 +195,12 @@ internal static class IndividualMaps
             return;
         }
 
-        foreach (var variant in variants)
+        for (var i = 0; i < variants.Count; i++)
         {
+            var variant = variants[i];
             if (variant.Kind == kind)
             {
-                scope.Element(variant, variant.Value, NameVariantMap);
+                scope.ListElement(variants, i, variant.Value, NameVariantMap);
             }
         }
     }

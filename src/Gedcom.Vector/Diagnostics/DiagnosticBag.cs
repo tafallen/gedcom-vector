@@ -1,7 +1,8 @@
 namespace Gedcom.Vector.Diagnostics;
 
 /// <summary>
-/// Collects diagnostics. Error diagnostics are always kept; Info and Warning ones are kept up to a cap. When any were
+/// Collects diagnostics. Error diagnostics and <see cref="GedcomDiagnosticCode.UndecodableText"/> (raised once per file,
+/// and the only sign of damaged text) are always kept; other Info and Warning ones are kept up to a cap. When any were
 /// suppressed, <see cref="Items"/> ends with one truncation entry that gives the final suppressed count.
 /// </summary>
 internal sealed class DiagnosticBag
@@ -13,7 +14,7 @@ internal sealed class DiagnosticBag
     private readonly List<GedcomDiagnostic> _items = [];
     private readonly Dictionary<(GedcomDiagnosticCode Code, string? Tag), string> _messages = [];
 
-    // Info and Warning diagnostics stored: the count the cap applies to. Errors and the truncation entry are not in it.
+    // Info and Warning diagnostics stored: the count the cap applies to. Those always kept and the truncation entry are not in it.
     private int _counted;
 
     // The marker Add returns for a suppressed diagnostic, and the count the entry at the end of _items was built for (0: none there).
@@ -63,10 +64,13 @@ internal sealed class DiagnosticBag
 
     /// <summary>
     /// Gets a value indicating whether a diagnostic with <paramref name="code"/> would be suppressed. A caller skips
-    /// building details (line, xref, tag path) only then; an Error is never suppressed, so it always needs them.
+    /// building details (line, xref, tag path) only then; one that is always kept always needs them.
     /// </summary>
     internal bool IsFullFor(GedcomDiagnosticCode code) =>
-        _counted >= _max && DiagnosticMessages.For(code).Severity != GedcomDiagnosticSeverity.Error;
+        _counted >= _max && !IsAlwaysKept(code, DiagnosticMessages.For(code).Severity);
+
+    private static bool IsAlwaysKept(GedcomDiagnosticCode code, GedcomDiagnosticSeverity severity) =>
+        severity == GedcomDiagnosticSeverity.Error || code == GedcomDiagnosticCode.UndecodableText;
 
     /// <summary>
     /// Adds a diagnostic. Returns it when stored; when suppressed, returns a truncation marker (the entry that ends
@@ -80,8 +84,8 @@ internal sealed class DiagnosticBag
         string? tag = null)
     {
         var (severity, template) = DiagnosticMessages.For(code);
-        var isError = severity == GedcomDiagnosticSeverity.Error;
-        if (!isError && _counted >= _max)
+        var alwaysKept = IsAlwaysKept(code, severity);
+        if (!alwaysKept && _counted >= _max)
         {
             SuppressedCount++;
             return _marker ??= Truncation(1);
@@ -96,7 +100,7 @@ internal sealed class DiagnosticBag
 
         var diagnostic = new GedcomDiagnostic(code, severity, Message(code, template, tag), line, recordXref, tagPath);
         _items.Add(diagnostic);
-        if (!isError)
+        if (!alwaysKept)
         {
             _counted++;
         }

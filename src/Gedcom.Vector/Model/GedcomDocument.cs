@@ -80,8 +80,9 @@ public sealed class GedcomDocument
 
     /// <summary>
     /// Gets the diagnostics raised while reading the file, in the order raised (the reader, then the mapper record by
-    /// record); they are not sorted by line. Error diagnostics are never suppressed. When Info or Warning diagnostics
-    /// were suppressed at the configured maximum, the last entry is <see cref="GedcomDiagnosticCode.DiagnosticsTruncated"/>
+    /// record); they are not sorted by line. Error diagnostics and <see cref="GedcomDiagnosticCode.UndecodableText"/>
+    /// are never suppressed. When other Info or Warning diagnostics were suppressed at the configured maximum, the
+    /// last entry is <see cref="GedcomDiagnosticCode.DiagnosticsTruncated"/>
     /// with the suppressed count. The list is created on first access.
     /// </summary>
     public List<GedcomDiagnostic> Diagnostics => _diagnostics ??= [];

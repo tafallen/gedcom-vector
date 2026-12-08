@@ -63,7 +63,8 @@ public enum GedcomDiagnosticCode
     /// <summary>
     /// Some bytes are not valid in the encoding the file was read in. In a file read as UTF-8 they were read as
     /// Windows-1252; in UTF-16 or ANSEL each became U+FFFD. It is raised once per file: its line is the first one
-    /// affected, and its message gives the number of places (Warning).
+    /// affected, and its message gives the number of places. It is never suppressed by the maximum number of diagnostics
+    /// (Warning).
     /// </summary>
     UndecodableText = 2007,
 
@@ -186,6 +187,6 @@ public enum GedcomDiagnosticCode
     /// </summary>
     VoidPointerDropped = 5009,
 
-    /// <summary>The configured maximum number of diagnostics was reached and further Info and Warning ones were suppressed; Error diagnostics are never suppressed. It is always the last entry, and its message gives the suppressed count (Warning).</summary>
+    /// <summary>The configured maximum number of diagnostics was reached and further Info and Warning ones were suppressed; Error diagnostics and <see cref="UndecodableText"/> are never suppressed. It is always the last entry, and its message gives the suppressed count (Warning).</summary>
     DiagnosticsTruncated = 9001,
 }

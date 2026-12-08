@@ -91,6 +91,28 @@ public class DiagnosticBagTests
     }
 
     [Fact]
+    public void UndecodableTextIsNeverSuppressedAndDoesNotCountTowardsTheCap()
+    {
+        var full = new DiagnosticBag(1);
+        full.Add(GedcomDiagnosticCode.MissingTag);
+        full.Add(GedcomDiagnosticCode.MissingTag);
+        Assert.False(full.IsFullFor(GedcomDiagnosticCode.UndecodableText));
+        var added = full.Add(GedcomDiagnosticCode.UndecodableText, line: 5, tag: "3");
+
+        Assert.Equal(5, added.Line);
+        Assert.Equal(
+            [GedcomDiagnosticCode.MissingTag, GedcomDiagnosticCode.UndecodableText, GedcomDiagnosticCode.DiagnosticsTruncated],
+            full.Items.Select(d => d.Code));
+        Assert.Contains(" 1 further", full.Items[^1].Message, StringComparison.Ordinal);
+
+        var empty = new DiagnosticBag(1);
+        empty.Add(GedcomDiagnosticCode.UndecodableText);
+        empty.Add(GedcomDiagnosticCode.MissingTag);
+        Assert.Equal(2, empty.Items.Count);
+        Assert.Equal(0, empty.SuppressedCount);
+    }
+
+    [Fact]
     public void ErrorsDoNotCountTowardsTheCap()
     {
         var bag = new DiagnosticBag(1);

@@ -24,8 +24,9 @@ public class GedcomImportOptions
     public long MaxFileSizeBytes { get; set; } = 100 * 1024 * 1024; // 100 MB
 
     /// <summary>
-    /// Gets or sets the most Info and Warning diagnostics kept for one read; it must be positive. Error diagnostics are
-    /// never suppressed. When anything is suppressed, the last diagnostic is a <see cref="Diagnostics.GedcomDiagnosticCode.DiagnosticsTruncated"/>
+    /// Gets or sets the most Info and Warning diagnostics kept for one read; it must be positive. Error diagnostics
+    /// and <see cref="Diagnostics.GedcomDiagnosticCode.UndecodableText"/> are never suppressed and do not count.
+    /// When anything is suppressed, the last diagnostic is a <see cref="Diagnostics.GedcomDiagnosticCode.DiagnosticsTruncated"/>
     /// entry whose message gives the suppressed count.
     /// </summary>
     public int MaxDiagnostics { get; set; } = 10_000;

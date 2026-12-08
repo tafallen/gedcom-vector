@@ -48,6 +48,18 @@ internal sealed class GedcomStructureReader
     private List<(GedcomStructure Structure, int Offset)> _kept = [];
     private List<(GedcomStructure Structure, int Offset)> _completedKept = [];
 
+    /// <summary>Gets a value indicating whether the lines are ANSEL read as Latin-1, so undefined bytes in values are counted.</summary>
+    public bool IsAnsel { get; init; }
+
+    /// <summary>
+    /// Gets the number of undefined ANSEL bytes in the values read so far. Tags, xrefs and pointers are kept as Latin-1
+    /// and lose nothing, so they do not count.
+    /// </summary>
+    public int UndefinedAnselCount { get; private set; }
+
+    /// <summary>Gets the first line with such a byte, or null when there is none.</summary>
+    public int? FirstUndefinedAnselLine { get; private set; }
+
     /// <summary>
     /// The version whose escape rule decodes line values; 5.5.1 until <see cref="UseVersion"/> is called. The header
     /// record itself is therefore decoded as 5.5.1.
@@ -159,6 +171,7 @@ internal sealed class GedcomStructureReader
     // With no structure before it, it becomes a level-0 placeholder record holding the text as its value.
     private void ProcessNoLevel(ReadOnlySpan<char> text, bool truncated)
     {
+        CountUndefinedAnsel(text, _lineNumber);
         var path = BuildPath(_receiverLevel + 1, null);
         if (truncated)
         {
@@ -240,6 +253,11 @@ internal sealed class GedcomStructureReader
             _recordXref = DiagnosticArguments.SafeXref(structure.Xref);
         }
 
+        if (!isPointer)
+        {
+            CountUndefinedAnsel(line.Value, _lineNumber);
+        }
+
         if (line.HasValue && !isPointer && !tagless && KeptByExemption(line.Value))
         {
             _kept.Add((structure, 0));
@@ -275,6 +293,7 @@ internal sealed class GedcomStructureReader
         {
             // Each line value carries its own leading "@@" escape and is decoded here, once. Placeholder text is verbatim.
             var segment = target.Tag.Length == 0 ? line.Value : GedcomValueCodec.DecodeSegment(line.Value, Version);
+            CountUndefinedAnsel(segment, _lineNumber);
             Append(targetLevel, newline: isCont, segment);
             if (target.Tag.Length > 0 && KeptByExemption(line.Value))
             {
@@ -381,7 +400,11 @@ internal sealed class GedcomStructureReader
             _building[level] = true;
 
             // Text appended to a pointer value makes it ordinary text.
-            _open[level].ValueIsPointer = false;
+            if (_open[level].ValueIsPointer)
+            {
+                CountUndefinedAnsel(_open[level].Value, _open[level].SourceLine ?? _lineNumber);
+                _open[level].ValueIsPointer = false;
+            }
         }
 
         if (newline)
@@ -390,6 +413,15 @@ internal sealed class GedcomStructureReader
         }
 
         builder!.Append(text);
+    }
+
+    private void CountUndefinedAnsel(ReadOnlySpan<char> value, int line)
+    {
+        if (IsAnsel && AnselDecoder.CountUndefined(value) is > 0 and var count)
+        {
+            UndefinedAnselCount += count;
+            FirstUndefinedAnselLine = Math.Min(FirstUndefinedAnselLine ?? line, line);
+        }
     }
 
     // Closes _open[count..]: writes back folded values and pops them off the level stack.

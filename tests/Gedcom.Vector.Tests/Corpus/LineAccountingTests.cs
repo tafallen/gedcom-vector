@@ -280,7 +280,7 @@ public class LineAccountingTests
                 }
 
                 if (split.Value is { } value
-                    && !Normalize(structure.Value).StartsWith(ExpectedPrefix(FirstLineValue(value, isAnsel)), StringComparison.Ordinal))
+                    && !Normalize(structure.Value).StartsWith(ExpectedPrefix(FirstLineValue(value, isAnsel && !structure.ValueIsPointer)), StringComparison.Ordinal))
                 {
                     problems.Add(Describe(line, "Structure value does not start with the line's value, tag " + TagOf(structure)));
                 }

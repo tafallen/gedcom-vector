@@ -68,7 +68,7 @@ internal static class GedcomDocumentReader
         var index = 0;
         using (var lines = new GedcomLineReader(stream, encoding, GedcomLineReader.DefaultBufferSize, options.MaxLineLength))
         {
-            var reader = new GedcomStructureReader(lines, new GedcomStringPool(XrefPoolCapacity(stream)), diagnostics, accounting);
+            var reader = new GedcomStructureReader(lines, new GedcomStringPool(XrefPoolCapacity(stream)), diagnostics, accounting) { IsAnsel = encoding.IsAnsel };
             for (; reader.ReadRecord() is { } record; index++)
             {
                 // The header is the first record with a tag: placeholder records made from stray text before it do
@@ -127,9 +127,11 @@ internal static class GedcomDocumentReader
             }
 
             // Raised at the end because the message gives the final count.
-            if (lines.UndecodableCount > 0)
+            var undecodable = encoding.IsAnsel ? reader.UndefinedAnselCount : lines.UndecodableCount;
+            if (undecodable > 0)
             {
-                diagnostics.Add(GedcomDiagnosticCode.UndecodableText, lines.FirstUndecodableLine, tag: DiagnosticArguments.Count(lines.UndecodableCount));
+                var line = encoding.IsAnsel ? reader.FirstUndefinedAnselLine : lines.FirstUndecodableLine;
+                diagnostics.Add(GedcomDiagnosticCode.UndecodableText, line, tag: DiagnosticArguments.Count(undecodable));
             }
         }
 
@@ -201,7 +203,8 @@ internal static class GedcomDocumentReader
         return null;
     }
 
-    // ANSEL values are converted after CONC folding, so a diacritic split across lines composes. Escapes and pointer
+    // ANSEL values are converted after CONC folding, so a diacritic split across lines composes. A pointer stays as it
+    // is, like the xref it names, so the two still match. Escapes and pointer
     // flags are not handled here: the structure reader already did both, line by line, on the raw text.
     private static void DecodeAnsel(GedcomStructure record, List<GedcomStructure> work)
     {
@@ -211,7 +214,7 @@ internal static class GedcomDocumentReader
         {
             var structure = work[^1];
             work.RemoveAt(work.Count - 1);
-            if (structure.Value is { } value)
+            if (!structure.ValueIsPointer && structure.Value is { } value)
             {
                 structure.Value = AnselDecoder.Decode(value);
             }

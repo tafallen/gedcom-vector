@@ -114,6 +114,47 @@ public class UndecodableTextTests
     }
 
     [Fact]
+    public void UndecodableTextIsReportedWhenTheDiagnosticsAreFull()
+    {
+        // Three lines with an extra delimiter, then the affected line 8.
+        var bytes = Encoding.Latin1.GetBytes(Utf8Head + "0  @I1@ INDI\n1  NOTE a\n1  NOTE b\n1 NOTE é\n0 TRLR\n");
+        using var stream = new MemoryStream(bytes);
+
+        var document = GedcomDocumentReader.Read(stream, new GedcomReadOptions { MaxDiagnostics = 1 }).Document;
+
+        Assert.Equal(
+            [GedcomDiagnosticCode.ExtraDelimiter, GedcomDiagnosticCode.UndecodableText, GedcomDiagnosticCode.DiagnosticsTruncated],
+            document.Diagnostics.Select(d => d.Code));
+        Single(document, line: 8, count: 1);
+        Assert.Contains(" 2 further", document.Diagnostics[^1].Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void UndefinedAnselBytesInTagsAndXrefsDoNotCount()
+    {
+        const string Head = "0 HEAD\n1 GEDC\n2 VERS 5.5.1\n1 CHAR ANSEL\n";
+        var document = Parse(Encoding.Latin1.GetBytes(Head + "0 @I\u0080@ INDI\n1 _A\u0080 x\n1 FAMS @Fâe@\n0 @Fâe@ FAM\n1 HUSB @I\u0080@\n0 TRLR\n"));
+
+        AssertNone(document);
+        Assert.DoesNotContain(document.Diagnostics, d => d.Code == GedcomDiagnosticCode.DanglingPointer);
+        Assert.Equal("@I\u0080@", document.Individuals[0].Xref);
+    }
+
+    [Fact]
+    public void UndefinedAnselBytesCountInEveryKindOfValue()
+    {
+        // Line 6 is a pointer that the line without a level after it turns into text, so it is decoded after all.
+        const string Head = "0 HEAD\n1 GEDC\n2 VERS 5.5.1\n1 CHAR ANSEL\n";
+        var text = Head + "0 @I1@ INDI\n1 _A @X\u0080@\nstray \u0081\n1 NOTE \u0080\n2 CONT \u0080\u0080\n0 TRLR\n";
+
+        var document = Parse(Encoding.Latin1.GetBytes(text));
+
+        Single(document, line: 6, count: 5);
+        Assert.Equal("�\n��", document.Individuals[0].Notes[0].Text);
+        Assert.Equal("@X�@\nstray �", Assert.Single(document.Individuals[0].Extensions).Structure.Value);
+    }
+
+    [Fact]
     public void UndefinedWindowsBytesAreKept()
     {
         var bytes = Encoding.Latin1.GetBytes(Utf8Head + "0 @I1@ INDI\n1 NOTE x\u0081\u008D\u008F\u0090\u009D\u0080\n0 TRLR\n");

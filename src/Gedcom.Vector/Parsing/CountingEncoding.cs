@@ -12,28 +12,21 @@ internal sealed class CountingEncoding : Encoding
 {
     private readonly Encoding _inner;
     private readonly UndecodableText _undecodable;
-    private readonly CountingDecoderFallback? _fallback;
+    private readonly CountingDecoderFallback _fallback;
 
-    private CountingEncoding(Encoding inner, UndecodableText undecodable, CountingDecoderFallback? fallback)
+    /// <summary>
+    /// Reads <paramref name="encoding"/>, which is UTF-8, with invalid bytes read as Windows-1252, or UTF-16, with each
+    /// invalid unit read as U+FFFD.
+    /// </summary>
+    public CountingEncoding(Encoding encoding, UndecodableText undecodable)
     {
-        _inner = inner;
         _undecodable = undecodable;
-        _fallback = fallback;
+        _fallback = new CountingDecoderFallback(undecodable, asWindows1252: encoding is UTF8Encoding);
+        _inner = (Encoding)encoding.Clone();
+        _inner.DecoderFallback = _fallback;
     }
 
     private bool IsUtf8 => _inner is UTF8Encoding;
-
-    /// <summary>Reads UTF-8, with invalid bytes read as Windows-1252, or UTF-16, with each invalid unit read as U+FFFD.</summary>
-    public static CountingEncoding ForUnicode(Encoding encoding, UndecodableText undecodable)
-    {
-        var fallback = new CountingDecoderFallback(undecodable, asWindows1252: encoding is UTF8Encoding);
-        var inner = (Encoding)encoding.Clone();
-        inner.DecoderFallback = fallback;
-        return new CountingEncoding(inner, undecodable, fallback);
-    }
-
-    /// <summary>Reads ANSEL bytes as Latin-1 characters, for <see cref="AnselDecoder"/> to decode later, and counts the undefined ones.</summary>
-    public static CountingEncoding ForAnsel(UndecodableText undecodable) => new(Latin1, undecodable, null);
 
     public override ReadOnlySpan<byte> Preamble => _inner.Preamble;
 
@@ -76,16 +69,14 @@ internal sealed class CountingEncoding : Encoding
         {
             var wasClean = _undecodable.Count == 0;
             var written = _decoder.GetChars(bytes, chars, flush);
-            if (encoding._fallback is not { } fallback)
+            if (wasClean && _undecodable.Count > 0)
             {
-                CountUndefinedAnsel(chars[..written]);
-            }
-            else if (wasClean && _undecodable.Count > 0)
-            {
+                var index = encoding._fallback.FirstIndex;
+
                 // Every two UTF-16 bytes give one character, valid or not.
                 _undecodable.FirstOffset = encoding.IsUtf8
-                    ? _characters + SameLineOffset(bytes[..Math.Clamp(fallback.FirstIndex, 0, bytes.Length)], chars[..written])
-                    : (_bytes + fallback.FirstIndex) / 2;
+                    ? _characters + SameLineOffset(bytes[..Math.Clamp(index, 0, bytes.Length)], chars[..written])
+                    : (_bytes + index) / 2;
             }
 
             _bytes += bytes.Length;
@@ -104,25 +95,6 @@ internal sealed class CountingEncoding : Encoding
             }
 
             return offset;
-        }
-
-        private void CountUndefinedAnsel(ReadOnlySpan<char> text)
-        {
-            for (var i = text.IndexOfAnyExceptInRange('\0', '\u007F'); i >= 0 && i < text.Length; i++)
-            {
-                if (AnselDecoder.IsUndefined(text[i]) && _undecodable.Count++ == 0)
-                {
-                    _undecodable.FirstOffset = _characters + i;
-                }
-
-                var next = text[(i + 1)..].IndexOfAnyExceptInRange('\0', '\u007F');
-                if (next < 0)
-                {
-                    break;
-                }
-
-                i += next;
-            }
         }
     }
 }

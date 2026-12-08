@@ -70,6 +70,57 @@ public class AnselDecoderTests
         Assert.Equal("Ø", AnselDecoder.Decode(bytes)); // Ø
     }
 
+    // Written from GEDCOM 5.5.1 Appendix C and, for the rest of ANSI/NISO Z39.47, the Library of Congress code table.
+    private static readonly Dictionary<int, char> Spacing = new()
+    {
+        [0xA1] = 'Ł', [0xA2] = 'Ø', [0xA3] = 'Đ', [0xA4] = 'Þ', [0xA5] = 'Æ', [0xA6] = 'Œ',
+        [0xA7] = 'ʹ', [0xA8] = '·', [0xA9] = '♭', [0xAA] = '®', [0xAB] = '±', [0xAC] = 'Ơ',
+        [0xAD] = 'Ư', [0xAE] = 'ʼ', [0xB0] = 'ʻ', [0xB1] = 'ł', [0xB2] = 'ø', [0xB3] = 'đ',
+        [0xB4] = 'þ', [0xB5] = 'æ', [0xB6] = 'œ', [0xB7] = 'ʺ', [0xB8] = 'ı', [0xB9] = '£',
+        [0xBA] = 'ð', [0xBC] = 'ơ', [0xBD] = 'ư', [0xC0] = '°', [0xC1] = 'ℓ', [0xC2] = '℗',
+        [0xC3] = '©', [0xC4] = '♯', [0xC5] = '¿', [0xC6] = '¡', [0xCF] = 'ß',
+    };
+
+    private static readonly Dictionary<int, char> Combining = new()
+    {
+        [0xE0] = '̉', [0xE1] = '̀', [0xE2] = '́', [0xE3] = '̂', [0xE4] = '̃', [0xE5] = '̄',
+        [0xE6] = '̆', [0xE7] = '̇', [0xE8] = '̈', [0xE9] = '̌', [0xEA] = '̊', [0xEB] = '︠',
+        [0xEC] = '︡', [0xED] = '̕', [0xEE] = '̋', [0xEF] = '̐', [0xF0] = '̧', [0xF1] = '̨',
+        [0xF2] = '̣', [0xF3] = '̤', [0xF4] = '̥', [0xF5] = '̳', [0xF6] = '̲', [0xF7] = '̦',
+        [0xF8] = '̜', [0xF9] = '̮', [0xFA] = '︢', [0xFB] = '︣', [0xFE] = '̓',
+    };
+
+    public static TheoryData<int> HighBytes => new(Enumerable.Range(0x80, 0x80));
+
+    // No letter q with a mark has a code point of its own, so the mark stays visible after it.
+    [Theory]
+    [MemberData(nameof(HighBytes))]
+    public void EveryHighByteDecodesAsTheStandardSays(int value)
+    {
+        var expected = Combining.TryGetValue(value, out var mark) ? "q" + mark
+            : Spacing.TryGetValue(value, out var character) ? character + "q"
+            : "�q";
+
+        Assert.Equal(expected, AnselDecoder.Decode([(byte)value, (byte)'q']));
+        Assert.Equal(expected, AnselDecoder.Decode((char)value + "q"));
+    }
+
+    // Each half goes after its own letter, as every other mark does, so a half without its partner is kept too.
+    [Theory]
+    [InlineData("ëtìs", "t︠s︡")]
+    [InlineData("únûg", "n︢g︣")]
+    [InlineData("ëts", "t︠s")]
+    [InlineData("âëeìa", "é︠a︡")]
+    [InlineData("ëâeìa", "e︠́a︡")]
+    public void DoubleWidthMarksAreKeptAsTheirHalves(string ansel, string expected) =>
+        Assert.Equal(expected, AnselDecoder.Decode(ansel));
+
+    [Fact]
+    public void AddedMarksComposeWithTheirLetter()
+    {
+        Assert.Equal("ảạșớ", AnselDecoder.Decode("àaòa÷sâ¼"));
+    }
+
     [Fact]
     public void DecodeUnmappedHighByteProducesReplacementCharacter()
     {

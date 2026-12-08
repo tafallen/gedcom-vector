@@ -77,7 +77,8 @@ internal sealed class GedcomLineReader : IDisposable
 
     /// <summary>
     /// Gets the number of byte sequences decoded so far that are not valid in the encoding. Text is decoded ahead of the
-    /// lines returned, so it is final once <see cref="TryReadLine"/> has returned false. Always 0 for a text reader.
+    /// lines returned, so it is final once <see cref="TryReadLine"/> has returned false. Always 0 for ANSEL, which is decoded later, and for a text
+    /// reader.
     /// </summary>
     public int UndecodableCount => _undecodable?.Count ?? 0;
 

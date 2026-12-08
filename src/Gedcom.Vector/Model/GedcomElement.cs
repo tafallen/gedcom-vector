@@ -20,9 +20,13 @@ public abstract class GedcomElement
     /// <remarks>
     /// <para>
     /// A write sorts the children of a parent by this number, with those that have none at the end. The places that the
-    /// elements of one list then hold are filled in list order. So a list can be reordered or inserted into without setting
-    /// any number: a new element is written next to the one that follows it in the list, and after all numbered children
-    /// when no numbered element follows it. A write never changes the numbers.
+    /// elements of one list then hold are filled in list order. So a list is always written in its own order, also after a
+    /// reorder or an insert, without setting any number. A write never changes the numbers.
+    /// </para>
+    /// <para>
+    /// In a list that was read and not reordered, a new element without a number is written directly before the numbered
+    /// element that follows it, or after all numbered children when none follows. In a reordered list, other children of the
+    /// parent can stand between the two.
     /// </para>
     /// <para>
     /// <see cref="Extensions"/> and <see cref="GedcomDocument.ExtensionRecords"/> are the exception: they are written by

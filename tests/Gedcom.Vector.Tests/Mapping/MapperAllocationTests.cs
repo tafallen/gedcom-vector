@@ -1,4 +1,6 @@
+using Gedcom.Vector.Model;
 using Gedcom.Vector.Parsing;
+using Gedcom.Vector.Parsing.Mapping;
 using Xunit;
 
 namespace Gedcom.Vector.Tests.Mapping;
@@ -46,6 +48,23 @@ public class MapperAllocationTests
         // typed model this shape fills (about 1.4 KB per INDI, about 0.7 KB per FAM).
         // Raise it only for model members a later task adds on purpose, with the new measurement.
         Assert.InRange(mapped - raw, long.MinValue, 8_612_000);
+    }
+
+    [Fact]
+    public void LookingForMisplacedMediaValuesAllocatesNothing()
+    {
+        var record = GedcomStructure.ParseGedcomText("0 @M1@ OBJE\n1 FILE a.jpg\n2 FORM jpg\n2 TITL Photo\n1 NOTE n\n",GedcomSpecVersion.Gedcom551);
+        Assert.False(MisplacedMedia.FindInRecord(record, GedcomVersions.V551).Any);
+        Assert.False(MisplacedMedia.FindInLink(record, GedcomVersions.V551).Any);
+
+        var before = GC.GetAllocatedBytesForCurrentThread();
+        for (var i = 0; i < 1000; i++)
+        {
+            MisplacedMedia.FindInRecord(record, GedcomVersions.V551);
+            MisplacedMedia.FindInLink(record, GedcomVersions.V551);
+        }
+
+        Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
     }
 
     // The ParserBenchmarks workload: 4,000 INDI with NAME (GIVN, SURN), SEX, BIRT (DATE, PLAC) and one FAMS or FAMC,

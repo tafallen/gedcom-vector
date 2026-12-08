@@ -153,23 +153,26 @@ public class OneDotXRegressionTests
         }
     }
 
-    // GEDCOM 5.5 puts TITL and FORM beside FILE; 5.5.1 puts them under it. 1.x read both as the title and format.
+    // GEDCOM 5.5 and the 1.x writer put TITL and FORM beside FILE; 5.5.1 puts them under it, and so does the 2.0 writer.
     [Fact]
-    public void MediaTitleAndFormBesideTheFileAreKeptAsExtensions()
+    public void MediaTitleAndFormBesideTheFileAreReadAsTheFilesOwn()
     {
         const string body = "0 @M1@ OBJE\n1 TITL Photo\n2 CONC graph\n1 FILE photo.jpg\n1 FORM JPG\n";
 
-        foreach (var document in ParseAndReread(body, body.Replace("\n2 CONC ", "", StringComparison.Ordinal)))
+        var documents = ParseAndReread(body, "0 @M1@ OBJE\n1 FILE photo.jpg\n2 FORM JPG\n2 TITL Photograph\n");
+        foreach (var document in documents)
         {
             var media = Assert.Single(document.Multimedia);
             var file = Assert.Single(media.Files);
-            Assert.Equal(("photo.jpg", null, null), (file.Path, file.Title, file.Format));
-            Assert.Equal([("TITL", "Photograph"), ("FORM", "JPG")], media.Extensions.Select(e => (e.Structure.Tag, e.Structure.Value)));
-            AssertDiagnostics(
-                document,
-                (GedcomDiagnosticCode.UnmodelledStandardTag, GedcomDiagnosticSeverity.Info, "OBJE.TITL"),
-                (GedcomDiagnosticCode.UnmodelledStandardTag, GedcomDiagnosticSeverity.Info, "OBJE.FORM"));
+            Assert.Equal(("photo.jpg", "Photograph", "JPG"), (file.Path, file.Title, file.Format));
+            Assert.Empty(media.Extensions);
         }
+
+        AssertDiagnostics(
+            documents[0],
+            (GedcomDiagnosticCode.MisplacedMediaValue, GedcomDiagnosticSeverity.Info, "OBJE.TITL"),
+            (GedcomDiagnosticCode.MisplacedMediaValue, GedcomDiagnosticSeverity.Info, "OBJE.FORM"));
+        Assert.Empty(documents[1].Diagnostics);
     }
 
     // A continuation belongs one level below its line. 1.x joined one at the same level to the line before it ("Boston, USA");

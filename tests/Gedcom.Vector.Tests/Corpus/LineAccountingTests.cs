@@ -44,6 +44,22 @@ public class LineAccountingTests
         }
     }
 
+    // A FORM or TITL beside the one FILE is moved into the file's model object: the raw lines and the model both hold it.
+    [Theory]
+    [InlineData("5.5.1", "0 @I1@ INDI\n1 OBJE\n2 FORM jpg\n3 MEDI photo\n2 FILE a.jpg\n2 TITL Photo\n")]
+    [InlineData("5.5.1", "0 @M1@ OBJE\n1 FORM jpg\n2 TYPE photo\n1 TITL Pho\n2 CONC to\n1 FILE a.jpg\n")]
+    [InlineData("7.0", "0 @M1@ OBJE\n1 FORM jpg\n1 TITL Photo\n2 CONT two\n1 FILE a.jpg\n")]
+    [InlineData("7.0", "0 @M1@ OBJE\n1 FORM jpg\n1 TITL Photo\n1 FILE a.jpg\n1 FILE b.jpg\n")]
+    public void AccountsForMisplacedMediaLines(string version, string body)
+    {
+        var bytes = Encoding.UTF8.GetBytes("0 HEAD\n1 GEDC\n2 VERS " + version + "\n" + body + "0 TRLR\n");
+
+        var report = Check("misplaced media", bytes, failOnError: true);
+        Assert.True(report.Problems.Count == 0, report.Describe());
+        using var stream = new MemoryStream(bytes, writable: false);
+        ModelAssert.FullyAccounted(GedcomDocumentReader.Read(stream, new GedcomReadOptions { RecordLineAccounting = true }));
+    }
+
     [SkippableFact]
     public void AccountsForEveryPrivateCorpusLine()
     {

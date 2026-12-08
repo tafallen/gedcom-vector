@@ -8,7 +8,7 @@ namespace Gedcom.Vector.Parsing.Mapping;
 /// </summary>
 internal static class MultimediaMaps
 {
-    /// <summary>The children of <c>OBJE</c>: the 7.0 <c>RESN</c>, the files, citations, then the shared record rules.</summary>
+    /// <summary>The children of <c>OBJE</c>: the 7.0 <c>RESN</c>, the files, citations, then the shared record rules. A <c>FORM</c> or <c>TITL</c> beside the one file is read as the file's (<see cref="MisplacedMedia"/>).</summary>
     internal static readonly StructureMap<MultimediaRecord> MultimediaMap = new StructureMap<MultimediaRecord>("record-OBJE")
         .Add("RESN", "RESN", GedcomVersions.V70, static (multimedia, child, scope) =>
         {
@@ -22,5 +22,7 @@ internal static class MultimediaMaps
             multimedia.Files.Add(scope.Context.Element(child, scope, new MultimediaFile { Path = child.Value }, NoteCitationMediaMaps.FileMap)),
             write: static (multimedia, scope) => scope.Elements(multimedia.FilesOrNull, NoteCitationMediaMaps.FileMap, static file => file.Path))
         .AddCitations()
-        .AddRecordRules("record-OBJE");
+        .AddRecordRules("record-OBJE")
+        .MoveMisplaced(MisplacedMedia.FindInRecord, static (multimedia, record, misplaced, context) =>
+            MisplacedMedia.MapInto(multimedia.Files[0], record, misplaced, context));
 }

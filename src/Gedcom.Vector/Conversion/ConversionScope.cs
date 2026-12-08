@@ -1,6 +1,8 @@
 using System.Globalization;
 using Gedcom.Vector.Diagnostics;
 using Gedcom.Vector.Model;
+using Gedcom.Vector.Parsing;
+using Gedcom.Vector.Parsing.Mapping;
 
 namespace Gedcom.Vector.Conversion;
 
@@ -34,6 +36,9 @@ internal sealed class ConversionSession
     public DowngradeStrategy Strategy { get; }
 
     public ConversionReport Report { get; }
+
+    /// <summary>Gets the diagnostics of media lines moved under their file before the rows ran (<see cref="MisplacedMedia"/>).</summary>
+    public DiagnosticBag MovedDiagnostics { get; } = new(new GedcomReadOptions().MaxDiagnostics);
 
     /// <summary>
     /// Marks <paramref name="node"/> as a structure the source version already held as an extension (no source rule, or

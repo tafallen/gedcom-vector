@@ -53,8 +53,9 @@ public sealed class ConversionReport
     public IReadOnlyList<ConversionEntry> Entries => _entries;
 
     /// <summary>
-    /// Gets the diagnostics raised by the conversion's internal write and read of the source and by the mapping of the
-    /// converted structures, in that order; the internal write's <see cref="GedcomDiagnosticCode.HeaderValueRewritten"/>
+    /// Gets the diagnostics raised by the conversion's internal write and read of the source, by moving misplaced media
+    /// values (<see cref="GedcomDiagnosticCode.MisplacedMediaValue"/>) and by the mapping of the converted structures, in
+    /// that order; the internal write's <see cref="GedcomDiagnosticCode.HeaderValueRewritten"/>
     /// is left out, since it is not a conversion.
     /// </summary>
     public IReadOnlyList<GedcomDiagnostic> Diagnostics => _diagnostics;

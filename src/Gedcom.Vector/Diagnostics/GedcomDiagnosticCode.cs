@@ -123,6 +123,12 @@ public enum GedcomDiagnosticCode
     DateNotSortable = 3015,
 
     /// <summary>
+    /// A <c>FORM</c> or <c>TITL</c> stands beside the one <c>FILE</c> of an <c>OBJE</c> instead of under it, as GEDCOM 5.5
+    /// and version 1.x of this library wrote it; it was read as the file's own, and is written under the file (Info).
+    /// </summary>
+    MisplacedMediaValue = 3016,
+
+    /// <summary>
     /// The writer added or changed a required header line (<c>GEDC.VERS</c>, the 5.5.1 <c>GEDC.FORM</c> or <c>CHAR</c>) so
     /// that it names the written version and encoding (Info).
     /// </summary>

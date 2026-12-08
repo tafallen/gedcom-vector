@@ -303,6 +303,8 @@ internal sealed class StructureMap<T> : StructureMap
     private FrozenDictionary<string, ChildRule<T>[]>? _byTag;
     private WritePlan[] _writePlans = [];
     private WriteCheck<T>? _writeCheck;
+    private Func<GedcomStructure, GedcomVersions, MisplacedChildren>? _findMisplaced;
+    private Action<T, GedcomStructure, MisplacedChildren, MapContext>? _mapMisplaced;
 
     /// <summary>Creates an empty map serving <paramref name="servedTypeIds"/>.</summary>
     public StructureMap(params string[] servedTypeIds)
@@ -444,6 +446,33 @@ internal sealed class StructureMap<T> : StructureMap
         return this;
     }
 
+    /// <summary>
+    /// Sets how <see cref="MapChildren"/> reads children without a rule that belong under one of their siblings. They are
+    /// not rules: nothing is written for them and the spec coverage tests do not see them. At most one per map.
+    /// </summary>
+    /// <param name="find">Finds them in a structure, for the read's version; a static method that allocates nothing.</param>
+    /// <param name="map">
+    /// Reads those found into the target, once every other child is mapped; it records each in the accounting.
+    /// <see cref="GedcomDiagnosticCode.MisplacedMediaValue"/> is raised for each at its place among the other children.
+    /// </param>
+    /// <returns>This map.</returns>
+    /// <exception cref="InvalidOperationException">The map already has this set, is a parts map, or has been used.</exception>
+    public StructureMap<T> MoveMisplaced(
+        Func<GedcomStructure, GedcomVersions, MisplacedChildren> find,
+        Action<T, GedcomStructure, MisplacedChildren, MapContext> map)
+    {
+        ArgumentNullException.ThrowIfNull(find);
+        ArgumentNullException.ThrowIfNull(map);
+        if (PartsModel || _findMisplaced is not null || Volatile.Read(ref _byTag) is not null)
+        {
+            throw new InvalidOperationException("Misplaced children belong to an element map, set once per map, before the map is used.");
+        }
+
+        _findMisplaced = find;
+        _mapMisplaced = map;
+        return this;
+    }
+
     /// <inheritdoc/>
     public override ChildRule? FindRule(string tag, GedcomVersions version, string parentTypeId) => Find(tag, version, parentTypeId);
 
@@ -574,7 +603,8 @@ internal sealed class StructureMap<T> : StructureMap
     /// <see cref="ChildRule.Single"/> child (<see cref="GedcomDiagnosticCode.CardinalityExceeded"/>; a rule that
     /// <see cref="ChildRule.OverflowsToList"/> maps it with <see cref="GedcomDiagnosticCode.RepeatedBeyondCardinality"/>), a payload of the
     /// wrong shape (<see cref="GedcomDiagnosticCode.InvalidPayload"/>) and an xref the rule does not take. Every other
-    /// child goes to its rule's delegate.
+    /// child goes to its rule's delegate. Children that <see cref="MoveMisplaced"/> finds are read into a sibling's model
+    /// object instead.
     /// </summary>
     /// <param name="target">The model object being filled.</param>
     /// <param name="structure">The structure whose children are mapped; it is not recorded here.</param>
@@ -591,10 +621,41 @@ internal sealed class StructureMap<T> : StructureMap
 
         var count = _rules.Count;
         Span<bool> used = count <= MaxStackRules ? stackalloc bool[count] : new bool[count];
+        if (_findMisplaced is { } find && find(structure, context.Versions) is { Any: true } misplaced)
+        {
+            MapAroundMisplaced(target, structure, misplaced, typeId, context, keepExtension, used);
+            return;
+        }
+
         for (var i = 0; i < children.Length; i++)
         {
             MapChild(target, children[i], i, typeId, context, keepExtension, used);
         }
+    }
+
+    // MapChildren for a structure with misplaced children: they are read last, when the sibling they belong to is mapped.
+    private void MapAroundMisplaced(
+        T target,
+        GedcomStructure structure,
+        MisplacedChildren misplaced,
+        string typeId,
+        MapContext context,
+        Action<T, GedcomExtension> keepExtension,
+        Span<bool> used)
+    {
+        var children = structure.ChildSpan;
+        for (var i = 0; i < children.Length; i++)
+        {
+            if (misplaced.Contains(i))
+            {
+                context.Report(GedcomDiagnosticCode.MisplacedMediaValue, children[i]);
+                continue;
+            }
+
+            MapChild(target, children[i], i, typeId, context, keepExtension, used);
+        }
+
+        _mapMisplaced!(target, structure, misplaced, context);
     }
 
     /// <summary>

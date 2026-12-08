@@ -198,6 +198,7 @@ internal static class NoteCitationMediaMaps
     /// The children of a multimedia link, <c>OBJE</c>: the 7.0 <c>CROP</c>, <c>TITL</c>, and the 5.5.1 embedded form's
     /// <c>FILE</c>. <see cref="MultimediaLink.Embedded"/> is created before the children are read when the link is in
     /// the embedded form, so its <c>TITL</c> is the embedded title whether it comes before or after the files.
+    /// A <c>FORM</c> beside the one file is read as the file's (<see cref="MisplacedMedia"/>).
     /// </summary>
     internal static readonly StructureMap<MultimediaLink> MediaLinkMap = new StructureMap<MultimediaLink>("OBJE")
         .Add("CROP", "CROP", GedcomVersions.V70, static (link, child, scope) =>
@@ -223,7 +224,9 @@ internal static class NoteCitationMediaMaps
         .Add("FILE", "FILE", GedcomVersions.V551, static (link, child, scope) =>
             (link.Embedded ??= new EmbeddedMultimedia()).Files.Add(
                 scope.Context.Element(child, scope, new MultimediaFile { Path = child.Value }, FileMap)),
-            write: static (link, scope) => scope.Elements(link.Embedded?.FilesOrNull, FileMap, static file => file.Path));
+            write: static (link, scope) => scope.Elements(link.Embedded?.FilesOrNull, FileMap, static file => file.Path))
+        .MoveMisplaced(MisplacedMedia.FindInLink, static (link, structure, misplaced, context) =>
+            MisplacedMedia.MapInto(link.Embedded!.Files[0], structure, misplaced, context));
 
     /// <summary>
     /// Adds the note rules to <paramref name="map"/>: the 7.0 text <c>NOTE</c> and pointer <c>SNOTE</c>, and the 5.5.1
@@ -399,7 +402,7 @@ internal static class NoteCitationMediaMaps
     // FORM is one scalar: its payload, plus the medium from MEDI (with its PHRASE) or the 5.5.1 TYPE. A FORM giving the
     // medium twice (TYPE and MEDI) would overwrite one with the other, so it is kept whole like any other unexpected
     // substructure (Ruling 3).
-    private static void MapFileFormat(MultimediaFile file, GedcomStructure child, MapScope scope)
+    internal static void MapFileFormat(MultimediaFile file, GedcomStructure child, MapScope scope)
     {
         if (GivesTheMediumTwice(child))
         {
@@ -457,6 +460,10 @@ internal static class NoteCitationMediaMaps
         var leaf = line.Leaf(mediumTag, medium.Raw);
         CommonMaps.WritePhrase(scope, leaf, file.MediumPhrase);
     }
+
+    /// <summary>Returns whether <see cref="MapFileFormat"/> reads all of <paramref name="form"/> rather than keep it whole as an extension.</summary>
+    internal static bool FileHoldsFormat(GedcomStructure form, GedcomVersions versions) =>
+        !GivesTheMediumTwice(form) && MediumPartsMap.AcceptsAsLeaves(form, "FORM", versions);
 
     private static bool GivesTheMediumTwice(GedcomStructure form)
     {

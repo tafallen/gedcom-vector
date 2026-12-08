@@ -42,6 +42,7 @@ public class DiagnosticSeverityTableTests
         [GedcomDiagnosticCode.UnparsedAge] = GedcomDiagnosticSeverity.Warning,
         [GedcomDiagnosticCode.ValueNotValidHere] = GedcomDiagnosticSeverity.Warning,
         [GedcomDiagnosticCode.DateNotSortable] = GedcomDiagnosticSeverity.Info,
+        [GedcomDiagnosticCode.MisplacedMediaValue] = GedcomDiagnosticSeverity.Info,
         [GedcomDiagnosticCode.HeaderValueRewritten] = GedcomDiagnosticSeverity.Info,
         [GedcomDiagnosticCode.NotWrittenInVersion] = GedcomDiagnosticSeverity.Warning,
         [GedcomDiagnosticCode.PointerFlagOnText] = GedcomDiagnosticSeverity.Warning,

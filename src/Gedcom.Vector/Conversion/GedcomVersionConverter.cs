@@ -131,6 +131,8 @@ public static class GedcomVersionConverter
         {
             Visit(session, record, ancestors, "", versions, path, DiagnosticArguments.SafeXref(record.Xref));
         }
+
+        session.Report.AddDiagnostics(session.MovedDiagnostics.Items);
     }
 
     private static void Visit(
@@ -155,6 +157,12 @@ public static class GedcomVersionConverter
         // A row converts from the other version: converting to the source's own version applies none, so it copies.
         var converting = session.Source != session.Target;
         path.Add(node.Tag);
+        if (converting)
+        {
+            // Before the rows, so that a moved FORM is converted as the file's. A copy leaves it to the mapping below.
+            MisplacedMedia.MoveRaw(node, rule.TypeId, versions, path, recordXref, session.MovedDiagnostics);
+        }
+
         if (converting && ConversionTable.TryGetRow(rule.TypeId, session.Target, beforeChildren: true, out var before))
         {
             var scope = new ConversionScope(session, node, parent, ancestors, rule.TypeId, parentTypeId, recordXref, ConversionSession.PathOf(path));

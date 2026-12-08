@@ -43,6 +43,22 @@ public class RestrictionLiftTests
         Assert.True(result.Report.Diagnostics.Count == 0, string.Join(", ", result.Report.Diagnostics.Select(d => d.Code + " " + d.TagPath)));
     }
 
+    [Fact]
+    public void ARestrictionCoversOnlyItsOwnStructure()
+    {
+        var (output, _) = Convert(
+            Head551 + Submitter
+                + "0 @I1@ INDI\n1 BIRT\n2 RESN privacy\n2 OBJE\n3 FILE a.jpg\n1 DEAT\n2 OBJE\n3 FILE b.jpg\n"
+                + "0 @I2@ INDI\n1 OBJE\n2 FILE c.jpg\n1 RESN locked\n1 OBJE\n2 FILE d.jpg\n0 @I3@ INDI\n1 BIRT\n2 OBJE\n3 FILE e.jpg\n0 TRLR\n",
+            GedcomSpecVersion.Gedcom70);
+
+        Assert.Contains(
+            "0 @O1@ OBJE\n1 RESN PRIVACY\n1 FILE a.jpg\n0 @O2@ OBJE\n1 FILE b.jpg\n0 @O3@ OBJE\n1 RESN LOCKED\n1 FILE c.jpg\n"
+                + "0 @O4@ OBJE\n1 RESN LOCKED\n1 FILE d.jpg\n0 @O5@ OBJE\n1 FILE e.jpg\n",
+            output,
+            StringComparison.Ordinal);
+    }
+
     // A 7.0 SOUR record has no RESN, so the inline citation stays inline under its restriction; 7.0 cannot hold it there,
     // so the sweep reports it dropped rather than moving it out of the restriction.
     [Fact]

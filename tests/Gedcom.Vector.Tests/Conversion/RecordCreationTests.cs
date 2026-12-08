@@ -33,6 +33,31 @@ public class RecordCreationTests
     }
 
     [Fact]
+    public void CreatingManyRecordsTakesLinearTime()
+    {
+        // One person with 100,000 embedded media links, in a document that uses @O2@ already.
+        const int count = 100_000;
+        var person = new GedcomStructure { Tag = "INDI", Xref = "@I1@" };
+        for (var i = 0; i < count; i++)
+        {
+            person.Children.Add(new GedcomStructure { Tag = "OBJE" });
+        }
+
+        var report = new ConversionReport(GedcomSpecVersion.Gedcom551, GedcomSpecVersion.Gedcom70);
+        var session = new ConversionSession([person, new GedcomStructure { Tag = "OBJE", Xref = "@O2@" }], report.From, report.To, default, report);
+        foreach (var link in person.Children)
+        {
+            NoteSourceMediaRows.EmbeddedMediaToRecord(new ConversionScope(session, link, person, [person], "OBJE", "record-INDI", "@I1@", "INDI.OBJE"), link);
+        }
+
+        Assert.Equal(["@O1@", "@O3@", "@O4@"], person.Children.Take(3).Select(c => c.Value));
+        Assert.Equal($"@O{count + 1}@", person.Children[^1].Value);
+        Assert.Equal(count + 1, session.XrefProbes);
+        Assert.Equal(1, session.RestrictionSearches);
+        Assert.Equal("@S1@", session.NewXref('S'));
+    }
+
+    [Fact]
     public void NestedInlineFormsCreateEachRecordOnce()
     {
         // The nesting 5.5.1 models: an embedded OBJE and an inline NOTE inside an inline SOUR inside a BIRT.

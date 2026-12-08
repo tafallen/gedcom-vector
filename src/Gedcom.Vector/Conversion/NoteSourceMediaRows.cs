@@ -231,7 +231,7 @@ internal static class NoteSourceMediaRows
     private static bool CanLift(ConversionScope scope, string recordTypeId, out string? restriction)
     {
         restriction = null;
-        var nearest = NearestRestriction(scope);
+        var nearest = scope.NearestRestriction();
         if (nearest is null)
         {
             return true;
@@ -244,20 +244,6 @@ internal static class NoteSourceMediaRows
 
         restriction = scope.Target == GedcomSpecVersion.Gedcom70 ? EnumRows.RestrictionSpelling70(nearest) : Restriction551(nearest);
         return restriction is not null;
-    }
-
-    // The payload of the nearest non-empty RESN on the structure's ancestors, from its parent up to its record.
-    private static string? NearestRestriction(ConversionScope scope)
-    {
-        for (var i = scope.Ancestors.Count - 1; i >= 0; i--)
-        {
-            if (scope.Ancestors[i].Children.Find(static c => c.Tag == "RESN" && !string.IsNullOrEmpty(c.Value)) is { } resn)
-            {
-                return resn.Value;
-            }
-        }
-
-        return null;
     }
 
     // 5.5.1 holds one restriction word: a single known word in lower case, else none (the row then does not lift). No

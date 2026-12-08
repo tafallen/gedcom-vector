@@ -13,6 +13,10 @@ namespace Gedcom.Vector.Conversion;
 internal sealed class ConversionSession
 {
     private readonly HashSet<GedcomStructure> _sourceExtensions = new(ReferenceEqualityComparer.Instance);
+    private readonly Dictionary<char, int> _nextNumber = [];
+
+    // By depth, the ancestor last searched for a RESN and the payload found.
+    private readonly List<(GedcomStructure Ancestor, string? Restriction)> _restrictions = [];
     private HashSet<string>? _xrefs;
 
     public ConversionSession(List<GedcomStructure> records, GedcomSpecVersion source, GedcomSpecVersion target, DowngradeStrategy strategy, ConversionReport report)
@@ -73,18 +77,53 @@ internal sealed class ConversionSession
         Report.Add(new ConversionEntry(recordXref, tagPath, code, message, action));
     }
 
+    /// <summary>Gets how many xrefs <see cref="NewXref"/> tried (a test counter).</summary>
+    internal int XrefProbes { get; private set; }
+
     /// <summary>Returns the smallest unused <c>@{prefix}{n}@</c>, n from 1, and marks it used (Ruling 8).</summary>
     public string NewXref(char prefix)
     {
+        // Xrefs are never given back, so every number below the next one stays used.
         var xrefs = UsedXrefs;
-        for (var n = 1; ; n++)
+        for (var n = _nextNumber.GetValueOrDefault(prefix, 1); ; n++)
         {
             var xref = "@" + prefix + n.ToString(CultureInfo.InvariantCulture) + "@";
+            XrefProbes++;
             if (xrefs.Add(xref))
             {
+                _nextNumber[prefix] = n + 1;
                 return xref;
             }
         }
+    }
+
+    /// <summary>Gets how many structures <see cref="NearestRestriction"/> searched (a test counter).</summary>
+    internal int RestrictionSearches { get; private set; }
+
+    /// <summary>
+    /// Returns the payload of the nearest non-empty <c>RESN</c> under <paramref name="ancestors"/>, from the last one up, or
+    /// null. An ancestor is searched once while the walk is inside it, so that any number of siblings can ask. The payload
+    /// may be in either version's spelling.
+    /// </summary>
+    public string? NearestRestriction(IReadOnlyList<GedcomStructure> ancestors)
+    {
+        ArgumentNullException.ThrowIfNull(ancestors);
+        string? nearest = null;
+        for (var i = 0; i < ancestors.Count; i++)
+        {
+            if (i == _restrictions.Count)
+            {
+                _restrictions.Add((ancestors[i], FindRestriction(ancestors[i])));
+            }
+            else if (!ReferenceEquals(_restrictions[i].Ancestor, ancestors[i]))
+            {
+                _restrictions[i] = (ancestors[i], FindRestriction(ancestors[i]));
+            }
+
+            nearest = _restrictions[i].Restriction ?? nearest;
+        }
+
+        return nearest;
     }
 
     /// <summary>Adds <paramref name="record"/> to the records, ahead of a trailing <c>TRLR</c>, and marks its xref used.</summary>
@@ -109,6 +148,20 @@ internal sealed class ConversionSession
         }
 
         return string.Join('.', safe);
+    }
+
+    private string? FindRestriction(GedcomStructure structure)
+    {
+        RestrictionSearches++;
+        foreach (var child in structure.ChildSpan)
+        {
+            if (child.Tag == "RESN" && !string.IsNullOrEmpty(child.Value))
+            {
+                return child.Value;
+            }
+        }
+
+        return null;
     }
 
     private static HashSet<string> CollectXrefs(List<GedcomStructure> records)
@@ -310,6 +363,9 @@ internal sealed class ConversionScope
     /// pointed to (Ruling 8).
     /// </summary>
     public string NewXref(char prefix) => _session.NewXref(prefix);
+
+    /// <summary>Returns the payload of the nearest non-empty <c>RESN</c> on the structure's ancestors, from its parent up to its record, or null.</summary>
+    public string? NearestRestriction() => _session.NearestRestriction(Ancestors);
 
     /// <summary>Adds a level-0 record in the target version's form, ahead of the trailer.</summary>
     public void AddRecord(GedcomStructure record) => _session.AddRecord(record);

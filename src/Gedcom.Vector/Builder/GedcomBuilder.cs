@@ -24,8 +24,6 @@ namespace Gedcom.Vector.Builder;
 /// </remarks>
 public sealed class GedcomBuilder
 {
-    private const string VoidPointer = "@VOID@";
-
     private readonly GedcomSpecVersion _version;
     private readonly HashSet<string> _xrefs = new(StringComparer.Ordinal);
     private readonly List<IndividualBuilder> _individuals = [];
@@ -173,7 +171,7 @@ public sealed class GedcomBuilder
     internal static string? NullIfBlank(string? text) => string.IsNullOrWhiteSpace(text) ? null : text;
 
     /// <summary>Returns whether <paramref name="xref"/> is <c>@VOID@</c>, the pointer to no record.</summary>
-    internal static bool IsVoid(string xref) => xref == VoidPointer;
+    internal static bool IsVoid(string xref) => xref == GedcomValueCodec.VoidPointer;
 
     /// <summary>Throws when <paramref name="xref"/> is not null and is malformed. The message never shows the value, which could be anything.</summary>
     /// <exception cref="ArgumentException"><paramref name="xref"/> is malformed.</exception>
@@ -213,14 +211,19 @@ public sealed class GedcomBuilder
 
     private bool IsWellFormed(string xref)
     {
+        if (_version == GedcomSpecVersion.Gedcom70)
+        {
+            return GedcomValueCodec.IsXref70(xref);
+        }
+
         if (!GedcomValueCodec.IsPointer(xref))
         {
             return false;
         }
 
-        foreach (var c in xref.AsSpan(1, xref.Length - 2))
+        foreach (var c in xref)
         {
-            if (_version == GedcomSpecVersion.Gedcom70 ? !(char.IsAsciiLetterUpper(c) || char.IsAsciiDigit(c) || c == '_') : char.IsControl(c))
+            if (char.IsControl(c))
             {
                 return false;
             }

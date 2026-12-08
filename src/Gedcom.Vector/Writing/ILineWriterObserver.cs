@@ -15,4 +15,8 @@ internal interface ILineWriterObserver
     /// <summary>A structure has its pointer flag set on a value that is not pointer-shaped; it is written as text.</summary>
     /// <param name="structure">The structure.</param>
     void PointerFlagOnText(GedcomStructure structure);
+
+    /// <summary>The xref or the pointer of a structure written in 7.0 is one that 7.0 does not allow; it is written unchanged.</summary>
+    /// <param name="structure">The structure.</param>
+    void InvalidXref(GedcomStructure structure);
 }

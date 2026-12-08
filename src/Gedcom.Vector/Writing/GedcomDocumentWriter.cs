@@ -73,6 +73,7 @@ internal static class GedcomDocumentWriter
     /// <param name="document">The document.</param>
     /// <param name="options">The options, or null for the defaults.</param>
     /// <param name="result">The diagnostics of the write and the conversion's report when the document was converted.</param>
+    /// <param name="checkXrefs">Whether a 7.0 write reports xrefs that 7.0 does not allow (<see cref="Diagnostics.GedcomDiagnosticCode.InvalidXref"/>).</param>
     /// <returns>The GEDCOM text.</returns>
     /// <exception cref="ArgumentException">UTF-16 is asked for with GEDCOM 7.0 (parameter <c>options</c>).</exception>
     /// <exception cref="ArgumentOutOfRangeException">
@@ -82,13 +83,13 @@ internal static class GedcomDocumentWriter
     /// <see cref="GedcomWriteOptions.MaxLineLength"/> that is neither 0 nor at least 32 (parameter <c>options</c>).
     /// </exception>
     /// <exception cref="InvalidOperationException">A structure cannot be written as GEDCOM text (Ruling 9).</exception>
-    public static string WriteToString(GedcomDocument document, GedcomWriteOptions? options, out GedcomWriteResult result)
+    public static string WriteToString(GedcomDocument document, GedcomWriteOptions? options, out GedcomWriteResult result, bool checkXrefs = true)
     {
         ArgumentNullException.ThrowIfNull(document);
         options ??= DefaultOptions;
         var version = Validate(document, options);
         var report = ConvertIfNeeded(ref document, options);
-        using var context = new WriteContext(version, options);
+        using var context = new WriteContext(version, options, checkXrefs);
         var headerFirst = HeaderFirst(version);
         Fill(document, context, headerFirst);
         var text = headerFirst

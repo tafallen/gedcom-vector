@@ -18,6 +18,10 @@ public class GedcomLineWriterTests
         public void LineLengthExceeded(GedcomStructure? structure) => LengthExceeded++;
 
         public void PointerFlagOnText(GedcomStructure structure) => PointerFlags++;
+
+        public void InvalidXref(GedcomStructure structure)
+        {
+        }
     }
 
     private static string Write(

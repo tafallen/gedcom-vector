@@ -3,6 +3,9 @@ namespace Gedcom.Vector.Parsing;
 /// <summary>Recognises and converts raw GEDCOM line values.</summary>
 internal static class GedcomValueCodec
 {
+    /// <summary>The 7.0 pointer to no record.</summary>
+    public const string VoidPointer = "@VOID@";
+
     /// <summary>
     /// True when <paramref name="raw"/> is a pointer such as <c>@I1@</c> or <c>@VOID@</c>: it starts and ends with
     /// <c>@</c>, is at least 3 characters, its second character is neither <c>@</c> nor <c>#</c>, and it contains no
@@ -25,6 +28,34 @@ internal static class GedcomValueCodec
 
         return true;
     }
+
+    /// <summary>
+    /// True when GEDCOM 7.0 allows <paramref name="xref"/> as a pointer: only <c>A</c> to <c>Z</c>, digits and <c>_</c>, and
+    /// at least one of them, between <c>@</c> signs. Such a value is always <see cref="IsPointer"/>.
+    /// </summary>
+    public static bool IsXref70(ReadOnlySpan<char> xref)
+    {
+        if (xref.Length < 3 || xref[0] != '@' || xref[^1] != '@')
+        {
+            return false;
+        }
+
+        foreach (var c in xref[1..^1])
+        {
+            if (!IsXrefCharacter70(c))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /// <summary>True when GEDCOM 7.0 allows <paramref name="xref"/> as the xref of a record: <see cref="IsXref70"/>, and not <c>@VOID@</c>.</summary>
+    public static bool IsRecordXref70(string xref) => IsXref70(xref) && xref != VoidPointer;
+
+    /// <summary>True when GEDCOM 7.0 allows <paramref name="c"/> between the <c>@</c> signs of an xref.</summary>
+    public static bool IsXrefCharacter70(char c) => char.IsAsciiLetterUpper(c) || char.IsAsciiDigit(c) || c == '_';
 
     /// <summary>
     /// Removes the escape from a raw value: a value starting with <c>@@</c> loses its first <c>@</c>. Nothing else is

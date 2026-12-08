@@ -147,17 +147,31 @@ internal sealed class GedcomLineWriter : IDisposable
                     "The structure at " + new StructurePathFinder(structure).Find(node) + " cannot be written as GEDCOM text: its level is above 999, its xref is empty or does not start with @, its tag starts with @ without an xref, or its tag or xref has a space or a line break.");
             }
 
-            var isPointer = node.ValueIsPointer;
-            if (isPointer && node.Value is { Length: > 0 } value && !GedcomValueCodec.IsPointer(value))
+            if (node.Xref is { } xref && _version == GedcomSpecVersion.Gedcom70 && !GedcomValueCodec.IsRecordXref70(xref))
             {
-                if (_observer is null)
+                _observer?.InvalidXref(node);
+            }
+
+            var isPointer = node.ValueIsPointer;
+            if (isPointer && node.Value is { Length: > 0 } value && !GedcomValueCodec.IsXref70(value))
+            {
+                if (GedcomValueCodec.IsPointer(value))
+                {
+                    if (_version == GedcomSpecVersion.Gedcom70)
+                    {
+                        _observer?.InvalidXref(node);
+                    }
+                }
+                else if (_observer is null)
                 {
                     throw new InvalidOperationException(
                         "The structure at " + new StructurePathFinder(structure).Find(node) + " has its pointer flag set, but its value is not a pointer.");
                 }
-
-                _observer.PointerFlagOnText(node);
-                isPointer = false;
+                else
+                {
+                    _observer.PointerFlagOnText(node);
+                    isPointer = false;
+                }
             }
 
             _structure = node;

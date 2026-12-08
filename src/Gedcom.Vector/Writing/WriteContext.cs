@@ -11,8 +11,8 @@ namespace Gedcom.Vector.Writing;
 /// The state of one document write shared by every <see cref="ChildWriter{T}"/>: the version and options, the line
 /// writers (the body, and the header written last into its own buffer), the diagnostics with the current record xref
 /// and tag path, one pooled queue per level, and the extension URIs written so far. As the line writers' observer it
-/// raises <see cref="GedcomDiagnosticCode.LineLengthExceeded"/> and <see cref="GedcomDiagnosticCode.PointerFlagOnText"/>
-/// at the current path.
+/// raises <see cref="GedcomDiagnosticCode.LineLengthExceeded"/>, <see cref="GedcomDiagnosticCode.PointerFlagOnText"/> and
+/// <see cref="GedcomDiagnosticCode.InvalidXref"/> at the current path.
 /// </summary>
 internal sealed class WriteContext : ILineWriterObserver, IDisposable
 {
@@ -22,6 +22,7 @@ internal sealed class WriteContext : ILineWriterObserver, IDisposable
     private readonly List<WriteQueue> _queues = [];
     private readonly DiagnosticBag _diagnostics = new(MaxDiagnostics);
     private readonly GedcomLineWriter _body;
+    private readonly bool _checkXrefs;
     private GedcomLineWriter? _head;
     private GedcomLineWriter _writer;
     private Dictionary<string, string>? _uriByTag;
@@ -33,13 +34,17 @@ internal sealed class WriteContext : ILineWriterObserver, IDisposable
     private bool _probeHit;
     private bool _quiet;
 
-    /// <summary>Creates the context of one write in <paramref name="version"/>.</summary>
-    public WriteContext(GedcomSpecVersion version, GedcomWriteOptions options)
+    /// <summary>
+    /// Creates the context of one write in <paramref name="version"/>. With <paramref name="checkXrefs"/> set, a 7.0 write
+    /// raises <see cref="GedcomDiagnosticCode.InvalidXref"/>.
+    /// </summary>
+    public WriteContext(GedcomSpecVersion version, GedcomWriteOptions options, bool checkXrefs = true)
     {
         ArgumentNullException.ThrowIfNull(options);
         Version = version;
         Versions = version == GedcomSpecVersion.Gedcom70 ? GedcomVersions.V70 : GedcomVersions.V551;
         Options = options;
+        _checkXrefs = checkXrefs && version == GedcomSpecVersion.Gedcom70;
         _body = new GedcomLineWriter(version, options.LineEnding, options.MaxLineLength, this);
         _writer = _body;
     }
@@ -256,10 +261,9 @@ internal sealed class WriteContext : ILineWriterObserver, IDisposable
     /// </summary>
     internal void WriteScalar(int level, string tag, ReadOnlySpan<char> value, bool isPointer)
     {
-        if (isPointer && !value.IsEmpty && !GedcomValueCodec.IsPointer(value))
+        if (isPointer && !value.IsEmpty && !GedcomValueCodec.IsXref70(value))
         {
-            Report(GedcomDiagnosticCode.PointerFlagOnText, tag);
-            isPointer = false;
+            isPointer = CheckPointer(value, tag);
         }
 
         _lineTag = tag;
@@ -308,6 +312,15 @@ internal sealed class WriteContext : ILineWriterObserver, IDisposable
     void ILineWriterObserver.PointerFlagOnText(GedcomStructure structure) =>
         ReportInExtension(GedcomDiagnosticCode.PointerFlagOnText, structure);
 
+    /// <inheritdoc/>
+    void ILineWriterObserver.InvalidXref(GedcomStructure structure)
+    {
+        if (_checkXrefs)
+        {
+            ReportInExtension(GedcomDiagnosticCode.InvalidXref, structure);
+        }
+    }
+
     /// <summary>Returns the line writers' chunks to the pool.</summary>
     public void Dispose()
     {
@@ -350,14 +363,36 @@ internal sealed class WriteContext : ILineWriterObserver, IDisposable
                 "A " + (DiagnosticArguments.SafeTag(tag) ?? "?") + " record has an xref that cannot be written as GEDCOM text: it is empty, does not start with @, or has a space or a line break.");
         }
 
-        if (isPointer && !string.IsNullOrEmpty(value) && !GedcomValueCodec.IsPointer(value))
+        if (xref is not null && _checkXrefs && !GedcomValueCodec.IsRecordXref70(xref))
         {
-            Report(GedcomDiagnosticCode.PointerFlagOnText, tag);
-            isPointer = false;
+            Report(GedcomDiagnosticCode.InvalidXref, tag);
+        }
+
+        if (isPointer && !string.IsNullOrEmpty(value) && !GedcomValueCodec.IsXref70(value))
+        {
+            isPointer = CheckPointer(value, tag);
         }
 
         _lineTag = tag;
         _writer.WriteLine(level, xref, tag, value.AsSpan(), isPointer);
+    }
+
+    // Handles a pointer value that is not a valid 7.0 xref, the one check valid pointers pay for. Returns whether it is
+    // written as a pointer: text is not, and is reported; a pointer that only 5.5.1 allows is reported in a 7.0 write.
+    private bool CheckPointer(ReadOnlySpan<char> value, string tag)
+    {
+        if (!GedcomValueCodec.IsPointer(value))
+        {
+            Report(GedcomDiagnosticCode.PointerFlagOnText, tag);
+            return false;
+        }
+
+        if (_checkXrefs)
+        {
+            Report(GedcomDiagnosticCode.InvalidXref, tag);
+        }
+
+        return true;
     }
 
     private void WriteExtension(GedcomStructure structure, int level)

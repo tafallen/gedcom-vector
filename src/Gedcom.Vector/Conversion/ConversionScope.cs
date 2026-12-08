@@ -41,6 +41,12 @@ internal sealed class ConversionSession
     public DiagnosticBag MovedDiagnostics { get; } = new(new GedcomReadOptions().MaxDiagnostics);
 
     /// <summary>
+    /// Gets every xref in use, collected on first use: those on records and (malformed) substructures alike, and every
+    /// pointer payload, so a new xref never resolves a dangling pointer by accident. An xref taken later is added.
+    /// </summary>
+    public HashSet<string> UsedXrefs => _xrefs ??= CollectXrefs(Records);
+
+    /// <summary>
     /// Marks <paramref name="node"/> as a structure the source version already held as an extension (no source rule, or
     /// a payload of the wrong shape): it and its subtree are left as written and the <see cref="LossSweep"/> skips them.
     /// </summary>
@@ -70,7 +76,7 @@ internal sealed class ConversionSession
     /// <summary>Returns the smallest unused <c>@{prefix}{n}@</c>, n from 1, and marks it used (Ruling 8).</summary>
     public string NewXref(char prefix)
     {
-        var xrefs = _xrefs ??= CollectXrefs(Records);
+        var xrefs = UsedXrefs;
         for (var n = 1; ; n++)
         {
             var xref = "@" + prefix + n.ToString(CultureInfo.InvariantCulture) + "@";
@@ -105,8 +111,6 @@ internal sealed class ConversionSession
         return string.Join('.', safe);
     }
 
-    // Every xref in the document, on records and (malformed) substructures alike, and every pointer payload, so a new
-    // record never takes the xref of a dangling pointer and so resolves it by accident.
     private static HashSet<string> CollectXrefs(List<GedcomStructure> records)
     {
         var xrefs = new HashSet<string>(StringComparer.Ordinal);

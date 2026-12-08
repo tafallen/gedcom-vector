@@ -18,12 +18,13 @@ public enum ConversionAction
 
 /// <summary>
 /// One converted or lost structure. It carries the enclosing record's xref, the tag path, the code and a
-/// message built from tags only: never a payload value.
+/// message built from tags only (<see cref="GedcomDiagnosticCode.XrefRenamed"/> also gives the new xref): never a payload
+/// value.
 /// </summary>
-/// <param name="RecordXref">The enclosing level-0 record's xref, filtered for diagnostics; null when it has none or it is unsafe.</param>
+/// <param name="RecordXref">The enclosing level-0 record's xref, as it was before any renaming, filtered for diagnostics; null when it has none or it is unsafe.</param>
 /// <param name="TagPath">The dot path of tags from the level-0 record to the structure (<c>?</c> for an unsafe tag).</param>
 /// <param name="Code">What happened, one of the 5xxx codes.</param>
-/// <param name="Message">The code's message, naming tags only.</param>
+/// <param name="Message">The code's message, naming tags only, or tags and the new xref.</param>
 /// <param name="Action">What was done with the structure.</param>
 public sealed record ConversionEntry(string? RecordXref, string TagPath, GedcomDiagnosticCode Code, string Message, ConversionAction Action);
 

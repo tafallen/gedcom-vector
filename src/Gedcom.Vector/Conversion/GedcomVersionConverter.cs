@@ -12,6 +12,8 @@ namespace Gedcom.Vector.Conversion;
 /// read back as raw structures; each structure the source version models is rewritten in the target's form, what the
 /// target cannot hold is dropped or kept as an extension (<see cref="DowngradeStrategy"/>) and reported, and the result
 /// is mapped into a new document with the target version's rules. The source document is not changed.
+/// Conversion to 7.0 also renames the xrefs that 7.0 does not allow, such as <c>@i-1@</c>, with every pointer to them
+/// (<see cref="GedcomDiagnosticCode.XrefRenamed"/>); all other xrefs stay the same.
 /// </summary>
 public static class GedcomVersionConverter
 {
@@ -57,22 +59,26 @@ public static class GedcomVersionConverter
         var records = ReadRawRecords(document, source, report);
         RestoreCharacterSet(document, records);
         var session = new ConversionSession(records, source, target, strategy, report);
+        var xrefs = source != target && target == GedcomSpecVersion.Gedcom70 ? XrefRows.Find(session) : null;
         ApplyRows(session);
         if (source != target)
         {
             LossSweep.Run(session);
+            xrefs?.Run();
         }
 
         return new ConversionResult(Map(records, target, report), report);
     }
 
     // The document's own-version text, read back without mapping: every level-0 record is kept with its raw tree.
+    // The text is not the caller's, so its xrefs are not checked: 5.5.1 allows them, and writing a 7.0 copy reports them.
     private static List<GedcomStructure> ReadRawRecords(GedcomDocument document, GedcomSpecVersion source, ConversionReport report)
     {
         var text = GedcomDocumentWriter.WriteToString(
             document,
             new GedcomWriteOptions { TargetVersion = source, LineEnding = GedcomLineEnding.Lf, MaxLineLength = source == GedcomSpecVersion.Gedcom551 ? FoldLength551 : 0 },
-            out var written);
+            out var written,
+            checkXrefs: false);
         report.AddDiagnostics(written.Diagnostics);
 
         GedcomReadResult read;

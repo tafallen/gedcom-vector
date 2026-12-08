@@ -51,6 +51,7 @@ Gedcom.Vector.Diagnostics.GedcomDiagnosticCode.PointerFlagOnText = 4003 -> Gedco
 Gedcom.Vector.Diagnostics.GedcomDiagnosticCode.LineLengthExceeded = 4004 -> Gedcom.Vector.Diagnostics.GedcomDiagnosticCode
 Gedcom.Vector.Diagnostics.GedcomDiagnosticCode.ContentNotWritable = 4005 -> Gedcom.Vector.Diagnostics.GedcomDiagnosticCode
 Gedcom.Vector.Diagnostics.GedcomDiagnosticCode.RepeatedHeaderOrTrailer = 4006 -> Gedcom.Vector.Diagnostics.GedcomDiagnosticCode
+Gedcom.Vector.Diagnostics.GedcomDiagnosticCode.InvalidXref = 4007 -> Gedcom.Vector.Diagnostics.GedcomDiagnosticCode
 Gedcom.Vector.Diagnostics.GedcomDiagnosticCode.NotInTargetVersion = 5001 -> Gedcom.Vector.Diagnostics.GedcomDiagnosticCode
 Gedcom.Vector.Diagnostics.GedcomDiagnosticCode.KeptAsExtension = 5002 -> Gedcom.Vector.Diagnostics.GedcomDiagnosticCode
 Gedcom.Vector.Diagnostics.GedcomDiagnosticCode.RecordCreated = 5003 -> Gedcom.Vector.Diagnostics.GedcomDiagnosticCode
@@ -60,6 +61,7 @@ Gedcom.Vector.Diagnostics.GedcomDiagnosticCode.PhraseMerged = 5006 -> Gedcom.Vec
 Gedcom.Vector.Diagnostics.GedcomDiagnosticCode.TagRenamed = 5007 -> Gedcom.Vector.Diagnostics.GedcomDiagnosticCode
 Gedcom.Vector.Diagnostics.GedcomDiagnosticCode.ValueNotConvertible = 5008 -> Gedcom.Vector.Diagnostics.GedcomDiagnosticCode
 Gedcom.Vector.Diagnostics.GedcomDiagnosticCode.VoidPointerDropped = 5009 -> Gedcom.Vector.Diagnostics.GedcomDiagnosticCode
+Gedcom.Vector.Diagnostics.GedcomDiagnosticCode.XrefRenamed = 5010 -> Gedcom.Vector.Diagnostics.GedcomDiagnosticCode
 Gedcom.Vector.Diagnostics.GedcomDiagnosticCode.DiagnosticsTruncated = 9001 -> Gedcom.Vector.Diagnostics.GedcomDiagnosticCode
 Gedcom.Vector.Diagnostics.GedcomDiagnosticSeverity
 Gedcom.Vector.Diagnostics.GedcomDiagnosticSeverity.Error = 2 -> Gedcom.Vector.Diagnostics.GedcomDiagnosticSeverity

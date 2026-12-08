@@ -49,6 +49,7 @@ internal static class DiagnosticMessages
         GedcomDiagnosticCode.LineLengthExceeded => (GedcomDiagnosticSeverity.Info, "A line of " + TagPlaceholder + " could not be folded within the maximum line length and was written longer."),
         GedcomDiagnosticCode.ContentNotWritable => (GedcomDiagnosticSeverity.Warning, "The model member " + TagPlaceholder + " holds content that this GEDCOM version cannot write as it stands; it was not written."),
         GedcomDiagnosticCode.RepeatedHeaderOrTrailer => (GedcomDiagnosticSeverity.Warning, "A repeated " + TagPlaceholder + " was not written; a file holds one header and one trailer."),
+        GedcomDiagnosticCode.InvalidXref => (GedcomDiagnosticSeverity.Warning, "A cross-reference identifier in " + TagPlaceholder + " is not allowed in GEDCOM 7.0; it was written unchanged."),
         GedcomDiagnosticCode.NotInTargetVersion => (GedcomDiagnosticSeverity.Warning, TagPlaceholder + " is not defined here in the target GEDCOM version; it was dropped with its substructures."),
         GedcomDiagnosticCode.KeptAsExtension => (GedcomDiagnosticSeverity.Info, TagPlaceholder + " is not defined here in the target GEDCOM version; it was kept as the extension _" + TagPlaceholder + "."),
         GedcomDiagnosticCode.RecordCreated => (GedcomDiagnosticSeverity.Info, "A " + TagPlaceholder + " record was created for the target GEDCOM version."),
@@ -58,6 +59,7 @@ internal static class DiagnosticMessages
         GedcomDiagnosticCode.TagRenamed => (GedcomDiagnosticSeverity.Info, TagPlaceholder + " was given the tag the target GEDCOM version uses for it."),
         GedcomDiagnosticCode.ValueNotConvertible => (GedcomDiagnosticSeverity.Warning, "The payload of " + TagPlaceholder + " has no form in the target GEDCOM version; it was dropped."),
         GedcomDiagnosticCode.VoidPointerDropped => (GedcomDiagnosticSeverity.Warning, "A void pointer in " + TagPlaceholder + " cannot be written in the target GEDCOM version; it was dropped with its substructures."),
+        GedcomDiagnosticCode.XrefRenamed => (GedcomDiagnosticSeverity.Info, "A cross-reference identifier in " + TagPlaceholder + " is not allowed in the target GEDCOM version; it was renamed to {0}."),
         GedcomDiagnosticCode.DiagnosticsTruncated => (GedcomDiagnosticSeverity.Warning, "The configured maximum number of diagnostics was reached; " + TagPlaceholder + " further Info or Warning diagnostics were suppressed."),
         _ => throw new ArgumentOutOfRangeException(nameof(code), code, "No message template for this diagnostic code."),
     };

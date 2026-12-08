@@ -1,3 +1,4 @@
+using Gedcom.Vector.Conversion;
 using Gedcom.Vector.Diagnostics;
 using Gedcom.Vector.Model;
 using Gedcom.Vector.Parsing;
@@ -82,6 +83,26 @@ public class MapperAllocationTests
             }
         });
 
+        Assert.Equal(0, allocated);
+    }
+
+    [Fact]
+    public void CheckingValidXrefsForAConversionAllocatesNothing()
+    {
+        var record = GedcomStructure.ParseGedcomText("0 @I1@ INDI\n1 FAMS @F1@\n1 _X\n2 _Y @VOID@\n", GedcomSpecVersion.Gedcom551);
+        var report = new ConversionReport(GedcomSpecVersion.Gedcom551, GedcomSpecVersion.Gedcom70);
+        var session = new ConversionSession([record], report.From, report.To, default, report);
+        XrefRows? found = null;
+
+        var allocated = AllocationBudgetGroup.MeasureSmallest(() =>
+        {
+            for (var i = 0; i < 1000; i++)
+            {
+                found ??= XrefRows.Find(session);
+            }
+        });
+
+        Assert.Null(found);
         Assert.Equal(0, allocated);
     }
 

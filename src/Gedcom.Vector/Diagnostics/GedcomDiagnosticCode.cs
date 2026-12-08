@@ -156,6 +156,13 @@ public enum GedcomDiagnosticCode
     RepeatedHeaderOrTrailer = 4006,
 
     /// <summary>
+    /// A record's xref or a pointer written in GEDCOM 7.0 is one that 7.0 does not allow: it holds something other than
+    /// <c>A</c> to <c>Z</c>, digits and <c>_</c> between the <c>@</c> signs, or a record is named <c>@VOID@</c>. It was
+    /// written unchanged (Warning).
+    /// </summary>
+    InvalidXref = 4007,
+
+    /// <summary>
     /// A structure is not defined in the target GEDCOM version of a conversion; it was dropped with its substructures
     /// (Warning).
     /// </summary>
@@ -193,6 +200,13 @@ public enum GedcomDiagnosticCode
     /// substructures (Warning).
     /// </summary>
     VoidPointerDropped = 5009,
+
+    /// <summary>
+    /// A conversion to GEDCOM 7.0 renamed an xref that 7.0 does not allow, with every pointer to it (Info). There is one
+    /// entry for each renamed record, and one for each such xref that only pointers name, at the first of them. The
+    /// message gives the new xref.
+    /// </summary>
+    XrefRenamed = 5010,
 
     /// <summary>The configured maximum number of diagnostics was reached and further Info and Warning ones were suppressed; Error diagnostics and <see cref="UndecodableText"/> are never suppressed. It is always the last entry, and its message gives the suppressed count (Warning).</summary>
     DiagnosticsTruncated = 9001,

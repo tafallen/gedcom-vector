@@ -91,6 +91,19 @@ public class GedcomDocumentReaderTests
     [InlineData("ANSI")]
     [InlineData("ANSEL")]
     [InlineData("WIN-1252")]
+    [InlineData("UNICODE")]
+    [InlineData("WINDOWS-1252")]
+    [InlineData("WINDOWS1252")]
+    [InlineData("CP1252")]
+    [InlineData("CP-1252")]
+    [InlineData("LATIN-1")]
+    [InlineData("LATIN1")]
+    [InlineData("ISO-8859-1")]
+    [InlineData("ISO8859-1")]
+    [InlineData("IBMPC")]
+    [InlineData("CP437")]
+    [InlineData("IBM DOS")]
+    [InlineData("MSDOS")]
     public void ReportsNonUtf8For70(string charset)
     {
         // Line 3 is the VERS line.

@@ -60,6 +60,13 @@ public enum GedcomDiagnosticCode
     /// <summary>The file is larger than the configured maximum file size and was not read (Error).</summary>
     FileTooLarge = 2006,
 
+    /// <summary>
+    /// Some bytes are not valid in the encoding the file was read in. In a file read as UTF-8 they were read as
+    /// Windows-1252; in UTF-16 or ANSEL each became U+FFFD. It is raised once per file: its line is the first one
+    /// affected, and its message gives the number of places (Warning).
+    /// </summary>
+    UndecodableText = 2007,
+
     /// <summary>A standard tag is not defined at this position in the file's GEDCOM version; the structure was kept as an extension (Info).</summary>
     UnmodelledStandardTag = 3001,
 

@@ -28,6 +28,7 @@ Gedcom.Vector.Diagnostics.GedcomDiagnosticCode.NonUtf8Encoding = 2003 -> Gedcom.
 Gedcom.Vector.Diagnostics.GedcomDiagnosticCode.MissingTrailer = 2004 -> Gedcom.Vector.Diagnostics.GedcomDiagnosticCode
 Gedcom.Vector.Diagnostics.GedcomDiagnosticCode.RecordAfterTrailer = 2005 -> Gedcom.Vector.Diagnostics.GedcomDiagnosticCode
 Gedcom.Vector.Diagnostics.GedcomDiagnosticCode.FileTooLarge = 2006 -> Gedcom.Vector.Diagnostics.GedcomDiagnosticCode
+Gedcom.Vector.Diagnostics.GedcomDiagnosticCode.UndecodableText = 2007 -> Gedcom.Vector.Diagnostics.GedcomDiagnosticCode
 Gedcom.Vector.Diagnostics.GedcomDiagnosticCode.UnmodelledStandardTag = 3001 -> Gedcom.Vector.Diagnostics.GedcomDiagnosticCode
 Gedcom.Vector.Diagnostics.GedcomDiagnosticCode.CardinalityExceeded = 3002 -> Gedcom.Vector.Diagnostics.GedcomDiagnosticCode
 Gedcom.Vector.Diagnostics.GedcomDiagnosticCode.UnexpectedSubstructure = 3003 -> Gedcom.Vector.Diagnostics.GedcomDiagnosticCode

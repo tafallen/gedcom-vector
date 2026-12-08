@@ -125,6 +125,12 @@ internal static class GedcomDocumentReader
                     mapper.MapRecord(record, index);
                 }
             }
+
+            // Raised at the end because the message gives the final count.
+            if (lines.UndecodableCount > 0)
+            {
+                diagnostics.Add(GedcomDiagnosticCode.UndecodableText, lines.FirstUndecodableLine, tag: DiagnosticArguments.Count(lines.UndecodableCount));
+            }
         }
 
         mapper?.Complete();
@@ -157,7 +163,7 @@ internal static class GedcomDocumentReader
         var value = (vers?.Value ?? "").AsSpan().Trim();
         if (value.StartsWith("7.", StringComparison.Ordinal))
         {
-            if (encoding.IsAnsel || encoding.DeclaredUnrecognized || encoding.Encoding is not UTF8Encoding)
+            if (encoding.IsAnsel || encoding.DeclaredNonUtf8 || encoding.Encoding is not UTF8Encoding)
             {
                 diagnostics.Add(GedcomDiagnosticCode.NonUtf8Encoding, vers!.SourceLine, null, "HEAD.GEDC.VERS");
             }

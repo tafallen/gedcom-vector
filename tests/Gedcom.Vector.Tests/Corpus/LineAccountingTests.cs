@@ -455,8 +455,8 @@ public class LineAccountingTests
     {
         using var stream = new MemoryStream(bytes, writable: false);
         var encoding = GedcomEncodingDetector.Detect(stream);
-        var decoder = encoding.Encoding ?? Encoding.Latin1;
-        return (SplitLines(decoder.GetString(bytes, encoding.PreambleLength, bytes.Length - encoding.PreambleLength)), encoding.IsAnsel);
+        using var reader = GedcomTextReaderFactory.Create(stream, encoding);
+        return (SplitLines(reader.ReadToEnd()), encoding.IsAnsel);
     }
 
     // Counts only; null when the accounted count matches the physical count.

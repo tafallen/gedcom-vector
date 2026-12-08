@@ -26,6 +26,7 @@ public class DiagnosticSeverityTableTests
         [GedcomDiagnosticCode.MissingTrailer] = GedcomDiagnosticSeverity.Warning,
         [GedcomDiagnosticCode.RecordAfterTrailer] = GedcomDiagnosticSeverity.Warning,
         [GedcomDiagnosticCode.FileTooLarge] = GedcomDiagnosticSeverity.Error,
+        [GedcomDiagnosticCode.UndecodableText] = GedcomDiagnosticSeverity.Warning,
         [GedcomDiagnosticCode.UnmodelledStandardTag] = GedcomDiagnosticSeverity.Info,
         [GedcomDiagnosticCode.CardinalityExceeded] = GedcomDiagnosticSeverity.Warning,
         [GedcomDiagnosticCode.UnexpectedSubstructure] = GedcomDiagnosticSeverity.Warning,

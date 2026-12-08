@@ -84,7 +84,7 @@ public class GedcomEncodingDetectorTests
     }
 
     [Fact]
-    public void DetectNoBomCharUnicodeReturnsUtf16LittleEndian()
+    public void DetectNoBomCharUnicodeInEightBitTextReturnsUtf8()
     {
         var bytes = Encoding.UTF8.GetBytes("0 HEAD\n1 CHAR UNICODE\n0 TRLR\n");
 
@@ -92,7 +92,54 @@ public class GedcomEncodingDetectorTests
         var result = GedcomEncodingDetector.Detect(stream);
 
         Assert.False(result.IsAnsel);
-        Assert.Same(Encoding.Unicode, result.Encoding);
+        Assert.Equal(Encoding.UTF8.CodePage, result.Encoding!.CodePage);
+    }
+
+    // Code page 0 stands for ANSEL.
+    [Theory]
+    [InlineData("Utf-8", 65001)]
+    [InlineData("utf8", 65001)]
+    [InlineData("Ascii", 65001)]
+    [InlineData("Unicode", 65001)]
+    [InlineData("Ansel", 0)]
+    [InlineData("Ansi", 1252)]
+    [InlineData("Windows-1252", 1252)]
+    [InlineData("windows1252", 1252)]
+    [InlineData("Cp1252", 1252)]
+    [InlineData("cp-1252", 1252)]
+    [InlineData("Latin-1", 28591)]
+    [InlineData("latin1", 28591)]
+    [InlineData("Iso-8859-1", 28591)]
+    [InlineData("iso8859-1", 28591)]
+    [InlineData("IbmPc", 437)]
+    [InlineData("cp437", 437)]
+    [InlineData("Ibm Dos", 437)]
+    [InlineData("MsDos", 437)]
+    public void CharacterSetNamesAreRecognised(string name, int codePage)
+    {
+        foreach (var lineBreak in new[] { "\n", "\r", "\r\n" })
+        {
+            using var stream = new MemoryStream(Encoding.ASCII.GetBytes("0 HEAD" + lineBreak + "1 CHAR " + name + " " + lineBreak + "0 TRLR" + lineBreak));
+            var result = GedcomEncodingDetector.Detect(stream);
+
+            Assert.Equal(codePage == 0, result.IsAnsel);
+            Assert.Equal(codePage, result.Encoding?.CodePage ?? 0);
+        }
+    }
+
+    [Theory]
+    [InlineData("1 CHAR ANSEL", true)]
+    [InlineData("x\r\n12 CHAR ANSEL", true)]
+    [InlineData("1 CHAR \n1 CHAR ANSEL", true)]
+    [InlineData("1 CHAR UTF-8\n1 CHAR ANSEL", false)]
+    [InlineData("1 NOTE 1 CHAR ANSEL", false)]
+    [InlineData(" CHAR ANSEL", false)]
+    [InlineData("1 CHARS ANSEL", false)]
+    public void TheFirstCharLineWithAValueDecides(string text, bool isAnsel)
+    {
+        using var stream = new MemoryStream(Encoding.ASCII.GetBytes(text));
+
+        Assert.Equal(isAnsel, GedcomEncodingDetector.Detect(stream).IsAnsel);
     }
 
     [Fact]

@@ -15,6 +15,7 @@ internal sealed class GedcomLineReader : IDisposable
     private static readonly char[] LineBreakChars = ['\r', '\n'];
 
     private readonly TextReader _reader;
+    private readonly UndecodableText? _undecodable;
     private readonly int _maxCapacity;
     private readonly int _maxLineLength;
     private char[] _buffer;
@@ -22,6 +23,7 @@ internal sealed class GedcomLineReader : IDisposable
     private int _start;
     private int _end;
     private int _lineNumber;
+    private long _charactersRead;
     private bool _endOfInput;
     private bool _disposed;
     private bool _discarding;
@@ -33,13 +35,18 @@ internal sealed class GedcomLineReader : IDisposable
     }
 
     internal GedcomLineReader(Stream stream, GedcomEncodingResult encoding, int initialBufferSize, int maxLineLength = DefaultMaxLineLength)
-        : this(CreateValidated(stream, encoding, initialBufferSize, maxLineLength), initialBufferSize, maxLineLength)
+        : this(stream, encoding, initialBufferSize, maxLineLength, new UndecodableText())
+    {
+    }
+
+    private GedcomLineReader(Stream stream, GedcomEncodingResult encoding, int initialBufferSize, int maxLineLength, UndecodableText undecodable)
+        : this(CreateValidated(stream, encoding, initialBufferSize, maxLineLength, undecodable), initialBufferSize, maxLineLength, undecodable)
     {
     }
 
     /// <summary>Reads lines from <paramref name="reader"/>, which this instance takes ownership of and disposes.</summary>
     internal GedcomLineReader(TextReader reader)
-        : this(Validated(reader), TextReaderBufferSize, DefaultMaxLineLength)
+        : this(Validated(reader), TextReaderBufferSize, DefaultMaxLineLength, null)
     {
     }
 
@@ -49,9 +56,10 @@ internal sealed class GedcomLineReader : IDisposable
         return reader;
     }
 
-    private GedcomLineReader(TextReader reader, int initialBufferSize, int maxLineLength)
+    private GedcomLineReader(TextReader reader, int initialBufferSize, int maxLineLength, UndecodableText? undecodable)
     {
         _reader = reader;
+        _undecodable = undecodable;
         _maxLineLength = maxLineLength;
         _maxCapacity = maxLineLength + 1;
         _capacity = initialBufferSize;
@@ -59,13 +67,22 @@ internal sealed class GedcomLineReader : IDisposable
     }
 
     // Validates before the StreamReader exists so a bad argument cannot leak it.
-    private static StreamReader CreateValidated(Stream stream, GedcomEncodingResult encoding, int initialBufferSize, int maxLineLength)
+    private static StreamReader CreateValidated(Stream stream, GedcomEncodingResult encoding, int initialBufferSize, int maxLineLength, UndecodableText undecodable)
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(initialBufferSize, 2);
         ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(maxLineLength, initialBufferSize);
         ArgumentOutOfRangeException.ThrowIfGreaterThan(maxLineLength, Array.MaxLength - 1);
-        return GedcomTextReaderFactory.Create(stream, encoding);
+        return GedcomTextReaderFactory.Create(stream, encoding, undecodable);
     }
+
+    /// <summary>
+    /// Gets the number of byte sequences decoded so far that are not valid in the encoding. Text is decoded ahead of the
+    /// lines returned, so it is final once <see cref="TryReadLine"/> has returned false. Always 0 for a text reader.
+    /// </summary>
+    public int UndecodableCount => _undecodable?.Count ?? 0;
+
+    /// <summary>Gets the 1-based line of the first such sequence, or null when none was read.</summary>
+    public int? FirstUndecodableLine { get; private set; }
 
     /// <summary>True when the line returned by the last <see cref="TryReadLine"/> call was cut at the maximum line length.</summary>
     public bool LastLineTruncated { get; private set; }
@@ -244,10 +261,43 @@ internal sealed class GedcomLineReader : IDisposable
         }
         else
         {
+            if (_undecodable is { Count: > 0 } && FirstUndecodableLine is null)
+            {
+                LocateUndecodable(read);
+            }
+
             _end += read;
+            _charactersRead += read;
         }
 
         return shift;
+    }
+
+    // Called with the characters just read still beyond _end, when there is undecodable text that has no line yet. It may
+    // not be among these characters: the text reader decodes ahead.
+    private void LocateUndecodable(int read)
+    {
+        long offset = _undecodable!.FirstOffset - _charactersRead;
+        if (offset >= read)
+        {
+            return;
+        }
+
+        // _start is where the next line starts, or is inside the last line returned while the rest of that is discarded.
+        ReadOnlySpan<char> before = _buffer.AsSpan(_start, _end - _start + (int)offset);
+        int line = _discarding ? _lineNumber : _lineNumber + 1;
+        if (_skipLeadingLf && before.StartsWith('\n'))
+        {
+            before = before[1..];
+        }
+
+        for (int index = before.IndexOfAny(LineBreakChars); index >= 0; index = before.IndexOfAny(LineBreakChars))
+        {
+            line++;
+            before = before[(before[index..].StartsWith("\r\n", StringComparison.Ordinal) ? index + 2 : index + 1)..];
+        }
+
+        FirstUndecodableLine = line;
     }
 
     /// <summary>Disposes the underlying reader (not the stream) and returns the buffer to the pool.</summary>

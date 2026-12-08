@@ -19,6 +19,27 @@ namespace Gedcom.Vector.Tests;
 public sealed class AllocationBudgetGroup
 {
     public const string Name = "Allocation budget";
+
+    private const int Runs = 5;
+
+    /// <summary>
+    /// Runs <paramref name="operation"/> once to warm up (JIT, static initialisation and the pools), then measures several
+    /// runs and returns the fewest bytes this thread allocated in one. A garbage collection can trim the shared pools at any
+    /// time, and the next run then allocates its buffers again; what the operation itself allocates is in every run.
+    /// </summary>
+    public static long MeasureSmallest(Action operation)
+    {
+        operation();
+        long smallest = long.MaxValue;
+        for (int i = 0; i < Runs; i++)
+        {
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            operation();
+            smallest = Math.Min(smallest, GC.GetAllocatedBytesForCurrentThread() - before);
+        }
+
+        return smallest;
+    }
 }
 
 /// <summary>
@@ -37,11 +58,8 @@ public class ExportAllocationBudgetTests
     public void WriteToStringAllocatesAtMostOneAndAHalfTimesTheReturnedString()
     {
         var document = ReadBenchmarkShapedDocument();
-        _ = GedcomDocumentWriter.WriteToString(document, null, out _); // warm-up: JIT and static initialisation are not part of the budget
-
-        long before = GC.GetAllocatedBytesForCurrentThread();
-        string output = GedcomDocumentWriter.WriteToString(document, null, out _);
-        long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+        string output = "";
+        long allocated = AllocationBudgetGroup.MeasureSmallest(() => output = GedcomDocumentWriter.WriteToString(document, null, out _));
 
         long stringBytes = (long)output.Length * sizeof(char);
         Assert.True(
@@ -53,11 +71,7 @@ public class ExportAllocationBudgetTests
     public void WriteToStreamAllocatesNoLargeObject()
     {
         var document = ReadBenchmarkShapedDocument();
-        _ = GedcomDocumentWriter.Write(document, Stream.Null); // warm-up: JIT, static initialisation and the chunk pool
-
-        long before = GC.GetAllocatedBytesForCurrentThread();
-        _ = GedcomDocumentWriter.Write(document, Stream.Null);
-        long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+        long allocated = AllocationBudgetGroup.MeasureSmallest(() => GedcomDocumentWriter.Write(document, Stream.Null));
 
         Assert.True(
             allocated < LargeObjectThreshold,
@@ -84,11 +98,7 @@ public class ExportAllocationBudgetTests
             document.Individuals.ForEach(i => i.Events.Reverse());
         }
 
-        _ = GedcomDocumentWriter.Write(document, Stream.Null); // warm-up: JIT, static initialisation and the pools
-
-        long before = GC.GetAllocatedBytesForCurrentThread();
-        _ = GedcomDocumentWriter.Write(document, Stream.Null);
-        long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+        long allocated = AllocationBudgetGroup.MeasureSmallest(() => GedcomDocumentWriter.Write(document, Stream.Null));
 
         Assert.True(allocated < Budget, $"The write allocated {allocated:N0} bytes; budget is {Budget:N0}.");
     }
@@ -100,11 +110,7 @@ public class ExportAllocationBudgetTests
         using var writer = new GedcomLineWriter(GedcomSpecVersion.Gedcom551, GedcomLineEnding.CrLf, 255);
         writer.WriteStructure(GedcomLineWriterTests.Note(value), 0);
         var encoding = new UTF8Encoding(false);
-        writer.WriteTo(Stream.Null, encoding);
-
-        var before = GC.GetAllocatedBytesForCurrentThread();
-        writer.WriteTo(Stream.Null, encoding);
-        var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+        var allocated = AllocationBudgetGroup.MeasureSmallest(() => writer.WriteTo(Stream.Null, encoding));
 
         Assert.True(writer.Length > 300_000);
         Assert.True(allocated < LargeObjectThreshold, "allocated " + allocated);

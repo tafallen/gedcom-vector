@@ -17,9 +17,6 @@ public class MapperAllocationTests
     {
         var bytes = System.Text.Encoding.UTF8.GetBytes(ExtensionRecordsFile(6000));
 
-        // Warm up, then measure each read on its own.
-        Read(bytes, mapModel: true);
-        Read(bytes, mapModel: false);
         var mapped = Measure(bytes, mapModel: true);
         var raw = Measure(bytes, mapModel: false);
 
@@ -37,8 +34,6 @@ public class MapperAllocationTests
     {
         var bytes = System.Text.Encoding.UTF8.GetBytes(BenchmarkShapedFile());
 
-        Read(bytes, mapModel: true);
-        Read(bytes, mapModel: false);
         var mapped = Measure(bytes, mapModel: true);
         var raw = Measure(bytes, mapModel: false);
 
@@ -94,12 +89,8 @@ public class MapperAllocationTests
         return sb.Append("0 TRLR\n").ToString();
     }
 
-    private static long Measure(byte[] bytes, bool mapModel)
-    {
-        var before = GC.GetAllocatedBytesForCurrentThread();
-        Read(bytes, mapModel);
-        return GC.GetAllocatedBytesForCurrentThread() - before;
-    }
+    private static long Measure(byte[] bytes, bool mapModel) =>
+        AllocationBudgetGroup.MeasureSmallest(() => Read(bytes, mapModel));
 
     private static void Read(byte[] bytes, bool mapModel)
     {

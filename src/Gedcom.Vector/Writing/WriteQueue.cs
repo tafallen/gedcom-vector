@@ -14,6 +14,7 @@ namespace Gedcom.Vector.Writing;
 internal sealed class WriteQueue : IDisposable
 {
     private const int InitialCapacity = 16;
+    private const int MaxStackKeys = 32;
 
     private WriteItem[] _items = [];
 
@@ -98,8 +99,66 @@ internal sealed class WriteQueue : IDisposable
         }
     }
 
-    /// <summary>Sorts the queued items with <see cref="WriteItem.Compare"/>.</summary>
-    public void Sort() => _items.AsSpan(0, Count).Sort(WriteItem.Compare);
+    /// <summary>
+    /// Sorts the queued items, which must still be in queue order, by <see cref="WriteItem.Compare"/>. An item is large to
+    /// copy and many queues need a sort (the rules queue families before individuals, and an individual's family links before
+    /// the events), so small keys are sorted and each item is then moved once.
+    /// </summary>
+    public void Sort()
+    {
+        var items = _items.AsSpan(0, Count);
+        long[]? rented = null;
+        var keys = items.Length <= MaxStackKeys
+            ? stackalloc long[MaxStackKeys]
+            : rented = ArrayPool<long>.Shared.Rent(items.Length);
+        keys = keys[..items.Length];
+
+        // A key is the order and, below it, the queue position. The items without an order go last, as they are.
+        var ordered = 0;
+        for (var i = 0; i < items.Length; i++)
+        {
+            if (items[i].HasOrder)
+            {
+                keys[ordered++] = ((long)items[i].Order << 32) | (uint)i;
+            }
+        }
+
+        keys[..ordered].Sort();
+        for (int i = 0, last = ordered; last < keys.Length; i++)
+        {
+            if (!items[i].HasOrder)
+            {
+                keys[last++] = i;
+            }
+        }
+
+        // The low half of keys[i] is now the position of the item that belongs at i. Each cycle of moves is followed to its
+        // end; a place that is done gets its own position.
+        for (var i = 0; i < items.Length; i++)
+        {
+            if ((int)keys[i] == i)
+            {
+                continue;
+            }
+
+            var first = items[i];
+            var to = i;
+            for (var from = (int)keys[i]; from != i; from = (int)keys[to])
+            {
+                items[to] = items[from];
+                keys[to] = to;
+                to = from;
+            }
+
+            items[to] = first;
+            keys[to] = to;
+        }
+
+        if (rented is not null)
+        {
+            ArrayPool<long>.Shared.Return(rented);
+        }
+    }
 
     /// <summary>Empties the queue, keeping its array.</summary>
     public void Clear()

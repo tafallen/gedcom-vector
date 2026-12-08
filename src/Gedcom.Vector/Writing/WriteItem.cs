@@ -25,9 +25,6 @@ internal readonly struct WriteItem
         ListIndex = listIndex;
     }
 
-    /// <summary>Orders items by <c>SourceOrder</c> ascending, then the unordered ones; ties keep queue order.</summary>
-    public static Comparison<WriteItem> Compare { get; } = CompareItems;
-
     /// <summary>Gets the element, or null for an extension.</summary>
     public GedcomElement? Element { get; }
 
@@ -75,7 +72,8 @@ internal readonly struct WriteItem
     public static WriteItem ForExtension(GedcomStructure structure, int? sourceOrder) =>
         new(null, null, null, structure, null, null, false, sourceOrder);
 
-    private static int CompareItems(WriteItem x, WriteItem y)
+    /// <summary>Orders items by <c>SourceOrder</c> ascending, then the unordered ones; ties keep queue order.</summary>
+    public static int Compare(in WriteItem x, in WriteItem y)
     {
         if (x.HasOrder != y.HasOrder)
         {
@@ -95,7 +93,7 @@ internal readonly struct WriteItem
     {
         for (var i = 1; i < items.Length; i++)
         {
-            if (CompareItems(items[i - 1], items[i]) > 0)
+            if (Compare(items[i - 1], items[i]) > 0)
             {
                 return false;
             }

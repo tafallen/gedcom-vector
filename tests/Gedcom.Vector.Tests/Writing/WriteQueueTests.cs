@@ -70,6 +70,32 @@ public class WriteQueueTests
         }
     }
 
+    // Sort uses the stack for up to 32 items and a pooled array above that.
+    [Fact]
+    public void SortMatchesAStableSortForEveryKindOfOrder()
+    {
+        int?[] orders = [null, int.MinValue, -1, 0, 1, 2, int.MaxValue];
+        var random = new Random(1);
+        using var queue = new WriteQueue();
+        for (var count = 0; count <= 100; count++)
+        {
+            queue.Clear();
+            var plain = new List<(int? Order, GedcomStructure Structure)>();
+            for (var i = 0; i < count; i++)
+            {
+                var order = orders[random.Next(orders.Length)];
+                var structure = new GedcomStructure { Tag = "_X" };
+                plain.Add((order, structure));
+                queue.Add(WriteItem.ForExtension(structure, order));
+            }
+
+            queue.Sort();
+
+            var expected = plain.OrderBy(p => p.Order is null).ThenBy(p => p.Order).Select(p => p.Structure);
+            Assert.Equal(expected, queue.Items.ToArray().Select(i => i.Structure!), ReferenceEqualityComparer.Instance);
+        }
+    }
+
     // The level-0 queue holds every record of a document, so a larger item costs every write.
     [Fact]
     public void AnItemTakes64Bytes() => Assert.Equal(64, Unsafe.SizeOf<WriteItem>());

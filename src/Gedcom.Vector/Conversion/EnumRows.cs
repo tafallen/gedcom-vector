@@ -126,6 +126,9 @@ internal static class EnumRows
     /// 7.0 <c>RESN</c> to 5.5.1, which holds one word: the first item in lower case; the rest are dropped and reported
     /// with <see cref="GedcomDiagnosticCode.ValueNotConvertible"/>, or kept as a <c>_RESN</c> sibling and reported with
     /// <see cref="GedcomDiagnosticCode.KeptAsExtension"/> under <see cref="DowngradeStrategy.ReportAndKeepAsExtension"/>.
+    /// Empty items are ignored, wherever they are, so <c>,PRIVACY</c> keeps its restriction. A payload with no item
+    /// (only commas and spaces) is handled as a structure 5.5.1 cannot hold, with
+    /// <see cref="GedcomDiagnosticCode.ValueNotConvertible"/>.
     /// </summary>
     public static void RestrictionTo551(ConversionScope scope, GedcomStructure node)
     {
@@ -134,14 +137,25 @@ internal static class EnumRows
             return;
         }
 
-        var items = node.Value.Split(',');
-        var first = items[0].Trim();
+        var items = node.Value.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        if (items.Length == 0)
+        {
+            scope.Lose(node, GedcomDiagnosticCode.ValueNotConvertible);
+            return;
+        }
+
+        var first = items[0];
         var word = EnumSpellingTable.Find(EnumSpellingTable.Restrictions, first);
         if (items.Length == 1)
         {
             if (word is not null)
             {
                 Rewrite(scope, node, word);
+            }
+            else if (node.Value.Contains(',', StringComparison.Ordinal))
+            {
+                node.Value = first;
+                scope.Report(GedcomDiagnosticCode.ValueRewritten, ConversionAction.Transformed);
             }
 
             return;
@@ -156,7 +170,7 @@ internal static class EnumRows
         // Under the keep strategy the lost items are kept as a _RESN sibling after it and reported as kept (Ruling 3).
         if (scope.Strategy == DowngradeStrategy.ReportAndKeepAsExtension && scope.Parent is { } parent)
         {
-            var rest = string.Join(",", items[1..].Select(static i => i.Trim()));
+            var rest = string.Join(",", items[1..]);
             parent.Children.Insert(parent.Children.IndexOf(node) + 1, new GedcomStructure { Tag = "_RESN", Value = rest });
             scope.Report(GedcomDiagnosticCode.KeptAsExtension, ConversionAction.KeptAsExtension);
             return;

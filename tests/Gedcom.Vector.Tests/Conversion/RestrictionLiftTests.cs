@@ -59,6 +59,29 @@ public class RestrictionLiftTests
             StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData(",PRIVACY", "privacy")]
+    [InlineData("PRIVACY,", "privacy")]
+    [InlineData(", ,CONFIDENTIAL", "confidential")]
+    public void EmptyRestrictionItemsAreIgnored(string restriction, string expected)
+    {
+        var (output, report) = Convert(
+            Head70 + Submitter + $"0 @I1@ INDI\n1 BIRT\n2 RESN {restriction}\n2 NOTE Met in 1900\n3 SOUR @S1@\n0 @S1@ SOUR\n0 TRLR\n",
+            GedcomSpecVersion.Gedcom551);
+
+        Assert.Equal(Out551 + Submitter + $"0 @I1@ INDI\n1 BIRT\n2 RESN {expected}\n2 NOTE Met in 1900\n0 @S1@ SOUR\n0 TRLR\n", output);
+        Assert.Equal(GedcomDiagnosticCode.ValueRewritten, report.Entries.Single(e => e.TagPath == "INDI.BIRT.RESN").Code);
+    }
+
+    [Fact]
+    public void ARestrictionOfOnlyCommasIsReported()
+    {
+        var (output, report) = Convert(Head70 + Submitter + "0 @I1@ INDI\n1 RESN , ,\n0 TRLR\n", GedcomSpecVersion.Gedcom551);
+
+        Assert.Equal(Out551 + Submitter + "0 @I1@ INDI\n0 TRLR\n", output);
+        Assert.Equal(["@I1@ INDI.RESN ValueNotConvertible Dropped"], report.Entries.Select(e => e.RecordXref + " " + e.TagPath + " " + e.Code + " " + e.Action));
+    }
+
     // A 7.0 SOUR record has no RESN, so the inline citation stays inline under its restriction; 7.0 cannot hold it there,
     // so the sweep reports it dropped rather than moving it out of the restriction.
     [Fact]

@@ -8,7 +8,9 @@ namespace Gedcom.Vector.Conversion;
 /// <summary>
 /// Renames the xrefs of a 5.5.1 document that 7.0 does not allow, with every pointer to them, extensions included (Plan
 /// 6b Ruling 5): upper case, then <c>_</c> for every character outside <c>A-Z</c>, <c>0-9</c> and <c>_</c>, then
-/// <c>_2</c>, <c>_3</c> and so on while the name is taken. Names are given in record order, then in the order of the
+/// <c>_2</c>, <c>_3</c> and so on while the name is taken. A name that would be longer than a diagnostic shows (22
+/// characters) is generated instead, as for a created record: the first letter of the record's tag (<c>X</c> for an xref
+/// that only pointers name) and the next free number. Names are given in record order, then in the order of the
 /// structures. <see cref="Find"/> runs before the conversion rows, so that the xrefs of records the conversion drops are
 /// not used again; <see cref="Run"/> runs after the loss sweep, so that every other entry of the report has the xrefs of
 /// the source and nothing dropped is reported as renamed.
@@ -61,7 +63,7 @@ internal sealed class XrefRows
         {
             if (record.Xref is { } xref && !GedcomValueCodec.IsRecordXref70(xref))
             {
-                Report(DiagnosticArguments.SafeXref(xref), ConversionSession.PathOf([record.Tag]), record.Tag, NameOf(xref));
+                Report(DiagnosticArguments.SafeXref(xref), ConversionSession.PathOf([record.Tag]), record.Tag, NameOf(xref, record.Tag));
             }
         }
 
@@ -119,31 +121,39 @@ internal sealed class XrefRows
     {
         if (!_names.TryGetValue(xref, out var name))
         {
-            name = NameOf(xref);
+            name = NameOf(xref, null);
             Report(recordXref, ConversionSession.PathOf(path), node.Tag, name);
         }
 
         return name;
     }
 
-    private string NameOf(string xref)
+    // A record's tag gives the prefix of a generated name; an xref that only pointers name has none.
+    private string NameOf(string xref, string? recordTag)
     {
         if (!_names.TryGetValue(xref, out var name))
         {
-            name = NewName(Normalize(xref));
+            name = NewName(Normalize(xref)) ?? _session.NewXref(PrefixOf(recordTag));
             _names.Add(xref, name);
         }
 
         return name;
     }
 
-    // Each number is tried once for each name, so any number of xrefs that ask for one name takes linear time.
-    private string NewName(string name)
+    // Each number is tried once for each name, so any number of xrefs that ask for one name takes linear time. Null when
+    // every free name is too long to show; the number it stopped at is kept, so the next asker stops at once.
+    private string? NewName(string name)
     {
         var number = _nextNumber.GetValueOrDefault(name, 1);
         while (true)
         {
             var xref = number == 1 ? "@" + name + "@" : "@" + name + "_" + number.ToString(CultureInfo.InvariantCulture) + "@";
+            if (DiagnosticArguments.SafeXref(xref) is null)
+            {
+                _nextNumber[name] = number;
+                return null;
+            }
+
             number++;
             Probes++;
             if (_used.Add(xref))
@@ -152,6 +162,12 @@ internal sealed class XrefRows
                 return xref;
             }
         }
+    }
+
+    private static char PrefixOf(string? tag)
+    {
+        var first = tag is { Length: > 0 } ? tag[0] : 'X';
+        return char.IsAsciiLetter(first) ? char.ToUpperInvariant(first) : 'X';
     }
 
     // The name between the @ signs; a malformed xref may have no closing one, or nothing before it.

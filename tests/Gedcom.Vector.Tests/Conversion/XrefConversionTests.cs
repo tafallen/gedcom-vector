@@ -120,6 +120,28 @@ public class XrefConversionTests
     }
 
     [Fact]
+    public void ANameTooLongToShowIsGenerated()
+    {
+        const string uuid = "@3f2504e0-4f89-11d3-9a0c-0305e82c3301@";
+        var (output, entries) = ToSeven(
+            "0 @i12345678901234567890@ INDI\n1 FAMS @F1@\n0 @I12345678901234567890@ INDI\n1 FAMS @F1@\n"
+                + $"0 {uuid} INDI\n1 FAMC @F1@\n0 @I1@ INDI\n0 @F1@ FAM\n1 HUSB @i12345678901234567890@\n1 WIFE @I12345678901234567890@\n"
+                + $"1 CHIL {uuid}\n1 _X @gone-1234567890123456789@\n");
+
+        Assert.Equal(
+            "0 @I2@ INDI\n1 FAMS @F1@\n0 @I12345678901234567890@ INDI\n1 FAMS @F1@\n0 @I3@ INDI\n1 FAMC @F1@\n0 @I1@ INDI\n"
+                + "0 @F1@ FAM\n1 HUSB @I2@\n1 WIFE @I12345678901234567890@\n1 CHIL @I3@\n1 _X @X1@\n",
+            output);
+
+        // An old xref over 22 characters is not shown, as in every diagnostic; the new one always is.
+        Assert.Equal([" INDI @I2@", " INDI @I3@", "@F1@ FAM._X @X1@"], entries);
+
+        var document = Read(Write(GedcomVersionConverter.Convert(Read(Head + "0 " + uuid + " INDI\n1 FAMC @F1@\n0 @F1@ FAM\n1 CHIL " + uuid + "\n0 TRLR\n"), GedcomSpecVersion.Gedcom70).Document, GedcomSpecVersion.Gedcom70, out _));
+        Assert.DoesNotContain(document.Diagnostics, d => d.Code is GedcomDiagnosticCode.DanglingPointer or GedcomDiagnosticCode.PointerTargetMismatch);
+        Assert.Equal("@I1@", Assert.Single(document.Families).Children![0].Xref);
+    }
+
+    [Fact]
     public void AnXrefOnASubstructureIsRenamedWithItsPointers()
     {
         var (output, entries) = ToSeven("0 @I1@ INDI\n1 @e-1@ _EV\n1 _REF @e-1@\n");

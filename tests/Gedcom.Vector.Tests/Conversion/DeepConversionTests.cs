@@ -89,6 +89,27 @@ public class DeepConversionTests
             DateLines(ConversionTestHelper.Write(deepResult.Document, GedcomSpecVersion.Gedcom551, out _)));
     }
 
+    [Fact]
+    public void ALongValueAtTheDeepestLevelGivesNoLineLengthNoteInAConversion()
+    {
+        // The converter's own 5.5.1 text cannot fold a line at level 999, but it reads it back whole: nothing reaches
+        // the caller longer than it was, so the internal write's 4004 is not the caller's concern.
+        var builder = new System.Text.StringBuilder("0 HEAD\n1 GEDC\n2 VERS 5.5.1\n2 FORM LINEAGE-LINKED\n1 CHAR UTF-8\n0 @I1@ INDI\n");
+        for (var level = 1; level < 999; level++)
+        {
+            builder.Append(level).Append(" _X\n");
+        }
+
+        var value = new string('a', 200) + " " + new string('b', 200);
+        var text = builder.Append("999 _X ").Append(value).Append("\n0 TRLR\n").ToString();
+        DeepInput.RunOnSmallStack(() =>
+        {
+            var result = GedcomVersionConverter.Convert(ConversionTestHelper.Read(text), GedcomSpecVersion.Gedcom70);
+            Assert.DoesNotContain(result.Report.Diagnostics, d => d.Code == GedcomDiagnosticCode.LineLengthExceeded);
+            Assert.Contains("\n999 _X " + value + "\n", ConversionTestHelper.Write(result.Document, GedcomSpecVersion.Gedcom70, out _), StringComparison.Ordinal);
+        });
+    }
+
     // The 7.0 NOTE/SOUR chain down to a citation at citationLevel, whose DATA holds a DATE with a TIME and a PHRASE.
     private static string DatedChain(int citationLevel)
     {

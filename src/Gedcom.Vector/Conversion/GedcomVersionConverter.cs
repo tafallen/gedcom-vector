@@ -82,7 +82,10 @@ public static class GedcomVersionConverter
             new GedcomWriteOptions { TargetVersion = source, LineEnding = GedcomLineEnding.Lf, MaxLineLength = source == GedcomSpecVersion.Gedcom551 ? FoldLength551 : 0 },
             out var written,
             checkXrefs: false);
-        report.AddDiagnostics(written.Diagnostics);
+
+        // A line the internal text could not fold (one at level 999, or a word longer than the fold length) is read back
+        // whole, so nothing reaches the caller longer than it was: LineLengthExceeded is not the caller's concern.
+        report.AddDiagnostics(written.Diagnostics.Where(d => d.Code != GedcomDiagnosticCode.LineLengthExceeded));
 
         GedcomReadResult read;
         using (var stream = new MemoryStream(Utf8.GetBytes(text), writable: false))

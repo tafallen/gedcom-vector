@@ -41,7 +41,7 @@ internal static class GedcomDocumentWriter
     /// <see cref="GedcomWriteOptions.Encoding"/>, or a 5.5.1
     /// <see cref="GedcomWriteOptions.MaxLineLength"/> that is neither 0 nor at least 32 (parameter <c>options</c>).
     /// </exception>
-    /// <exception cref="InvalidOperationException">A structure cannot be written as GEDCOM text (Ruling 9).</exception>
+    /// <exception cref="InvalidOperationException">A structure cannot be written as GEDCOM text (Ruling 9), or a model element is nested below level 100 (Plan 6b Ruling 6).</exception>
     public static GedcomWriteResult Write(GedcomDocument document, Stream stream, GedcomWriteOptions? options = null)
     {
         ArgumentNullException.ThrowIfNull(document);
@@ -82,7 +82,7 @@ internal static class GedcomDocumentWriter
     /// <see cref="GedcomWriteOptions.Encoding"/>, or a 5.5.1
     /// <see cref="GedcomWriteOptions.MaxLineLength"/> that is neither 0 nor at least 32 (parameter <c>options</c>).
     /// </exception>
-    /// <exception cref="InvalidOperationException">A structure cannot be written as GEDCOM text (Ruling 9).</exception>
+    /// <exception cref="InvalidOperationException">A structure cannot be written as GEDCOM text (Ruling 9), or a model element is nested below level 100 (Plan 6b Ruling 6).</exception>
     public static string WriteToString(GedcomDocument document, GedcomWriteOptions? options, out GedcomWriteResult result, bool checkXrefs = true)
     {
         ArgumentNullException.ThrowIfNull(document);

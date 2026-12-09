@@ -43,6 +43,7 @@ internal static class DiagnosticMessages
         GedcomDiagnosticCode.ValueNotValidHere => (GedcomDiagnosticSeverity.Warning, TagPlaceholder + " is not valid in this GEDCOM version or at this position; it was kept as written."),
         GedcomDiagnosticCode.DateNotSortable => (GedcomDiagnosticSeverity.Info, TagPlaceholder + " uses a calendar or year this library cannot place in time; it has no sort range."),
         GedcomDiagnosticCode.MisplacedMediaValue => (GedcomDiagnosticSeverity.Info, TagPlaceholder + " stands beside the media file instead of under it; it was read as the file's own."),
+        GedcomDiagnosticCode.NestingTooDeep => (GedcomDiagnosticSeverity.Warning, TagPlaceholder + " is nested below level 100, the deepest level the model holds; it was kept as an extension with its substructures."),
         GedcomDiagnosticCode.HeaderValueRewritten => (GedcomDiagnosticSeverity.Info, "The header line " + TagPlaceholder + " was added or changed to name the written GEDCOM version or encoding."),
         GedcomDiagnosticCode.NotWrittenInVersion => (GedcomDiagnosticSeverity.Warning, TagPlaceholder + " holds content this GEDCOM version cannot hold here; it was not written."),
         GedcomDiagnosticCode.PointerFlagOnText => (GedcomDiagnosticSeverity.Warning, TagPlaceholder + " has its pointer flag set, but its value is not a pointer; it was written as text."),

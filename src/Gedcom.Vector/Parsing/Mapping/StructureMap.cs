@@ -602,7 +602,8 @@ internal sealed class StructureMap<T> : StructureMap
     /// index (plus <see cref="GedcomDiagnosticCode.UnmodelledStandardTag"/> for a standard tag); so does a repeated
     /// <see cref="ChildRule.Single"/> child (<see cref="GedcomDiagnosticCode.CardinalityExceeded"/>; a rule that
     /// <see cref="ChildRule.OverflowsToList"/> maps it with <see cref="GedcomDiagnosticCode.RepeatedBeyondCardinality"/>), a payload of the
-    /// wrong shape (<see cref="GedcomDiagnosticCode.InvalidPayload"/>) and an xref the rule does not take. Every other
+    /// wrong shape (<see cref="GedcomDiagnosticCode.InvalidPayload"/>), an xref the rule does not take, and every child
+    /// below <see cref="MapContext.MaxModelledLevel"/> (<see cref="GedcomDiagnosticCode.NestingTooDeep"/>). Every other
     /// child goes to its rule's delegate. Children that <see cref="MoveMisplaced"/> finds are read into a sibling's model
     /// object instead.
     /// </summary>
@@ -616,6 +617,21 @@ internal sealed class StructureMap<T> : StructureMap
         var children = structure.ChildSpan;
         if (children.IsEmpty)
         {
+            return;
+        }
+
+        // Below the deepest modelled level each child is kept whole, so mapping recurses no deeper (Ruling 6).
+        if (context.Depth > MapContext.MaxModelledLevel)
+        {
+            for (var i = 0; i < children.Length; i++)
+            {
+                Keep(target, children[i], i, context, keepExtension);
+                if (context.ReportedTooDeep?.Contains(children[i]) != true)
+                {
+                    context.Report(GedcomDiagnosticCode.NestingTooDeep, children[i]);
+                }
+            }
+
             return;
         }
 

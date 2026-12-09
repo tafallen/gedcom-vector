@@ -45,6 +45,7 @@ Gedcom.Vector.Diagnostics.GedcomDiagnosticCode.UnparsedAge = 3013 -> Gedcom.Vect
 Gedcom.Vector.Diagnostics.GedcomDiagnosticCode.ValueNotValidHere = 3014 -> Gedcom.Vector.Diagnostics.GedcomDiagnosticCode
 Gedcom.Vector.Diagnostics.GedcomDiagnosticCode.DateNotSortable = 3015 -> Gedcom.Vector.Diagnostics.GedcomDiagnosticCode
 Gedcom.Vector.Diagnostics.GedcomDiagnosticCode.MisplacedMediaValue = 3016 -> Gedcom.Vector.Diagnostics.GedcomDiagnosticCode
+Gedcom.Vector.Diagnostics.GedcomDiagnosticCode.NestingTooDeep = 3017 -> Gedcom.Vector.Diagnostics.GedcomDiagnosticCode
 Gedcom.Vector.Diagnostics.GedcomDiagnosticCode.HeaderValueRewritten = 4001 -> Gedcom.Vector.Diagnostics.GedcomDiagnosticCode
 Gedcom.Vector.Diagnostics.GedcomDiagnosticCode.NotWrittenInVersion = 4002 -> Gedcom.Vector.Diagnostics.GedcomDiagnosticCode
 Gedcom.Vector.Diagnostics.GedcomDiagnosticCode.PointerFlagOnText = 4003 -> Gedcom.Vector.Diagnostics.GedcomDiagnosticCode

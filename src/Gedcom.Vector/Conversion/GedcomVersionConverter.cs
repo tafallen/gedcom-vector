@@ -14,6 +14,9 @@ namespace Gedcom.Vector.Conversion;
 /// is mapped into a new document with the target version's rules. The source document is not changed.
 /// Conversion to 7.0 also renames the xrefs that 7.0 does not allow, such as <c>@i-1@</c>, with every pointer to them
 /// (<see cref="GedcomDiagnosticCode.XrefRenamed"/>); all other xrefs stay the same.
+/// A structure below level 100, which the model holds as an extension, is not converted: it is copied as written, with
+/// its substructures (pointers in it are still renamed), and reported once with
+/// <see cref="GedcomDiagnosticCode.NestingTooDeep"/>, wherever the conversion places it.
 /// </summary>
 public static class GedcomVersionConverter
 {
@@ -40,7 +43,7 @@ public static class GedcomVersionConverter
     /// <exception cref="ArgumentOutOfRangeException">
     /// <paramref name="target"/> or <paramref name="strategy"/> is not a member of its enumeration.
     /// </exception>
-    /// <exception cref="InvalidOperationException">A structure of the document cannot be written as GEDCOM text.</exception>
+    /// <exception cref="InvalidOperationException">A structure of the document cannot be written as GEDCOM text, or a model element built in code is nested below level 100.</exception>
     public static ConversionResult Convert(GedcomDocument document, GedcomSpecVersion target, DowngradeStrategy strategy = DowngradeStrategy.ReportAndDrop)
     {
         ArgumentNullException.ThrowIfNull(document);
@@ -67,7 +70,7 @@ public static class GedcomVersionConverter
             xrefs?.Run();
         }
 
-        return new ConversionResult(Map(records, target, report), report);
+        return new ConversionResult(Map(records, target, report, session.TooDeep), report);
     }
 
     // The document's own-version text, read back without mapping: every level-0 record is kept with its raw tree.
@@ -150,6 +153,16 @@ public static class GedcomVersionConverter
         List<string> path,
         string? recordXref)
     {
+        // A structure below the deepest modelled level is held by the source document as an extension, and is reported
+        // here, since the conversion may move it higher. The path holds the node's ancestors, so its length is the level.
+        if (path.Count > MapContext.MaxModelledLevel)
+        {
+            path.Add(node.Tag);
+            session.MarkTooDeep(node, ConversionSession.PathOf(path), recordXref);
+            path.RemoveAt(path.Count - 1);
+            return;
+        }
+
         // A structure the source rules do not model (an extension, an unknown tag or a wrong-shape payload) is not
         // walked into, and the loss sweep leaves it as written: its loss is not caused by the version change.
         if (!MappingRegistry.Covers(parentTypeId, node.Tag, versions, out var rule) || StructureMap.IsWrongShape(rule.Pointer, node))
@@ -204,11 +217,12 @@ public static class GedcomVersionConverter
 
     // Maps the converted trees into a new document with the target version's rules, as the reader would. Records
     // before the first tagged record (placeholders for stray text) are kept without dispatching, as the reader does.
-    private static GedcomDocument Map(List<GedcomStructure> records, GedcomSpecVersion target, ConversionReport report)
+    // A structure the rows already reported for its depth is not reported again.
+    private static GedcomDocument Map(List<GedcomStructure> records, GedcomSpecVersion target, ConversionReport report, IReadOnlySet<GedcomStructure>? tooDeep)
     {
         var result = new GedcomDocument();
         var bag = new DiagnosticBag(new GedcomReadOptions().MaxDiagnostics);
-        var mapper = new GedcomModelMapper(result, new MapContext(target, bag, null));
+        var mapper = new GedcomModelMapper(result, new MapContext(target, bag, null) { ReportedTooDeep = tooDeep });
         var headerSeen = false;
         for (var i = 0; i < records.Count; i++)
         {

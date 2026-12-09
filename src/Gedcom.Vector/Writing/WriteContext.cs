@@ -27,6 +27,7 @@ internal sealed class WriteContext : ILineWriterObserver, IDisposable
     private GedcomLineWriter _writer;
     private Dictionary<string, string>? _uriByTag;
     private List<KeyValuePair<string, string>>? _uris;
+    private Stack<GedcomStructure>? _uriWork;
     private string? _recordXref;
     private string _lineTag = "";
     private GedcomStructure? _extensionRoot;
@@ -344,6 +345,16 @@ internal sealed class WriteContext : ILineWriterObserver, IDisposable
         }
 
         var tag = item.Rule!.Tag;
+        if (level > MapContext.MaxModelledLevel)
+        {
+            // Writing recurses once per level of elements, so it stops where reading does (Ruling 6).
+            var record = _recordXref is null ? "" : " in record " + _recordXref;
+            throw new InvalidOperationException(
+                "A " + (DiagnosticArguments.SafeTag(tag) ?? "?") + " element under " + BuildPath(null) + record
+                + " is nested below level 100, the deepest level the model holds, and cannot be written. Content deeper"
+                + " than that can be kept as an extension (GedcomExtension).");
+        }
+
         WriteElementLine(level, item.Xref, tag, item.Value, item.IsPointer);
         _path.Add(tag);
         item.Map!.WriteElement(item.Element!, item.Rule.TypeId, item.Rule.PairedTypeId, this, level);
@@ -426,7 +437,35 @@ internal sealed class WriteContext : ILineWriterObserver, IDisposable
         }
     }
 
+    // In file order, without recursion: an extension can be nested to level 999.
     private void CollectUris(GedcomStructure structure)
+    {
+        CollectUri(structure);
+        if (structure.ChildCount == 0)
+        {
+            return;
+        }
+
+        var work = _uriWork ??= new Stack<GedcomStructure>();
+        PushChildren(work, structure);
+        while (work.Count > 0)
+        {
+            var node = work.Pop();
+            CollectUri(node);
+            PushChildren(work, node);
+        }
+    }
+
+    private static void PushChildren(Stack<GedcomStructure> work, GedcomStructure structure)
+    {
+        var children = structure.ChildSpan;
+        for (var i = children.Length - 1; i >= 0; i--)
+        {
+            work.Push(children[i]);
+        }
+    }
+
+    private void CollectUri(GedcomStructure structure)
     {
         if (structure.ExtensionUri is { } uri)
         {
@@ -435,11 +474,6 @@ internal sealed class WriteContext : ILineWriterObserver, IDisposable
             {
                 (_uris ??= []).Add(new KeyValuePair<string, string>(structure.Tag, uri));
             }
-        }
-
-        foreach (var child in structure.ChildSpan)
-        {
-            CollectUris(child);
         }
     }
 

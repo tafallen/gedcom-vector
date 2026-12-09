@@ -13,6 +13,7 @@ namespace Gedcom.Vector.Conversion;
 internal sealed class ConversionSession
 {
     private readonly HashSet<GedcomStructure> _sourceExtensions = new(ReferenceEqualityComparer.Instance);
+    private HashSet<GedcomStructure>? _tooDeep;
     private readonly Dictionary<char, int> _nextNumber = [];
 
     // By depth, the ancestor last searched for a RESN and the payload found.
@@ -41,8 +42,14 @@ internal sealed class ConversionSession
 
     public ConversionReport Report { get; }
 
-    /// <summary>Gets the diagnostics of media lines moved under their file before the rows ran (<see cref="MisplacedMedia"/>).</summary>
+    /// <summary>
+    /// Gets the diagnostics raised while the rows ran: media lines moved under their file (<see cref="MisplacedMedia"/>)
+    /// and structures not converted for their depth (<see cref="MarkTooDeep"/>).
+    /// </summary>
     public DiagnosticBag MovedDiagnostics { get; } = new(new GedcomReadOptions().MaxDiagnostics);
+
+    /// <summary>Gets the structures <see cref="MarkTooDeep"/> marked, or null when there are none.</summary>
+    public IReadOnlySet<GedcomStructure>? TooDeep => _tooDeep;
 
     /// <summary>
     /// Gets every xref in use, collected on first use: those on records and (malformed) substructures alike, and every
@@ -55,6 +62,18 @@ internal sealed class ConversionSession
     /// a payload of the wrong shape): it and its subtree are left as written and the <see cref="LossSweep"/> skips them.
     /// </summary>
     public void MarkSourceExtension(GedcomStructure node) => _sourceExtensions.Add(node);
+
+    /// <summary>
+    /// Marks <paramref name="node"/>, below <see cref="MapContext.MaxModelledLevel"/>, as a source extension (the source
+    /// document holds it as one) and raises <see cref="GedcomDiagnosticCode.NestingTooDeep"/> for it at
+    /// <paramref name="tagPath"/>. The mapping of the result raises it for no marked structure again.
+    /// </summary>
+    public void MarkTooDeep(GedcomStructure node, string tagPath, string? recordXref)
+    {
+        MarkSourceExtension(node);
+        (_tooDeep ??= new HashSet<GedcomStructure>(ReferenceEqualityComparer.Instance)).Add(node);
+        MovedDiagnostics.Add(GedcomDiagnosticCode.NestingTooDeep, node.SourceLine, recordXref, tagPath, DiagnosticArguments.SafeTag(node.Tag));
+    }
 
     /// <summary>Returns whether <see cref="MarkSourceExtension"/> marked <paramref name="node"/>.</summary>
     public bool IsSourceExtension(GedcomStructure node) => _sourceExtensions.Contains(node);

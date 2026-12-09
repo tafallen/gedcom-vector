@@ -38,6 +38,13 @@ internal readonly record struct IndexedRecord(string Xref, string Tag, int Line,
 /// </summary>
 internal sealed class MapContext
 {
+    /// <summary>
+    /// The deepest level the model holds (Plan 6b Ruling 6). A structure below it is kept whole as an extension of its
+    /// parent with <see cref="GedcomDiagnosticCode.NestingTooDeep"/>, so mapping recurses at most this deep; the converter
+    /// does not convert below it either, and the writer writes no modelled element below it.
+    /// </summary>
+    internal const int MaxModelledLevel = 100;
+
     private const string VoidPointer = "@VOID@";
 
     // The most distinct diagnostic tag paths kept; a path beyond it is still built, just not shared.
@@ -129,6 +136,18 @@ internal sealed class MapContext
 
     /// <summary>Gets how many diagnostic tag paths were looked up, built or not (a test counter).</summary>
     internal int PathLookups { get; private set; }
+
+    /// <summary>
+    /// Gets the level of the children being mapped: the number of tags on the path. A record is at level 0, so its
+    /// children are mapped at level 1.
+    /// </summary>
+    internal int Depth => _path.Count;
+
+    /// <summary>
+    /// Gets or sets structures already reported with <see cref="GedcomDiagnosticCode.NestingTooDeep"/> (by a
+    /// conversion's rows), which are kept for their depth without a second report; null for a read.
+    /// </summary>
+    internal IReadOnlySet<GedcomStructure>? ReportedTooDeep { get; init; }
 
     /// <summary>Gets the pointers queued so far, in the order met.</summary>
     public IReadOnlyList<PendingPointer> Pointers => _pointers;

@@ -130,6 +130,13 @@ public enum GedcomDiagnosticCode
     MisplacedMediaValue = 3016,
 
     /// <summary>
+    /// A structure is nested below level 100, the deepest level the model holds; it was kept whole as an extension of its
+    /// parent, with its substructures, and is written back as read. Raised once for each structure kept, not for the
+    /// structures under it (Warning).
+    /// </summary>
+    NestingTooDeep = 3017,
+
+    /// <summary>
     /// The writer added or changed a required header line (<c>GEDC.VERS</c>, the 5.5.1 <c>GEDC.FORM</c> or <c>CHAR</c>) so
     /// that it names the written version and encoding (Info).
     /// </summary>

@@ -43,6 +43,7 @@ public class DiagnosticSeverityTableTests
         [GedcomDiagnosticCode.ValueNotValidHere] = GedcomDiagnosticSeverity.Warning,
         [GedcomDiagnosticCode.DateNotSortable] = GedcomDiagnosticSeverity.Info,
         [GedcomDiagnosticCode.MisplacedMediaValue] = GedcomDiagnosticSeverity.Info,
+        [GedcomDiagnosticCode.NestingTooDeep] = GedcomDiagnosticSeverity.Warning,
         [GedcomDiagnosticCode.HeaderValueRewritten] = GedcomDiagnosticSeverity.Info,
         [GedcomDiagnosticCode.NotWrittenInVersion] = GedcomDiagnosticSeverity.Warning,
         [GedcomDiagnosticCode.PointerFlagOnText] = GedcomDiagnosticSeverity.Warning,

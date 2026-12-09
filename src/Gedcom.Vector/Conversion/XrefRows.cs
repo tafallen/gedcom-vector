@@ -2,6 +2,7 @@ using System.Globalization;
 using Gedcom.Vector.Diagnostics;
 using Gedcom.Vector.Model;
 using Gedcom.Vector.Parsing;
+using Gedcom.Vector.Parsing.Mapping;
 
 namespace Gedcom.Vector.Conversion;
 
@@ -44,7 +45,7 @@ internal sealed class XrefRows
         ArgumentNullException.ThrowIfNull(session);
         foreach (var record in session.Records)
         {
-            if (HasInvalid(record))
+            if (HasInvalid(record, 0))
             {
                 return new XrefRows(session);
             }
@@ -68,24 +69,30 @@ internal sealed class XrefRows
         }
 
         var path = new List<string>(16);
+        var work = new Stack<(GedcomStructure Structure, int Level)>();
         foreach (var record in _session.Records)
         {
-            Rename(record, path, DiagnosticArguments.SafeXref(record.Xref));
+            Rename(record, path, work, DiagnosticArguments.SafeXref(record.Xref));
         }
     }
 
-    // A pointer to a record named @VOID@ needs no check of its own: the record is invalid.
-    private static bool HasInvalid(GedcomStructure node)
+    // A pointer to a record named @VOID@ needs no check of its own: the record is invalid. Recursive, which allocates
+    // nothing, down to the deepest modelled level; an extension below it is walked with a stack of its own.
+    private static bool HasInvalid(GedcomStructure node, int level)
     {
-        if ((node.Xref is { } xref && !GedcomValueCodec.IsRecordXref70(xref))
-            || (node.ValueIsPointer && !GedcomValueCodec.IsXref70(node.Value)))
+        if (IsInvalid(node))
         {
             return true;
         }
 
+        if (level == MapContext.MaxModelledLevel)
+        {
+            return HasInvalidBelow(node);
+        }
+
         foreach (var child in node.ChildSpan)
         {
-            if (HasInvalid(child))
+            if (HasInvalid(child, level + 1))
             {
                 return true;
             }
@@ -94,26 +101,64 @@ internal sealed class XrefRows
         return false;
     }
 
-    private void Rename(GedcomStructure node, List<string> path, string? recordXref)
+    private static bool HasInvalidBelow(GedcomStructure node)
     {
-        path.Add(node.Tag);
-        if (node.Xref is { } xref && !GedcomValueCodec.IsRecordXref70(xref))
-        {
-            node.Xref = NameAt(xref, node, path, recordXref);
-        }
-
-        if (node.ValueIsPointer && node.Value is { } pointer
-            && (pointer == GedcomValueCodec.VoidPointer ? _voidIsRecord : !GedcomValueCodec.IsXref70(pointer)))
-        {
-            node.Value = NameAt(pointer, node, path, recordXref);
-        }
-
+        var work = new Stack<GedcomStructure>();
         foreach (var child in node.ChildSpan)
         {
-            Rename(child, path, recordXref);
+            work.Push(child);
         }
 
-        path.RemoveAt(path.Count - 1);
+        while (work.Count > 0)
+        {
+            var structure = work.Pop();
+            if (IsInvalid(structure))
+            {
+                return true;
+            }
+
+            foreach (var child in structure.ChildSpan)
+            {
+                work.Push(child);
+            }
+        }
+
+        return false;
+    }
+
+    private static bool IsInvalid(GedcomStructure node) =>
+        (node.Xref is { } xref && !GedcomValueCodec.IsRecordXref70(xref))
+        || (node.ValueIsPointer && !GedcomValueCodec.IsXref70(node.Value));
+
+    // In file order, without recursion: an extension can be nested to level 999. The path holds the tags from the
+    // record to the structure being renamed.
+    private void Rename(GedcomStructure record, List<string> path, Stack<(GedcomStructure Structure, int Level)> work, string? recordXref)
+    {
+        work.Push((record, 0));
+        while (work.Count > 0)
+        {
+            var (node, level) = work.Pop();
+            path.RemoveRange(level, path.Count - level);
+            path.Add(node.Tag);
+            if (node.Xref is { } xref && !GedcomValueCodec.IsRecordXref70(xref))
+            {
+                node.Xref = NameAt(xref, node, path, recordXref);
+            }
+
+            if (node.ValueIsPointer && node.Value is { } pointer
+                && (pointer == GedcomValueCodec.VoidPointer ? _voidIsRecord : !GedcomValueCodec.IsXref70(pointer)))
+            {
+                node.Value = NameAt(pointer, node, path, recordXref);
+            }
+
+            var children = node.ChildSpan;
+            for (var i = children.Length - 1; i >= 0; i--)
+            {
+                work.Push((children[i], level + 1));
+            }
+        }
+
+        path.Clear();
     }
 
     // The records are named and reported first, so an xref without a name here is on no record.

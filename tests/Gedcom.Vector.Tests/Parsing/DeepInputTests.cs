@@ -1,6 +1,9 @@
+using System.Text;
 using Gedcom.Vector.Conversion;
 using Gedcom.Vector.Diagnostics;
+using Gedcom.Vector.Model;
 using Gedcom.Vector.Tests.Conversion;
+using Gedcom.Vector.Writing;
 using Xunit;
 
 namespace Gedcom.Vector.Tests.Parsing;
@@ -58,6 +61,78 @@ public class DeepInputTests
         });
     }
 
+    [Fact]
+    public void LevelLessLinesAtTheDeepestLevelCanBeWritten()
+    {
+        // Lines without a level below a line at level 999 would continue its value at level 1000, which GEDCOM cannot
+        // write; their text is kept in the value of its parent, at level 998, written with CONT lines at level 999.
+        var builder = new StringBuilder("0 HEAD\n1 GEDC\n2 VERS 5.5.1\n2 FORM LINEAGE-LINKED\n1 CHAR UTF-8\n0 @I1@ INDI\n");
+        for (var level = 1; level <= DeepestLevel; level++)
+        {
+            builder.Append(level).Append(" _X v").Append(level).Append('\n');
+        }
+
+        var text = builder.Append("Loose one\n\n  Loose two\n0 TRLR\n").ToString();
+        DeepInput.RunOnSmallStack(() =>
+        {
+            var document = ConversionTestHelper.Read(text);
+            Assert.Equal(2, document.Diagnostics.Count(d => d.Code == GedcomDiagnosticCode.LineWithoutLevel));
+            var deepest = FindDeepest(document.Individuals[0].Extensions[0].Structure, out var parent);
+            Assert.Equal("v999", deepest.Value);
+            Assert.Equal("v998\nLoose one\n\n  Loose two", parent.Value);
+
+            var written = ConversionTestHelper.Write(document, GedcomSpecVersion.Gedcom551, out _);
+            Assert.Contains("998 _X v998\n999 CONT Loose one\n999 CONT\n999 CONT   Loose two\n999 _X v999\n", written, StringComparison.Ordinal);
+
+            var reread = ConversionTestHelper.Read(written);
+            Assert.DoesNotContain(reread.Diagnostics, d => d.Code is GedcomDiagnosticCode.LineWithoutLevel or GedcomDiagnosticCode.LineTooLong);
+            Assert.Equal(written, ConversionTestHelper.Write(reread, GedcomSpecVersion.Gedcom551, out _));
+        });
+    }
+
+    [Fact]
+    public void ALevelLessLineAfterATaglessLineAtTheDeepestLevelCanBeWritten()
+    {
+        var builder = new StringBuilder("0 HEAD\n1 GEDC\n2 VERS 7.0\n0 @I1@ INDI\n");
+        for (var level = 1; level < DeepestLevel; level++)
+        {
+            builder.Append(level).Append(" _X\n");
+        }
+
+        var text = builder.Append("999\nLoose\n0 TRLR\n").ToString();
+        DeepInput.RunOnSmallStack(() =>
+        {
+            var document = ConversionTestHelper.Read(text);
+            var written = ConversionTestHelper.Write(document, GedcomSpecVersion.Gedcom70, out _);
+            Assert.Contains("998 _X\n999 CONT Loose\n999\n", written, StringComparison.Ordinal);
+        });
+    }
+
+    [Fact]
+    public void ALongValueAtTheDeepestLevelIsNotFolded()
+    {
+        // A CONC line for it would need level 1000: the line is written whole, with the usual note that it is long.
+        var builder = new StringBuilder("0 HEAD\n1 GEDC\n2 VERS 5.5.1\n2 FORM LINEAGE-LINKED\n1 CHAR UTF-8\n0 @I1@ INDI\n");
+        for (var level = 1; level < DeepestLevel; level++)
+        {
+            builder.Append(level).Append(" _X\n");
+        }
+
+        var value = new string('a', 100) + " " + new string('b', 100);
+        var text = builder.Append("999 _X ").Append(value).Append("\n0 TRLR\n").ToString();
+        DeepInput.RunOnSmallStack(() =>
+        {
+            var document = ConversionTestHelper.Read(text);
+            var written = GedcomDocumentWriter.WriteToString(
+                document,
+                new GedcomWriteOptions { TargetVersion = GedcomSpecVersion.Gedcom551, LineEnding = GedcomLineEnding.Lf, MaxLineLength = 80 },
+                out var result);
+            Assert.Contains("\n999 _X " + value + "\n", written, StringComparison.Ordinal);
+            Assert.DoesNotContain(":", written, StringComparison.Ordinal);
+            Assert.Contains(result.Diagnostics, d => d.Code == GedcomDiagnosticCode.LineLengthExceeded);
+        });
+    }
+
     // Every line of the chain is written once: each note text, and a citation of the source for each other line.
     private static void AssertChainKept(string text, int depth, string source)
     {
@@ -80,5 +155,18 @@ public class DeepInputTests
         }
 
         Assert.True(notes.Count + citations == depth, "The chain has " + depth + " lines; " + notes.Count + " notes and " + citations + " citations were written.");
+    }
+
+    private static GedcomStructure FindDeepest(GedcomStructure root, out GedcomStructure parent)
+    {
+        parent = root;
+        var node = root;
+        while (node.ChildCount > 0)
+        {
+            parent = node;
+            node = node.Children[0];
+        }
+
+        return node;
     }
 }

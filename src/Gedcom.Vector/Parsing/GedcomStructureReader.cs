@@ -16,6 +16,9 @@ internal sealed class GedcomStructureReader
 {
     private const int LargeBuilderCapacity = 65536;
 
+    // The deepest level a line can have: the tokenizer reads at most three digits.
+    private const int MaxLevel = 999;
+
     private readonly GedcomLineReader _lines;
     private readonly GedcomStringPool _pool;
 
@@ -168,11 +171,14 @@ internal sealed class GedcomStructureReader
     }
 
     // A level-less line keeps its text exactly, leading whitespace included (so it raises no LeadingWhitespace note).
-    // With no structure before it, it becomes a level-0 placeholder record holding the text as its value.
+    // With no structure before it, it becomes a level-0 placeholder record holding the text as its value. After a
+    // line at the deepest level its text goes to that line's parent instead: a line break in a value is written as a
+    // CONT line one level down, and none can be written below level 999.
     private void ProcessNoLevel(ReadOnlySpan<char> text, bool truncated)
     {
         CountUndefinedAnsel(text, _lineNumber);
-        var path = BuildPath(_receiverLevel + 1, null);
+        var receiver = Math.Min(_receiverLevel, MaxLevel - 1);
+        var path = BuildPath(receiver + 1, null);
         if (truncated)
         {
             Add(GedcomDiagnosticCode.LineTooLong, path, null);
@@ -192,12 +198,12 @@ internal sealed class GedcomStructureReader
 
         for (var i = 0; i < _blankRun; i++)
         {
-            Append(_receiverLevel, newline: true, default);
+            Append(receiver, newline: true, default);
         }
 
-        Append(_receiverLevel, newline: true, text);
+        Append(receiver, newline: true, text);
         Add(GedcomDiagnosticCode.LineWithoutLevel, path, null);
-        Account(LineDispositionKind.Folded, _open[_receiverLevel], null);
+        Account(LineDispositionKind.Folded, _open[receiver], null);
     }
 
     // Structure and NoTag lines. A NoTag line becomes a placeholder structure with an empty tag at its level, so the

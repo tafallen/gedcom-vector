@@ -14,6 +14,9 @@ namespace Gedcom.Vector.Writing;
 internal sealed class GedcomLineWriter : IDisposable
 {
     internal const int MinFoldLength = 32;
+
+    // The deepest level a line can have; a value at this level cannot be folded, since a CONC line would be below it.
+    private const int MaxLevel = 999;
     private const int ByteBufferChars = 4096;
 
     private readonly GedcomSpecVersion _version;
@@ -130,8 +133,9 @@ internal sealed class GedcomLineWriter : IDisposable
     /// <param name="structure">The structure.</param>
     /// <param name="level">The level of the first line.</param>
     /// <exception cref="InvalidOperationException">
-    /// A structure cannot be written (a level above 999, a bad tag or xref), or, without an observer, has its pointer
-    /// flag on a value that is not a pointer. The message names the tag path, never a value.
+    /// A structure cannot be written (a level above 999, a line break in a value at level 999, a bad tag or xref), or,
+    /// without an observer, has its pointer flag on a value that is not a pointer. The message names the tag path, never
+    /// a value.
     /// </exception>
     public void WriteStructure(GedcomStructure structure, int level)
     {
@@ -144,7 +148,7 @@ internal sealed class GedcomLineWriter : IDisposable
             if (!node.IsWritable(nodeLevel))
             {
                 throw new InvalidOperationException(
-                    "The structure at " + new StructurePathFinder(structure).Find(node) + " cannot be written as GEDCOM text: its level is above 999, its xref is empty or does not start with @, its tag starts with @ without an xref, or its tag or xref has a space or a line break.");
+                    "The structure at " + new StructurePathFinder(structure).Find(node) + " cannot be written as GEDCOM text: its level is above 999, it is at level 999 with a line break in its value or with a value but no tag (either needs a line at level 1000), its xref is empty or does not start with @, its tag starts with @ without an xref, or its tag or xref has a space or a line break.");
             }
 
             if (node.Xref is { } xref && _version == GedcomSpecVersion.Gedcom70 && !GedcomValueCodec.IsRecordXref70(xref))
@@ -312,10 +316,20 @@ internal sealed class GedcomLineWriter : IDisposable
         _encoder = null;
     }
 
-    // Writes one line value (the first line or a CONT segment), escaped, folded with CONC lines where needed.
+    // Writes one line value (the first line or a CONT segment), escaped, folded with CONC lines where needed. A line
+    // at level 999 is written whole: a CONC line would need level 1000.
     private void WriteText(ReadOnlySpan<char> text, int used, bool isPointer, int continuationLevel)
     {
         var fold = _maxLineLength > 0 && !isPointer;
+        if (fold && continuationLevel > MaxLevel)
+        {
+            fold = false;
+            if (text.Length + (GedcomValueCodec.NeedsEscape(text, isPointer, _version) ? 1 : 0) > _maxLineLength - used)
+            {
+                _observer?.LineLengthExceeded(_structure);
+            }
+        }
+
         while (true)
         {
             var take = text.Length;

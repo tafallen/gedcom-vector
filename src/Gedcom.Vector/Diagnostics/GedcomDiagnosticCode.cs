@@ -9,7 +9,7 @@ public enum GedcomDiagnosticCode
     /// <summary>A line had leading whitespace, which was ignored (Info).</summary>
     LeadingWhitespace = 1002,
 
-    /// <summary>A line had no level; its text, leading whitespace included, was appended to the previous value after a line break, with one more line break per blank line before it (Warning).</summary>
+    /// <summary>A line had no level; its text, leading whitespace included, was appended to the previous value after a line break, with one more line break per blank line before it. After a line at level 999 it was appended to the value of that line's parent, since no continuation line can be written below level 999 (Warning).</summary>
     LineWithoutLevel = 1003,
 
     /// <summary>A line had no level and there was no previous structure to append to; it was kept as a level-0 record with an empty tag holding the line's text, which is kept verbatim (Warning).</summary>

@@ -11,8 +11,8 @@ namespace Gedcom.Vector.Conversion;
 /// as <c>_</c> plus its tag with <see cref="GedcomDiagnosticCode.KeptAsExtension"/>. Such a structure's subtree is not
 /// walked, and neither is an extension's (a tag starting with <c>_</c>), a tagless placeholder's, that of a structure
 /// the source version already held as an extension (<see cref="ConversionSession.IsSourceExtension"/>), or that of a
-/// structure below <see cref="MapContext.MaxModelledLevel"/>, which the mapping keeps as an extension: each stays as
-/// written and is not reported.
+/// structure below <see cref="MapContext.MaxModelledLevel"/> that the mapping keeps as an extension (not the parts of a
+/// scalar at that level): each stays as written and is not reported.
 /// </summary>
 internal static class LossSweep
 {
@@ -36,8 +36,12 @@ internal static class LossSweep
     // Returns true when the node is to be dropped from its parent.
     private static bool Visit(ConversionSession session, GedcomStructure node, string parentTypeId, GedcomVersions versions, List<string> path, string? recordXref)
     {
-        // The path holds the node's ancestors, so its length is the node's level.
-        if (node.Tag.Length == 0 || node.Tag[0] == '_' || path.Count > MapContext.MaxModelledLevel || session.IsSourceExtension(node))
+        // The path holds the node's ancestors, so its length is the node's level. The parts of a scalar at the deepest
+        // modelled level (a DATE's TIME) are read with it, so they are swept as anywhere.
+        if (node.Tag.Length == 0
+            || node.Tag[0] == '_'
+            || (path.Count > MapContext.MaxModelledLevel && MappingRegistry.MapsChildrenAsElements(parentTypeId))
+            || session.IsSourceExtension(node))
         {
             return false;
         }

@@ -155,7 +155,8 @@ public static class GedcomVersionConverter
     {
         // A structure below the deepest modelled level is held by the source document as an extension, and is reported
         // here, since the conversion may move it higher. The path holds the node's ancestors, so its length is the level.
-        if (path.Count > MapContext.MaxModelledLevel)
+        // The parts of a scalar at the deepest level (a DATE's TIME) are read with it, so they are converted as anywhere.
+        if (path.Count > MapContext.MaxModelledLevel && MappingRegistry.MapsChildrenAsElements(parentTypeId))
         {
             path.Add(node.Tag);
             session.MarkTooDeep(node, ConversionSession.PathOf(path), recordXref);

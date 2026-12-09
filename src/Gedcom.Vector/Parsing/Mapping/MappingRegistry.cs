@@ -79,6 +79,13 @@ internal static class MappingRegistry
     internal static bool TryGetMap(string typeId, [NotNullWhen(true)] out StructureMap? map) => ByTypeId.TryGetValue(typeId, out map);
 
     /// <summary>
+    /// Returns whether the mapping reads the children of a structure of type <paramref name="typeId"/> as elements, with
+    /// <see cref="StructureMap{T}.MapChildren"/>, where <see cref="MapContext.MaxModelledLevel"/> applies: false for a
+    /// scalar whose children are parts of its value (a <c>DATE</c> with its <c>TIME</c>), and for a type without a map.
+    /// </summary>
+    internal static bool MapsChildrenAsElements(string typeId) => TryGetMap(typeId, out var map) && !map.IsPartsMap;
+
+    /// <summary>
     /// Returns whether a registered rule models the child <paramref name="tag"/> under a structure of type
     /// <paramref name="superstructureId"/> in <paramref name="version"/>, for the spec coverage tests.
     /// </summary>

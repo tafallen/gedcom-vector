@@ -76,6 +76,43 @@ public class ApiShapeTests
     }
 
     [Fact]
+    public void AWriteResultRefusesANullDiagnostic()
+    {
+        var diagnostic = new GedcomDiagnostic(GedcomDiagnosticCode.ContentNotWritable, GedcomDiagnosticSeverity.Warning, "m");
+
+        var exception = Assert.Throws<ArgumentException>(() => new GedcomWriteResult([diagnostic, null!]));
+
+        Assert.Equal("diagnostics", exception.ParamName);
+    }
+
+    [Fact]
+    public void AConversionReportCannotBeChangedThroughItsLists()
+    {
+        // A 5.5.1 file whose conversion to 7.0 gives entries and a diagnostic.
+        var document = Writing.WriterTestHelper.Read(
+            "0 HEAD\n1 GEDC\n2 VERS 5.5.1\n2 FORM LINEAGE-LINKED\n1 CHAR UTF-8\n0 @i-1@ INDI\n1 _X y\n0 TRLR\n");
+        var options = new GedcomWriteOptions { TargetVersion = GedcomSpecVersion.Gedcom70 };
+
+        new GedcomExportWriter().WriteToString(document, options, out var result);
+        var report = Assert.IsType<ConversionReport>(result.Conversion);
+        var converted = GedcomVersionConverter.Convert(document, GedcomSpecVersion.Gedcom70).Report;
+
+        foreach (var each in new[] { report, converted })
+        {
+            Assert.NotEmpty(each.Entries);
+            Assert.IsType<ReadOnlyCollection<ConversionEntry>>(each.Entries);
+            Assert.IsType<ReadOnlyCollection<GedcomDiagnostic>>(each.Diagnostics);
+            Assert.True(((ICollection<ConversionEntry>)each.Entries).IsReadOnly);
+            Assert.True(((ICollection<GedcomDiagnostic>)each.Diagnostics).IsReadOnly);
+            Assert.Throws<NotSupportedException>(() => ((ICollection<ConversionEntry>)each.Entries).Clear());
+
+            // One wrapper per report, not one per read.
+            Assert.Same(each.Entries, each.Entries);
+            Assert.Same(each.Diagnostics, each.Diagnostics);
+        }
+    }
+
+    [Fact]
     public void AWriteResultFromTheWriterCannotBeChanged()
     {
         var document = new GedcomDocument();

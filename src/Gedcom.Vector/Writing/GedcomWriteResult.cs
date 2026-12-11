@@ -15,10 +15,11 @@ public sealed class GedcomWriteResult
     /// <param name="diagnostics">The diagnostics of the write, in the order raised. Later changes to the list are not seen.</param>
     /// <param name="conversion">The report of the conversion the write made, or null for none.</param>
     /// <exception cref="ArgumentNullException"><paramref name="diagnostics"/> is null.</exception>
+    /// <exception cref="ArgumentException"><paramref name="diagnostics"/> holds a null item.</exception>
     public GedcomWriteResult(IReadOnlyList<GedcomDiagnostic> diagnostics, ConversionReport? conversion = null)
     {
         ArgumentNullException.ThrowIfNull(diagnostics);
-        Diagnostics = diagnostics.Count == 0 ? [] : new ReadOnlyCollection<GedcomDiagnostic>([.. diagnostics]);
+        Diagnostics = diagnostics.Count == 0 ? [] : new ReadOnlyCollection<GedcomDiagnostic>(Copy(diagnostics));
         Conversion = conversion;
     }
 
@@ -40,6 +41,17 @@ public sealed class GedcomWriteResult
     /// Gets the report of the version conversion the write made, or null when the document was written in its own version.
     /// </summary>
     public ConversionReport? Conversion { get; }
+
+    private static GedcomDiagnostic[] Copy(IReadOnlyList<GedcomDiagnostic> diagnostics)
+    {
+        var copy = new GedcomDiagnostic[diagnostics.Count];
+        for (var i = 0; i < copy.Length; i++)
+        {
+            copy[i] = diagnostics[i] ?? throw new ArgumentException("The diagnostics cannot hold a null item.", nameof(diagnostics));
+        }
+
+        return copy;
+    }
 
     /// <summary>Creates a result over the writer's own list of diagnostics, which nothing else may change afterwards.</summary>
     internal static GedcomWriteResult Owning(IReadOnlyList<GedcomDiagnostic> diagnostics, ConversionReport? conversion) =>

@@ -62,6 +62,10 @@ public sealed class ConversionReport
     {
         From = from;
         To = to;
+
+        // One read-only view of each list for the report's life: a caller cannot cast it back and change the report.
+        Entries = _entries.AsReadOnly();
+        Diagnostics = _diagnostics.AsReadOnly();
     }
 
     /// <summary>Gets the version converted from: the source document's <see cref="GedcomDocument.SourceVersion"/>.</summary>
@@ -70,16 +74,16 @@ public sealed class ConversionReport
     /// <summary>Gets the version converted to.</summary>
     public GedcomSpecVersion To { get; }
 
-    /// <summary>Gets one entry per converted or lost structure, in the order met.</summary>
-    public IReadOnlyList<ConversionEntry> Entries => _entries;
+    /// <summary>Gets one entry per converted or lost structure, in the order met. The list cannot be changed.</summary>
+    public IReadOnlyList<ConversionEntry> Entries { get; }
 
     /// <summary>
     /// Gets the diagnostics raised by the conversion's internal write and read of the source, by moving misplaced media
     /// values (<see cref="GedcomDiagnosticCode.MisplacedMediaValue"/>) and by the mapping of the converted structures, in
     /// that order; the internal write's <see cref="GedcomDiagnosticCode.HeaderValueRewritten"/>
-    /// is left out, since it is not a conversion.
+    /// is left out, since it is not a conversion. The list cannot be changed.
     /// </summary>
-    public IReadOnlyList<GedcomDiagnostic> Diagnostics => _diagnostics;
+    public IReadOnlyList<GedcomDiagnostic> Diagnostics { get; }
 
     internal void Add(ConversionEntry entry) => _entries.Add(entry);
 

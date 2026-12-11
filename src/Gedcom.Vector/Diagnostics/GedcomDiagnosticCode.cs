@@ -214,8 +214,10 @@ public enum GedcomDiagnosticCode
     /// message gives the new xref.
     /// </summary>
     /// <remarks>
-    /// The entry's <see cref="Conversion.ConversionEntry.RecordXref"/> is the old xref, shown, as in every diagnostic,
-    /// only when it has at most 22 characters. The new xref always shows: a name that would be longer is generated
+    /// For a renamed record, the entry's <see cref="Conversion.ConversionEntry.RecordXref"/> is the old xref, shown, as in
+    /// every diagnostic, only when it has at most 22 characters. For an xref that only pointers name, the entry is at the
+    /// first pointer: its <see cref="Conversion.ConversionEntry.RecordXref"/> is the record that holds that pointer, or
+    /// null at level 0, and the old xref is not given. The new xref always shows: a name that would be longer is generated
     /// instead, like the xref of a created record (<c>@I1@</c>, say). Renamed records keep their place in the document.
     /// </remarks>
     XrefRenamed = 5010,

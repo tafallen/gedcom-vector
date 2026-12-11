@@ -273,9 +273,11 @@ Console.WriteLine(custom.ToGedcomText(GedcomSpecVersion.Gedcom70, baseLevel: 1))
 
 ## ⚡ Performance & Benchmarks
 
-BenchmarkDotNet results for the 2.0 code (commit `673ef08`) on .NET 10, measured on 2026-12-07, on a dataset of **4,000 individuals** (`INDI`) and **2,000 families** (`FAM`), about 48,000 lines. Each checkpoint is recorded with its commit in the [benchmark history](docs/benchmarks/history.md); absolute times vary by machine and load. Allocation is in decimal megabytes (1 MB = 1,000,000 bytes).
+BenchmarkDotNet results for the 2.0 code on .NET 10, on a dataset of **4,000 individuals** (`INDI`) and **2,000 families** (`FAM`), about 48,000 lines. Each checkpoint is recorded with its commit in the [benchmark history](docs/benchmarks/history.md); absolute times vary by machine and load, so each section names the commit and the day it was measured. Allocation is in decimal megabytes (1 MB = 1,000,000 bytes).
 
 ### 1. Import, Export & Conversion (`GedcomDocument`)
+
+Commit `673ef08`, measured on 2026-12-07.
 
 | Method | Mean | Allocated | What it does |
 | :--- | ---: | ---: | :--- |
@@ -285,12 +287,13 @@ BenchmarkDotNet results for the 2.0 code (commit `673ef08`) on .NET 10, measured
 
 ### 2. Compared with 1.x
 
-**Parsing and exporting take about three times as long as in 1.x.** Both versions were measured on .NET 10 in one session, the 2.0 code at `f19f2bb` and the 1.x code at `3c0ff61`:
+**Parsing and exporting take about three times as long as in 1.x.** Both versions were measured on .NET 10 in one session on 2026-12-09, the 2.0 code at `f19f2bb` and the 1.x code at `3c0ff61`:
 
 | Operation | 1.x code | 2.0 |
 | :--- | ---: | ---: |
 | Parse | 5.2 ms | 15.4 ms |
 | Export to a string | 2.26 ms, 4.8 MB | 6.2 ms, 1.5 MB |
+| Children of one person (`QueryChildrenFluent`) | 36 ns | 23 ns |
 | Index the tree (`CreateTreeContext`) | 1.27 ms | 1.24 ms |
 
 In the same session, three other .NET libraries read the same file into their own models in 35 ms (GeneGenie), 250 ms (FamilyTreeProject) and 3.0 s (GedcomNetSDK).
@@ -298,6 +301,8 @@ In the same session, three other .NET libraries read the same file into their ow
 The time buys completeness. 1.x kept a few fields of each individual, family and media record and dropped their other lines, and the header: from the benchmark file, every `GIVN` and `SURN` line. It kept other records, such as sources, only as raw lines, without their `CONC` and `CONT` lines. 2.0 keeps every structure, builds the full typed model, checks every date and pointer, and writes all of it back. The final performance pass before 2.0.0 (Plan 8 of the [roadmap](docs/superpowers/plans/2026-11-21-gv2-roadmap.md)) works on the parse and export times.
 
 ### 3. Relationship Query Interface (`LINQ` vs `GedcomTreeContext`)
+
+Commit `f19f2bb`, measured on 2026-12-09; the allocations are from commit `673ef08` on 2026-12-07.
 
 | Query Interface Method | Mean | Allocated | Speedup vs LINQ |
 | :--- | ---: | ---: | ---: |

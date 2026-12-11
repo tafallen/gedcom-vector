@@ -46,13 +46,13 @@ Allocation is in decimal megabytes (1 MB = 1,000,000 bytes). This machine's spee
 | `QueryChildrenFluent` | 34 ns | 22 ns |
 | `CreateTreeContext` | 1.26 ms, 1.04 MB | 1.20 ms, 0.72 MB |
 
-A later session, after Plan 6b, gave the same picture:
+A later session, on 2026-12-09 during Plan 6b, gave the same picture:
 
 | Operation | 1.x code (`3c0ff61`) | 2.0 (`f19f2bb`) |
 | :--- | ---: | ---: |
 | Parse | 5.2 ms | 15.4 ms |
 | Export to a string | 2.26 ms, 4.8 MB | 6.2 ms, 1.5 MB |
-| `QueryChildrenFluent` | not measured | 23 ns (`QueryChildrenLinq` 13 µs) |
+| `QueryChildrenFluent` | 36 ns | 23 ns (`QueryChildrenLinq` 13 µs) |
 | `CreateTreeContext` | 1.27 ms | 1.24 ms |
 
 In that session GeneGenie read the same file in 35 ms, FamilyTreeProject in 250 ms and GedcomNetSDK in 3.0 s.

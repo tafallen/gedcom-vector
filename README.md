@@ -23,7 +23,7 @@ This README describes the 2.0 code in this repository, which is **not released y
 | **Typed model** (`Gedcom.Vector.Model`: `Individual`, `Family`, sources, repositories, notes, media, submitters, LDS ordinances, 7.0 `NO`, ...) | ❌ | Build in code only | ✅ read, edit and write |
 | **5.5.1 ↔ 7.0 conversion** with a report of every change and loss | ❌ | ❌ | ✅ |
 | **Dates** (four calendars, Julian Day sort ranges), times and ages | ❌ | ✅ | ✅ |
-| **Diagnostics** (line, record and tag path, never the value) | ❌ | Types only (38 codes) | ✅ 50 codes |
+| **Diagnostics** (line, record and tag path, never the value) | ❌ | Types only (38 codes) | ✅ 54 codes |
 | **Raw structures** (`GedcomStructure` with an exact text round trip) | ❌ | ✅ | ✅ |
 
 **Upgrading from 1.x?** The [release notes](docs/release-notes/2.0.0.md#moving-from-1x-to-20) map the 1.x API to its 2.0 replacements, and list what was removed and what behaves differently.
@@ -36,9 +36,9 @@ The road to 2.0.0: the corpus and validator work, then a final performance pass.
 
 | Core Engine | Fluent Relationship Context | Specification & Formats |
 | :--- | :--- | :--- |
-| **Vectorised Line Reader**: splits lines and tokens without allocating per line. | **$O(1)$ Relationship Traversal**: about 600x faster than LINQ scans. | **Dual Spec Support**: GEDCOM 5.5.1 and 7.0 / 7.0.x, and conversion between them. |
+| **Vectorised Line Reader**: splits lines and tokens without allocating per line. | **$O(1)$ Relationship Traversal**: over 500x faster than LINQ scans. | **Dual Spec Support**: GEDCOM 5.5.1 and 7.0 / 7.0.x, and conversion between them. |
 | **Lossless Reader**: every structure is kept, vendor (`_TAG`) and unknown ones verbatim. | **Incremental Mutability**: add, update, and delete without re-indexing the tree. | **GEDZIP (.gdz) Support**: read and write the GEDCOM file of an archive. |
-| **Streaming 5.5.1 Writer**: about 1 KB allocated when writing the 4,000-person benchmark tree to a stream. | **Consistent Links**: adding records and editing families keep `FAMS` and `FAMC` in step. | **Encoding Auto-Detect**: UTF-8, UTF-16, ANSEL, ANSI (Windows-1252). |
+| **Streaming 5.5.1 Writer**: about 1 KB allocated when writing the 4,000-person benchmark tree to a stream. | **Consistent Links**: adding records and editing families keep `FAMS` and `FAMC` in step. | **Encoding Auto-Detect**: UTF-8, UTF-16, ANSEL, Windows-1252, Latin-1, code page 437. |
 
 **New in 2.0:** a typed model with every GEDCOM 5.5.1 and 7.0 structure, calendar-aware dates that sort across calendars, structured diagnostics that are safe to log, and conversion between 5.5.1 and 7.0 that reports every change and loss.
 
@@ -101,7 +101,8 @@ foreach (var entry in result.Conversion?.Entries ?? [])
 
 * The input stream must be seekable. Copy a network or compressed stream into a `MemoryStream` first.
 * A same-version write keeps all the content, but can reorder lines: single values such as `SEX` come before repeatable structures such as `NAME`. Writing the result again gives the same bytes.
-* Elements are written by their `SourceOrder`, not by their place in a list. So in a document that was read, reordering a list, or inserting anywhere but at its end, **is undone by a write, without a diagnostic**. Examples are `family.Children.Reverse()` and a new name at `Names[0]`. To keep your order, number the list after the change: `for (int i = 0; i < names.Count; i++) names[i].SourceOrder = i;`. Do the same when you add several events or attributes, which are otherwise written grouped by kind.
+* Each list is written in its own order, so `family.Children.Reverse()` or a new name at `Names[0]` is kept. `SourceOrder` places a list's elements among the other children of their parent: in a list that was not reordered, a new element goes directly before the next element that has a `SourceOrder`, or last. In a reordered list only the order within the list is promised. Events and attributes added in code are written in list order, not grouped by kind. Extensions are still written by their `SourceOrder`.
+* A conversion to 7.0, GEDZIP included, renames xrefs that 7.0 does not allow, such as `@i-1@`: upper case, then `_` for every other character, and `_2`, `_3` and so on for a name already taken. Valid xrefs never change. Each rename is an `XrefRenamed` (5010) entry in the report, whose message names the new xref, so follow these entries if you track records by xref.
 * Lines end with CRLF by default. `GedcomWriteOptions` sets the line ending, encoding, 5.5.1 line length and what happens to structures the target version cannot hold.
 * `ParseAsync`, `ParseParallelAsync` and `WriteAsync` are the asynchronous and multi-file forms. `GedcomVersionConverter.Convert` converts a document without writing it.
 
@@ -142,7 +143,7 @@ using var gdzOutput = File.Create("exported_tree.gdz");
 GedzipAdapter.CreateGedzip(document, new GedcomExportWriter(), gdzOutput);
 ```
 
-Archives written by 1.x, which hold `tree.ged` instead of `gedcom.ged`, still open. An archive without a usable `.ged` file throws `InvalidDataException`. `CreateGedzip` returns the same result as a write, with the conversion report. The `gedcom.ged` inside is deterministic; the archive bytes only within one environment.
+Archives written by 1.x, which hold `tree.ged` instead of `gedcom.ged`, still open. 1.x wrote a media record's format and title beside its `FILE` instead of under it; when the record has one file, they are moved to it with a `MisplacedMediaValue` (3016) note, and a format such as `jpg` becomes its 7.0 media type, `image/jpeg`. An archive without a usable `.ged` file throws `InvalidDataException`. `CreateGedzip` returns the same result as a write, with the conversion report. The `gedcom.ged` inside is deterministic; the archive bytes only within one environment.
 
 **Untrusted uploads:** an archive of under 1 MB can unpack to 100 MB of GEDCOM text, within the default `MaxFileSizeBytes`, and need over 3 GB of memory. Set a [lower limit](#configuration-options).
 
@@ -150,7 +151,7 @@ Archives written by 1.x, which hold `tree.ged` instead of `gedcom.ged`, still op
 
 ### 4. $O(1)$ Relationship Navigation & Tree Mutation (`GedcomTreeContext`)
 
-Navigating raw GEDCOM collections usually requires writing slow $O(N)$ LINQ queries. Wrapping the document in `GedcomTreeContext` indexes the tree once, enabling **$O(1)$ constant-time relationship lookups** (about 22 ns each) and **edits that do not re-index the tree**:
+Navigating raw GEDCOM collections usually requires writing slow $O(N)$ LINQ queries. Wrapping the document in `GedcomTreeContext` indexes the tree once, enabling **$O(1)$ constant-time relationship lookups** (about 23 ns each) and **edits that do not re-index the tree**:
 
 ```csharp
 using Gedcom.Vector;
@@ -187,7 +188,7 @@ tree.DeleteIndividual("@I1@"); // the family stays, without its husband
 Console.WriteLine(new GedcomExportWriter().WriteToString(tree.Document));
 ```
 
-Relationships cover every family, so an adopted child can have two sets of parents. Individuals and families can be added in either order: `AddIndividual` and `AddFamily` add the missing `FAMS` and `FAMC` links.
+Relationships cover every family, so an adopted child can have two sets of parents. Individuals and families can be added in either order: `AddIndividual` and `AddFamily` add the missing `FAMS` and `FAMC` links. `DeleteIndividual` also removes the deleted record's own `FAMS` and `FAMC` links to the families it was in, so the same object can be added again.
 
 The index is a snapshot, so queries return the old results after a direct change to the document until you tell the context:
 
@@ -222,7 +223,7 @@ GedcomDocument document = new GedcomBuilder()
 Console.WriteLine(new GedcomExportWriter().WriteToString(document));
 ```
 
-The builder makes a GEDCOM 7.0 document; use `new GedcomBuilder(GedcomSpecVersion.Gedcom551)` for 5.5.1. A malformed or repeated xref throws `ArgumentException`. In 7.0 the part between the `@` signs may hold only `A` to `Z`, digits and `_`.
+The builder makes a GEDCOM 7.0 document; use `new GedcomBuilder(GedcomSpecVersion.Gedcom551)` for 5.5.1. A malformed or repeated xref throws `ArgumentException`. In 7.0 the part between the `@` signs may hold only `A` to `Z`, digits and `_`. A 5.5.1 builder also refuses `@VOID@` as a husband, wife or child, which only 7.0 allows. Names, dates and formats are trimmed, and slashes around a surname are removed from its `SURN` piece.
 
 ---
 
@@ -284,14 +285,15 @@ BenchmarkDotNet results for the 2.0 code (commit `673ef08`) on .NET 10, measured
 
 ### 2. Compared with 1.x
 
-**Parsing and exporting take about three times as long as in 1.x.** Both versions were measured on .NET 10 in one session:
+**Parsing and exporting take about three times as long as in 1.x.** Both versions were measured on .NET 10 in one session, the 2.0 code at `f19f2bb` and the 1.x code at `3c0ff61`:
 
 | Operation | 1.x code | 2.0 |
 | :--- | ---: | ---: |
-| Parse | 4.9 ms, 2.7 MB | 14.8 ms, 13.0 MB |
-| Export | 2.1 ms, 4.8 MB | 6.5 ms, 1.5 MB |
-| Children of one person (`QueryChildrenFluent`) | 34 ns | 22 ns |
-| Index the tree (`CreateTreeContext`) | 1.26 ms, 1.04 MB | 1.20 ms, 0.72 MB |
+| Parse | 5.2 ms | 15.4 ms |
+| Export to a string | 2.26 ms, 4.8 MB | 6.2 ms, 1.5 MB |
+| Index the tree (`CreateTreeContext`) | 1.27 ms | 1.24 ms |
+
+In the same session, three other .NET libraries read the same file into their own models in 35 ms (GeneGenie), 250 ms (FamilyTreeProject) and 3.0 s (GedcomNetSDK).
 
 The time buys completeness. 1.x kept a few fields of each individual, family and media record and dropped their other lines, and the header: from the benchmark file, every `GIVN` and `SURN` line. It kept other records, such as sources, only as raw lines, without their `CONC` and `CONT` lines. 2.0 keeps every structure, builds the full typed model, checks every date and pointer, and writes all of it back. The final performance pass before 2.0.0 (Plan 8 of the [roadmap](docs/superpowers/plans/2026-11-21-gv2-roadmap.md)) works on the parse and export times.
 
@@ -299,12 +301,12 @@ The time buys completeness. 1.x kept a few fields of each individual, family and
 
 | Query Interface Method | Mean | Allocated | Speedup vs LINQ |
 | :--- | ---: | ---: | ---: |
-| **QueryChildrenLinq** *(Raw LINQ Scan)* | **13.2 µs** | 600 B | 1.0x *(Baseline)* |
-| **QueryChildrenFluent** *(`GedcomTreeContext`)* | **22.6 ns** | 64 B | **~600x Faster** |
-| **CreateTreeContext** *(One-Time Indexing)* | **1.19 ms** | 0.72 MB | *(Pays off after about 90 queries)* |
+| **QueryChildrenLinq** *(Raw LINQ Scan)* | **13 µs** | 600 B | 1.0x *(Baseline)* |
+| **QueryChildrenFluent** *(`GedcomTreeContext`)* | **23 ns** | 64 B | **Over 500x Faster** |
+| **CreateTreeContext** *(One-Time Indexing)* | **1.24 ms** | 0.72 MB | *(Pays off after about 95 queries)* |
 
 > [!TIP]
-> **Context Indexing Pay-Off Math**: Building `GedcomTreeContext` takes **1.19 ms** for a 4,000-person tree. Because fluent queries execute in **22.6 ns** (vs **13.2 µs** for LINQ), indexing pays off its CPU cost after about **90 relationship queries**.
+> **Context Indexing Pay-Off Math**: Building `GedcomTreeContext` takes **1.24 ms** for a 4,000-person tree. Because fluent queries execute in **23 ns** (vs **13 µs** for LINQ), indexing pays off its CPU cost after about **95 relationship queries**.
 
 To run the benchmarks locally (the script appends to the history and compares against the gate baseline):
 
@@ -324,17 +326,20 @@ dotnet run -c Release --project tests/Gedcom.Vector.Benchmarks -- --filter *
 
 ### Character Encoding Detection
 
-`GedcomEncodingDetector` looks at the first 4 KB of the file. A byte order mark (BOM) decides, whatever `CHAR` says: UTF-8, UTF-16 LE or UTF-16 BE. Without one, the first `CHAR` line does:
+`GedcomEncodingDetector` reads the first 4 KB of the file, and up to 64 KB when the header is longer. A byte order mark (BOM) decides, whatever `CHAR` says: UTF-8, UTF-16 LE or UTF-16 BE. Without one, a file that starts with `0` and a space in UTF-16 is read as UTF-16 LE or BE. Otherwise the header's own `CHAR` line decides; header lines may end in CR, LF or both:
 
 | Declared `CHAR` value, in any case | Decoder Used | Notes |
 | :--- | :--- | :--- |
-| `UTF-8`, `UTF8` | UTF-8 | |
+| `UTF-8`, `UTF8` | UTF-8 | Bytes that are not valid UTF-8 are read as Windows-1252, which they nearly always are |
 | `ASCII` | UTF-8 | ASCII text is also UTF-8 |
-| `ANSEL` | Custom `AnselDecoder` | Combining diacritics decoded with flat lookup tables; all-ASCII values are not copied |
-| `ANSI` | Windows-1252 | Names such as `WINDOWS-1252` are not recognised |
-| `LATIN-1`, `ISO-8859-1` | ISO-8859-1 (Latin-1) | |
-| `UNICODE` | UTF-16 LE | A UTF-16 file needs a BOM to be read: without one its `CHAR` line is not found, and an 8-bit file that declares `UNICODE` is decoded wrongly |
+| `ANSEL` | Custom `AnselDecoder` | All of ANSEL (Z39.47); combining diacritics decoded with flat lookup tables; all-ASCII values are not copied. Trusted even when the bytes are also valid UTF-8 |
+| `ANSI`, `WINDOWS-1252`, `WINDOWS1252`, `CP1252`, `CP-1252` | Windows-1252 | `ANSI` is trusted even when the bytes are also valid UTF-8 |
+| `LATIN-1`, `LATIN1`, `ISO-8859-1`, `ISO8859-1` | ISO-8859-1 (Latin-1) | |
+| `IBMPC`, `CP437`, `IBM DOS`, `MSDOS` | Code page 437 | Shares its common accented letters with code page 850; some 850 letters are misread, without a diagnostic |
+| `UNICODE` | UTF-8 | A UTF-16 file is recognised before its `CHAR` line, so a `CHAR UNICODE` line that is read here is in 8-bit text |
 | *(absent or any other value)* | UTF-8 | Fallback default |
+
+Text that cannot be decoded gives one `UndecodableText` (2007) warning per file, with the first line and the number of places. Invalid UTF-16 and undefined ANSEL bytes become U+FFFD.
 
 ### Configuration Options
 
@@ -343,7 +348,7 @@ Set on `GedcomImportOptions`, in code or in the `GedcomImport` configuration sec
 | Option | Type | Default | Description |
 | :--- | :--- | :--- | :--- |
 | `MaxFileSizeBytes` | `long` | `104857600` (100 MB) | The largest GEDCOM file that is read, in bytes. A larger one gives a document with no records and one `FileTooLarge` (2006) diagnostic. |
-| `MaxDiagnostics` | `int` | `10000` | The most Info and Warning diagnostics kept per read. Errors are always kept. A `DiagnosticsTruncated` (9001) entry gives the number left out. |
+| `MaxDiagnostics` | `int` | `10000` | The most Info and Warning diagnostics kept per read. Errors and the `UndecodableText` (2007) warning are always kept. A `DiagnosticsTruncated` (9001) entry gives the number left out. |
 
 `MaxFileSizeBytes` limits the text, not the memory. A file of very short lines can take 30 times its size or more as a document, so 100 MB of them needs over 3 GB. For files from untrusted sources, and above all for `.gdz` archives, set a limit not far above the largest file you expect, such as `10_000_000`.
 
@@ -360,6 +365,8 @@ On Windows, a local AOT publish needs the Visual Studio C++ build tools and `vsw
 ### Diagnostics
 
 Each `GedcomDiagnostic` has a `Code`, a `Severity` (`Info`, `Warning`, `Error`), the source `Line`, the `RecordXref` and the `TagPath`. A read puts them in `GedcomDocument.Diagnostics`, a write in `GedcomWriteResult.Diagnostics`. Messages never include a value from the file, so diagnostics of private trees are safe to log. Codes are grouped by stage: 1xxx line syntax, 2xxx file structure, 3xxx model mapping (unmodelled tags, cardinality, dangling or mistyped pointers, unparsed or misplaced dates, times and ages), 4xxx writing, 5xxx version conversion, 9xxx limits.
+
+The model holds structures down to level 100; real files stay below level 15. A deeper structure is kept whole as an extension, with one `NestingTooDeep` (3017) warning, and written back as it was read, so files nested to level 999, the deepest GEDCOM allows, read, write and convert on a 256 KB stack. A model built in code deeper than level 100 makes a write or a conversion throw `InvalidOperationException`.
 
 ---
 
@@ -383,7 +390,7 @@ gedcom-vector/
 │       ├── GedcomTreeContext.cs
 │       └── ...
 ├── tests/
-│   ├── Gedcom.Vector.Tests/       # xUnit tests (about 1,900), spec coverage and round-trip tests
+│   ├── Gedcom.Vector.Tests/       # xUnit tests (about 2,400), spec coverage and round-trip tests
 │   ├── Gedcom.Vector.Benchmarks/  # BenchmarkDotNet suite
 │   ├── Gedcom.Vector.AotSmoke/    # Native AOT smoke app, run in CI
 │   ├── corpus/                    # Public test files

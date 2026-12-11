@@ -37,8 +37,10 @@ graph TD
 **`GedcomImportAdapter`** is the public entry point. `Parse` reads a seekable stream from its start. `ParseAsync` copies the stream into memory asynchronously, then parses it. `ParseParallelAsync` parses several streams across CPU cores. `MaxFileSizeBytes` is enforced on the stream's length and on the bytes read, so a stream that grows or misreports its length cannot pass it; a file over the limit gives a document with only a `FileTooLarge` diagnostic.
 
 ### Step A: Encoding Detection
-* **`GedcomEncodingDetector`** looks at the first 4 KB. A byte order mark (UTF-8 or UTF-16) decides; without one, the header's `CHAR` line does, and UTF-8 is the fallback.
-* **`AnselDecoder`** maps ANSEL to Unicode with flat `char[256]` tables and a stack-allocated buffer for combining marks.
+* **`GedcomEncodingDetector`** reads the first 4 KB, and up to 64 KB while the header goes on. A byte order mark (UTF-8 or UTF-16) decides; then UTF-16 without one, recognised by its first two characters (`0` and a space); then the header's own level-1 `CHAR` line, found with `GedcomLineTokenizer`, so it is exactly the line the parser reads. UTF-8 is the fallback. The names it knows are listed in the README.
+* **`GedcomTextReaderFactory`** wraps the stream in a reader for that encoding. Bytes that are not valid UTF-8 are read as Windows-1252, and invalid UTF-16 as U+FFFD, by `CountingDecoderFallback`, which counts them; a sequence split across two reads decodes as in one. ANSEL is read as Latin-1 characters and decoded later.
+* **`AnselDecoder`** maps ANSEL (all of Z39.47) to Unicode with flat `char[256]` tables and a stack-allocated buffer for combining marks. Undefined bytes become U+FFFD; `GedcomStructureReader` counts them in values. Pointers are not decoded, like the xrefs they name.
+* Anything not decoded gives one `UndecodableText` (2007) warning per file, with the first line and the number of places.
 
 ### Step B: Lines and Tokens
 * **`GedcomLineReader`** decodes the stream into a pooled character buffer and yields one line at a time with its line number; an over-long line is cut and flagged rather than read without limit.
@@ -55,6 +57,8 @@ graph TD
 
 ### Step E: Model Mapper
 * **`GedcomModelMapper`** and **`MapContext`** map each record tree into the typed model through data-driven **`StructureMap<T>`** tables. Each rule names a child tag, its structure type id, the versions it applies to, its cardinality, its payload shape and pointer target, and carries both the delegate that maps it and the delegate that writes it, so reading and writing cannot drift.
+* A map can name a hook that runs before its rules: `MoveMisplaced` lets the media maps (`MisplacedMedia`) move a `FORM` or `TITL` that stands beside the only `FILE` of an `OBJE` under that file, with a `MisplacedMediaValue` (3016) note.
+* Structures are modelled down to `MapContext.MaxModelledLevel` (100). `StructureMap.MapChildren` keeps a deeper child whole as an extension, with one `NestingTooDeep` (3017) warning; the parts of a scalar at level 100 (a date's `TIME` and `PHRASE`) are still mapped with it (`MappingRegistry.MapsChildrenAsElements`). So the recursion of the mapper and the writer is bounded, and the walks of extensions use explicit stacks (`WriteContext.CollectUris`, `GedcomLineWriter.WriteStructure`, `StructurePathFinder`, `XrefRows`). A file nested to level 999 reads, writes and converts on a 256 KB stack.
 * A child with no rule at its position is kept whole in the parent's `Extensions` with its `SourceOrder`; a standard tag kept this way, a repeat beyond the spec's cardinality, or a payload of the wrong shape raises a diagnostic. Nothing is overwritten.
 * Dates, times and ages are parsed as they are mapped, so invalid ones are reported with their line; each distinct date text is parsed once per read.
 * After the last record, every queued pointer is checked against the record index: dangling and mistyped pointers raise diagnostics and are kept as written. The index and queue hold values, not nodes, so each record's raw tree can be collected once it is mapped.
@@ -76,13 +80,14 @@ graph TD
 **`GedcomExportWriter`** is the public entry point. It writes a document in its `SourceVersion`, or converts it first when `GedcomWriteOptions.TargetVersion` is the other version. `WriteAsync` writes into memory, then copies the result asynchronously.
 
 * **`GedcomDocumentWriter`** walks the same `StructureMap<T>` rules in reverse, through a write plan cached per structure type and version. It writes a parent's single values first (such as `SEX`), then its other children and extensions sorted by `SourceOrder`, then those without a `SourceOrder`, in the specification's order. So the first write of a file can reorder lines; writing the result again gives the same bytes.
-* Elements created in code have no `SourceOrder`, so they come last, unless the code sets one. `GedcomBuilder` sets it on the names and events of individuals, which keeps them in call order.
-* The order of a list does not count, so a list that was reordered or inserted into must be numbered again (`list[i].SourceOrder = i`), or the write undoes the change.
+* Each list is written in its own order. `SourceOrder` places the list's elements among the parent's other children: in a list that was not reordered, an element without one goes directly before the next element that has one, or last. In a reordered list only the order within the list is kept. `Extensions` and `ExtensionRecords` are sorted by `SourceOrder`. `WriteQueue` sorts each level by `long` keys, so each 64-byte item moves once.
+* `GedcomBuilder` numbers the names and events of individuals, which keeps them before the family links.
+* `WriteContext.WriteQueued` refuses a model element below level 100 with `InvalidOperationException`; only code can build one.
 * **`GedcomLineWriter`** formats lines into pooled character chunks, escapes leading `@`, and folds long 5.5.1 values onto `CONC` lines at the configured maximum length. A 5.5.1 file is written header first and streamed to the target through one pooled chunk; a 7.0 file is buffered so the header can declare every extension tag in `SCHMA`.
 * Output is UTF-8, or UTF-16 for 5.5.1, with a configurable line ending (CRLF by default).
 
 ### Version Conversion
-**`GedcomVersionConverter`** writes the document in its own version, reads it back as raw structures, converts each one by its row of the conversion table, sweeps up what the target version cannot hold, and maps the result into a new document. `DowngradeStrategy` decides whether such structures are dropped or kept as `_` extensions. The `ConversionReport` has one entry per converted or lost structure. The source document is not changed. The conversions are listed in the [release notes](release-notes/2.0.0.md#version-conversion-plan-5b-after-preview1).
+**`GedcomVersionConverter`** writes the document in its own version, reads it back as raw structures, converts each one by its row of the conversion table, sweeps up what the target version cannot hold, and maps the result into a new document. `DowngradeStrategy` decides whether such structures are dropped or kept as `_` extensions. The `ConversionReport` has one entry per converted or lost structure. The source document is not changed. Before the rows run, `MisplacedMedia.MoveRaw` moves a misplaced media `FORM` that either version can hold, and for 7.0 `XrefRows.Find` reserves the xrefs in use; after the loss sweep, `XrefRows.Run` renames the xrefs that 7.0 does not allow, with every pointer to them, and reports each with `XrefRenamed` (5010). Structures below level 100 are copied unconverted (`ConversionScope.MarkTooDeep`, reported once with 3017), apart from the renaming. The conversions are listed in the [release notes](release-notes/2.0.0.md#version-conversion-plan-5b-after-preview1).
 
 ### GEDZIP
 **`GedzipAdapter`** reads `gedcom.ged` from the root of an archive (or the only root-level `.ged`, for archives made by 1.x) through a seekable stream over the zip entry, so `MaxFileSizeBytes` also bounds unpacking. It writes `gedcom.ged` in 7.0, and builds the text in memory first, so a write that fails leaves the output untouched. Media files are neither packed nor unpacked.
@@ -98,10 +103,10 @@ graph TD
 
 ### Fluent Query & Mutation Context (`GedcomTreeContext`)
 * **Index**: one node per individual and family, found by xref. Relationships come from the families' `HUSB`, `WIFE` and `CHIL`; a pointer to a missing individual is skipped. Most individuals are in one family per role, which is held without a list.
-* **Queries**: `ChildrenOf`, `SpousesOf` and `ParentsOf` cover every family, give each person once, and return lists that later edits do not change. A query takes about 22 ns, about 600 times faster than a LINQ scan of the benchmark tree (13.2 µs).
-* **Edits**: the add, update and delete methods change the document and the index together, without indexing the tree again. Updates and deletes search the document's record list. Family edits also keep the members' `FAMS` and `FAMC` links up to date, and `AddIndividual` adds the links to families that already name the individual.
+* **Queries**: `ChildrenOf`, `SpousesOf` and `ParentsOf` cover every family, give each person once, and return lists that later edits do not change. A query takes about 23 ns, over 500 times faster than a LINQ scan of the benchmark tree (13 µs).
+* **Edits**: the add, update and delete methods change the document and the index together, without indexing the tree again. Updates and deletes search the document's record list. Family edits also keep the members' `FAMS` and `FAMC` links up to date, and `AddIndividual` adds the links to families that already name the individual. `DeleteIndividual` removes the deleted record's own links to the families it was in.
 * **Snapshot**: a change made directly to the document is not seen until the context is told. `UpdateFamily` takes in a change to a family's members and updates their links. `Refresh()` takes in a change to the document's lists; it does not repair links. The model exposes plain `List<T>`s, so the context cannot watch them.
-* **Cost**: indexing a 4,000-person tree takes 1.19 ms and 0.72 MB, and pays off after about 90 queries.
+* **Cost**: indexing a 4,000-person tree takes 1.24 ms and 0.72 MB, and pays off after about 95 queries.
 
 ### Dependency Injection
 `AddGedcomImport` registers `IGedcomImportAdapter` and `IGedcomExportWriter` as singletons and validates `GedcomImportOptions`. Options binding is source-generated, so it works under Native AOT. Logging is optional.
@@ -110,10 +115,10 @@ graph TD
 
 ## 6. Diagnostics
 
-`GedcomDiagnostic` records a code, a severity, the line, the record xref and the tag path. Messages never contain values from the file, so diagnostics of private trees can be logged. They are kept in the order raised. `GedcomImportOptions.MaxDiagnostics` caps the Info and Warning entries of a read; errors are always kept, and a final `DiagnosticsTruncated` entry gives the number left out.
+`GedcomDiagnostic` records a code, a severity, the line, the record xref and the tag path. Messages never contain values from the file, so diagnostics of private trees can be logged. They are kept in the order raised. `GedcomImportOptions.MaxDiagnostics` caps the Info and Warning entries of a read; errors and the one `UndecodableText` warning are always kept, and a final `DiagnosticsTruncated` entry gives the number left out.
 
 ---
 
 ## 7. Cost
 
-On the 4,000-individual benchmark file (2026-12-07, commit `673ef08`), reading the raw structures takes 6.7 ms and the full parse to the typed model 14.9 ms (13.0 MB allocated, of which the finished model is about 8.2 MB). Writing to a string takes 6.5 ms. That is about three times as long as 1.x, which read and wrote a few fields of each individual, family and media record, and other records only as raw lines. A profile on 2026-12-05 put about 45% of a full read in garbage-collection pauses, driven by the raw tree and the model, so allocation is the main lever left; see the [performance roadmap](performance_roadmap.md).
+On the 4,000-individual benchmark file (2026-12-07, commit `673ef08`), reading the raw structures takes 6.7 ms and the full parse to the typed model 14.9 ms (13.0 MB allocated, of which the finished model is about 8.2 MB). Writing to a string takes 6.5 ms. In a later session, at `f19f2bb`, the parse took 15.4 ms and the write 6.2 ms, against 5.2 ms and 2.26 ms for 1.x. That is about three times as long as 1.x, which read and wrote a few fields of each individual, family and media record, and other records only as raw lines. A profile on 2026-12-05 put about 45% of a full read in garbage-collection pauses, driven by the raw tree and the model, so allocation is the main lever left; see the [performance roadmap](performance_roadmap.md).

@@ -13,7 +13,7 @@ This document outlines the completed performance optimizations, the measured ben
 3. **Lazy, cached dates**: dates, times and ages parse on first use; each distinct date text is parsed once per read. `[COMPLETED, Plan 4 and review fixes]`
 4. **Streaming writer**: pooled character chunks; a 5.5.1 write streams through one chunk (about 1 KB allocated). `[COMPLETED, Plan 5 and review fixes]`
 5. **Allocation pass**: record index and pointer queue hold values, not nodes; pointer values share the record xref strings; tags pooled apart; children stored as exact arrays; 64-byte nodes. `[COMPLETED, review fixes, 2026-12-05]`
-6. **Compact context index**: `GedcomTreeContext` queries in **22 ns**, about **600x faster** than a LINQ scan, with 30% less allocation than in 1.x. `[COMPLETED, Plan 6]`
+6. **Compact context index**: `GedcomTreeContext` queries in **23 ns**, over **500x faster** than a LINQ scan, with 30% less allocation than in 1.x. `[COMPLETED, Plan 6]`
 7. **Raw node recycling**: reuse the raw tree's nodes once a record is mapped. `[OPEN, the largest remaining lever]`
 8. **Parse and export time**: about three times that of 1.x since Plan 6 moved the public API to this pipeline. `[OPEN, Plan 8]`
 
@@ -46,6 +46,17 @@ Allocation is in decimal megabytes (1 MB = 1,000,000 bytes). This machine's spee
 | `QueryChildrenFluent` | 34 ns | 22 ns |
 | `CreateTreeContext` | 1.26 ms, 1.04 MB | 1.20 ms, 0.72 MB |
 
+A later session, after Plan 6b, gave the same picture:
+
+| Operation | 1.x code (`3c0ff61`) | 2.0 (`f19f2bb`) |
+| :--- | ---: | ---: |
+| Parse | 5.2 ms | 15.4 ms |
+| Export to a string | 2.26 ms, 4.8 MB | 6.2 ms, 1.5 MB |
+| `QueryChildrenFluent` | not measured | 23 ns (`QueryChildrenLinq` 13 µs) |
+| `CreateTreeContext` | 1.27 ms | 1.24 ms |
+
+In that session GeneGenie read the same file in 35 ms, FamilyTreeProject in 250 ms and GedcomNetSDK in 3.0 s.
+
 **Parsing and exporting take about three times as long as in 1.x.** The benchmark rows keep their names and their 1.x gates, so the history shows this as it is. 1.x read and wrote a few fields of each individual, family and media record, and other records only as raw lines; 2.0 keeps every structure, builds the full typed model, checks every date and pointer, and writes all of it back. Plan 8 works on these times.
 
 ### 3. The performance passes before preview.1 (2026-12-05)
@@ -73,6 +84,8 @@ A CPU profile of `MeasureReadingDocument` and a stopwatch harness on 2026-12-05 
 | Opportunity | Expected effect | Risk |
 | :--- | :--- | :--- |
 | Recycle raw nodes once a record is mapped, except those kept as extensions, kept records or line accounting | 1.5 to 3 ms off a full read (fewer and cheaper GCs) | A missed reference silently corrupts data; needs every keeper to mark its nodes |
-| Small CPU items: tag paths built per queued pointer, record index and pointer resolution, the writer's sort of 64-byte queue items through a delegate | Under 0.5 ms each | Low |
+| Small CPU items: tag paths built per queued pointer, record index and pointer resolution | Under 0.5 ms each | Low |
+
+Done in Plan 6b: the writer sorts each level by `long` keys and moves each 64-byte queue item once, where each comparison used to copy two items through a delegate.
 
 Tried and dropped (measured, no gain): pooling every short value in the reader (raw read 13% to 24% slower); a `Dictionary` span lookup in `GedcomStringPool`; caching each map's rule candidates by tag reference (no change in CPU time, more allocation).

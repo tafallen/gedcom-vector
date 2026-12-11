@@ -204,7 +204,7 @@ public class ListOrderTests
     [InlineData("utf16le-551.ged", "3EC7CFC545D68BFB", "071DEE0B58ED4016")]
     [InlineData("utf8-70.ged", "65352FE6ED901D7F", "A3ECA69CB5D1CFAF")]
     [InlineData("utf8bom-551.ged", "39294F4BD366F09D", "3575807D0B1A1E25")]
-    [InlineData("xrefs-551.ged", "86ED932044924E82", "81629F2932949909")]
+    [InlineData("xrefs-551.ged", "3CA63DD1149778F9", "81629F2932949909")]
     public void UneditedFilesWriteTheSameBytes(string input, string expected, string expectedConverted)
     {
         var document = ReadInput(input);

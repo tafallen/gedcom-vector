@@ -77,6 +77,7 @@ public static class GedzipAdapter
     /// <exception cref="ArgumentNullException">
     /// <paramref name="document"/>, <paramref name="exportWriter"/> or <paramref name="outputStream"/> is null.
     /// </exception>
+    /// <exception cref="ArgumentException">The <see cref="GedcomDocument.SourceVersion"/> of <paramref name="document"/> is not a defined version; nothing is written.</exception>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="strategy"/> is not a member of <see cref="DowngradeStrategy"/>.</exception>
     /// <exception cref="InvalidOperationException">A structure cannot be written as GEDCOM text, for example because its tag or xref is malformed, or a model element built in code is nested below level 100.</exception>
     public static GedcomWriteResult CreateGedzip(
@@ -88,6 +89,7 @@ public static class GedzipAdapter
         ArgumentNullException.ThrowIfNull(document);
         ArgumentNullException.ThrowIfNull(exportWriter);
         ArgumentNullException.ThrowIfNull(outputStream);
+        GedcomSpecVersionCheck.ThrowIfUndefinedSource(document, nameof(document));
 
         // Before the archive exists: disposing one writes to the output, even after an exception.
         using var buffer = new SegmentedWriteBuffer(SegmentedWriteBuffer.DefaultSegmentLength);

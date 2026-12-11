@@ -40,6 +40,7 @@ public static class GedcomVersionConverter
     /// <see cref="ConversionReport.Diagnostics"/>; the new document's own diagnostics list is empty.
     /// </returns>
     /// <exception cref="ArgumentNullException"><paramref name="document"/> is null.</exception>
+    /// <exception cref="ArgumentException">The <see cref="GedcomDocument.SourceVersion"/> of <paramref name="document"/> is not a defined version.</exception>
     /// <exception cref="ArgumentOutOfRangeException">
     /// <paramref name="target"/> or <paramref name="strategy"/> is not a member of its enumeration.
     /// </exception>
@@ -47,10 +48,8 @@ public static class GedcomVersionConverter
     public static ConversionResult Convert(GedcomDocument document, GedcomSpecVersion target, DowngradeStrategy strategy = DowngradeStrategy.ReportAndDrop)
     {
         ArgumentNullException.ThrowIfNull(document);
-        if (target is not (GedcomSpecVersion.Gedcom551 or GedcomSpecVersion.Gedcom70))
-        {
-            throw new ArgumentOutOfRangeException(nameof(target), target, "Unknown GEDCOM version.");
-        }
+        GedcomSpecVersionCheck.ThrowIfUndefinedSource(document, nameof(document));
+        GedcomSpecVersionCheck.ThrowIfUndefined(target, nameof(target));
 
         if (strategy is not (DowngradeStrategy.ReportAndDrop or DowngradeStrategy.ReportAndKeepAsExtension))
         {

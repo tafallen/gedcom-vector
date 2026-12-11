@@ -6,7 +6,8 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace Gedcom.Vector;
 
 /// <inheritdoc />
-public partial class GedcomExportWriter : IGedcomExportWriter
+/// <remarks>The class is sealed: to replace or wrap it, implement <see cref="IGedcomExportWriter"/>.</remarks>
+public sealed partial class GedcomExportWriter : IGedcomExportWriter
 {
     private readonly ILogger<GedcomExportWriter> _logger;
 

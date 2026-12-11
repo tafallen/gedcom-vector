@@ -8,7 +8,8 @@ using Microsoft.Extensions.Options;
 namespace Gedcom.Vector;
 
 /// <inheritdoc />
-public partial class GedcomImportAdapter : IGedcomImportAdapter
+/// <remarks>The class is sealed: to replace or wrap it, implement <see cref="IGedcomImportAdapter"/>.</remarks>
+public sealed partial class GedcomImportAdapter : IGedcomImportAdapter
 {
     private readonly ILogger<GedcomImportAdapter> _logger;
     private readonly GedcomImportOptions _options;

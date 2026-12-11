@@ -41,6 +41,10 @@ internal static class ConversionTestHelper
         return text;
     }
 
+    /// <summary>Gets every property of each entry, for comparing entries by value: <see cref="ConversionEntry"/> has no value equality.</summary>
+    internal static (string? RecordXref, string TagPath, GedcomDiagnosticCode Code, string Message, ConversionAction Action)[]? Fields(IEnumerable<ConversionEntry>? entries) =>
+        entries?.Select(e => (e.RecordXref, e.TagPath, e.Code, e.Message, e.Action)).ToArray();
+
     /// <summary>Describes report entries by xref, path, code and action only (no values).</summary>
     internal static string Describe(IEnumerable<ConversionEntry> entries) =>
         string.Join(Environment.NewLine, entries.Select(e => e.RecordXref + " " + e.TagPath + " " + e.Code + " " + e.Action));

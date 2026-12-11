@@ -117,7 +117,7 @@ public sealed class GedcomStructure
     /// <see langword="null"/>.
     /// </para>
     /// </remarks>
-    /// <exception cref="ArgumentOutOfRangeException"><paramref name="baseLevel"/> is outside 0 to 99.</exception>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="baseLevel"/> is outside 0 to 99, or <paramref name="version"/> is not a defined version.</exception>
     /// <exception cref="InvalidOperationException">
     /// A structure has <see cref="ValueIsPointer"/> set but a value that is not a pointer; a line would need a
     /// level above 999; a <see cref="Tag"/> or <see cref="Xref"/> contains a space or a line break; an <see cref="Xref"/> is empty or does not start with <c>@</c>; or a <see cref="Tag"/> starts with
@@ -126,6 +126,7 @@ public sealed class GedcomStructure
     /// </exception>
     public string ToGedcomText(GedcomSpecVersion version, int baseLevel = 0)
     {
+        GedcomSpecVersionCheck.ThrowIfUndefined(version, nameof(version));
         ArgumentOutOfRangeException.ThrowIfNegative(baseLevel);
         ArgumentOutOfRangeException.ThrowIfGreaterThan(baseLevel, MaxBaseLevel);
 
@@ -161,6 +162,7 @@ public sealed class GedcomStructure
     /// <param name="version">The GEDCOM version the text was written for; it decides how a value starting <c>@@#</c> decodes.</param>
     /// <returns>The structure, with its substructures.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="text"/> is <see langword="null"/>.</exception>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="version"/> is not a defined version.</exception>
     /// <exception cref="FormatException">
     /// The text is empty or whitespace, holds more than one top-level structure, or has a line without a level (GV1003,
     /// GV1004), a level that skips (GV1009) or a line over the reader's length cap (GV1012). The first line may be at
@@ -169,6 +171,7 @@ public sealed class GedcomStructure
     public static GedcomStructure ParseGedcomText(string text, GedcomSpecVersion version)
     {
         ArgumentNullException.ThrowIfNull(text);
+        GedcomSpecVersionCheck.ThrowIfUndefined(version, nameof(version));
         if (string.IsNullOrWhiteSpace(text))
         {
             throw new FormatException("The text holds no GEDCOM structure.");

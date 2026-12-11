@@ -19,14 +19,34 @@ public enum ConversionAction
 /// <summary>
 /// One converted or lost structure. It carries the enclosing record's xref, the tag path, the code and a
 /// message built from tags only (<see cref="GedcomDiagnosticCode.XrefRenamed"/> also gives the new xref): never a payload
-/// value.
+/// value. It is a class without value equality: compare its properties.
 /// </summary>
-/// <param name="RecordXref">The enclosing level-0 record's xref, as it was before any renaming, filtered for diagnostics; null when it has none or it is unsafe.</param>
-/// <param name="TagPath">The dot path of tags from the level-0 record to the structure (<c>?</c> for an unsafe tag).</param>
-/// <param name="Code">What happened, one of the 5xxx codes.</param>
-/// <param name="Message">The code's message, naming tags only, or tags and the new xref.</param>
-/// <param name="Action">What was done with the structure.</param>
-public sealed record ConversionEntry(string? RecordXref, string TagPath, GedcomDiagnosticCode Code, string Message, ConversionAction Action);
+public sealed class ConversionEntry
+{
+    internal ConversionEntry(string? recordXref, string tagPath, GedcomDiagnosticCode code, string message, ConversionAction action)
+    {
+        RecordXref = recordXref;
+        TagPath = tagPath;
+        Code = code;
+        Message = message;
+        Action = action;
+    }
+
+    /// <summary>Gets the enclosing level-0 record's xref, as it was before any renaming, filtered for diagnostics; null when it has none or it is unsafe.</summary>
+    public string? RecordXref { get; }
+
+    /// <summary>Gets the dot path of tags from the level-0 record to the structure (<c>?</c> for an unsafe tag).</summary>
+    public string TagPath { get; }
+
+    /// <summary>Gets what happened, one of the 5xxx codes.</summary>
+    public GedcomDiagnosticCode Code { get; }
+
+    /// <summary>Gets the code's message, naming tags only, or tags and the new xref.</summary>
+    public string Message { get; }
+
+    /// <summary>Gets what was done with the structure.</summary>
+    public ConversionAction Action { get; }
+}
 
 /// <summary>
 /// The outcome of one version conversion (<see cref="GedcomVersionConverter.Convert"/>, or a write with
@@ -76,6 +96,18 @@ public sealed class ConversionReport
 }
 
 /// <summary>The converted document and the report of the conversion.</summary>
-/// <param name="Document">A new document in the target version; the source document is not changed.</param>
-/// <param name="Report">What the conversion did.</param>
-public sealed record ConversionResult(GedcomDocument Document, ConversionReport Report);
+/// <remarks>It is a class without value equality: two results are equal only when they are the same object.</remarks>
+public sealed class ConversionResult
+{
+    internal ConversionResult(GedcomDocument document, ConversionReport report)
+    {
+        Document = document;
+        Report = report;
+    }
+
+    /// <summary>Gets a new document in the target version; the source document is not changed.</summary>
+    public GedcomDocument Document { get; }
+
+    /// <summary>Gets what the conversion did.</summary>
+    public ConversionReport Report { get; }
+}

@@ -34,7 +34,10 @@ internal static class GedcomDocumentWriter
     /// The diagnostics of the write and, when the target version differs from <see cref="GedcomDocument.SourceVersion"/>
     /// and the document was converted, the conversion's report.
     /// </returns>
-    /// <exception cref="ArgumentException">UTF-16 is asked for with GEDCOM 7.0 (parameter <c>options</c>).</exception>
+    /// <exception cref="ArgumentException">
+    /// UTF-16 is asked for with GEDCOM 7.0 (parameter <c>options</c>), or the document's <see cref="GedcomDocument.SourceVersion"/>
+    /// is not a defined version (parameter <c>document</c>). Either throws before anything is written.
+    /// </exception>
     /// <exception cref="ArgumentOutOfRangeException">
     /// The options name an unknown <see cref="GedcomWriteOptions.TargetVersion"/>,
     /// <see cref="GedcomWriteOptions.DowngradeStrategy"/>, <see cref="GedcomWriteOptions.LineEnding"/> or
@@ -66,7 +69,7 @@ internal static class GedcomDocumentWriter
             context.Body.WriteTo(stream, encoding);
         }
 
-        return new GedcomWriteResult(context.Diagnostics, report);
+        return GedcomWriteResult.Owning(context.Diagnostics, report);
     }
 
     /// <summary>Writes <paramref name="document"/> to a string; <see cref="GedcomWriteOptions.Encoding"/> only shapes the header.</summary>
@@ -75,7 +78,10 @@ internal static class GedcomDocumentWriter
     /// <param name="result">The diagnostics of the write and the conversion's report when the document was converted.</param>
     /// <param name="checkXrefs">Whether a 7.0 write reports xrefs that 7.0 does not allow (<see cref="Diagnostics.GedcomDiagnosticCode.InvalidXref"/>).</param>
     /// <returns>The GEDCOM text.</returns>
-    /// <exception cref="ArgumentException">UTF-16 is asked for with GEDCOM 7.0 (parameter <c>options</c>).</exception>
+    /// <exception cref="ArgumentException">
+    /// UTF-16 is asked for with GEDCOM 7.0 (parameter <c>options</c>), or the document's <see cref="GedcomDocument.SourceVersion"/>
+    /// is not a defined version (parameter <c>document</c>). Either throws before anything is written.
+    /// </exception>
     /// <exception cref="ArgumentOutOfRangeException">
     /// The options name an unknown <see cref="GedcomWriteOptions.TargetVersion"/>,
     /// <see cref="GedcomWriteOptions.DowngradeStrategy"/>, <see cref="GedcomWriteOptions.LineEnding"/> or
@@ -99,7 +105,7 @@ internal static class GedcomDocumentWriter
                 c.Head.CopyTo(span);
                 c.Body.CopyTo(span[c.Head.Length..]);
             });
-        result = new GedcomWriteResult(context.Diagnostics, report);
+        result = GedcomWriteResult.Owning(context.Diagnostics, report);
         return text;
     }
 
@@ -208,6 +214,7 @@ internal static class GedcomDocumentWriter
     // bad option throws before the conversion's work; the version written is the same before and after it.
     private static GedcomSpecVersion Validate(GedcomDocument document, GedcomWriteOptions options)
     {
+        GedcomSpecVersionCheck.ThrowIfUndefinedSource(document, nameof(document));
         if (options.TargetVersion is not (null or GedcomSpecVersion.Gedcom551 or GedcomSpecVersion.Gedcom70))
         {
             throw new ArgumentOutOfRangeException(nameof(options), options.TargetVersion, "Unknown target version.");

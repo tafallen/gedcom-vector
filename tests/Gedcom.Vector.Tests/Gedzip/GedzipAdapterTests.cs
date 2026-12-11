@@ -5,6 +5,7 @@ using Gedcom.Vector.Conversion;
 using Gedcom.Vector.Diagnostics;
 using Gedcom.Vector.Gedzip;
 using Gedcom.Vector.Model;
+using Gedcom.Vector.Tests.Conversion;
 using Gedcom.Vector.Tests.Writing;
 using Gedcom.Vector.Writing;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -57,7 +58,7 @@ public class GedzipAdapterTests
         Assert.Equal(expected, text);
         Assert.NotNull(result.Conversion);
         Assert.NotEmpty(result.Conversion.Entries);
-        Assert.Equal(expectedResult.Conversion!.Entries, result.Conversion.Entries);
+        Assert.Equal(ConversionTestHelper.Fields(expectedResult.Conversion!.Entries), ConversionTestHelper.Fields(result.Conversion.Entries));
     }
 
     [Fact]

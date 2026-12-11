@@ -1,6 +1,7 @@
 using System.Text;
 using Gedcom.Vector.Diagnostics;
 using Gedcom.Vector.Model;
+using Gedcom.Vector.Tests.Conversion;
 using Gedcom.Vector.Writing;
 using Microsoft.Extensions.Logging;
 using Xunit;
@@ -253,7 +254,7 @@ public class GedcomExportWriterTests
     {
         Assert.Equal(Describe(expected.Diagnostics), Describe(actual.Diagnostics));
         Assert.Equal(expected.Conversion is null, actual.Conversion is null);
-        Assert.Equal(expected.Conversion?.Entries, actual.Conversion?.Entries);
+        Assert.Equal(ConversionTestHelper.Fields(expected.Conversion?.Entries), ConversionTestHelper.Fields(actual.Conversion?.Entries));
         Assert.Equal(Describe(expected.Conversion?.Diagnostics), Describe(actual.Conversion?.Diagnostics));
     }
 

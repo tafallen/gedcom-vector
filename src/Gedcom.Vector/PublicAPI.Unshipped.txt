@@ -1362,9 +1362,11 @@ Gedcom.Vector.Builder.IndividualBuilder.WithBirth(string? date, string? place = 
 Gedcom.Vector.Builder.IndividualBuilder.WithDeath(string? date, string? place = null) -> Gedcom.Vector.Builder.IndividualBuilder!
 Gedcom.Vector.Builder.IndividualBuilder.WithEvent(Gedcom.Vector.Model.IndividualEventKind kind, string? date, string? place = null) -> Gedcom.Vector.Builder.IndividualBuilder!
 Gedcom.Vector.Builder.IndividualBuilder.WithSex(Gedcom.Vector.Model.Sex sex) -> Gedcom.Vector.Builder.IndividualBuilder!
-Gedcom.Vector.Builder.MultimediaBuilder.LinkTo(string! xref) -> Gedcom.Vector.Builder.MultimediaBuilder!
+Gedcom.Vector.Builder.MultimediaBuilder.LinkTo(string? xref) -> Gedcom.Vector.Builder.MultimediaBuilder!
 Gedcom.Vector.Builder.MultimediaBuilder.WithFilePath(string! filePath) -> Gedcom.Vector.Builder.MultimediaBuilder!
 Gedcom.Vector.Builder.MultimediaBuilder.WithFormat(string! format) -> Gedcom.Vector.Builder.MultimediaBuilder!
 Gedcom.Vector.Builder.MultimediaBuilder.WithTitle(string! title) -> Gedcom.Vector.Builder.MultimediaBuilder!
 static Gedcom.Vector.Gedzip.GedzipAdapter.CreateGedzip(Gedcom.Vector.Model.GedcomDocument! document, Gedcom.Vector.IGedcomExportWriter! exportWriter, System.IO.Stream! outputStream, Gedcom.Vector.Conversion.DowngradeStrategy strategy = Gedcom.Vector.Conversion.DowngradeStrategy.ReportAndDrop) -> Gedcom.Vector.Writing.GedcomWriteResult!
 static Gedcom.Vector.Gedzip.GedzipAdapter.ParseGedzip(System.IO.Stream! gedzipStream, Gedcom.Vector.IGedcomImportAdapter! importAdapter) -> Gedcom.Vector.Model.GedcomDocument!
+*REMOVED*Gedcom.Vector.Builder.FamilyBuilder.WithChild(string! childXref) -> Gedcom.Vector.Builder.FamilyBuilder!
+Gedcom.Vector.Builder.FamilyBuilder.WithChild(string? childXref) -> Gedcom.Vector.Builder.FamilyBuilder!

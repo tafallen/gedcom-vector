@@ -18,7 +18,8 @@ internal sealed class EventValues
     /// <summary>Fills <paramref name="detail"/> and returns whether there was a date or a place.</summary>
     public bool Fill(EventDetail detail)
     {
-        if (GedcomBuilder.NullIfBlank(_date) is { } date)
+        // White space around a date is not part of it: the date grammar has none.
+        if (GedcomBuilder.TrimmedOrNull(_date) is { } date)
         {
             detail.Date = new GedcomDate(date);
         }

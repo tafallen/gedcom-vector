@@ -281,7 +281,7 @@ public class GedcomBuilderTests
         var family = new GedcomBuilder()
             .AddFamily("@F1@", null, null)
                 .WithChild("@I3@")
-                .WithChild(null!)
+                .WithChild(null)
                 .WithChildren("@I4@", null!, "@I3@", "@I5@")
                 .WithChildren(null!)
             .Build().Families[0];
@@ -361,7 +361,7 @@ public class GedcomBuilderTests
     public void LinkToAddsOneRecordLevelLinkPerTargetEvenBeforeTheTargetIsAdded()
     {
         var document = new GedcomBuilder()
-            .AddMultimedia("@M1@").LinkTo("@I1@").LinkTo("@F1@").LinkTo("@I1@").LinkTo(null!)
+            .AddMultimedia("@M1@").LinkTo("@I1@").LinkTo("@F1@").LinkTo("@I1@").LinkTo(null)
             .AddMultimedia("@M2@").LinkTo("@I1@")
             .AddIndividual("@I1@")
             .AddFamily("@F1@")
@@ -642,6 +642,118 @@ public class GedcomBuilderTests
         Assert.Equal([jane], tree.SpousesOf(john));
         Assert.Equal([john, jane], tree.ParentsOf(bobby));
         Assert.Equal([document.Multimedia[0]], tree.MediaFor("@F1@"));
+    }
+
+    [Fact]
+    public void VoidMembersAreRefusedInA551Build()
+    {
+        var builder = new GedcomBuilder(V551);
+        var family = builder.AddFamily("@F1@", "@I1@");
+
+        Assert.Equal("husbandXref", Assert.Throws<ArgumentException>(() => builder.AddFamily("@F2@", "@VOID@")).ParamName);
+        Assert.Equal("wifeXref", Assert.Throws<ArgumentException>(() => builder.AddFamily("@F2@", null, "@VOID@")).ParamName);
+        Assert.Equal("childXref", Assert.Throws<ArgumentException>(() => family.WithChild("@VOID@")).ParamName);
+        Assert.Equal("childXrefs", Assert.Throws<ArgumentException>(() => family.WithChildren("@I2@", "@VOID@")).ParamName);
+
+        // A refused call changes nothing.
+        var document = builder.Build();
+        Assert.Equal("@F1@", Assert.Single(document.Families).Xref);
+        Assert.Empty(document.Families[0].Children);
+
+        // GEDCOM 7.0 has @VOID@ for a member without a record.
+        var seven = new GedcomBuilder(V70).AddFamily("@F1@", "@VOID@", "@VOID@").WithChild("@VOID@").WithChildren("@VOID@").Build();
+        Assert.Equal("@VOID@", seven.Families[0].Husband?.Xref);
+        Assert.Equal("@VOID@", seven.Families[0].Wife?.Xref);
+        Assert.Equal(["@VOID@", "@VOID@"], seven.Families[0].Children.Select(c => c.Xref));
+    }
+
+    [Theory]
+    [InlineData(V551)]
+    [InlineData(V70)]
+    public void SurnameSlashesAreRemoved(GedcomSpecVersion version)
+    {
+        var document = new GedcomBuilder(version)
+            .AddIndividual("@I1@", "John", "/Smith/")
+            .AddIndividual("@I2@", " /Ann/ ", " / Doe / ")
+            .AddIndividual("@I3@", null, "/Smith/Jones/")
+            .Build();
+
+        var john = Assert.Single(document.Individuals[0].Names);
+        Assert.Equal("John /Smith/", john.Value);
+        Assert.Equal(["Smith"], john.Pieces.Surnames);
+        Assert.Equal(["John"], john.Pieces.Givens);
+        var ann = Assert.Single(document.Individuals[1].Names);
+        Assert.Equal("Ann /Doe/", ann.Value);
+        Assert.Equal(["Ann"], ann.Pieces.Givens);
+        Assert.Equal(["Doe"], ann.Pieces.Surnames);
+
+        // A slash inside the surname stays in the piece.
+        var smithJones = Assert.Single(document.Individuals[2].Names);
+        Assert.Equal("/Smith Jones/", smithJones.Value);
+        Assert.Equal(["Smith/Jones"], smithJones.Pieces.Surnames);
+
+        var lines = Write(document).Split('\n');
+        Assert.Contains("1 NAME John /Smith/", lines);
+        Assert.Contains("2 SURN Smith", lines);
+        Assert.DoesNotContain("2 SURN /Smith/", lines);
+    }
+
+    [Theory]
+    [InlineData(V551, " jpg ", "jpg")]
+    [InlineData(V70, " jpg ", "image/jpeg")]
+    [InlineData(V70, "\timage/png\r\n", "image/png")]
+    [InlineData(V70, " xyz ", "xyz")]
+    public void FormatsAndDatesAreTrimmed(GedcomSpecVersion version, string format, string expected)
+    {
+        var document = new GedcomBuilder(version)
+            .AddIndividual("@I1@")
+                .WithBirth(" 1 JAN 1900 ", " Place ")
+                .WithDeath("\t2 FEB 1980\n")
+                .WithEvent(IndividualEventKind.Burial, " 3 MAR 1980 ")
+            .AddFamily("@F1@").WithMarriage("  ABT 1925  ")
+            .AddMultimedia("@M1@", format: format)
+            .AddMultimedia("@M2@", filePath: "a.jpg").WithFormat(format)
+            .Build();
+
+        var events = document.Individuals[0].Events;
+        Assert.Equal(["1 JAN 1900", "2 FEB 1980", "3 MAR 1980"], events.Select(e => e.Detail.Date?.Raw));
+        Assert.Equal(" Place ", events[0].Detail.Place?.Name);
+        Assert.Equal("ABT 1925", document.Families[0].Events[0].Detail.Date?.Raw);
+        Assert.Equal(expected, document.Multimedia[0].Files[0].Format);
+        Assert.Equal(expected, document.Multimedia[1].Files[0].Format);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData(" \t ")]
+    public void ABlankFormatOrDateIsNone(string? text)
+    {
+        var document = new GedcomBuilder()
+            .AddIndividual("@I1@").WithBirth(text).WithDeath(text, "Place")
+            .AddMultimedia("@M1@", filePath: "a.jpg", format: text)
+            .Build();
+
+        var events = document.Individuals[0].Events;
+        Assert.Null(events[0].Detail.Date);
+        Assert.True(events[0].Occurred);
+        Assert.Null(events[1].Detail.Date);
+        Assert.False(events[1].Occurred);
+        Assert.Null(document.Multimedia[0].Files[0].Format);
+    }
+
+    [Fact]
+    public void WithChildAndLinkToIgnoreNull()
+    {
+        var document = new GedcomBuilder()
+            .AddIndividual("@I1@")
+            .AddFamily("@F1@").WithChild(null).WithChild("@I1@").WithChild(null)
+            .AddMultimedia("@M1@").LinkTo(null).LinkTo("@I1@").LinkTo(null)
+            .Build();
+
+        Assert.Equal(["@I1@"], document.Families[0].Children.Select(c => c.Xref));
+        Assert.Equal(["@M1@"], document.Individuals[0].Media.Select(m => m.MultimediaXref));
+        Assert.Empty(document.Families[0].Media);
     }
 
     private static GedcomBuilder FullTree(GedcomSpecVersion version)

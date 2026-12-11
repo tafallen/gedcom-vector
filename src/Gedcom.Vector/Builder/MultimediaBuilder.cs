@@ -44,7 +44,7 @@ public sealed class MultimediaBuilder
         return this;
     }
 
-    /// <summary>Sets the format of the file, replacing an earlier one.</summary>
+    /// <summary>Sets the format of the file, replacing an earlier one. White space around it is removed.</summary>
     /// <remarks>
     /// Either form can be given for <c>bmp</c>, <c>gif</c>, <c>jpg</c>, <c>ole</c>, <c>pcx</c>, <c>pdf</c>, <c>png</c>,
     /// <c>tif</c> and <c>wav</c>: a GEDCOM 7.0 document stores the media type and a 5.5.1 document the short form. Any other
@@ -60,12 +60,12 @@ public sealed class MultimediaBuilder
 
     /// <summary>
     /// Links an individual or family to this record. The target may be added later, but <see cref="Build"/> throws when it is
-    /// missing. Null, and a target already linked, are ignored.
+    /// missing. Null, and a target already linked, are ignored: a null call adds nothing and returns this builder.
     /// </summary>
-    /// <param name="xref">The xref of the individual or family.</param>
+    /// <param name="xref">The xref of the individual or family, or null for none.</param>
     /// <returns>This builder.</returns>
     /// <exception cref="ArgumentException"><paramref name="xref"/> is malformed.</exception>
-    public MultimediaBuilder LinkTo(string xref)
+    public MultimediaBuilder LinkTo(string? xref)
     {
         _root.ThrowIfMalformed(xref, nameof(xref));
         if (xref is not null && _knownTargets.Add(xref))
@@ -99,7 +99,7 @@ public sealed class MultimediaBuilder
         {
             Path = GedcomBuilder.NullIfBlank(_filePath),
             Title = GedcomBuilder.NullIfBlank(_title),
-            Format = GedcomBuilder.NullIfBlank(_format) is { } format
+            Format = GedcomBuilder.TrimmedOrNull(_format) is { } format
                 ? (version == GedcomSpecVersion.Gedcom70 ? MediaTypeTable.FindType(format) : MediaTypeTable.FindWord(format)) ?? format
                 : null,
         };

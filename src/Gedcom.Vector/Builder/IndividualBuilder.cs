@@ -124,6 +124,27 @@ public sealed class IndividualBuilder
     private static string WithoutSlashes(string? part) =>
         part is null ? "" : string.Join(' ', part.Split('/', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
 
+    // The name piece: the part without the slashes and white space around it, so /Smith/ is Smith. A slash inside stays.
+    private static string Piece(string part)
+    {
+        var span = part.AsSpan();
+        var start = 0;
+        var end = span.Length;
+        while (start < end && IsEdge(span[start]))
+        {
+            start++;
+        }
+
+        while (end > start && IsEdge(span[end - 1]))
+        {
+            end--;
+        }
+
+        return start == 0 && end == span.Length ? part : part[start..end];
+
+        static bool IsEdge(char c) => c == '/' || char.IsWhiteSpace(c);
+    }
+
     private EventValues AddEvent(IndividualEventKind kind)
     {
         var values = new EventValues();
@@ -146,12 +167,12 @@ public sealed class IndividualBuilder
         };
         if (given.Length > 0)
         {
-            name.Pieces.Givens.Add(_givenName!.Trim());
+            name.Pieces.Givens.Add(Piece(_givenName!));
         }
 
         if (surname.Length > 0)
         {
-            name.Pieces.Surnames.Add(_surname!.Trim());
+            name.Pieces.Surnames.Add(Piece(_surname!));
         }
 
         return name;

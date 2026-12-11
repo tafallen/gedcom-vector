@@ -39,14 +39,15 @@ public sealed class FamilyBuilder
 
     /// <summary>
     /// Adds a child. The individual may be added later, or not at all. Null, and a child the family already has, are
-    /// ignored. Each <c>@VOID@</c> is kept: it stands for a child without a record.
+    /// ignored: a null call adds nothing and returns this builder. In GEDCOM 7.0 each <c>@VOID@</c> is kept: it stands for
+    /// a child without a record.
     /// </summary>
-    /// <param name="childXref">The xref of the child.</param>
+    /// <param name="childXref">The xref of the child, or null for none.</param>
     /// <returns>This builder.</returns>
-    /// <exception cref="ArgumentException"><paramref name="childXref"/> is malformed.</exception>
-    public FamilyBuilder WithChild(string childXref)
+    /// <exception cref="ArgumentException"><paramref name="childXref"/> is malformed, or <c>@VOID@</c> in a 5.5.1 builder.</exception>
+    public FamilyBuilder WithChild(string? childXref)
     {
-        _root.ThrowIfMalformed(childXref, nameof(childXref));
+        _root.ThrowIfBadMember(childXref, nameof(childXref));
         if (childXref is not null && (GedcomBuilder.IsVoid(childXref) || _knownChildren.Add(childXref)))
         {
             _children.Add(childXref);
@@ -58,13 +59,15 @@ public sealed class FamilyBuilder
     /// <summary>Adds several children, each as <see cref="WithChild"/> does.</summary>
     /// <param name="childXrefs">The xrefs of the children; null adds none.</param>
     /// <returns>This builder.</returns>
-    /// <exception cref="ArgumentException">One of <paramref name="childXrefs"/> is malformed; no child is added.</exception>
+    /// <exception cref="ArgumentException">
+    /// One of <paramref name="childXrefs"/> is malformed, or <c>@VOID@</c> in a 5.5.1 builder; no child is added.
+    /// </exception>
     public FamilyBuilder WithChildren(params string[] childXrefs)
     {
         childXrefs ??= [];
         foreach (var childXref in childXrefs)
         {
-            _root.ThrowIfMalformed(childXref, nameof(childXrefs));
+            _root.ThrowIfBadMember(childXref, nameof(childXrefs));
         }
 
         foreach (var childXref in childXrefs)

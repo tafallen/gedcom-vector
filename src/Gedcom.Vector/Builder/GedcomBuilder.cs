@@ -14,12 +14,14 @@ namespace Gedcom.Vector.Builder;
 /// not be chained: a record builder can be kept, and what it is given before <see cref="Build"/> counts.
 /// </para>
 /// <para>
-/// Empty or white-space text (a name, date, place, title, file path or format) counts as none.
+/// Empty or white-space text (a name, date, place, title, file path or format) counts as none. White space around a date or
+/// a format is removed.
 /// </para>
 /// <para>
 /// Every xref is given between <c>@</c> signs, as in <c>@I1@</c>, and is checked by the call that receives it. In GEDCOM 7.0
 /// the part between them holds only the letters <c>A</c> to <c>Z</c>, digits and <c>_</c>. In 5.5.1 it holds no white space,
-/// control character or <c>@</c>, and does not start with <c>#</c>. An empty xref is malformed.
+/// control character or <c>@</c>, and does not start with <c>#</c>. An empty xref is malformed. <c>@VOID@</c>, the pointer to
+/// no record, is a GEDCOM 7.0 form: a 5.5.1 builder refuses it as a family member.
 /// </para>
 /// </remarks>
 public sealed class GedcomBuilder
@@ -46,12 +48,13 @@ public sealed class GedcomBuilder
     /// <summary>Adds an individual.</summary>
     /// <remarks>
     /// The name is built as <c>Given /Surname/</c> with the two parts also as name pieces; with neither part the individual
-    /// has no name. A slash inside a part would end the surname early, so it becomes a space in the full name; the name
-    /// piece keeps it. A part of slashes only counts as none.
+    /// has no name. Slashes and white space around a part are removed, so <c>/Smith/</c> is the surname <c>Smith</c>. A
+    /// slash inside a part would end the surname early, so it becomes a space in the full name; the name piece keeps it. A
+    /// part of slashes only counts as none.
     /// </remarks>
     /// <param name="xref">The xref of the new record.</param>
     /// <param name="givenName">The given name, or null for none.</param>
-    /// <param name="surname">The surname, without slashes around it, or null for none.</param>
+    /// <param name="surname">The surname, with or without slashes around it, or null for none.</param>
     /// <param name="sex">The sex, or null to leave it out.</param>
     /// <returns>A builder for the individual.</returns>
     /// <exception cref="ArgumentException">
@@ -69,7 +72,7 @@ public sealed class GedcomBuilder
     /// <summary>Adds a family.</summary>
     /// <remarks>
     /// The members may be added later, or not at all: a reference to an individual that is not added is kept, and so is
-    /// <c>@VOID@</c>.
+    /// <c>@VOID@</c> in GEDCOM 7.0.
     /// </remarks>
     /// <param name="xref">The xref of the new record.</param>
     /// <param name="husbandXref">The xref of the husband or first partner, or null for none.</param>
@@ -77,12 +80,12 @@ public sealed class GedcomBuilder
     /// <returns>A builder for the family.</returns>
     /// <exception cref="ArgumentException">
     /// <paramref name="xref"/> is null, <c>@VOID@</c> or malformed, or a record of any type already has it; or
-    /// <paramref name="husbandXref"/> or <paramref name="wifeXref"/> is malformed.
+    /// <paramref name="husbandXref"/> or <paramref name="wifeXref"/> is malformed, or <c>@VOID@</c> in a 5.5.1 builder.
     /// </exception>
     public FamilyBuilder AddFamily(string xref, string? husbandXref = null, string? wifeXref = null)
     {
-        ThrowIfMalformed(husbandXref, nameof(husbandXref));
-        ThrowIfMalformed(wifeXref, nameof(wifeXref));
+        ThrowIfBadMember(husbandXref, nameof(husbandXref));
+        ThrowIfBadMember(wifeXref, nameof(wifeXref));
         var builder = new FamilyBuilder(this, xref, husbandXref, wifeXref);
         Register(xref);
         _families.Add(builder);
@@ -170,8 +173,25 @@ public sealed class GedcomBuilder
     /// <summary>Returns <paramref name="text"/>, or null when it is empty or white space.</summary>
     internal static string? NullIfBlank(string? text) => string.IsNullOrWhiteSpace(text) ? null : text;
 
+    /// <summary>Returns <paramref name="text"/> without white space at either end, or null when it is empty or white space.</summary>
+    internal static string? TrimmedOrNull(string? text) => string.IsNullOrWhiteSpace(text) ? null : text.Trim();
+
     /// <summary>Returns whether <paramref name="xref"/> is <c>@VOID@</c>, the pointer to no record.</summary>
     internal static bool IsVoid(string xref) => xref == GedcomValueCodec.VoidPointer;
+
+    /// <summary>
+    /// Throws when the xref of a family member is malformed, or is <c>@VOID@</c> in a 5.5.1 builder: GEDCOM 5.5.1 has no
+    /// pointer to no record. Null is allowed.
+    /// </summary>
+    /// <exception cref="ArgumentException"><paramref name="xref"/> is malformed, or <c>@VOID@</c> in GEDCOM 5.5.1.</exception>
+    internal void ThrowIfBadMember(string? xref, string parameterName)
+    {
+        ThrowIfMalformed(xref, parameterName);
+        if (_version == GedcomSpecVersion.Gedcom551 && xref is not null && IsVoid(xref))
+        {
+            throw new ArgumentException("@VOID@ is a GEDCOM 7.0 pointer; a GEDCOM 5.5.1 family cannot have it as a member.", parameterName);
+        }
+    }
 
     /// <summary>Throws when <paramref name="xref"/> is not null and is malformed. The message never shows the value, which could be anything.</summary>
     /// <exception cref="ArgumentException"><paramref name="xref"/> is malformed.</exception>

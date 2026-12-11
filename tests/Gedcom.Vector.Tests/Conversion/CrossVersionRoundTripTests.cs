@@ -181,6 +181,72 @@ public class CrossVersionRoundTripTests
     }
 
     [Fact]
+    public void ARenameExplainsNothingElseOfTheRecordsItTouches()
+    {
+        // @s-9@ only pointers name, so its entry is at @I1@; @s-1@ is a renamed record that @I2@ points to.
+        var original = ConversionTestHelper.Read(Head551
+            + "0 @I1@ INDI\n1 NAME A /B/\n1 SOUR @s-9@\n2 PAGE 4\n0 @s-1@ SOUR\n1 TITL U\n0 @I2@ INDI\n1 NAME C /D/\n1 SOUR @s-1@\n2 PAGE 5\n0 TRLR\n");
+        var conversions = ConvertThereAndBack(original);
+        Assert.Equal(2, conversions.There.Report.Entries.Count(e => e.Code == GedcomDiagnosticCode.XrefRenamed));
+        Assert.Empty(UnexplainedDifferences(original, conversions));
+
+        var document = conversions.Back.Document;
+        document.Individuals[0].Citations[0].Page = "999";
+        document.Individuals[0].Names[0].Value = "Z /Q/";
+        document.Sources[0].Title = "Changed";
+        document.Individuals[1].Citations[0].Page = "888";
+
+        Assert.Equal(
+            ["INDI @I1@ .Citations[0].Page", "INDI @I1@ .Names[0].Value", "INDI @I2@ .Citations[0].Page", "SOUR @s-1@ .Title"],
+            UnexplainedDifferences(original, conversions).Order(StringComparer.Ordinal));
+    }
+
+    [Theory]
+    [InlineData("@S1@")]
+    [InlineData("@Z9@")]
+    [InlineData("@X_1@")]
+    public void ARenamedPointerMustHoldTheNewNameOfItsOwnXref(string other)
+    {
+        var original = ConversionTestHelper.Read(Head551 + "0 @S1@ SOUR\n1 TITL T\n0 @I1@ INDI\n1 SOUR @s-9@\n2 PAGE 4\n1 _REF @x-1@\n0 TRLR\n");
+        var conversions = ConvertThereAndBack(original);
+        var individual = conversions.Back.Document.Individuals[0];
+        Assert.Equal(("@S_9@", "@X_1@"), (individual.Citations[0].SourceXref, individual.Extensions[0].Structure.Value));
+        Assert.Empty(UnexplainedDifferences(original, conversions));
+
+        individual.Citations[0].SourceXref = other;
+        Assert.Equal(["INDI @I1@ .Citations[0].SourceXref"], UnexplainedDifferences(original, conversions));
+
+        individual.Citations[0].SourceXref = "@S_9@";
+        individual.Extensions[0].Structure.Value = other == "@X_1@" ? "@S_9@" : other;
+        Assert.Equal(["INDI @I1@ .Extensions[0].Structure (_REF).Value"], UnexplainedDifferences(original, conversions));
+    }
+
+    [Fact]
+    public void SwappedPointersToTwoRenamedXrefsAreReported()
+    {
+        var original = ConversionTestHelper.Read(Head551 + "0 @I1@ INDI\n1 _REF @x-1@\n1 _REF @x-2@\n0 TRLR\n");
+        var conversions = ConvertThereAndBack(original);
+        var extensions = conversions.Back.Document.Individuals[0].Extensions;
+        Assert.Empty(UnexplainedDifferences(original, conversions));
+
+        (extensions[0].Structure.Value, extensions[1].Structure.Value) = (extensions[1].Structure.Value, extensions[0].Structure.Value);
+
+        Assert.Equal(
+            ["INDI @I1@ .Extensions[0].Structure (_REF).Value", "INDI @I1@ .Extensions[1].Structure (_REF).Value"],
+            UnexplainedDifferences(original, conversions).Order(StringComparer.Ordinal));
+    }
+
+    [Fact]
+    public void ALevelZeroExtensionWithItsOwnXrefAndAPointerIsExplained()
+    {
+        var original = ConversionTestHelper.Read(Head551 + "0 @a-1@ _CUSTOM @x-1@\n0 @I1@ INDI\n1 _REF @a-1@\n0 TRLR\n");
+        var conversions = ConvertThereAndBack(original);
+        Assert.Equal(2, conversions.There.Report.Entries.Count(e => e.Code == GedcomDiagnosticCode.XrefRenamed));
+
+        Assert.Empty(UnexplainedDifferences(original, conversions));
+    }
+
+    [Fact]
     public void ACreatedRecordExplainsOnlyTheMemberThatHoldsItsReference()
     {
         // A 5.5.1 inline note holding a citation (a source extension there) is a 7.0 note with a citation, which comes back
@@ -272,10 +338,9 @@ public class CrossVersionRoundTripTests
     /// <c>HEAD.SCHMA</c> explains differences in <c>ExtensionUri</c> members only. The entries of a record put back
     /// inline explain the differences under the member that now holds its content (the link or citation that pointed to
     /// it), and nothing else of its holder, except its RecordCreated entry, whose lift was undone. An
-    /// <see cref="GedcomDiagnosticCode.XrefRenamed"/> entry also explains a pointer to an xref that 7.0 does not allow,
-    /// the pointer property or extension value only, when the round-tripped pointer holds the new xref that the entry
-    /// names: the record's entry for a renamed record, else any entry for an xref that only pointers name, whose entry
-    /// does not give the old xref.
+    /// <see cref="GedcomDiagnosticCode.XrefRenamed"/> entry explains no record: it explains only the renamed xref of a
+    /// record and each pointer to it, the xref or pointer property or extension value alone, and only where the
+    /// round-tripped document holds the new xref that the entry of that very old xref names (<see cref="RenamedXrefs"/>).
     /// The declared character set is normalised first (<see cref="NormaliseCharacterSet"/>).
     /// </summary>
     internal static List<string> UnexplainedDifferences(GedcomDocument original, RoundTripConversions conversions)
@@ -294,6 +359,11 @@ public class CrossVersionRoundTripTests
         foreach (var entry in there.Report.Entries.Concat(back.Report.Entries))
         {
             schemaReported |= entry.RecordXref is null && entry.TagPath == SchemaPath;
+            if (entry.Code == GedcomDiagnosticCode.XrefRenamed)
+            {
+                continue;
+            }
+
             var key = entry.RecordXref ?? HeaderKey;
             var isCreation = entry.Code == GedcomDiagnosticCode.RecordCreated;
             if (isCreation)
@@ -314,7 +384,7 @@ public class CrossVersionRoundTripTests
         var actual = back.Document;
         var members = CreatedRecordMembers(actual, created);
         members.AddRange(inlinedMembers);
-        members.AddRange(RenamedPointerPaths(original, actual, there.Report.Entries.Concat(back.Report.Entries)));
+        members.AddRange(RenamedPaths(original, actual, RenamedXrefs(original, upgrade)));
         var explained = new Explanations(withEntries, created, members, schemaReported);
         return GedcomDocumentComparer.Compare(original, actual)
             .Where(difference => !IsExplained(difference, original, actual, explained))
@@ -355,29 +425,119 @@ public class CrossVersionRoundTripTests
         return members;
     }
 
-    // The comparer paths of the pointers of original to an xref that 7.0 does not allow, where actual holds the new xref
-    // that a matching XrefRenamed entry names. A renamed record's entry has the old xref and the record's own tag path;
-    // an entry for an xref that only pointers name has neither, so any such new name matches.
-    private static List<string> RenamedPointerPaths(GedcomDocument original, GedcomDocument actual, IEnumerable<ConversionEntry> entries)
+    /// <summary>
+    /// The new name of each xref that <paramref name="upgrade"/> renamed, by its old xref. The converter reads the document
+    /// written in its own version and reports the renamed records first, in record order, then each xref that no record
+    /// has at its first pointer, in file order; its entries are paired with the old xrefs of that text in those orders.
+    /// Whether an old xref is a record's is decided from that text, not from the entry.
+    /// </summary>
+    internal static Dictionary<string, string> RenamedXrefs(GedcomDocument original, ConversionReport upgrade)
     {
-        var recordNames = new Dictionary<string, string>(StringComparer.Ordinal);
-        var pointerNames = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var entry in entries)
+        ArgumentNullException.ThrowIfNull(original);
+        ArgumentNullException.ThrowIfNull(upgrade);
+        var renamed = new Dictionary<string, string>(StringComparer.Ordinal);
+        var entries = upgrade.Entries.Where(e => e.Code == GedcomDiagnosticCode.XrefRenamed).ToList();
+        if (entries.Count == 0)
         {
-            if (entry.Code != GedcomDiagnosticCode.XrefRenamed)
-            {
-                continue;
-            }
+            return renamed;
+        }
 
-            const string Marker = "renamed to ";
-            var name = entry.Message[(entry.Message.LastIndexOf(Marker, StringComparison.Ordinal) + Marker.Length)..].TrimEnd('.');
-            if (entry.RecordXref is { } old && !entry.TagPath.Contains('.', StringComparison.Ordinal))
+        List<GedcomStructure> records;
+        using (var stream = new MemoryStream())
+        {
+            GedcomDocumentWriter.Write(original, stream);
+            stream.Position = 0;
+            records = GedcomDocumentReader.Read(stream, new GedcomReadOptions { MapModel = false }).Document.ExtensionRecords.Select(r => r.Structure).ToList();
+        }
+
+        var recordXrefs = new HashSet<string>(StringComparer.Ordinal);
+        var oldXrefs = new List<string>();
+        foreach (var record in records)
+        {
+            if (record.Xref is { } xref && recordXrefs.Add(xref) && !GedcomValueCodec.IsRecordXref70(xref))
             {
-                recordNames[old] = name;
+                oldXrefs.Add(xref);
             }
-            else
+        }
+
+        var voidIsRecord = recordXrefs.Contains(GedcomValueCodec.VoidPointer);
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        var work = new Stack<GedcomStructure>();
+        foreach (var record in records)
+        {
+            work.Push(record);
+            while (work.Count > 0)
             {
-                pointerNames.Add(name);
+                var node = work.Pop();
+                if (!ReferenceEquals(node, record) && node.Xref is { } xref && !GedcomValueCodec.IsRecordXref70(xref) && !recordXrefs.Contains(xref) && seen.Add(xref))
+                {
+                    oldXrefs.Add(xref);
+                }
+
+                if (node.ValueIsPointer && node.Value is { } pointer
+                    && (pointer == GedcomValueCodec.VoidPointer ? voidIsRecord : !GedcomValueCodec.IsXref70(pointer))
+                    && !recordXrefs.Contains(pointer) && seen.Add(pointer))
+                {
+                    oldXrefs.Add(pointer);
+                }
+
+                var children = node.ChildSpan;
+                for (var i = children.Length - 1; i >= 0; i--)
+                {
+                    work.Push(children[i]);
+                }
+            }
+        }
+
+        const string Marker = "renamed to ";
+        foreach (var (old, entry) in oldXrefs.Zip(entries))
+        {
+            renamed[old] = entry.Message[(entry.Message.LastIndexOf(Marker, StringComparison.Ordinal) + Marker.Length)..].TrimEnd('.');
+        }
+
+        return renamed;
+    }
+
+    // The comparer paths that a rename explains: the xref of a renamed record (or extension record) and each pointer to
+    // it, where actual holds the new name in the same place.
+    private static List<string> RenamedPaths(GedcomDocument original, GedcomDocument actual, Dictionary<string, string> renamed)
+    {
+        var paths = new List<string>();
+        if (renamed.Count == 0)
+        {
+            return paths;
+        }
+
+        // The comparer labels a record by its xref in original, so a pointer under a renamed record is found by that label.
+        var labels = new Dictionary<string, (string Actual, string Original)>(StringComparer.Ordinal);
+        foreach (var property in Properties(typeof(GedcomDocument)))
+        {
+            switch (property.GetValue(original), property.GetValue(actual))
+            {
+                case (GedcomRecord record, GedcomRecord copy):
+                    AddRecordXref(record, copy.Xref, property.Name + ".Xref");
+                    break;
+                case (IList list, IList copies) when property.Name != nameof(GedcomDocument.Diagnostics):
+                    for (var i = 0; i < Math.Min(list.Count, copies.Count); i++)
+                    {
+                        switch (list[i], copies[i])
+                        {
+                            case (GedcomRecord record, GedcomRecord copy):
+                                AddRecordXref(record, copy.Xref, GedcomDocumentComparer.RecordLabel(record) + ".Xref");
+                                if (copy.Xref is { } copyXref && copy.Xref != record.Xref)
+                                {
+                                    labels[copyXref] = (GedcomDocumentComparer.RecordLabel(copy), GedcomDocumentComparer.RecordLabel(record));
+                                }
+
+                                break;
+                            case (ExtensionRecord extension, ExtensionRecord copy) when extension.Structure.Xref is { } xref
+                                && renamed.TryGetValue(xref, out var name) && copy.Structure.Xref == name:
+                                paths.Add(property.Name + "[" + i.ToString(CultureInfo.InvariantCulture) + "].Structure (" + extension.Structure.Tag + ").Xref");
+                                break;
+                        }
+                    }
+
+                    break;
             }
         }
 
@@ -387,6 +547,11 @@ public class CrossVersionRoundTripTests
             foreach (var reference in found)
             {
                 var path = PointerPath(reference);
+                if (labels.TryGetValue(reference.Holder, out var label) && path.StartsWith(label.Actual, StringComparison.Ordinal))
+                {
+                    path = label.Original + path[label.Actual.Length..];
+                }
+
                 if (!actualValues.TryGetValue(path, out var values))
                 {
                     actualValues[path] = values = [];
@@ -396,10 +561,9 @@ public class CrossVersionRoundTripTests
             }
         }
 
-        var paths = new List<string>();
         foreach (var (xref, found) in References(original))
         {
-            if (GedcomValueCodec.IsRecordXref70(xref))
+            if (!renamed.TryGetValue(xref, out var name))
             {
                 continue;
             }
@@ -407,8 +571,7 @@ public class CrossVersionRoundTripTests
             foreach (var reference in found)
             {
                 var path = PointerPath(reference);
-                if (actualValues.TryGetValue(path, out var values)
-                    && values.Exists(value => recordNames.TryGetValue(xref, out var name) ? value == name : pointerNames.Contains(value)))
+                if (actualValues.TryGetValue(path, out var values) && values.Contains(name))
                 {
                     paths.Add(path);
                 }
@@ -416,6 +579,14 @@ public class CrossVersionRoundTripTests
         }
 
         return paths;
+
+        void AddRecordXref(GedcomRecord record, string? copy, string path)
+        {
+            if (record.Xref is { } xref && renamed.TryGetValue(xref, out var name) && copy == name)
+            {
+                paths.Add(path);
+            }
+        }
     }
 
     // The comparer path of the pointer itself: an extension's value, or the model property that holds the xref.

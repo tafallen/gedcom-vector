@@ -12,6 +12,10 @@ and the folders of the normal build are not touched.
 Both binaries then run over:
 - every selected file in each corpus directory, for each export target (none, 5.5.1, 7.0);
 - every selected .ged file with --structures (the raw reader) and --model (the typed model and its export);
+- two generated files nested to level 999, the deepest level GEDCOM allows, in each of those modes: a 5.5.1 chain of
+  SOUR citations and NOTEs whose source xref a conversion to 7.0 renames, and a 7.0 chain of NOTEs and SOUR citations
+  that the model holds down to level 100. The smoke app runs on a 256 KB stack, so these check the stack use of the
+  Native AOT binary;
 - the smoke corpus GEDZIP, for each export target, and as the source of a new GEDZIP;
 - --config, which sets the library up through dependency injection: the configured limits must appear in stdout, and
   a size limit below the file's size must stop the read;
@@ -198,6 +202,28 @@ function New-Fixture([string]$name, [string]$text) {
     $path = Join-Path $fixtures $name
     [System.IO.File]::WriteAllText($path, $text)
     $path
+}
+
+# A chain of NOTE and SOUR lines down to level 999, as in the deep input tests of the test project.
+function New-DeepChain([string]$name, [string]$header, [string]$sourceXref, [int]$noteParity) {
+    $text = [System.Text.StringBuilder]::new($header)
+    $null = $text.Append("0 $sourceXref SOUR`n0 @I1@ INDI`n")
+    foreach ($level in 1..999) {
+        $line = if ($level % 2 -eq $noteParity) { "NOTE Note $level" } else { "SOUR $sourceXref" }
+        $null = $text.Append("$level $line`n")
+    }
+    New-Fixture $name $text.Append("0 TRLR`n").ToString()
+}
+
+$deepInputs = @(
+    New-DeepChain 'deep-551.ged' "0 HEAD`n1 GEDC`n2 VERS 5.5.1`n2 FORM LINEAGE-LINKED`n1 CHAR UTF-8`n" '@s-1@' 0
+    New-DeepChain 'deep-70.ged' "0 HEAD`n1 GEDC`n2 VERS 7.0`n" '@S1@' 1
+)
+foreach ($deep in $deepInputs) {
+    $deepName = '(' + [System.IO.Path]::GetFileName($deep) + ')'
+    Add-TargetRuns $deepName $deep
+    Add-Run $deepName 'structures' $deep @('--structures') -Lines 'RoundTrip=ok'
+    Add-Run $deepName 'model' $deep @('--model') -Lines 'RoundTrip=ok'
 }
 
 $txtInput = New-Fixture 'not-a-gedcom.txt' 'plain text'

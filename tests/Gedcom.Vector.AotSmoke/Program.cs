@@ -23,65 +23,78 @@ const int ExitRead = 2;
 const int ExitWrite = 3;
 const int ExitSelfCheck = 4;
 
-if (args.Length < 2)
-{
-    return Usage();
-}
+// Every run uses a thread with a 256 KB stack, a quarter of the usual 1 MB, so the deeply nested inputs of
+// tools/Compare-AotJit.ps1 check the stack use of the library as compiled, Native AOT included.
+const int StackSize = 256 * 1024;
 
-string input = args[0];
-string output = args[1];
-string? configFile = null;
-GedcomSpecVersion? target = null;
-bool structuresMode = false;
-bool modelMode = false;
+int exitCode = ExitUsage;
+var worker = new Thread(() => exitCode = RunCommand(args), StackSize);
+worker.Start();
+worker.Join();
+return exitCode;
 
-switch (args[2..])
+static int RunCommand(string[] args)
 {
-    case []:
-        break;
-    case ["--target", "5.5.1"]:
-        target = GedcomSpecVersion.Gedcom551;
-        break;
-    case ["--target", "7.0"]:
-        target = GedcomSpecVersion.Gedcom70;
-        break;
-    case ["--config", var file]:
-        configFile = file;
-        break;
-    case ["--structures"]:
-        structuresMode = true;
-        break;
-    case ["--model"]:
-        modelMode = true;
-        break;
-    default:
-        return Usage();
-}
-
-bool gedzipInput = HasExtension(input, ".gdz");
-bool gedzipOutput = HasExtension(output, ".gdz");
-if (!gedzipInput && !HasExtension(input, ".ged"))
-{
-    return Usage();
-}
-
-if (structuresMode || modelMode)
-{
-    if (gedzipInput || gedzipOutput)
+    if (args.Length < 2)
     {
         return Usage();
     }
 
-    return structuresMode ? RunStructures(input, output) : RunModel(input, output);
-}
+    string input = args[0];
+    string output = args[1];
+    string? configFile = null;
+    GedcomSpecVersion? target = null;
+    bool structuresMode = false;
+    bool modelMode = false;
 
-// A GEDZIP always holds 7.0.
-if (gedzipOutput && target == GedcomSpecVersion.Gedcom551)
-{
-    return Usage();
-}
+    switch (args[2..])
+    {
+        case []:
+            break;
+        case ["--target", "5.5.1"]:
+            target = GedcomSpecVersion.Gedcom551;
+            break;
+        case ["--target", "7.0"]:
+            target = GedcomSpecVersion.Gedcom70;
+            break;
+        case ["--config", var file]:
+            configFile = file;
+            break;
+        case ["--structures"]:
+            structuresMode = true;
+            break;
+        case ["--model"]:
+            modelMode = true;
+            break;
+        default:
+            return Usage();
+    }
 
-return Run(input, output, gedzipInput, gedzipOutput, target, configFile);
+    bool gedzipInput = HasExtension(input, ".gdz");
+    bool gedzipOutput = HasExtension(output, ".gdz");
+    if (!gedzipInput && !HasExtension(input, ".ged"))
+    {
+        return Usage();
+    }
+
+    if (structuresMode || modelMode)
+    {
+        if (gedzipInput || gedzipOutput)
+        {
+            return Usage();
+        }
+
+        return structuresMode ? RunStructures(input, output) : RunModel(input, output);
+    }
+
+    // A GEDZIP always holds 7.0.
+    if (gedzipOutput && target == GedcomSpecVersion.Gedcom551)
+    {
+        return Usage();
+    }
+
+    return Run(input, output, gedzipInput, gedzipOutput, target, configFile);
+}
 
 static bool HasExtension(string path, string extension) =>
     string.Equals(Path.GetExtension(path), extension, StringComparison.OrdinalIgnoreCase);

@@ -1,0 +1,37 @@
+0 HEAD
+1 SOUR GVSMOKE
+2 NAME Gedcom.Vector smoke corpus
+1 GEDC
+2 VERS 5.5.1
+2 FORM LINEAGE-LINKED
+1 CHAR UTF-8
+0 @i1@ INDI
+1 NAME Anna /Lind/
+1 SEX F
+1 FAMS @f-1@
+0 @I1@ INDI
+1 NAME Erik /Lind/
+1 SEX M
+1 FAMS @f-1@
+0 @i-2@ INDI
+1 NAME Ola /Lind/
+1 SEX M
+1 FAMC @f-1@
+1 OBJE @m.1@
+1 SOUR @s1@
+0 @f-1@ FAM
+1 HUSB @I1@
+1 WIFE @i1@
+1 CHIL @i-2@
+1 MARR
+2 DATE 9 SEP 1960
+0 @m.1@ OBJE
+1 FILE photo.jpg
+1 FORM jpg
+1 TITL Family portrait
+0 @s1@ SOUR
+1 TITL Fictional family bible
+0 _CUSTOM @X1@
+1 NOTE A custom level-0 record that must survive a round trip
+1 _REF @i-2@
+0 TRLR

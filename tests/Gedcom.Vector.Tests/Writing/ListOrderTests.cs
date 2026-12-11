@@ -187,7 +187,8 @@ public class ListOrderTests
         Assert.Equal(["@F1@", "@F2@"], Reread(document).Families.Select(f => f.Xref));
     }
 
-    // The hashes of the output in the own and in the other version, from commit 9e28529, before lists had an order.
+    // The hashes of the output in the own and in the other version, from commit 9e28529, before lists had an order. The
+    // hashes of cp1252-as-utf8-551, cp437-551 and xrefs-551, added later, are from the branch that added them.
     [Theory]
     [InlineData("Gedcom551 0", "88EFD593ED4815EB", "639CC97B8F28E706")]
     [InlineData("Gedcom551 1", "88EFD593ED4815EB", "639CC97B8F28E706")]
@@ -195,12 +196,15 @@ public class ListOrderTests
     [InlineData("Gedcom70 1", "F7867EF15B555416", "F327187B9E249557")]
     [InlineData("ansel-551.ged", "852C58072B9C0434", "6C59BF12523AD5C7")]
     [InlineData("ansi-551.ged", "7207AF87D5F70922", "CEEA29F3EAA66EDC")]
+    [InlineData("cp1252-as-utf8-551.ged", "7F67C5271B4A544E", "D5B2616D53287CFC")]
+    [InlineData("cp437-551.ged", "E30D0FD9190A3376", "88E1BB7CE29F1329")]
     [InlineData("dates-551.ged", "68BEBCCB08D8E632", "D84780AB4E053066")]
     [InlineData("dates-70.ged", "182D7D78023C4DD5", "D751DC72084E095F")]
     [InlineData("sample-70.gdz", "65352FE6ED901D7F", "A3ECA69CB5D1CFAF")]
     [InlineData("utf16le-551.ged", "3EC7CFC545D68BFB", "071DEE0B58ED4016")]
     [InlineData("utf8-70.ged", "65352FE6ED901D7F", "A3ECA69CB5D1CFAF")]
     [InlineData("utf8bom-551.ged", "39294F4BD366F09D", "3575807D0B1A1E25")]
+    [InlineData("xrefs-551.ged", "86ED932044924E82", "81629F2932949909")]
     public void UneditedFilesWriteTheSameBytes(string input, string expected, string expectedConverted)
     {
         var document = ReadInput(input);

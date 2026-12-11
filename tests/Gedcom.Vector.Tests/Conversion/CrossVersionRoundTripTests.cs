@@ -255,7 +255,9 @@ public class CrossVersionRoundTripTests
     /// to the submitter of Ruling 9, a note lifted into a record), and nothing else of its holder. An entry at
     /// <c>HEAD.SCHMA</c> explains differences in <c>ExtensionUri</c> members only. The entries of a record put back
     /// inline explain the differences under the member that now holds its content (the link or citation that pointed to
-    /// it), and nothing else of its holder, except its RecordCreated entry, whose lift was undone.
+    /// it), and nothing else of its holder, except its RecordCreated entry, whose lift was undone. An
+    /// <see cref="GedcomDiagnosticCode.XrefRenamed"/> entry also explains the members of <paramref name="original"/>
+    /// that hold a pointer to the renamed xref, since a rename changes every pointer to it.
     /// The declared character set is normalised first (<see cref="NormaliseCharacterSet"/>).
     /// </summary>
     internal static List<string> UnexplainedDifferences(GedcomDocument original, RoundTripConversions conversions)
@@ -294,6 +296,7 @@ public class CrossVersionRoundTripTests
         var actual = back.Document;
         var members = CreatedRecordMembers(actual, created);
         members.AddRange(inlinedMembers);
+        members.AddRange(RenamedXrefMembers(original, there.Report.Entries.Concat(back.Report.Entries)));
         var explained = new Explanations(withEntries, created, members, schemaReported);
         return GedcomDocumentComparer.Compare(original, actual)
             .Where(difference => !IsExplained(difference, original, actual, explained))
@@ -328,6 +331,22 @@ public class CrossVersionRoundTripTests
             if (references.TryGetValue(xref, out var found) && found.Count == 1)
             {
                 members.Add(found[0].Member);
+            }
+        }
+
+        return members;
+    }
+
+    // For each xref a conversion renamed, the comparer paths of the members of the document that point to it.
+    private static List<string> RenamedXrefMembers(GedcomDocument document, IEnumerable<ConversionEntry> entries)
+    {
+        var references = References(document);
+        var members = new List<string>();
+        foreach (var entry in entries)
+        {
+            if (entry.Code == GedcomDiagnosticCode.XrefRenamed && entry.RecordXref is { } xref && references.TryGetValue(xref, out var found))
+            {
+                members.AddRange(found.Select(reference => reference.Member));
             }
         }
 

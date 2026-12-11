@@ -262,6 +262,60 @@ public class GedcomMutableContextTests
     }
 
     [Fact]
+    public void AReaddedIndividualHasNoOldLinks()
+    {
+        var document = TreeDocuments.Create(
+            ["@I1@", "@I2@", "@I3@"],
+            TreeDocuments.NewFamily("@F1@", "@I1@", "@I2@", "@I3@"),
+            TreeDocuments.NewFamily("@F2@", "@I2@", null, "@I1@"));
+        var deleted = document.Individuals[0];
+
+        // Links to a family that is not in the document, and to one that does not name the individual.
+        deleted.SpouseOfFamilies.Add(new SpouseFamilyLink { FamilyXref = "@F9@" });
+        deleted.ChildOfFamilies.Add(new ChildFamilyLink { FamilyXref = "@F8@" });
+        document.Families.Add(TreeDocuments.NewFamily("@F3@", "@I2@", null));
+        deleted.ChildOfFamilies.Add(new ChildFamilyLink { FamilyXref = "@F3@" });
+        var tree = document.ToContext();
+
+        Assert.True(tree.DeleteIndividual("@I1@"));
+
+        Assert.Equal(["@F9@"], deleted.SpouseOfFamilies.Select(l => l.FamilyXref));
+        Assert.Equal(["@F8@", "@F3@"], deleted.ChildOfFamilies.Select(l => l.FamilyXref));
+
+        tree.AddIndividual(deleted);
+
+        Assert.Equal(["@F9@"], SpouseLinks(tree, "@I1@"));
+        Assert.Equal(["@F8@", "@F3@"], ChildLinks(tree, "@I1@"));
+        Assert.Empty(tree.SpousesOf(deleted));
+        Assert.Empty(tree.ParentsOf(deleted));
+        Assert.Empty(tree.ChildrenOf(deleted));
+        Assert.Equal(["@F1@", "@F2@"], SpouseLinks(tree, "@I2@"));
+        Assert.Equal(["@F1@"], ChildLinks(tree, "@I3@"));
+    }
+
+    [Fact]
+    public void AReaddedFamilyLinksItsMembersAgain()
+    {
+        var document = TreeDocuments.Create(["@I1@", "@I2@", "@I3@"], TreeDocuments.NewFamily("@F1@", "@I1@", "@I2@", "@I3@"));
+        var family = document.Families[0];
+        var tree = document.ToContext();
+
+        Assert.True(tree.DeleteFamily("@F1@"));
+        Assert.Empty(SpouseLinks(tree, "@I1@"));
+        Assert.Empty(ChildLinks(tree, "@I3@"));
+
+        // The family still names its members, so adding it again gives them back their links, once each.
+        tree.AddFamily(family);
+
+        Assert.Equal(["@F1@"], SpouseLinks(tree, "@I1@"));
+        Assert.Equal(["@F1@"], SpouseLinks(tree, "@I2@"));
+        Assert.Equal(["@F1@"], ChildLinks(tree, "@I3@"));
+        Assert.Equal(["@I3@"], Xrefs(tree.ChildrenOf(document.Individuals[0])));
+        Assert.Equal(["@I1@", "@I2@"], Xrefs(tree.ParentsOf(document.Individuals[2])));
+        AssertLinksConsistent(document);
+    }
+
+    [Fact]
     public void AddFamilyAddsTheMissingLinksOnly()
     {
         var document = TreeDocuments.Create(["@I1@", "@I2@", "@I3@"]);

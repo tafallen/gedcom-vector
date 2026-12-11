@@ -305,6 +305,11 @@ public sealed class GedcomTreeContext
     /// to the individual also stay, and then point to no record. When another individual has the same xref, it takes the
     /// deleted one's place in lookups, without family relationships.
     /// </summary>
+    /// <remarks>
+    /// The removed record loses its <c>FAMS</c> and <c>FAMC</c> links to the families the context had indexed it in, as
+    /// those no longer name it; so it can be added again, here or elsewhere, without a link to a family that does not name
+    /// it. Its links to other families, such as one that is not in the document, stay.
+    /// </remarks>
     /// <param name="xref">The individual's xref, including the <c>@</c> delimiters.</param>
     /// <returns>True when the individual was removed; false when there is none with that xref.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="xref"/> is null.</exception>
@@ -316,7 +321,9 @@ public sealed class GedcomTreeContext
             return false;
         }
 
+        var deleted = person.Record;
         person.Record = Remove(Document.Individuals, xref);
+        RemoveFamilyLinks(deleted, person);
 
         // Every family in the document, not only the indexed ones, so that no reference is left behind.
         foreach (var family in Document.Families)
@@ -586,6 +593,27 @@ public sealed class GedcomTreeContext
         if (person is not null && !person.AsSpouse.Contains(family))
         {
             person.Record?.SpouseOfFamiliesOrNull?.RemoveAll(link => link?.FamilyXref == family.Record.Xref);
+        }
+    }
+
+    // Takes from a deleted record its FAMS and FAMC links to the families the person was indexed in, which stop naming it,
+    // so that the record added again has no link to a family that does not name it. Other links stay.
+    private static void RemoveFamilyLinks(Individual record, PersonNode person)
+    {
+        for (var i = 0; i < person.AsSpouse.Count; i++)
+        {
+            RemoveLinksTo(record, person.AsSpouse[i].Record.Xref);
+        }
+
+        for (var i = 0; i < person.AsChild.Count; i++)
+        {
+            RemoveLinksTo(record, person.AsChild[i].Record.Xref);
+        }
+
+        static void RemoveLinksTo(Individual record, string familyXref)
+        {
+            record.SpouseOfFamiliesOrNull?.RemoveAll(link => link?.FamilyXref == familyXref);
+            record.ChildOfFamiliesOrNull?.RemoveAll(link => link?.FamilyXref == familyXref);
         }
     }
 

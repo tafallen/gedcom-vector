@@ -290,28 +290,6 @@ public class ConverterPipelineTests
         Assert.True(string.Equals(text, converted, StringComparison.Ordinal), "The converted note differs from the source.");
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void LostRestrictionItemsAreReportedWithTheStrategy(bool keepAsExtension)
-    {
-        var strategy = keepAsExtension ? DowngradeStrategy.ReportAndKeepAsExtension : DowngradeStrategy.ReportAndDrop;
-        const string input = "0 HEAD\n1 GEDC\n2 VERS 7.0\n1 SUBM @U1@\n0 @U1@ SUBM\n1 NAME N\n0 @I1@ INDI\n1 RESN CONFIDENTIAL, LOCKED\n0 TRLR\n";
-
-        var (output, report) = Convert(input, GedcomSpecVersion.Gedcom551, strategy);
-
-        if (keepAsExtension)
-        {
-            Assert.Contains("1 RESN confidential\n1 _RESN LOCKED\n", output, StringComparison.Ordinal);
-            Assert.Equal(["@I1@ INDI.RESN ValueRewritten Transformed", "@I1@ INDI.RESN KeptAsExtension KeptAsExtension"], DescribeLines(report));
-        }
-        else
-        {
-            Assert.DoesNotContain("LOCKED", output, StringComparison.Ordinal);
-            Assert.Equal(["@I1@ INDI.RESN ValueRewritten Transformed", "@I1@ INDI.RESN ValueNotConvertible Dropped"], DescribeLines(report));
-        }
-    }
-
     private static string[] DescribeLines(ConversionReport report) =>
         report.Entries.Select(e => e.RecordXref + " " + e.TagPath + " " + e.Code + " " + e.Action).ToArray();
 }

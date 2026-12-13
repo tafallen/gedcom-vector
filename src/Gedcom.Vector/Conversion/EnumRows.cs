@@ -1,5 +1,6 @@
 using Gedcom.Vector.Diagnostics;
 using Gedcom.Vector.Model;
+using Gedcom.Vector.Parsing.Mapping;
 
 namespace Gedcom.Vector.Conversion;
 
@@ -12,6 +13,9 @@ namespace Gedcom.Vector.Conversion;
 internal static class EnumRows
 {
     private const string Other = "OTHER";
+
+    /// <summary>The tag of a restriction that 5.5.1 cannot hold as a <c>RESN</c>.</summary>
+    public const string KeptRestriction = "_RESN";
 
     /// <summary>5.5.1 <c>NAME.TYPE</c> to 7.0: a known word in upper case, any other text as <c>OTHER</c> with a <c>PHRASE</c>.</summary>
     public static void NameTypeTo70(ConversionScope scope, GedcomStructure node)
@@ -123,9 +127,11 @@ internal static class EnumRows
     }
 
     /// <summary>
-    /// 7.0 <c>RESN</c> to 5.5.1, which holds one word: the first item in lower case; the rest are dropped and reported
-    /// with <see cref="GedcomDiagnosticCode.ValueNotConvertible"/>, or kept as a <c>_RESN</c> sibling and reported with
-    /// <see cref="GedcomDiagnosticCode.KeptAsExtension"/> under <see cref="DowngradeStrategy.ReportAndKeepAsExtension"/>.
+    /// 7.0 <c>RESN</c> to 5.5.1, which holds one word: the strongest of the list in lower case (<c>confidential</c>, then
+    /// <c>privacy</c>, then <c>locked</c>), wherever it is; with no known word, the first item as written. The other items
+    /// are never dropped, so that no restriction is lost unseen: whatever the <see cref="DowngradeStrategy"/> they are kept
+    /// as a <c>_RESN</c> sibling, reported with <see cref="GedcomDiagnosticCode.KeptAsExtension"/>, and where 5.5.1 has no
+    /// <c>RESN</c> (a multimedia record, the family's <c>NCHI</c>) the structure is kept whole as <c>_RESN</c> likewise.
     /// Empty items are ignored, wherever they are, so <c>,PRIVACY</c> keeps its restriction. A payload with no item
     /// (only commas and spaces) is handled as a structure 5.5.1 cannot hold, with
     /// <see cref="GedcomDiagnosticCode.ValueNotConvertible"/>.
@@ -144,39 +150,49 @@ internal static class EnumRows
             return;
         }
 
-        var first = items[0];
-        var word = EnumSpellingTable.Find(EnumSpellingTable.Restrictions, first);
+        if (!MappingRegistry.Covers(scope.ParentTypeId, "RESN", GedcomVersions.V551, out _))
+        {
+            scope.Report(GedcomDiagnosticCode.KeptAsExtension, ConversionAction.KeptAsExtension);
+            node.Tag = KeptRestriction;
+            return;
+        }
+
+        var (at, word) = Strongest(items);
         if (items.Length == 1)
         {
-            if (word is not null)
+            // An unknown word is left as written, unless there are commas to take away.
+            if (word is not null || node.Value.Contains(',', StringComparison.Ordinal))
             {
-                Rewrite(scope, node, word);
-            }
-            else if (node.Value.Contains(',', StringComparison.Ordinal))
-            {
-                node.Value = first;
-                scope.Report(GedcomDiagnosticCode.ValueRewritten, ConversionAction.Transformed);
+                Rewrite(scope, node, word ?? items[0]);
             }
 
             return;
         }
 
-        node.Value = word ?? first;
-        if (word is not null && !string.Equals(word, first, StringComparison.Ordinal))
+        // An item that keeps its spelling is not reported as rewritten: the entry for the others says what changed.
+        node.Value = items[at];
+        if (word is not null)
         {
-            scope.Report(GedcomDiagnosticCode.ValueRewritten, ConversionAction.Transformed);
+            Rewrite(scope, node, word);
         }
 
-        // Under the keep strategy the lost items are kept as a _RESN sibling after it and reported as kept (Ruling 3).
-        if (scope.Strategy == DowngradeStrategy.ReportAndKeepAsExtension && scope.Parent is not null)
+        scope.InsertAfter(new GedcomStructure { Tag = KeptRestriction, Value = string.Join(",", items.Where((_, i) => i != at)) });
+        scope.Report(GedcomDiagnosticCode.KeptAsExtension, ConversionAction.KeptAsExtension);
+    }
+
+    // The index of the item with the strongest known word, and that word; the first item and null when none is known.
+    private static (int Index, string? Word) Strongest(string[] items)
+    {
+        foreach (var word in EnumSpellingTable.Restrictions)
         {
-            var rest = string.Join(",", items[1..]);
-            scope.InsertAfter(new GedcomStructure { Tag = "_RESN", Value = rest });
-            scope.Report(GedcomDiagnosticCode.KeptAsExtension, ConversionAction.KeptAsExtension);
-            return;
+            var at = Array.FindIndex(items, item => string.Equals(item, word, StringComparison.OrdinalIgnoreCase));
+            if (at >= 0)
+            {
+                return (at, word);
+            }
         }
 
-        scope.Report(GedcomDiagnosticCode.ValueNotConvertible, ConversionAction.Dropped);
+        return (0, null);
     }
 
     /// <summary>

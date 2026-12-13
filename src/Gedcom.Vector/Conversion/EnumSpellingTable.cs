@@ -22,8 +22,8 @@ internal static class EnumSpellingTable
         "audio", "book", "card", "electronic", "fiche", "film", "magazine", "manuscript", "map", "newspaper", "photo", "tombstone", "video",
     ];
 
-    /// <summary>The <c>RESN</c> words, the same in both versions.</summary>
-    public static readonly string[] Restrictions = ["confidential", "locked", "privacy"];
+    /// <summary>The <c>RESN</c> words, the same in both versions, from the strongest restriction to the weakest.</summary>
+    public static readonly string[] Restrictions = ["confidential", "privacy", "locked"];
 
     /// <summary>The event <c>ROLE</c> words 5.5.1 has (upper case in both versions).</summary>
     public static readonly string[] EventRoles = ["CHIL", "HUSB", "WIFE", "MOTH", "FATH", "SPOU"];

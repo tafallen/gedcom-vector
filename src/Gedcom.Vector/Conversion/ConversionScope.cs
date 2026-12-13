@@ -273,7 +273,9 @@ internal sealed class ConversionSession
         RestrictionSearches++;
         foreach (var child in structure.ChildSpan)
         {
-            if (child.Tag == "RESN" && !string.IsNullOrEmpty(child.Value) && !IsRemoved(child))
+            // A restriction 5.5.1 cannot hold is already kept as an extension when a later sibling asks.
+            var restricts = child.Tag == "RESN" || (Target == GedcomSpecVersion.Gedcom551 && child.Tag == EnumRows.KeptRestriction);
+            if (restricts && !string.IsNullOrEmpty(child.Value) && !IsRemoved(child))
             {
                 return child.Value;
             }

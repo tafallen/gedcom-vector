@@ -1,3 +1,4 @@
+using Gedcom.Vector.Conversion;
 using Gedcom.Vector.Diagnostics;
 using Xunit;
 using static Gedcom.Vector.Tests.Conversion.ConversionTestHelper;
@@ -71,6 +72,65 @@ public class RestrictionLiftTests
 
         Assert.Equal(Out551 + Submitter + $"0 @I1@ INDI\n1 BIRT\n2 RESN {expected}\n2 NOTE Met in 1900\n0 @S1@ SOUR\n0 TRLR\n", output);
         Assert.Equal(GedcomDiagnosticCode.ValueRewritten, report.Entries.Single(e => e.TagPath == "INDI.BIRT.RESN").Code);
+    }
+
+    // 5.5.1 holds one word: the strongest, wherever it is. The others are kept beside it, whatever the strategy.
+    [Theory]
+    [InlineData("LOCKED, CONFIDENTIAL", "confidential", "LOCKED")]
+    [InlineData("CONFIDENTIAL, LOCKED", "confidential", "LOCKED")]
+    [InlineData("locked,Privacy", "privacy", "locked")]
+    [InlineData("LOCKED, PRIVACY, CONFIDENTIAL", "confidential", "LOCKED,PRIVACY")]
+    [InlineData("_OWN, ,LOCKED", "locked", "_OWN")]
+    [InlineData("_OWN, _OTHER", "_OWN", "_OTHER")]
+    public void TheStrongestRestrictionStaysAndTheOthersAreKept(string restriction, string expected, string rest)
+    {
+        foreach (var strategy in new[] { DowngradeStrategy.ReportAndDrop, DowngradeStrategy.ReportAndKeepAsExtension })
+        {
+            var (output, report) = Convert(Head70 + Submitter + $"0 @I1@ INDI\n1 RESN {restriction}\n0 TRLR\n", GedcomSpecVersion.Gedcom551, strategy);
+
+            Assert.Contains($"0 @I1@ INDI\n1 RESN {expected}\n1 _RESN {rest}\n", output, StringComparison.Ordinal);
+            var kept = Assert.Single(report.Entries, e => e.Code == GedcomDiagnosticCode.KeptAsExtension);
+            Assert.Equal(("@I1@", "INDI.RESN", ConversionAction.KeptAsExtension), (kept.RecordXref, kept.TagPath, kept.Action));
+            Assert.DoesNotContain(report.Entries, e => e.Action == ConversionAction.Dropped);
+        }
+    }
+
+    [Theory]
+    [InlineData("0 @O1@ OBJE\n1 RESN LOCKED, CONFIDENTIAL\n1 FILE a.jpg\n2 FORM image/jpeg\n", "1 _RESN LOCKED, CONFIDENTIAL\n", "OBJE.RESN")]
+    [InlineData("0 @F1@ FAM\n1 NCHI 2\n2 RESN PRIVACY\n", "1 NCHI 2\n2 _RESN PRIVACY\n", "FAM.NCHI.RESN")]
+    public void ARestrictionWhere551HasNoneIsKeptWhole(string record, string expected, string path)
+    {
+        foreach (var strategy in new[] { DowngradeStrategy.ReportAndDrop, DowngradeStrategy.ReportAndKeepAsExtension })
+        {
+            var (output, report) = Convert(Head70 + Submitter + record + "0 TRLR\n", GedcomSpecVersion.Gedcom551, strategy);
+
+            Assert.Contains(expected, output, StringComparison.Ordinal);
+            var entry = Assert.Single(report.Entries, e => e.TagPath == path);
+            Assert.Equal((GedcomDiagnosticCode.KeptAsExtension, ConversionAction.KeptAsExtension), (entry.Code, entry.Action));
+        }
+    }
+
+    // The record's restriction is kept as _RESN before its note is converted; the note must not be lifted out of it.
+    [Fact]
+    public void ARestrictionKeptAsAnExtensionStillCoversItsRecord()
+    {
+        var (output, _) = Convert(
+            Head70 + Submitter + "0 @O1@ OBJE\n1 RESN CONFIDENTIAL\n1 FILE a.jpg\n2 FORM image/jpeg\n1 NOTE Met in 1900\n2 SOUR @S1@\n0 @S1@ SOUR\n0 TRLR\n",
+            GedcomSpecVersion.Gedcom551);
+
+        Assert.Contains("\n1 NOTE Met in 1900\n", output, StringComparison.Ordinal);
+        Assert.DoesNotContain("@N1@", output, StringComparison.Ordinal);
+    }
+
+    // As _UID and _EXID do: an extension is not converted, so a conversion back to 7.0 leaves it beside the RESN.
+    [Fact]
+    public void AKeptRestrictionStaysAnExtensionOnTheWayBack()
+    {
+        var (there, _) = Convert(Head70 + Submitter + "0 @I1@ INDI\n1 RESN LOCKED, CONFIDENTIAL\n0 TRLR\n", GedcomSpecVersion.Gedcom551);
+
+        var (back, _) = Convert(there, GedcomSpecVersion.Gedcom70);
+
+        Assert.Contains("0 @I1@ INDI\n1 RESN CONFIDENTIAL\n1 _RESN LOCKED\n", back, StringComparison.Ordinal);
     }
 
     [Fact]

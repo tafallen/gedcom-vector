@@ -313,18 +313,6 @@ public class DateConversionTests
     }
 
     [Fact]
-    public void LostRestrictionItemsAreKeptAsAnExtensionFor551()
-    {
-        var input = Head70 + Submitter + "0 @I1@ INDI\n1 RESN CONFIDENTIAL, LOCKED, PRIVACY\n" + Trailer;
-
-        var (output, report) = Convert(input, GedcomSpecVersion.Gedcom551, DowngradeStrategy.ReportAndKeepAsExtension);
-
-        Assert.Contains("\n0 @I1@ INDI\n1 RESN confidential\n1 _RESN LOCKED,PRIVACY\n", output, StringComparison.Ordinal);
-        Assert.Equal([GedcomDiagnosticCode.ValueRewritten, GedcomDiagnosticCode.KeptAsExtension], report.Entries.Select(e => e.Code).ToArray());
-        Assert.Equal(ConversionAction.KeptAsExtension, report.Entries[1].Action);
-    }
-
-    [Fact]
     public void LostFoneTypeIsKeptAsAnExtensionFor70()
     {
         var input = Head551 + Submitter + "0 @I1@ INDI\n1 NAME Ann /Smith/\n2 FONE c\n3 TYPE pinyin\n4 _X 1\n" + Trailer;

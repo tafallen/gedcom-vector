@@ -485,8 +485,8 @@ public class ConversionTableTests
             "resn-551",
             Head70 + "1 SUBM @U1@\n" + Submitter + "0 @I1@ INDI\n1 RESN CONFIDENTIAL\n0 @I2@ INDI\n1 RESN CONFIDENTIAL, LOCKED\n0 TRLR\n",
             GedcomSpecVersion.Gedcom551,
-            Out551 + "1 SUBM @U1@\n1 CHAR UTF-8\n" + Submitter + "0 @I1@ INDI\n1 RESN confidential\n0 @I2@ INDI\n1 RESN confidential\n0 TRLR\n",
-            [GedcomDiagnosticCode.ValueRewritten, GedcomDiagnosticCode.ValueRewritten, GedcomDiagnosticCode.ValueNotConvertible]),
+            Out551 + "1 SUBM @U1@\n1 CHAR UTF-8\n" + Submitter + "0 @I1@ INDI\n1 RESN confidential\n0 @I2@ INDI\n1 RESN confidential\n1 _RESN LOCKED\n0 TRLR\n",
+            [GedcomDiagnosticCode.ValueRewritten, GedcomDiagnosticCode.ValueRewritten, GedcomDiagnosticCode.KeptAsExtension]),
         new(
             "even-role-70",
             Head551 + "1 SUBM @U1@\n" + Submitter + "0 @I1@ INDI\n1 SOUR @S1@\n2 EVEN BIRT\n3 ROLE (Witness)\n1 SOUR @S1@\n2 EVEN BIRT\n3 ROLE chil\n0 @S1@ SOUR\n0 TRLR\n",

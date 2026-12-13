@@ -48,6 +48,9 @@ internal sealed class ConversionSession
     /// </summary>
     public DiagnosticBag MovedDiagnostics { get; } = new(new GedcomReadOptions().MaxDiagnostics);
 
+    /// <summary>Gets or sets the renaming of the xrefs that the target version does not allow, or null when none needs it.</summary>
+    public XrefRows? Xrefs { get; set; }
+
     /// <summary>Gets the structures <see cref="MarkTooDeep"/> marked, or null when there are none.</summary>
     public IReadOnlySet<GedcomStructure>? TooDeep => _tooDeep;
 

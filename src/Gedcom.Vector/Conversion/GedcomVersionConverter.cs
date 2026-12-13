@@ -13,7 +13,8 @@ namespace Gedcom.Vector.Conversion;
 /// target cannot hold is dropped or kept as an extension (<see cref="DowngradeStrategy"/>) and reported, and the result
 /// is mapped into a new document with the target version's rules. The source document is not changed.
 /// Conversion to 7.0 also renames the xrefs that 7.0 does not allow, such as <c>@i-1@</c>, with every pointer to them
-/// (<see cref="GedcomDiagnosticCode.XrefRenamed"/>); all other xrefs stay the same.
+/// (<see cref="GedcomDiagnosticCode.XrefRenamed"/>); all other xrefs stay the same. Text that only looks like such a
+/// pointer, under a tag that takes none, stays the same text.
 /// A structure below level 100, which the model holds as an extension, is not converted: it is copied as written, with
 /// its substructures (pointers in it are still renamed), and reported once with
 /// <see cref="GedcomDiagnosticCode.NestingTooDeep"/>, wherever the conversion places it.
@@ -61,12 +62,12 @@ public static class GedcomVersionConverter
         var records = ReadRawRecords(document, source, report);
         RestoreCharacterSet(document, records);
         var session = new ConversionSession(records, source, target, strategy, report);
-        var xrefs = source != target && target == GedcomSpecVersion.Gedcom70 ? XrefRows.Find(session) : null;
+        session.Xrefs = source != target && target == GedcomSpecVersion.Gedcom70 ? XrefRows.Find(session) : null;
         ApplyRows(session);
         if (source != target)
         {
             LossSweep.Run(session);
-            xrefs?.Run();
+            session.Xrefs?.Run();
         }
 
         return new ConversionResult(Map(records, target, report, session.TooDeep), report);
@@ -167,8 +168,15 @@ public static class GedcomVersionConverter
         }
 
         // A structure the source rules do not model (an extension, an unknown tag or a wrong-shape payload) is not
-        // walked into, and the loss sweep leaves it as written: its loss is not caused by the version change.
-        if (!MappingRegistry.Covers(parentTypeId, node.Tag, versions, out var rule) || StructureMap.IsWrongShape(rule.Pointer, node))
+        // walked into, and the loss sweep leaves it as written: its loss is not caused by the version change. Text that is
+        // only shaped like a pointer, and that 7.0 would not read as one, is converted as any other text.
+        var covered = MappingRegistry.Covers(parentTypeId, node.Tag, versions, out var rule);
+        if (covered && session.Xrefs is { } xrefs && StructureMap.IsWrongShape(rule!.Pointer, node))
+        {
+            xrefs.TakeAsText(node);
+        }
+
+        if (!covered || StructureMap.IsWrongShape(rule!.Pointer, node))
         {
             session.MarkSourceExtension(node);
             return;

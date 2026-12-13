@@ -63,18 +63,18 @@ public class XrefConversionTests
     {
         var (output, entries) = ToSeven("0 @f1@ FAM\n1 HUSB @i1@\n1 WIFE @void@\n1 CHIL @i1@\n0 @I1@ INDI\n");
 
-        Assert.Equal("0 @F1@ FAM\n1 HUSB @I1_2@\n1 WIFE @VOID_2@\n1 CHIL @I1_2@\n0 @I1@ INDI\n", output);
+        Assert.Equal("0 @F1@ FAM\n1 HUSB @X1@\n1 WIFE @X2@\n1 CHIL @X1@\n0 @I1@ INDI\n", output);
 
         // The record's entry, then one per xref that only pointers name, at the first of them.
-        Assert.Equal(["@f1@ FAM @F1@", "@f1@ FAM.HUSB @I1_2@", "@f1@ FAM.WIFE @VOID_2@"], entries);
+        Assert.Equal(["@f1@ FAM @F1@", "@f1@ FAM.HUSB @X1@", "@f1@ FAM.WIFE @X2@"], entries);
     }
 
     [Fact]
-    public void RecordsAreNamedBeforeDanglingPointers()
+    public void ADanglingPointerDoesNotTakeARecordsName()
     {
         var (output, _) = ToSeven("0 @F1@ FAM\n1 HUSB @i-1@\n0 @i.1@ INDI\n");
 
-        Assert.Equal("0 @F1@ FAM\n1 HUSB @I_1_2@\n0 @I_1@ INDI\n", output);
+        Assert.Equal("0 @F1@ FAM\n1 HUSB @X1@\n0 @I_1@ INDI\n", output);
     }
 
     [Fact]
@@ -106,6 +106,63 @@ public class XrefConversionTests
         Assert.Contains("1 NOTE @@i-1@\n1 NOTE See @i-1@ there\n2 CONT @@i-1@\n1 BIRT\n2 DATE JULIAN 1 JAN 1700\n", output, StringComparison.Ordinal);
         Assert.Contains("#DGREGORIAN@\n", output, StringComparison.Ordinal);
         Assert.Equal(["@i-1@ INDI @I_1@"], entries);
+    }
+
+    // The name of an xref that no record has says nothing of the value, which may be text.
+    [Fact]
+    public void TextWherePointersAreAllowedIsNotShown()
+    {
+        var (output, entries) = ToSeven(
+            "0 @X1@ SOUR\n0 @I1@ INDI\n1 NOTE @Born-in-Leeds@\n1 _NICK @john.smith@\n2 _ALSO @john.smith@\n2 NAME @jane.smith@\n");
+
+        Assert.Equal("0 @X1@ SOUR\n0 @I1@ INDI\n1 SNOTE @X2@\n1 _NICK @X3@\n2 _ALSO @X3@\n2 NAME @X4@\n", output);
+        Assert.Equal(["@I1@ INDI.SNOTE @X2@", "@I1@ INDI._NICK @X3@", "@I1@ INDI._NICK.NAME @X4@"], entries);
+    }
+
+    // A 5.5.1 file need not escape such a value in a way other programs do; 7.0 must, or it is a pointer.
+    [Theory]
+    [InlineData("1 NAME @john.smith@\n2 TYPE birth\n", "1 NAME @@john.smith@\n2 TYPE BIRTH\n")]
+    [InlineData("1 BIRT\n2 PLAC @leeds@\n", "1 BIRT\n2 PLAC @@leeds@\n")]
+    [InlineData("1 RESI\n2 EMAIL @jsmith@\n", "1 RESI\n2 EMAIL @@jsmith@\n")]
+    [InlineData("1 BIRT @no.value@\n", "1 BIRT @@no.value@\n")]
+    [InlineData("1 UID @a-b@\n", "1 UID @@a-b@\n")]
+    [InlineData("1 OCCU @see.below@\n2 CONT @more.text@\n2 CONC !\n2 TYPE x\n2 CONT\n", "1 OCCU @@see.below@\n2 CONT @@more.text@!\n2 CONT\n2 TYPE x\n")]
+    [InlineData("1 NAME @i-1@\n", "1 NAME @@i-1@\n")]
+    public void TextShapedLikeAPointerStaysText(string line, string expected)
+    {
+        var (output, entries) = ToSeven("0 @i-1@ INDI\n" + line + "0 @F1@ FAM\n1 HUSB @i-1@\n");
+
+        Assert.Equal("0 @I_1@ INDI\n" + expected + "0 @F1@ FAM\n1 HUSB @I_1@\n", output);
+        Assert.Equal(["@i-1@ INDI @I_1@"], entries);
+
+        // Read back and written again, every value is the same text.
+        Assert.Contains(expected, Write(Read("0 HEAD\n1 GEDC\n2 VERS 7.0\n" + output + "0 TRLR\n"), GedcomSpecVersion.Gedcom70, out _), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void TextShapedLikeAPointerReadsBackAsTheConvertedModelHoldsIt()
+    {
+        var (output, result, diagnostics) = ConvertAndWrite(
+            Head + "0 @I1@ INDI\n1 NAME @john.smith@\n1 RESI\n2 EMAIL @jsmith@\n0 TRLR\n", GedcomSpecVersion.Gedcom70);
+
+        Assert.DoesNotContain(diagnostics, d => d.Code == GedcomDiagnosticCode.InvalidXref);
+        Assert.DoesNotContain(result.Report.Entries, e => e.Message.Contains("smith", StringComparison.OrdinalIgnoreCase));
+        foreach (var document in new[] { result.Document, Read(output) })
+        {
+            var individual = Assert.Single(document.Individuals);
+            Assert.Equal("@john.smith@", Assert.Single(individual.Names).Value);
+            Assert.Equal("@jsmith@", Assert.Single(Assert.Single(individual.Attributes).Detail.Contact!.Emails));
+            Assert.Empty(individual.Extensions);
+        }
+    }
+
+    [Fact]
+    public void ARecordNamedVoidLeavesTextAlone()
+    {
+        var (output, entries) = ToSeven("0 @VOID@ INDI\n1 NAME @VOID@\n0 @F1@ FAM\n1 HUSB @VOID@\n");
+
+        Assert.Equal("0 @VOID_2@ INDI\n1 NAME @@VOID@\n0 @F1@ FAM\n1 HUSB @VOID_2@\n", output);
+        Assert.Equal(["@VOID@ INDI @VOID_2@"], entries);
     }
 
     [Theory]
@@ -146,8 +203,8 @@ public class XrefConversionTests
     {
         var (output, entries) = ToSeven("0 @I1@ INDI\n1 @e-1@ _EV\n1 _REF @e-1@\n");
 
-        Assert.Equal("0 @I1@ INDI\n1 @E_1@ _EV\n1 _REF @E_1@\n", output);
-        Assert.Equal(["@I1@ INDI._EV @E_1@"], entries);
+        Assert.Equal("0 @I1@ INDI\n1 @X1@ _EV\n1 _REF @X1@\n", output);
+        Assert.Equal(["@I1@ INDI._EV @X1@"], entries);
     }
 
     [Fact]
@@ -178,7 +235,7 @@ public class XrefConversionTests
         var first = ToSeven(body);
         var second = ToSeven(body);
 
-        Assert.Equal("0 @A_1@ INDI\n1 FAMS @F_1@\n0 @A_1_2@ INDI\n0 @A_1_3@ INDI\n1 ALIA @A_1_4@\n", first.Output);
+        Assert.Equal("0 @A_1@ INDI\n1 FAMS @X1@\n0 @A_1_2@ INDI\n0 @A_1_3@ INDI\n1 ALIA @X2@\n", first.Output);
         Assert.Equal(first.Output, second.Output);
         Assert.Equal(first.Entries, second.Entries);
     }
@@ -241,7 +298,7 @@ public class XrefConversionTests
         using var zip = new System.IO.Compression.ZipArchive(archive);
         using var reader = new StreamReader(zip.GetEntry("gedcom.ged")!.Open(), Encoding.UTF8);
         Assert.Contains(
-            "0 @I_1@ INDI\n1 FAMS @VOID_2@\n1 _X @GONE_1@\n0 @VOID_2@ FAM\n1 HUSB @I_1@\n",
+            "0 @I_1@ INDI\n1 FAMS @VOID_2@\n1 _X @X1@\n0 @VOID_2@ FAM\n1 HUSB @I_1@\n",
             reader.ReadToEnd().ReplaceLineEndings("\n"),
             StringComparison.Ordinal);
     }

@@ -6,6 +6,7 @@ using Gedcom.Vector.Conversion;
 using Gedcom.Vector.Diagnostics;
 using Gedcom.Vector.Model;
 using Gedcom.Vector.Parsing;
+using Gedcom.Vector.Parsing.Mapping;
 using Gedcom.Vector.Tests.Corpus;
 using Gedcom.Vector.Tests.Writing;
 using Gedcom.Vector.Writing;
@@ -204,20 +205,20 @@ public class CrossVersionRoundTripTests
     [Theory]
     [InlineData("@S1@")]
     [InlineData("@Z9@")]
-    [InlineData("@X_1@")]
+    [InlineData("@X2@")]
     public void ARenamedPointerMustHoldTheNewNameOfItsOwnXref(string other)
     {
         var original = ConversionTestHelper.Read(Head551 + "0 @S1@ SOUR\n1 TITL T\n0 @I1@ INDI\n1 SOUR @s-9@\n2 PAGE 4\n1 _REF @x-1@\n0 TRLR\n");
         var conversions = ConvertThereAndBack(original);
         var individual = conversions.Back.Document.Individuals[0];
-        Assert.Equal(("@S_9@", "@X_1@"), (individual.Citations[0].SourceXref, individual.Extensions[0].Structure.Value));
+        Assert.Equal(("@X1@", "@X2@"), (individual.Citations[0].SourceXref, individual.Extensions[0].Structure.Value));
         Assert.Empty(UnexplainedDifferences(original, conversions));
 
         individual.Citations[0].SourceXref = other;
         Assert.Equal(["INDI @I1@ .Citations[0].SourceXref"], UnexplainedDifferences(original, conversions));
 
-        individual.Citations[0].SourceXref = "@S_9@";
-        individual.Extensions[0].Structure.Value = other == "@X_1@" ? "@S_9@" : other;
+        individual.Citations[0].SourceXref = "@X1@";
+        individual.Extensions[0].Structure.Value = other == "@X2@" ? "@X1@" : other;
         Assert.Equal(["INDI @I1@ .Extensions[0].Structure (_REF).Value"], UnexplainedDifferences(original, conversions));
     }
 
@@ -234,6 +235,27 @@ public class CrossVersionRoundTripTests
         Assert.Equal(
             ["INDI @I1@ .Extensions[0].Structure (_REF).Value", "INDI @I1@ .Extensions[1].Structure (_REF).Value"],
             UnexplainedDifferences(original, conversions).Order(StringComparer.Ordinal));
+    }
+
+    // Text shaped like a pointer is an extension in the 5.5.1 model and the same text, escaped, in both conversions.
+    [Fact]
+    public void TextShapedLikeAPointerMustComeBackAsTheSameText()
+    {
+        var original = ConversionTestHelper.Read(Head551
+            + "0 @I1@ INDI\n1 NAME @john.smith@\n2 GIVN John\n1 OCCU @see.below@\n2 CONT more\n1 BIRT @n.o@\n"
+            + "0 @I2@ INDI\n1 UID @a-b@\n1 NOTE @Born-in-Leeds@\n0 TRLR\n");
+        var conversions = ConvertThereAndBack(original);
+        Assert.Single(conversions.There.Report.Entries, e => e.Code == GedcomDiagnosticCode.XrefRenamed);
+        Assert.Equal("@john.smith@", conversions.There.Document.Individuals[0].Names[0].Value);
+        Assert.Empty(UnexplainedDifferences(original, conversions));
+
+        // @I1@ has no entry, so nothing else explains its changes; @I2@ has the entries of the NOTE and the UID.
+        Assert.DoesNotContain(conversions.There.Report.Entries.Concat(conversions.Back.Report.Entries), e => e.RecordXref == "@I1@");
+        var individual = conversions.Back.Document.Individuals[0];
+        individual.Names[0].Value = "@X9@";
+        individual.Attributes[0].Value = "@see.below@";
+
+        Assert.Equal(["INDI @I1@ .Attributes[0].Value", "INDI @I1@ .Names[0].Value"], UnexplainedDifferences(original, conversions).Order(StringComparer.Ordinal));
     }
 
     [Fact]
@@ -341,13 +363,15 @@ public class CrossVersionRoundTripTests
     /// <see cref="GedcomDiagnosticCode.XrefRenamed"/> entry explains no record: it explains only the renamed xref of a
     /// record and each pointer to it, the xref or pointer property or extension value alone, and only where the
     /// round-tripped document holds the new xref that the entry of that very old xref names (<see cref="RenamedXrefs"/>).
-    /// The declared character set is normalised first (<see cref="NormaliseCharacterSet"/>).
+    /// Text that is only shaped like a pointer must come back as that text (<see cref="WithTextValues"/>). The declared
+    /// character set is normalised first (<see cref="NormaliseCharacterSet"/>).
     /// </summary>
     internal static List<string> UnexplainedDifferences(GedcomDocument original, RoundTripConversions conversions)
     {
         ArgumentNullException.ThrowIfNull(original);
         ArgumentNullException.ThrowIfNull(conversions);
         var (there, back) = conversions;
+        original = WithTextValues(original);
         var upgrade = original.SourceVersion == GedcomSpecVersion.Gedcom551 ? there.Report : back.Report;
         var inlined = InlineCreatedRecords(back.Document, upgrade);
         NormaliseCharacterSet(original, back.Document);
@@ -442,14 +466,7 @@ public class CrossVersionRoundTripTests
             return renamed;
         }
 
-        List<GedcomStructure> records;
-        using (var stream = new MemoryStream())
-        {
-            GedcomDocumentWriter.Write(original, stream);
-            stream.Position = 0;
-            records = GedcomDocumentReader.Read(stream, new GedcomReadOptions { MapModel = false }).Document.ExtensionRecords.Select(r => r.Structure).ToList();
-        }
-
+        var records = OwnVersionRecords(original);
         var recordXrefs = new HashSet<string>(StringComparer.Ordinal);
         var oldXrefs = new List<string>();
         foreach (var record in records)
@@ -496,6 +513,62 @@ public class CrossVersionRoundTripTests
         }
 
         return renamed;
+    }
+
+    // The document as the converter reads it: written in its own version and read back as raw structures.
+    private static List<GedcomStructure> OwnVersionRecords(GedcomDocument document)
+    {
+        using var stream = new MemoryStream();
+        GedcomDocumentWriter.Write(document, stream);
+        stream.Position = 0;
+        return GedcomDocumentReader.Read(stream, new GedcomReadOptions { MapModel = false }).Document.ExtensionRecords.Select(r => r.Structure).ToList();
+    }
+
+    /// <summary>
+    /// The model a round trip of <paramref name="original"/> must give back: <paramref name="original"/> itself or, when it
+    /// holds text shaped like a pointer that 7.0 does not allow, the document read with exactly those values escaped. They
+    /// are the values under a tag whose rule takes no pointer, in the document's version or, for a tag only 7.0 has and a
+    /// value that is no record's xref, in 7.0. A <c>CONT</c> line after such a value then continues it.
+    /// </summary>
+    private static GedcomDocument WithTextValues(GedcomDocument original)
+    {
+        var records = OwnVersionRecords(original);
+        var recordXrefs = records.Select(r => r.Xref).OfType<string>().ToHashSet(StringComparer.Ordinal);
+        var versions = original.SourceVersion == GedcomSpecVersion.Gedcom70 ? GedcomVersions.V70 : GedcomVersions.V551;
+        var changed = false;
+        var work = new Stack<(GedcomStructure Node, string ParentTypeId)>(records.Select(r => (r, "")));
+        while (work.Count > 0)
+        {
+            var (node, parentTypeId) = work.Pop();
+            var isInvalid = node.ValueIsPointer
+                && (node.Value == GedcomValueCodec.VoidPointer ? recordXrefs.Contains(node.Value) : !GedcomValueCodec.IsXref70(node.Value));
+            var covered = MappingRegistry.Covers(parentTypeId, node.Tag, versions, out var rule);
+            var isText = covered
+                ? StructureMap.IsWrongShape(rule!.Pointer, node)
+                : MappingRegistry.Covers(parentTypeId, node.Tag, GedcomVersions.V70, out var later) && StructureMap.IsWrongShape(later.Pointer, node) && !recordXrefs.Contains(node.Value!);
+            if (isInvalid && isText)
+            {
+                node.ValueIsPointer = false;
+                changed = true;
+            }
+
+            if (covered && !StructureMap.IsWrongShape(rule!.Pointer, node))
+            {
+                foreach (var child in node.Children)
+                {
+                    work.Push((child, rule.TypeId));
+                }
+            }
+        }
+
+        if (!changed)
+        {
+            return original;
+        }
+
+        var expected = ConversionTestHelper.Read(string.Concat(records.Select(r => r.ToGedcomText(original.SourceVersion))));
+        expected.Header = original.Header;
+        return expected;
     }
 
     // The comparer paths that a rename explains: the xref of a renamed record (or extension record) and each pointer to

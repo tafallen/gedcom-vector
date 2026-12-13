@@ -40,9 +40,19 @@ internal static class LossSweep
         // modelled level (a DATE's TIME) are read with it, so they are swept as anywhere.
         if (node.Tag.Length == 0
             || node.Tag[0] == '_'
-            || (path.Count > MapContext.MaxModelledLevel && MappingRegistry.MapsChildrenAsElements(parentTypeId))
-            || session.IsSourceExtension(node))
+            || (path.Count > MapContext.MaxModelledLevel && MappingRegistry.MapsChildrenAsElements(parentTypeId)))
         {
+            return false;
+        }
+
+        if (session.IsSourceExtension(node))
+        {
+            // The mapping will read the target's own tags, so text there must not be written as a pointer.
+            if (session.Xrefs is { } xrefs && MappingRegistry.Covers(parentTypeId, node.Tag, versions, out var own) && StructureMap.IsWrongShape(own.Pointer, node))
+            {
+                xrefs.TakeAsTargetText(node);
+            }
+
             return false;
         }
 

@@ -44,7 +44,7 @@ public class DeepConversionTests
     [Fact]
     public void APointerBelowLevelOneHundredIsRenamed()
     {
-        // Every record xref is valid in 7.0; only a pointer in an extension at level 103 is not, and it is renamed.
+        // Every record xref is valid in 7.0; only a pointer in an extension at level 103, to no record, is not: it is renamed.
         var builder = new System.Text.StringBuilder("0 HEAD\n1 GEDC\n2 VERS 5.5.1\n2 FORM LINEAGE-LINKED\n1 CHAR UTF-8\n0 @I1@ INDI\n");
         for (var level = 1; level <= 102; level++)
         {
@@ -54,7 +54,7 @@ public class DeepConversionTests
         var text = builder.Append("103 _PTR @i-2@\n0 TRLR\n").ToString();
         var result = GedcomVersionConverter.Convert(ConversionTestHelper.Read(text), GedcomSpecVersion.Gedcom70);
         var output = ConversionTestHelper.Write(result.Document, GedcomSpecVersion.Gedcom70, out _);
-        Assert.Contains("\n103 _PTR @I_2@\n", output, StringComparison.Ordinal);
+        Assert.Contains("\n103 _PTR @X1@\n", output, StringComparison.Ordinal);
         var entry = Assert.Single(result.Report.Entries, e => e.Code == GedcomDiagnosticCode.XrefRenamed);
         Assert.Equal(104, entry.TagPath.Split('.').Length);
     }

@@ -44,7 +44,13 @@ public class HeaderConversionTests
 
         Assert.Contains("\n1 SUBM @A1@\n", output, StringComparison.Ordinal);
         Assert.DoesNotContain("Unknown", output, StringComparison.Ordinal);
-        Assert.True(report.Entries.Count == 0, Describe(report.Entries));
+        var entry = Assert.Single(report.Entries);
+        Assert.Null(entry.RecordXref);
+        Assert.Equal("HEAD.SUBM", entry.TagPath);
+        Assert.Equal(GedcomDiagnosticCode.HeaderValueRewritten, entry.Code);
+        Assert.Equal(ConversionAction.Transformed, entry.Action);
+        Assert.Contains("SUBM", entry.Message, StringComparison.Ordinal);
+        Assert.Empty(report.Diagnostics);
     }
 
     [Fact]

@@ -39,7 +39,10 @@ public sealed class ConversionEntry
     /// <summary>Gets the dot path of tags from the level-0 record to the structure (<c>?</c> for an unsafe tag).</summary>
     public string TagPath { get; }
 
-    /// <summary>Gets what happened, one of the 5xxx codes.</summary>
+    /// <summary>
+    /// Gets what happened: one of the 5xxx codes, or <see cref="GedcomDiagnosticCode.HeaderValueRewritten"/> for a
+    /// <c>HEAD.SUBM</c> that 5.5.1 requires and the conversion added.
+    /// </summary>
     public GedcomDiagnosticCode Code { get; }
 
     /// <summary>Gets the code's message, naming tags only, or tags and the new xref.</summary>
@@ -82,7 +85,7 @@ public sealed class ConversionReport
     /// Gets the diagnostics raised by the conversion's internal write and read of the source, by moving misplaced media
     /// values (<see cref="GedcomDiagnosticCode.MisplacedMediaValue"/>) and by the mapping of the converted structures, in
     /// that order; the internal write's <see cref="GedcomDiagnosticCode.HeaderValueRewritten"/>
-    /// is left out, since it is not a conversion. At most 10,000 Info and Warning diagnostics are kept for the whole
+    /// is left out, since it is not a conversion (the conversion's own is one of the <see cref="Entries"/>). At most 10,000 Info and Warning diagnostics are kept for the whole
     /// conversion; Errors are always kept. When any were left out, the last one is the only
     /// <see cref="GedcomDiagnosticCode.DiagnosticsTruncated"/> and gives their number. The list cannot be changed.
     /// </summary>

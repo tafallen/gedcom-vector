@@ -225,7 +225,7 @@ public class RecordCreationTests
 
         Assert.Contains("\n1 SUBM @A1@\n", existing, StringComparison.Ordinal);
         Assert.DoesNotContain("Unknown", existing, StringComparison.Ordinal);
-        Assert.Equal(["HEAD.SUBM VoidPointerDropped Dropped"], DescribeLines(existingReport).Select(l => l.Trim()).ToArray());
+        Assert.Equal(["HEAD.SUBM VoidPointerDropped Dropped", "HEAD.SUBM HeaderValueRewritten Transformed"], DescribeLines(existingReport).Select(l => l.Trim()).ToArray());
     }
 
     [Fact]

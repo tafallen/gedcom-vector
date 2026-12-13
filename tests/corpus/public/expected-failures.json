@@ -5,11 +5,6 @@
     "reason": "The file is invalid: it declares 7.0.3 but holds 10 level-0 NOTE records, which are 5.5.1. 7.0 has SNOTE records only, so they are kept as extension records."
   },
   {
-    "file": "familysearch70/warnings70.ged",
-    "check": "crossVersion",
-    "reason": "Open: the 7.0 header has no SUBM, which 5.5.1 requires, so the conversion points it to the first submitter record (Plan 5b Ruling 9), but without a report entry. The pointer comes back in 7.0 as an unexplained Header.SubmitterXref. Reporting it needs a new public diagnostic code."
-  },
-  {
     "file": "gramps/imp_sample.ged",
     "check": "mapping",
     "reason": "The file is invalid on purpose: it has a level-0 line with the unknown tag XXX, without an underscore, to test an importer. It is kept as an extension record."

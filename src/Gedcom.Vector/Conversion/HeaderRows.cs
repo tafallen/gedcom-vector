@@ -122,8 +122,9 @@ internal static class HeaderRows
 
     /// <summary>
     /// 7.0 <c>HEAD</c> to 5.5.1, which requires <c>HEAD.SUBM</c> (Ruling 9). A header without one points to the first
-    /// submitter record; with no submitter record, a new <c>@U&lt;n&gt;@ SUBM</c> with <c>NAME Unknown</c> is added and
-    /// pointed to, reported with <see cref="GedcomDiagnosticCode.RecordCreated"/>.
+    /// submitter record, reported at <c>HEAD.SUBM</c> with <see cref="GedcomDiagnosticCode.HeaderValueRewritten"/>; with
+    /// no submitter record, a new <c>@U&lt;n&gt;@ SUBM</c> with <c>NAME Unknown</c> is added and pointed to, reported once,
+    /// at the new record, with <see cref="GedcomDiagnosticCode.RecordCreated"/>.
     /// </summary>
     public static void EnsureSubmitter(ConversionScope scope, GedcomStructure node)
     {
@@ -135,17 +136,21 @@ internal static class HeaderRows
             }
         }
 
-        var xref = scope.FirstRecord("SUBM")?.Xref;
-        if (xref is null)
+        var pointer = new GedcomStructure { Tag = "SUBM", Value = scope.FirstRecord("SUBM")?.Xref, ValueIsPointer = true };
+        if (pointer.Value is not null)
         {
-            xref = scope.NewXref('U');
-            var submitter = new GedcomStructure { Tag = "SUBM", Xref = xref };
+            scope.ReportChild(pointer, GedcomDiagnosticCode.HeaderValueRewritten, ConversionAction.Transformed);
+        }
+        else
+        {
+            pointer.Value = scope.NewXref('U');
+            var submitter = new GedcomStructure { Tag = "SUBM", Xref = pointer.Value };
             submitter.Children.Add(new GedcomStructure { Tag = "NAME", Value = "Unknown" });
             scope.AddRecord(submitter);
             scope.ReportRecord(submitter, GedcomDiagnosticCode.RecordCreated, ConversionAction.Transformed);
         }
 
-        node.Children.Add(new GedcomStructure { Tag = "SUBM", Value = xref, ValueIsPointer = true });
+        node.Children.Add(pointer);
     }
 
     private static bool IsStandardCharacterSet(string? value) =>

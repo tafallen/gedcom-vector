@@ -21,7 +21,8 @@ namespace Gedcom.Vector.Tests.Conversion;
 /// path names: such an entry explains the records of that tag without an xref. A record a conversion
 /// created is explained by its <see cref="GedcomDiagnosticCode.RecordCreated"/> entry, and so is the model member that
 /// holds the only reference to it (the header's pointer to the submitter of Ruling 9, a note lifted into a record). An
-/// entry at <c>HEAD.SCHMA</c> explains the extension URIs that the schema declared. Before the comparison, the records
+/// entry at <c>HEAD.SCHMA</c> explains the extension URIs that the schema declared, and one for an added <c>HEAD.SUBM</c> the
+/// header's pointer to the first submitter. Before the comparison, the records
 /// the upgrade lifted out of inline structures are put back inline (<see cref="InlineCreatedRecords"/>), since the
 /// downgrade does not re-inline them, with the several texts that a lift joins into one apart again
 /// (<see cref="SplitJoinedTexts"/>), and the header lines that only name the version, form and character set of the file
@@ -37,6 +38,7 @@ public class CrossVersionRoundTripTests
     // The labels GedcomDocumentComparer gives a record in a list: its tag, then its xref.
     private static readonly string[] RecordTags = ["INDI", "FAM", "SOUR", "REPO", "SNOTE", "OBJE", "SUBM", "SUBN"];
 
+    private const string HeaderSubmitterPath = "HEAD.SUBM";
     private const string LineageLinked = "LINEAGE-LINKED";
     private const string Utf8 = "UTF-8";
 
@@ -335,6 +337,29 @@ public class CrossVersionRoundTripTests
         Assert.Equal(["INDI @I1@ .Extensions[0].Structure (_SHOE).Value"], UnexplainedDifferences(original, conversions));
     }
 
+    [Theory]
+    [InlineData("0 HEAD\n1 GEDC\n2 VERS 7.0\n1 COPR c\n0 @U2@ SUBM\n1 NAME A\n0 @U1@ SUBM\n1 NAME B\n0 TRLR\n")]
+    [InlineData("0 HEAD\n1 GEDC\n2 VERS 5.5.1\n2 FORM LINEAGE-LINKED\n1 CHAR UTF-8\n1 COPR c\n0 @U2@ SUBM\n1 NAME A\n0 @U1@ SUBM\n1 NAME B\n0 TRLR\n")]
+    public void AnAddedHeaderSubmitterIsExplainedAndNothingElseOfTheHeader(string input)
+    {
+        var original = ConversionTestHelper.Read(input);
+        var conversions = ConvertThereAndBack(original);
+        Assert.Equal(["Header.SubmitterXref is set but was not expected"], GedcomDocumentComparer.Compare(original, conversions.Back.Document));
+        Assert.Empty(UnexplainedDifferences(original, conversions));
+
+        // Another submitter than the first, a pointer without an entry, and another header member.
+        var header = conversions.Back.Document.Header;
+        header.SubmitterXref = "@U1@";
+        Assert.Equal(["Header.SubmitterXref is set but was not expected"], UnexplainedDifferences(original, conversions));
+        header.SubmitterXref = "@U2@";
+        var none = new ConversionReport(conversions.There.Report.From, conversions.There.Report.To);
+        Assert.Equal(
+            ["Header.SubmitterXref is set but was not expected"],
+            UnexplainedDifferences(original, new RoundTripConversions(new ConversionResult(conversions.There.Document, none), new ConversionResult(conversions.Back.Document, none))));
+        header.Copyright = null;
+        Assert.Equal(["Header.Copyright is missing"], UnexplainedDifferences(original, conversions));
+    }
+
     [Fact]
     public void AnEntryWithoutAnXrefExplainsItsTagOnly()
     {
@@ -482,11 +507,18 @@ public class CrossVersionRoundTripTests
         var created = new HashSet<string>(StringComparer.Ordinal);
         var inlinedMembers = new List<string>();
         var schemaReported = false;
+        var submitterAdded = false;
         foreach (var entry in there.Report.Entries.Concat(back.Report.Entries))
         {
             schemaReported |= entry.RecordXref is null && entry.TagPath == SchemaPath;
             if (entry.Code == GedcomDiagnosticCode.XrefRenamed)
             {
+                continue;
+            }
+
+            if (entry is { Code: GedcomDiagnosticCode.HeaderValueRewritten, RecordXref: null, TagPath: HeaderSubmitterPath })
+            {
+                submitterAdded = true;
                 continue;
             }
 
@@ -511,7 +543,7 @@ public class CrossVersionRoundTripTests
         var members = CreatedRecordMembers(actual, created);
         members.AddRange(inlinedMembers);
         members.AddRange(RenamedPaths(original, actual, RenamedXrefs(original, upgrade)));
-        var explained = new Explanations(withEntries, created, members, schemaReported);
+        var explained = new Explanations(withEntries, created, members, schemaReported, submitterAdded);
         return GedcomDocumentComparer.Compare(original, actual)
             .Where(difference => !IsExplained(difference, original, actual, explained))
             .ToList();
@@ -1068,13 +1100,13 @@ public class CrossVersionRoundTripTests
     /// <summary>
     /// What the two reports explain: the record keys with an entry, the created records, the members whose subtree an
     /// entry explains (the one holding the only reference to a created record, or the content of a record put back
-    /// inline that has an entry), and whether <c>HEAD.SCHMA</c> has an entry.
+    /// inline that has an entry), whether <c>HEAD.SCHMA</c> has an entry, and whether the header was given its submitter.
     /// </summary>
-    private sealed record Explanations(HashSet<string> WithEntries, HashSet<string> Created, List<string> Members, bool SchemaReported);
+    private sealed record Explanations(HashSet<string> WithEntries, HashSet<string> Created, List<string> Members, bool SchemaReported, bool SubmitterAdded);
 
     private static bool IsExplained(string difference, GedcomDocument expected, GedcomDocument actual, Explanations explained)
     {
-        var (withEntries, created, members, schemaReported) = explained;
+        var (withEntries, created, members, schemaReported, submitterAdded) = explained;
 
         // A created record explains the member holding its only reference, and a record put back inline the member now
         // holding its content; nothing else of the holder.
@@ -1085,6 +1117,12 @@ public class CrossVersionRoundTripTests
 
         // A HEAD.SCHMA entry explains the extension URIs the schema declared, and nothing else.
         if (schemaReported && difference.EndsWith(".ExtensionUri", StringComparison.Ordinal))
+        {
+            return true;
+        }
+
+        // The entry of an added HEAD.SUBM explains a pointer to the first submitter, and nothing else of the header.
+        if (submitterAdded && difference == "Header.SubmitterXref is set but was not expected" && actual.Header.SubmitterXref == actual.Submitters.Find(s => s.Xref.Length > 0)?.Xref)
         {
             return true;
         }

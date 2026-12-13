@@ -138,7 +138,8 @@ public enum GedcomDiagnosticCode
 
     /// <summary>
     /// The writer added or changed a required header line (<c>GEDC.VERS</c>, the 5.5.1 <c>GEDC.FORM</c> or <c>CHAR</c>) so
-    /// that it names the written version and encoding (Info).
+    /// that it names the written version and encoding, or a conversion to 5.5.1, which requires <c>HEAD.SUBM</c>, pointed a
+    /// header without one to the first submitter record (an entry of the conversion report) (Info).
     /// </summary>
     HeaderValueRewritten = 4001,
 

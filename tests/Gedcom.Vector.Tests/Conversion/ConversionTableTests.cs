@@ -187,6 +187,14 @@ public class ConversionTableTests
             Out551 + "1 SUBM @U2@\n1 CHAR UTF-8\n0 @U1@ INDI\n0 @U2@ SUBM\n1 NAME Unknown\n0 TRLR\n",
             [GedcomDiagnosticCode.RecordCreated]),
 
+        // The header points to the first submitter there is.
+        new(
+            "subm-missing-551",
+            Head70 + "0 @I1@ INDI\n0 @U2@ SUBM\n1 NAME A\n0 @U1@ SUBM\n1 NAME B\n0 TRLR\n",
+            GedcomSpecVersion.Gedcom551,
+            Out551 + "1 SUBM @U2@\n1 CHAR UTF-8\n0 @I1@ INDI\n0 @U2@ SUBM\n1 NAME A\n0 @U1@ SUBM\n1 NAME B\n0 TRLR\n",
+            [GedcomDiagnosticCode.HeaderValueRewritten]),
+
         // Ruling 15: the 5.5.1 NOTE record and pointer are the 7.0 SNOTE record and pointer, and back. Inline notes stay.
         new(
             "record-note-70",

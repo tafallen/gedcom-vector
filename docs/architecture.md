@@ -44,7 +44,7 @@ graph TD
 
 ### Step B: Lines and Tokens
 * **`GedcomLineReader`** decodes the stream into a pooled character buffer and yields one line at a time with its line number; an over-long line is cut and flagged rather than read without limit.
-* **`GedcomLineTokenizer`** splits a line span into level, xref, tag and value without allocating, and records the lenient repairs it made (leading whitespace, extra delimiters, malformed xrefs, invalid tags).
+* **`GedcomLineTokenizer`** splits a line span into level, xref, tag and value without allocating, and records the lenient repairs it made (leading whitespace, extra delimiters, malformed xrefs, invalid tags). An xref ends at the first space, except a 5.5.1 xref with spaces in it (at most 22 characters).
 
 ### Step C: Structure Reader
 * **`GedcomStructureReader`** keeps a level stack and builds one level-0 record tree of `GedcomStructure` nodes at a time, so memory for the raw tree stays proportional to the largest record, not the file.

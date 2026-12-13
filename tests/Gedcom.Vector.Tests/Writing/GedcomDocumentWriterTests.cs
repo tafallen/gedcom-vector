@@ -348,7 +348,7 @@ public class GedcomDocumentWriterTests
     public void InvalidRecordXrefThrowsBeforeAnyByteIsWrittenIn70()
     {
         var document = Document(GedcomSpecVersion.Gedcom70);
-        document.Individuals.Add(new Individual { Xref = "@I 1@" });
+        document.Individuals.Add(new Individual { Xref = "@I 1" });
         using var stream = new MemoryStream();
 
         Assert.Throws<InvalidOperationException>(() => GedcomDocumentWriter.Write(document, stream));

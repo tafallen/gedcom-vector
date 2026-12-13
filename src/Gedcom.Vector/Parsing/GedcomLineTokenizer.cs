@@ -76,7 +76,8 @@ internal readonly ref struct GedcomLine
 /// <summary>
 /// Splits a GEDCOM line into level, xref, tag and value with span operations only. Raises no diagnostics. A run of
 /// spaces between level and xref, xref and tag, or level and tag counts as one delimiter (flagged as
-/// <see cref="GedcomLine.ExtraDelimiter"/>); the value starts after exactly one space following the tag, so its own
+/// <see cref="GedcomLine.ExtraDelimiter"/>). An xref ends at the first space, unless it is one with spaces in it
+/// (<see cref="GedcomValueCodec.SpacedXrefLength"/>), in either version; the value starts after exactly one space following the tag, so its own
 /// leading spaces are kept.
 /// </summary>
 internal static class GedcomLineTokenizer
@@ -127,6 +128,11 @@ internal static class GedcomLineTokenizer
         if (!rest.IsEmpty && rest[0] == '@')
         {
             var end = rest.IndexOf(' ');
+            if (end > 1 && rest[end - 1] != '@' && GedcomValueCodec.SpacedXrefLength(rest) is > 0 and var spaced)
+            {
+                end = spaced == rest.Length ? -1 : spaced;
+            }
+
             xref = end < 0 ? rest : rest[..end];
             xrefMalformed = xref.Length < 3 || xref[^1] != '@' || xref[1..^1].Contains('@');
             if (end < 0)

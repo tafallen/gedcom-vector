@@ -237,7 +237,7 @@ internal sealed class GedcomStructureReader
 
         CloseFrom(level);
         var tagless = line.Kind == GedcomLineKind.NoTag;
-        var isPointer = line.HasValue && !tagless && GedcomValueCodec.IsPointer(line.Value);
+        var isPointer = line.HasValue && !tagless && GedcomValueCodec.IsPointer(line.Value, Version);
 
         // A pointer is an xref, so it is pooled with the record xrefs it names. Other values are copied: pooling short
         // ones as well saved about 0.35 MB of model on the benchmark shape but made the raw read about 13% slower.

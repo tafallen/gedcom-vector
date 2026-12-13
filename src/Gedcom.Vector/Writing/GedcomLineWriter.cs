@@ -148,7 +148,7 @@ internal sealed class GedcomLineWriter : IDisposable
             if (!node.IsWritable(nodeLevel))
             {
                 throw new InvalidOperationException(
-                    "The structure at " + new StructurePathFinder(structure).Find(node) + " cannot be written as GEDCOM text: its level is above 999, it is at level 999 with a line break in its value or with a value but no tag (either needs a line at level 1000), its xref is empty or does not start with @, its tag starts with @ without an xref, or its tag or xref has a space or a line break.");
+                    "The structure at " + new StructurePathFinder(structure).Find(node) + " cannot be written as GEDCOM text: its level is above 999, it is at level 999 with a line break in its value or with a value but no tag (either needs a line at level 1000), its xref is empty or does not start with @, its tag starts with @ without an xref, its tag has a space or a line break, or its xref has a line break or a space where GEDCOM 5.5.1 allows none.");
             }
 
             if (node.Xref is { } xref && _version == GedcomSpecVersion.Gedcom70 && !GedcomValueCodec.IsRecordXref70(xref))
@@ -159,7 +159,7 @@ internal sealed class GedcomLineWriter : IDisposable
             var isPointer = node.ValueIsPointer;
             if (isPointer && node.Value is { Length: > 0 } value && !GedcomValueCodec.IsXref70(value))
             {
-                if (GedcomValueCodec.IsPointer(value))
+                if (GedcomValueCodec.IsPointer(value, _version))
                 {
                     if (_version == GedcomSpecVersion.Gedcom70)
                     {

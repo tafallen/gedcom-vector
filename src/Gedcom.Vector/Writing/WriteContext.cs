@@ -335,7 +335,7 @@ internal sealed class WriteContext : ILineWriterObserver, IDisposable
     }
 
     private static bool IsWritableXref(string xref) =>
-        xref.Length > 0 && xref[0] == '@' && xref.AsSpan().IndexOfAny(' ', '\r', '\n') < 0;
+        xref.Length > 0 && xref[0] == '@' && (xref.AsSpan().IndexOfAny(' ', '\r', '\n') < 0 || GedcomValueCodec.SpacedXrefLength(xref) == xref.Length);
 
     private void WriteQueued(in WriteItem item, int level)
     {
@@ -372,7 +372,7 @@ internal sealed class WriteContext : ILineWriterObserver, IDisposable
         if (xref is not null && !IsWritableXref(xref))
         {
             throw new InvalidOperationException(
-                "A " + (DiagnosticArguments.SafeTag(tag) ?? "?") + " record has an xref that cannot be written as GEDCOM text: it is empty, does not start with @, or has a space or a line break.");
+                "A " + (DiagnosticArguments.SafeTag(tag) ?? "?") + " record has an xref that cannot be written as GEDCOM text: it is empty, does not start with @, or has a line break or a space where GEDCOM 5.5.1 allows none.");
         }
 
         if (xref is not null && _checkXrefs && !GedcomValueCodec.IsRecordXref70(xref))
@@ -393,7 +393,7 @@ internal sealed class WriteContext : ILineWriterObserver, IDisposable
     // written as a pointer: text is not, and is reported; a pointer that only 5.5.1 allows is reported in a 7.0 write.
     private bool CheckPointer(ReadOnlySpan<char> value, string tag)
     {
-        if (!GedcomValueCodec.IsPointer(value))
+        if (!GedcomValueCodec.IsPointer(value, Version))
         {
             Report(GedcomDiagnosticCode.PointerFlagOnText, tag);
             return false;

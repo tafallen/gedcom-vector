@@ -38,6 +38,16 @@ public class XrefConversionTests
         Assert.Equal([$"@i1@ INDI {expected}"], entries);
     }
 
+    // Its entry has no RecordXref: a diagnostic shows no xref with a space, since it could be any text.
+    [Fact]
+    public void AnXrefWithSpacesIsRenamedWithItsPointers()
+    {
+        var (output, entries) = ToSeven("0 @I1@ INDI\n1 NAME @a name@\n1 NOTE @my note@\n1 _SEE @no record@\n0 @my note@ NOTE Text\n");
+
+        Assert.Equal("0 @I1@ INDI\n1 NAME @@a name@\n1 SNOTE @MY_NOTE@\n1 _SEE @X1@\n0 @MY_NOTE@ SNOTE Text\n", output);
+        Assert.Equal([" SNOTE @MY_NOTE@", "@I1@ INDI._SEE @X1@"], entries);
+    }
+
     [Fact]
     public void ARecordNamedVoidIsRenamed()
     {

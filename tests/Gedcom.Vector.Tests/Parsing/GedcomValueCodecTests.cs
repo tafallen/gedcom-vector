@@ -8,7 +8,14 @@ public class GedcomValueCodecTests
     [Theory]
     [InlineData("@I1@", true)]
     [InlineData("@VOID@", true)]
-    [InlineData("@I 1@", false)]
+    [InlineData("@I 1@", true)]
+    [InlineData("@note of the wills, 1@", true)]
+    [InlineData("@note of the wills, 12@", false)]
+    [InlineData("@ I1@", false)]
+    [InlineData("@I1 @", false)]
+    [InlineData("@(I 1)@", false)]
+    [InlineData("@I 1@ x", false)]
+    [InlineData("@I 1\t2@", false)]
     [InlineData("@#DJULIAN@", false)]
     [InlineData("@@x", false)]
     [InlineData("@@", false)]
@@ -23,7 +30,10 @@ public class GedcomValueCodecTests
     [InlineData("", false)]
     public void IsPointerRecognisesPointers(string raw, bool expected)
     {
-        Assert.Equal(expected, GedcomValueCodec.IsPointer(raw));
+        Assert.Equal(expected, GedcomValueCodec.IsPointer(raw, GedcomSpecVersion.Gedcom551));
+
+        // 7.0 allows no space in a pointer; there it is text whose leading @ was not doubled.
+        Assert.Equal(expected && !raw.Contains(' ', StringComparison.Ordinal), GedcomValueCodec.IsPointer(raw, GedcomSpecVersion.Gedcom70));
     }
 
     [Theory]
@@ -58,7 +68,7 @@ public class GedcomValueCodecTests
     [InlineData("@VOID@", GedcomSpecVersion.Gedcom70)]
     public void EncodeIsInverseOfDecode(string raw, GedcomSpecVersion version)
     {
-        var isPointer = GedcomValueCodec.IsPointer(raw);
+        var isPointer = GedcomValueCodec.IsPointer(raw, version);
         var decoded = GedcomValueCodec.Decode(raw, version);
 
         Assert.Equal(raw, GedcomValueCodec.Encode(decoded, isPointer, version));

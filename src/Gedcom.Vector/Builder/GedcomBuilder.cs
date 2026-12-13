@@ -236,7 +236,8 @@ public sealed class GedcomBuilder
             return GedcomValueCodec.IsXref70(xref);
         }
 
-        if (!GedcomValueCodec.IsPointer(xref))
+        // Spaces are valid in 5.5.1, but few programs read them, so the builder makes none.
+        if (xref.Contains(' ') || !GedcomValueCodec.IsPointer(xref, _version))
         {
             return false;
         }

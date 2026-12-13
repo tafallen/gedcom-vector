@@ -145,6 +145,49 @@ public class GedcomLineTokenizerTests
         Assert.Equal("INDI", line.Tag.ToString());
     }
 
+    // GEDCOM 5.5.1 allows spaces inside an xref of at most 22 characters.
+    [Theory]
+    [InlineData("0 @Note 1@ NOTE some text", "@Note 1@", "NOTE", "some text")]
+    [InlineData("0 @a b c@  INDI", "@a b c@", "INDI", "")]
+    [InlineData("0 @note of the wills, 1@ NOTE x", "@note of the wills, 1@", "NOTE", "x")]
+    public void ReadsAnXrefWithSpaces(string text, string xref, string tag, string value)
+    {
+        var line = GedcomLineTokenizer.Tokenize(text);
+
+        Assert.Equal(GedcomLineKind.Structure, line.Kind);
+        Assert.False(line.XrefMalformed);
+        Assert.False(line.TagInvalid);
+        Assert.Equal(xref, line.Xref.ToString());
+        Assert.Equal(tag, line.Tag.ToString());
+        Assert.Equal(value, line.Value.ToString());
+    }
+
+    [Fact]
+    public void AnXrefWithSpacesAndNoTagIsKept()
+    {
+        var line = GedcomLineTokenizer.Tokenize("0 @Note 1@");
+
+        Assert.Equal(GedcomLineKind.NoTag, line.Kind);
+        Assert.Equal("@Note 1@", line.Xref.ToString());
+        Assert.False(line.XrefMalformed);
+    }
+
+    // No closing @ within 22 characters and before a space: the xref ends at the first space, as malformed.
+    [Theory]
+    [InlineData("0 @I1 NOTE write to ann@example.com", "@I1")]
+    [InlineData("0 @I1 NOTE a longer line of text@ here", "@I1")]
+    [InlineData("0 @I1 NOTE x @ y", "@I1")]
+    [InlineData("0 @ NOTE x@ y", "@")]
+    public void AnXrefWithoutItsClosingAtEndsAtTheFirstSpace(string text, string xref)
+    {
+        var line = GedcomLineTokenizer.Tokenize(text);
+
+        Assert.Equal(GedcomLineKind.Structure, line.Kind);
+        Assert.True(line.XrefMalformed);
+        Assert.Equal(xref, line.Xref.ToString());
+        Assert.Equal("NOTE", line.Tag.ToString());
+    }
+
     [Theory]
     [InlineData("1 BIRT-X")]
     [InlineData("1 BêRT")]

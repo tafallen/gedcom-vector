@@ -266,6 +266,23 @@ public class RoundTripTests
         Assert.True(citation.Extensions[0].SourceOrder < citation.Data!.SourceOrder);
     }
 
+    [Fact]
+    public void AnXrefWithSpacesIsARecordsXrefAndKeepsItsPointers()
+    {
+        // 5.5.1 allows a space between the @ signs. The NOTE pointer names the record, so nothing is dangling or unmodelled.
+        const string Input = "0 HEAD\n1 GEDC\n2 VERS 5.5.1\n2 FORM LINEAGE-LINKED\n1 CHAR UTF-8\n0 @I1@ INDI\n1 NOTE @my note@\n0 @my note@ NOTE Text\n0 TRLR\n";
+        var document = WriterTestHelper.AssertRoundTrip(Input);
+
+        Assert.Empty(document.Diagnostics);
+        Assert.Equal("@my note@", Assert.Single(document.SharedNotes).Xref);
+        Assert.Equal("@my note@", Assert.Single(document.Individuals[0].Notes).SharedNoteXref);
+
+        // Such an xref is not valid 7.0, but is read and written back there too, with the warning every invalid one gets.
+        var seven = WriterTestHelper.WriteAndReread(WriterTestHelper.Read("0 HEAD\n1 GEDC\n2 VERS 7.0\n0 @my note@ SNOTE Text\n0 TRLR\n"));
+        Assert.Contains("0 @my note@ SNOTE Text\n", seven.Text, StringComparison.Ordinal);
+        Assert.Equal(GedcomDiagnosticCode.InvalidXref, Assert.Single(seven.Diagnostics).Code);
+    }
+
     public static TheoryData<string> SmokeFiles()
     {
         var data = new TheoryData<string>();

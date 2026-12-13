@@ -485,7 +485,9 @@ public class GedcomStructureTextTests
     [InlineData("A\nB", null)]
     [InlineData("A\rB", null)]
     [InlineData("NOTE", "")]
-    [InlineData("NOTE", "@X 1@")]
+    [InlineData("NOTE", "@X 1")]
+    [InlineData("NOTE", "@X 1 @")]
+    [InlineData("NOTE", "@X 1 is longer than 22@")]
     [InlineData("NOTE", "@X\n1@")]
     [InlineData("NOTE", "I1@")]
     [InlineData("NOTE", "I1")]
@@ -499,6 +501,20 @@ public class GedcomStructureTextTests
 
         Assert.DoesNotContain("secret", exception.Message, StringComparison.Ordinal);
         Assert.Contains("INDI.", exception.Message, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(GedcomSpecVersion.Gedcom551)]
+    [InlineData(GedcomSpecVersion.Gedcom70)]
+    public void RoundTripsAnXrefWithSpaces(GedcomSpecVersion version)
+    {
+        var structure = new GedcomStructure { Tag = "NOTE", Xref = "@X 1@", Value = "@X 1@" };
+
+        var text = structure.ToGedcomText(version);
+
+        Assert.Equal("0 @X 1@ NOTE @@X 1@\n", text);
+        var parsed = GedcomStructure.ParseGedcomText(text, version);
+        Assert.Equal(("@X 1@", "@X 1@", false), (parsed.Xref, parsed.Value, parsed.ValueIsPointer));
     }
 
     [Fact]

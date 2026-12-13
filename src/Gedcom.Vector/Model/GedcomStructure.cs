@@ -120,7 +120,9 @@ public sealed class GedcomStructure
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="baseLevel"/> is outside 0 to 99, or <paramref name="version"/> is not a defined version.</exception>
     /// <exception cref="InvalidOperationException">
     /// A structure has <see cref="ValueIsPointer"/> set but a value that is not a pointer; a line would need a
-    /// level above 999; a <see cref="Tag"/> or <see cref="Xref"/> contains a space or a line break; an <see cref="Xref"/> is empty or does not start with <c>@</c>; or a <see cref="Tag"/> starts with
+    /// level above 999; a <see cref="Tag"/> contains a space or a line break; an <see cref="Xref"/> is empty, does not start with <c>@</c>, or
+    /// contains a line break or a space where GEDCOM 5.5.1 allows none (it allows them inside an xref of at most 22
+    /// characters that starts with a letter or digit, such as <c>@Note 1@</c>); or a <see cref="Tag"/> starts with
     /// <c>@</c> on a structure without an <see cref="Xref"/> (it would read back as an xref). The message names the tag
     /// path, never a value.
     /// </exception>
@@ -274,7 +276,7 @@ public sealed class GedcomStructure
     // False when this structure would write an invalid or line-injecting line (see ToGedcomText).
     internal bool IsWritable(int level)
     {
-        if (level > MaxLevel || HasUnsafeCharacter(Tag) || (Xref is not null && (Xref.Length == 0 || HasUnsafeCharacter(Xref))))
+        if (level > MaxLevel || HasUnsafeCharacter(Tag) || (Xref is not null && (Xref.Length == 0 || (HasUnsafeCharacter(Xref) && GedcomValueCodec.SpacedXrefLength(Xref) != Xref.Length))))
         {
             return false;
         }

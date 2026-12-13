@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using System.Text.RegularExpressions;
 using Gedcom.Vector.Diagnostics;
 using Gedcom.Vector.Model;
 using Gedcom.Vector.Parsing;
@@ -353,7 +354,8 @@ public class LineAccountingTests
     internal readonly record struct SplitLine(bool Blank, bool HasLevel, string? Xref, string Tag, string? Value);
 
     // Splits a line independently of the tokenizer: optional leading spaces and tabs, a 1 to 3 digit level, runs of
-    // spaces between level, xref and tag, an optional @xref, the tag, then the value after exactly one space.
+    // spaces between level, xref and tag, an optional @xref, the tag, then the value after exactly one space. An xref
+    // ends at the first space, or is a 5.5.1 xref with spaces in it (SpacedXref).
     internal static SplitLine Split(string line)
     {
         var i = 0;
@@ -382,7 +384,7 @@ public class LineAccountingTests
         string? xref = null;
         if (i < line.Length && line[i] == '@')
         {
-            var end = NextSpace(line, i);
+            var end = SpacedXref.Match(line, i) is { Success: true } spaced ? i + spaced.Length : NextSpace(line, i);
             xref = line[i..end];
             i = SkipSpaces(line, end);
         }
@@ -391,6 +393,10 @@ public class LineAccountingTests
         var value = tagEnd + 1 < line.Length ? line[(tagEnd + 1)..] : null;
         return new SplitLine(false, true, xref, line[i..tagEnd], value);
     }
+
+    // 5.5.1: letters, digits and any other characters but @ between the @ signs, spaces included, a letter or digit
+    // first, and at most 22 characters with both signs.
+    private static readonly Regex SpacedXref = new(@"\G@(?=[^@]{1,20}@)[\p{L}\p{Nd}_](?:[^@\p{C}\s]| )*(?<! )@(?= |\z)", RegexOptions.CultureInvariant);
 
     private static int SkipSpaces(string line, int i)
     {
@@ -500,6 +506,10 @@ public class LineAccountingTests
     [InlineData("0 @I1@  INDI", true, "@I1@", "INDI", null)]
     [InlineData("0   @I1@   INDI  x", true, "@I1@", "INDI", " x")]
     [InlineData("1 NOTE ", true, null, "NOTE", null)]
+    [InlineData("0 @my note@ NOTE x", true, "@my note@", "NOTE", "x")]
+    [InlineData("0 @my note@", true, "@my note@", "", null)]
+    [InlineData("0 @I1 NOTE write to ann@example.com", true, "@I1", "NOTE", "write to ann@example.com")]
+    [InlineData("0 @I1 NOTE a longer line of text@ x", true, "@I1", "NOTE", "a longer line of text@ x")]
     [InlineData("1", true, null, "", null)]
     [InlineData("0 @I1@ ", true, "@I1@", "", null)]
     [InlineData("1\tNAME x", false, null, "", null)]

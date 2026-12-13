@@ -6,12 +6,15 @@ internal static class GedcomValueCodec
     /// <summary>The 7.0 pointer to no record.</summary>
     public const string VoidPointer = "@VOID@";
 
+    // The longest pointer 5.5.1 allows, with both @ signs. Checked only where it tells an xref with spaces from text.
+    private const int MaxSpacedXrefLength = 22;
+
     /// <summary>
     /// True when <paramref name="raw"/> is a pointer such as <c>@I1@</c> or <c>@VOID@</c>: it starts and ends with
     /// <c>@</c>, is at least 3 characters, its second character is neither <c>@</c> nor <c>#</c>, and it contains no
-    /// other <c>@</c> and no whitespace.
+    /// other <c>@</c> and no whitespace. In 5.5.1 it can also be one with spaces (<see cref="SpacedXrefLength"/>).
     /// </summary>
-    public static bool IsPointer(ReadOnlySpan<char> raw)
+    public static bool IsPointer(ReadOnlySpan<char> raw, GedcomSpecVersion version)
     {
         if (raw.Length < 3 || raw[0] != '@' || raw[^1] != '@' || raw[1] is '@' or '#')
         {
@@ -20,13 +23,53 @@ internal static class GedcomValueCodec
 
         foreach (var c in raw[1..^1])
         {
-            if (c == '@' || char.IsWhiteSpace(c))
+            if (c == '@')
             {
                 return false;
+            }
+
+            if (char.IsWhiteSpace(c))
+            {
+                return version == GedcomSpecVersion.Gedcom551 && SpacedXrefLength(raw) == raw.Length;
             }
         }
 
         return true;
+    }
+
+    /// <summary>
+    /// The length of the xref with spaces, such as <c>@Note 1@</c>, that starts <paramref name="text"/> and is followed by
+    /// a space or nothing; 0 when there is none. 5.5.1 allows any characters but <c>@</c> between the <c>@</c> signs,
+    /// with a letter or digit first, and 22 characters in all; that limit and the closing <c>@</c> tell such an xref
+    /// from one whose closing <c>@</c> is missing.
+    /// </summary>
+    public static int SpacedXrefLength(ReadOnlySpan<char> text)
+    {
+        if (text.Length < 5 || text[0] != '@' || !(char.IsLetterOrDigit(text[1]) || text[1] == '_'))
+        {
+            return 0;
+        }
+
+        var spaced = false;
+        for (var i = 2; i < text.Length && i < MaxSpacedXrefLength; i++)
+        {
+            var c = text[i];
+            if (c == '@')
+            {
+                return spaced && text[i - 1] != ' ' && (i + 1 == text.Length || text[i + 1] == ' ') ? i + 1 : 0;
+            }
+
+            if (c == ' ')
+            {
+                spaced = true;
+            }
+            else if (char.IsWhiteSpace(c) || char.IsControl(c))
+            {
+                return 0;
+            }
+        }
+
+        return 0;
     }
 
     /// <summary>

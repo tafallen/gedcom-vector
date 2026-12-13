@@ -1,7 +1,9 @@
 using System.Collections;
 using System.Globalization;
 using System.Reflection;
+using Gedcom.Vector.Diagnostics;
 using Gedcom.Vector.Model;
+using Gedcom.Vector.Tests.Corpus;
 
 namespace Gedcom.Vector.Tests.Writing;
 
@@ -75,7 +77,7 @@ internal static class GedcomDocumentComparer
                 for (var i = 0; i < list.Count; i++)
                 {
                     var item = list[i]!;
-                    FindExtensions(item, item is GedcomRecord { Xref.Length: > 0 } record ? RecordLabel(record) : name + "[" + i.ToString(CultureInfo.InvariantCulture) + "]", paths);
+                    FindExtensions(item, ItemPath(name, i, item), paths);
                 }
             }
             else if (value is not null and not GedcomStructure and not IList && IsDeep(value.GetType()))
@@ -140,7 +142,7 @@ internal static class GedcomDocumentComparer
         for (var i = 0; i < count; i++)
         {
             var item = expected[i];
-            var itemPath = item is GedcomRecord { Xref.Length: > 0 } record ? RecordLabel(record) : path + "[" + i.ToString(CultureInfo.InvariantCulture) + "]";
+            var itemPath = ItemPath(path, i, item);
             CompareValue(item, actual[i], item?.GetType() ?? typeof(object), itemPath, differences);
         }
     }
@@ -160,10 +162,10 @@ internal static class GedcomDocumentComparer
 
     private static void CompareStructure(GedcomStructure expected, GedcomStructure actual, string path, List<string> differences)
     {
-        var label = path + " (" + expected.Tag + ")";
+        var label = path + " (" + LineAccountingTests.TagOf(expected) + ")";
         if (!string.Equals(expected.Tag, actual.Tag, StringComparison.Ordinal))
         {
-            differences.Add(label + " tag became " + actual.Tag);
+            differences.Add(label + " tag became " + LineAccountingTests.TagOf(actual));
             return;
         }
 
@@ -245,7 +247,7 @@ internal static class GedcomDocumentComparer
                 case IList list when IsChildList(property.PropertyType):
                     for (var i = 0; i < list.Count; i++)
                     {
-                        var itemLabel = list[i] is GedcomRecord { Xref.Length: > 0 } record ? RecordLabel(record) : label + "[" + i.ToString(CultureInfo.InvariantCulture) + "]";
+                        var itemLabel = ItemPath(label, i, list[i]);
                         Add(children, list[i] switch
                         {
                             GedcomElement item => item.SourceOrder,
@@ -281,6 +283,15 @@ internal static class GedcomDocumentComparer
         var item = type.GetGenericArguments()[0];
         return typeof(GedcomElement).IsAssignableFrom(item) || item == typeof(GedcomExtension);
     }
+
+    /// <summary>
+    /// The path of an item of the list at <paramref name="path"/>: a record by its label, anything else by its index. So is
+    /// a record whose xref a diagnostic would not show: an xref with spaces can be a person's name.
+    /// </summary>
+    internal static string ItemPath(string path, int index, object? item) =>
+        item is GedcomRecord record && DiagnosticArguments.SafeXref(record.Xref) is not null
+            ? RecordLabel(record)
+            : path + "[" + index.ToString(CultureInfo.InvariantCulture) + "]";
 
     /// <summary>The label of a record in a list: its tag, its xref and a space (<c>INDI @I1@ </c>).</summary>
     internal static string RecordLabel(GedcomRecord record)

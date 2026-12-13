@@ -7,6 +7,6 @@
   {
     "file": "gramps/imp_sample.ged",
     "check": "mapping",
-    "reason": "The file is invalid on purpose: it has a level-0 line with the unknown tag XXX, without an underscore, to test an importer. It is kept as an extension record."
+    "reason": "The file is invalid on purpose, to test an importer. Four level-0 records are no valid 5.5.1 records and are kept as extension records: one with the unknown tag XXX, a SUBM with a pointer as its value (line 1109), a SOUR with text as its value (line 1110) and a TRLR with text after it."
   }
 ]

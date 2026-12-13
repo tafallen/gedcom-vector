@@ -18,8 +18,8 @@ namespace Gedcom.Vector.Tests.Conversion;
 /// Spec 7, test 3: a document converted to the other GEDCOM version and back keeps its model. Every difference the
 /// <see cref="GedcomDocumentComparer"/> then finds must belong to a record that has an entry in one of the two
 /// conversion reports. An entry without a record xref belongs to the header or to a record without one, which its tag
-/// path names: such an entry explains the records of that tag without an xref. A record a conversion
-/// created is explained by its <see cref="GedcomDiagnosticCode.RecordCreated"/> entry, and so is the model member that
+/// path names: such an entry explains the one record of that tag without an xref that differs, and none when several do.
+/// A record a conversion created is explained by its <see cref="GedcomDiagnosticCode.RecordCreated"/> entry, and so is the model member that
 /// holds the only reference to it (the header's pointer to the submitter of Ruling 9, a note lifted into a record). An
 /// entry at <c>HEAD.SCHMA</c> explains the extension URIs that the schema declared, and one for an added <c>HEAD.SUBM</c> the
 /// header's pointer to the first submitter. Before the comparison, the records
@@ -381,6 +381,24 @@ public class CrossVersionRoundTripTests
             UnexplainedDifferences(original, conversions).Order(StringComparer.Ordinal));
     }
 
+    // An entry without an xref does not say which record it is of, so it cannot explain two.
+    [Theory]
+    [InlineData("0 INDI\n", "0 INDI\n")]
+    [InlineData("0 @John Smith@ INDI\n", "0 INDI\n")]
+    public void AnEntryWithoutAnXrefExplainsOneRecordOnly(string first, string second)
+    {
+        var original = ConversionTestHelper.Read(
+            "0 HEAD\n1 GEDC\n2 VERS 7.0\n1 SUBM @U1@\n" + first + "1 DEAT\n2 AGE 3w\n" + second + "1 SEX M\n0 @U1@ SUBM\n1 NAME N\n0 TRLR\n");
+        var conversions = ConvertThereAndBack(original);
+        Assert.Contains("Individuals[0].Events[0].Age", GedcomDocumentComparer.Compare(original, conversions.Back.Document));
+        Assert.DoesNotContain(UnexplainedDifferences(original, conversions), d => d.Contains(".Age", StringComparison.Ordinal));
+
+        conversions.Back.Document.Individuals[1].Sex = null;
+        var unexplained = UnexplainedDifferences(original, conversions);
+        Assert.Contains("Individuals[0].Events[0].Age", unexplained);
+        Assert.Contains("Individuals[1].Sex is missing", unexplained);
+    }
+
     [Theory]
     [InlineData("0 HEAD\n0 @I1@ INDI\n0 TRLR\n")]
     [InlineData("0 HEAD\n1 SUBM @U1@\n1 GEDC\n2 VERS 5.5\n0 @U1@ SUBM\n1 NAME N\n0 TRLR\n")]
@@ -406,6 +424,7 @@ public class CrossVersionRoundTripTests
     [Theory]
     [InlineData("1 CHAR ANSI\n", "", "Header.Extensions count 1 became 0")]
     [InlineData("1 CHAR UTF-8\n2 _X y\n", "", "Header.Extensions count 1 became 0")]
+    [InlineData("1 CHAR UTF-8\n2 VERS 1\n3 _X y\n", "", "Header.Extensions count 1 became 0")]
     [InlineData("", "2 FORM LINEAGE-LINKED\n3 _X y\n", "Header.Format.Extensions count 1 became 0")]
     [InlineData("", "2 FORM Event\n", "Header.Format.Extensions count 1 became 0")]
     public void AHeaderLineThatSevenDoesNotImplyIsNotPutBack(string head, string format, string expected)
@@ -415,6 +434,34 @@ public class CrossVersionRoundTripTests
         var none = new ConversionReport(GedcomSpecVersion.Gedcom70, GedcomSpecVersion.Gedcom551);
 
         Assert.Equal([expected], UnexplainedDifferences(original, new RoundTripConversions(new ConversionResult(back, none), new ConversionResult(back, none))));
+    }
+
+    [Theory]
+    [InlineData("0 HEAD\n1 GEDC\n2 VERS 5.5.1\n2 FORM LINEAGE-LINKED\n1 CHAR UTF-8\n2 VERS 1\n3 _X y\n1 SUBM @U1@\n0 @U1@ SUBM\n1 NAME N\n0 TRLR\n")]
+    [InlineData("0 HEAD\n1 GEDC\n2 VERS 7.0\n1 CHAR UTF-8\n2 VERS 1\n3 _X y\n1 SUBM @U1@\n0 @U1@ SUBM\n1 NAME N\n0 TRLR\n")]
+    public void WhatStandsUnderTheCharacterSetVersionIsNotLostWithoutAnEntry(string input)
+    {
+        var original = ConversionTestHelper.Read(input);
+
+        Assert.Empty(UnexplainedDifferences(original, ConvertThereAndBack(original)));
+    }
+
+    // 7.0 implies the form alone, so what stands under it is not taken as unchanged.
+    [Theory]
+    [InlineData("3 VERS 5.5.1\n")]
+    [InlineData("3 VERS 5.5.1\n3 _X y\n")]
+    public void AFormWithSubstructuresNeedsAnEntry(string under)
+    {
+        const string Rest = "1 CHAR UTF-8\n1 SUBM @U1@\n0 @U1@ SUBM\n1 NAME N\n0 TRLR\n";
+        var original = ConversionTestHelper.Read("0 HEAD\n1 GEDC\n2 VERS 5.5.1\n2 FORM LINEAGE-LINKED\n" + under + Rest);
+        Assert.NotEmpty(original.Header.Format!.Form!.Extensions);
+        Assert.Empty(UnexplainedDifferences(original, ConvertThereAndBack(original)));
+
+        var back = ConversionTestHelper.Read("0 HEAD\n1 GEDC\n2 VERS 5.5.1\n2 FORM LINEAGE-LINKED\n" + Rest);
+        var none = new ConversionReport(GedcomSpecVersion.Gedcom551, GedcomSpecVersion.Gedcom70);
+        var unexplained = UnexplainedDifferences(original, new RoundTripConversions(new ConversionResult(back, none), new ConversionResult(back, none)));
+
+        Assert.StartsWith("Header.Format.Form.Extensions count ", Assert.Single(unexplained), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -446,6 +493,25 @@ public class CrossVersionRoundTripTests
         // A note that no extension record had is not explained.
         conversions.Back.Document.SharedNotes.Add(new SharedNoteRecord { Xref = "@N2@" });
         Assert.Equal(["SharedNotes count 0 became 2"], UnexplainedDifferences(original, conversions));
+
+        // The note must arrive, with its text.
+        var notes = conversions.Back.Document.SharedNotes;
+        notes.RemoveAt(1);
+        Assert.Empty(UnexplainedDifferences(original, conversions));
+        notes[0].Text = "Tex";
+        Assert.Equal(["ExtensionRecords count 1 became 0", "SharedNotes count 0 became 1"], UnexplainedDifferences(original, conversions).Order(StringComparer.Ordinal));
+        notes.Clear();
+        Assert.Equal(["ExtensionRecords count 1 became 0"], UnexplainedDifferences(original, conversions));
+    }
+
+    [Fact]
+    public void AnExtensionRecordThatTheOtherVersionDropsNeedsAnEntry()
+    {
+        // 7.0 has no SUBN record. As 5.5.1 the line is one, which the way back drops, with an entry.
+        var original = ConversionTestHelper.Read("0 HEAD\n1 GEDC\n2 VERS 7.0\n1 SUBM @U1@\n0 @N1@ SUBN\n1 ANCE 3\n0 @U1@ SUBM\n1 NAME N\n0 TRLR\n");
+        var conversions = ConvertThereAndBack(original);
+        Assert.Equal(["ExtensionRecords count 1 became 0"], GedcomDocumentComparer.Compare(original, conversions.Back.Document));
+        Assert.Empty(UnexplainedDifferences(original, conversions));
     }
 
     [Fact]
@@ -475,11 +541,13 @@ public class CrossVersionRoundTripTests
     /// with <paramref name="original"/> and returns the differences no report entry explains (Task 10 ruling): a
     /// difference is explained when its record has an entry in either report. The record is the header for a
     /// <c>Header</c> path (entries at <c>HEAD</c>), the labelled record (<c>INDI @I1@ .Names[0]</c>), a record without an
-    /// xref (<c>Individuals[5].Names[0]</c>, by the entries without one at its tag), the
+    /// xref (<c>Individuals[5].Names[0]</c>, by the entries without one at its tag, when no other such record of that tag differs), the
     /// submission record, an extension record by its xref, or the records a child-order difference names. A change in
     /// the count of a record list is explained when each record on one side only has an entry: a
-    /// <see cref="GedcomDiagnosticCode.RecordCreated"/> one for a record the conversions added, any for one that was an
-    /// extension record, since a tag the source version does not define can be a record of the other version. A created record's entry
+    /// <see cref="GedcomDiagnosticCode.RecordCreated"/> one for a record the conversions added, any for an
+    /// extension record that became a shared note with the same text, since the other version can define a tag (<c>NOTE</c>,
+    /// <c>SNOTE</c>) that the source version does not. An extension record that is gone must have become one or have an
+    /// entry that it was dropped. A created record's entry
     /// also explains the differences under the model member that holds the only reference to it (the header's pointer
     /// to the submitter of Ruling 9, a note lifted into a record), and nothing else of its holder. An entry at
     /// <c>HEAD.SCHMA</c> explains differences in <c>ExtensionUri</c> members only. The entries of a record put back
@@ -505,6 +573,7 @@ public class CrossVersionRoundTripTests
 
         var withEntries = new HashSet<string>(StringComparer.Ordinal);
         var created = new HashSet<string>(StringComparer.Ordinal);
+        var dropped = new HashSet<string>(StringComparer.Ordinal);
         var inlinedMembers = new List<string>();
         var schemaReported = false;
         var submitterAdded = false;
@@ -529,6 +598,11 @@ public class CrossVersionRoundTripTests
                 created.Add(key);
             }
 
+            if (entry is { Action: ConversionAction.Dropped, RecordXref: not null } && !entry.TagPath.Contains('.', StringComparison.Ordinal))
+            {
+                dropped.Add(key);
+            }
+
             if (!inlined.TryGetValue(key, out var member))
             {
                 withEntries.Add(key);
@@ -543,10 +617,22 @@ public class CrossVersionRoundTripTests
         var members = CreatedRecordMembers(actual, created);
         members.AddRange(inlinedMembers);
         members.AddRange(RenamedPaths(original, actual, RenamedXrefs(original, upgrade)));
-        var explained = new Explanations(withEntries, created, members, schemaReported, submitterAdded);
-        return GedcomDocumentComparer.Compare(original, actual)
+        var explained = new Explanations(withEntries, created, dropped, members, schemaReported, submitterAdded);
+        var unexplained = GedcomDocumentComparer.Compare(original, actual)
             .Where(difference => !IsExplained(difference, original, actual, explained))
             .ToList();
+
+        // An entry without a record xref does not say which record of its tag it is of, so it explains one, not several.
+        var alone = unexplained
+            .Select(difference => RecordWithoutXref(difference, original))
+            .OfType<(string Tag, int Index)>()
+            .Distinct()
+            .GroupBy(record => record.Tag, StringComparer.Ordinal)
+            .Where(records => records.Count() == 1 && withEntries.Contains(records.Key))
+            .Select(records => records.Single())
+            .ToHashSet();
+        unexplained.RemoveAll(difference => RecordWithoutXref(difference, original) is { } record && alone.Contains(record));
+        return unexplained;
     }
 
     /// <summary>
@@ -569,7 +655,7 @@ public class CrossVersionRoundTripTests
                 format.Version = source.Format?.Version;
             }
 
-            if (is551 && format.Form is { Name: LineageLinked, Extensions.Count: 0 } && (source.Format?.Form is null || IsLineageLinked(source.Format.Form.Name)))
+            if (is551 && format.Form is { Name: LineageLinked, Extensions.Count: 0 } && (source.Format?.Form is not { } form || (IsLineageLinked(form.Name) && form.Extensions.Count == 0)))
             {
                 format.Form = source.Format?.Form;
             }
@@ -610,7 +696,7 @@ public class CrossVersionRoundTripTests
         if (index >= 0
             && source.Extensions[index].Structure is { } structure
             && isImplied(structure.Value)
-            && structure.Children.TrueForAll(c => versionAllowed && c.Tag == "VERS")
+            && structure.Children.TrueForAll(c => versionAllowed && c is { Tag: "VERS", Children.Count: 0 })
             && !actual.Extensions.Exists(e => e.Structure.Tag == tag))
         {
             actual.Extensions.Insert(Math.Min(index, actual.Extensions.Count), new GedcomExtension { Structure = structure });
@@ -672,7 +758,7 @@ public class CrossVersionRoundTripTests
                     {
                         if (list[i] is { } item && IsModel(item.GetType()))
                         {
-                            CollectCitations(item, ItemPath(name, i, item), found);
+                            CollectCitations(item, GedcomDocumentComparer.ItemPath(name, i, item), found);
                         }
                     }
 
@@ -773,7 +859,7 @@ public class CrossVersionRoundTripTests
         using var stream = new MemoryStream();
         GedcomDocumentWriter.Write(document, stream);
         stream.Position = 0;
-        return GedcomDocumentReader.Read(stream, new GedcomReadOptions { MapModel = false }).Document.ExtensionRecords.Select(r => r.Structure).ToList();
+        return GedcomDocumentReader.Read(stream, new GedcomReadOptions { MapModel = false, PointersByForm = true }).Document.ExtensionRecords.Select(r => r.Structure).ToList();
     }
 
     /// <summary>
@@ -833,7 +919,7 @@ public class CrossVersionRoundTripTests
             return paths;
         }
 
-        // The comparer labels a record by its xref in original, so a pointer under a renamed record is found by that label.
+        // The comparer names a record by its path in original, so a pointer under a renamed record is found by that path.
         var labels = new Dictionary<string, (string Actual, string Original)>(StringComparer.Ordinal);
         foreach (var property in Properties(typeof(GedcomDocument)))
         {
@@ -848,16 +934,17 @@ public class CrossVersionRoundTripTests
                         switch (list[i], copies[i])
                         {
                             case (GedcomRecord record, GedcomRecord copy):
-                                AddRecordXref(record, copy.Xref, GedcomDocumentComparer.RecordLabel(record) + ".Xref");
+                                var path = GedcomDocumentComparer.ItemPath(property.Name, i, record);
+                                AddRecordXref(record, copy.Xref, path + ".Xref");
                                 if (copy.Xref is { } copyXref && copy.Xref != record.Xref)
                                 {
-                                    labels[copyXref] = (GedcomDocumentComparer.RecordLabel(copy), GedcomDocumentComparer.RecordLabel(record));
+                                    labels[copyXref] = (GedcomDocumentComparer.ItemPath(property.Name, i, copy), path);
                                 }
 
                                 break;
                             case (ExtensionRecord extension, ExtensionRecord copy) when extension.Structure.Xref is { } xref
                                 && renamed.TryGetValue(xref, out var name) && copy.Structure.Xref == name:
-                                paths.Add(property.Name + "[" + i.ToString(CultureInfo.InvariantCulture) + "].Structure (" + extension.Structure.Tag + ").Xref");
+                                paths.Add(property.Name + "[" + i.ToString(CultureInfo.InvariantCulture) + "].Structure (" + LineAccountingTests.TagOf(extension.Structure) + ").Xref");
                                 break;
                         }
                     }
@@ -1098,15 +1185,15 @@ public class CrossVersionRoundTripTests
     }
 
     /// <summary>
-    /// What the two reports explain: the record keys with an entry, the created records, the members whose subtree an
+    /// What the two reports explain: the record keys with an entry, the created records, the records dropped whole, the members whose subtree an
     /// entry explains (the one holding the only reference to a created record, or the content of a record put back
     /// inline that has an entry), whether <c>HEAD.SCHMA</c> has an entry, and whether the header was given its submitter.
     /// </summary>
-    private sealed record Explanations(HashSet<string> WithEntries, HashSet<string> Created, List<string> Members, bool SchemaReported, bool SubmitterAdded);
+    private sealed record Explanations(HashSet<string> WithEntries, HashSet<string> Created, HashSet<string> Dropped, List<string> Members, bool SchemaReported, bool SubmitterAdded);
 
     private static bool IsExplained(string difference, GedcomDocument expected, GedcomDocument actual, Explanations explained)
     {
-        var (withEntries, created, members, schemaReported, submitterAdded) = explained;
+        var (withEntries, created, dropped, members, schemaReported, submitterAdded) = explained;
 
         // A created record explains the member holding its only reference, and a record put back inline the member now
         // holding its content; nothing else of the holder.
@@ -1142,11 +1229,6 @@ public class CrossVersionRoundTripTests
             return (expected.Submission?.Xref ?? actual.Submission?.Xref) is { } submission && withEntries.Contains(submission);
         }
 
-        if (RecordWithoutXref(difference, expected) is { } tag)
-        {
-            return withEntries.Contains(tag);
-        }
-
         if (difference.StartsWith("ExtensionRecords[", StringComparison.Ordinal))
         {
             var end = difference.IndexOf(']', StringComparison.Ordinal);
@@ -1166,14 +1248,20 @@ public class CrossVersionRoundTripTests
             var after = RecordXrefs(actual, property);
             var added = after.Except(before).ToList();
             var removed = before.Except(after).ToList();
-            return added.Count + removed.Count > 0 && added.TrueForAll(IsExplainedAddition) && removed.TrueForAll(withEntries.Contains);
+            return added.Count + removed.Count > 0 && added.TrueForAll(IsExplainedAddition)
+                && removed.TrueForAll(property.Name == nameof(GedcomDocument.ExtensionRecords) ? xref => dropped.Contains(xref) || IsExplainedAddition(xref) : withEntries.Contains);
         }
 
         return false;
 
-        // Created, or an extension record of the source that the other version has a record for.
+        // Created, or an extension record of the source that the other version has a record for: a NOTE in 7.0 or an SNOTE
+        // in 5.5.1, which must have arrived as a shared note with the same text.
         bool IsExplainedAddition(string xref) =>
-            created.Contains(xref) || (withEntries.Contains(xref) && expected.ExtensionRecords.Exists(r => r.Structure.Xref == xref));
+            created.Contains(xref)
+            || (withEntries.Contains(xref)
+                && expected.ExtensionRecords.Find(r => r.Structure.Xref == xref) is { Structure: { Tag: "NOTE" or "SNOTE" } structure }
+                && actual.SharedNotes.Find(n => n.Xref == xref) is { } note
+                && (note.Text ?? "") == (structure.Value ?? ""));
     }
 
     // The xref of a difference that starts with a record label ("INDI @I1@ .Names[0]"), else null.
@@ -1183,8 +1271,9 @@ public class CrossVersionRoundTripTests
         return parts.Length == 3 && Array.IndexOf(RecordTags, parts[0]) >= 0 && IsXref(parts[1]) ? parts[1] : null;
     }
 
-    // The tag of the record that a difference in a record without an xref starts with ("Individuals[5].Names[0]"), else null.
-    private static string? RecordWithoutXref(string difference, GedcomDocument expected)
+    // The tag and index of the record that a difference in a record without an xref, or with one that no entry shows,
+    // starts with ("Individuals[5].Names[0]"), else null.
+    private static (string Tag, int Index)? RecordWithoutXref(string difference, GedcomDocument expected)
     {
         var open = difference.IndexOf('[', StringComparison.Ordinal);
         var close = difference.IndexOf(']', StringComparison.Ordinal);
@@ -1192,8 +1281,8 @@ public class CrossVersionRoundTripTests
             && typeof(GedcomDocument).GetProperty(difference[..open])?.GetValue(expected) is IList list
             && int.TryParse(difference.AsSpan(open + 1, close - open - 1), NumberStyles.None, CultureInfo.InvariantCulture, out var index)
             && index < list.Count
-            && list[index] is GedcomRecord { Xref.Length: 0 } record
-                ? GedcomDocumentComparer.RecordLabel(record).Split(' ')[0]
+            && list[index] is GedcomRecord record
+                ? (GedcomDocumentComparer.RecordLabel(record).Split(' ')[0], index)
                 : null;
     }
 
@@ -1262,10 +1351,10 @@ public class CrossVersionRoundTripTests
                         switch (list[i])
                         {
                             case GedcomRecord record:
-                                AddReferences(record, record.Xref, ItemPath(path, i, record), root: true, references);
+                                AddReferences(record, record.Xref, GedcomDocumentComparer.ItemPath(path, i, record), root: true, references);
                                 break;
                             case ExtensionRecord extension:
-                                AddReferences(extension, extension.Structure.Xref ?? "", ItemPath(path, i, extension), root: true, references);
+                                AddReferences(extension, extension.Structure.Xref ?? "", GedcomDocumentComparer.ItemPath(path, i, extension), root: true, references);
                                 break;
                         }
                     }
@@ -1283,7 +1372,7 @@ public class CrossVersionRoundTripTests
     {
         if (owner is GedcomStructure structure)
         {
-            var label = path + " (" + structure.Tag + ")";
+            var label = path + " (" + LineAccountingTests.TagOf(structure) + ")";
             if (structure.ValueIsPointer && structure.Value is { } pointer)
             {
                 Add(references, pointer, new Reference(structure, nameof(GedcomStructure.Value), holder, label));
@@ -1318,7 +1407,7 @@ public class CrossVersionRoundTripTests
                     {
                         if (list[i] is { } item && IsModel(item.GetType()))
                         {
-                            AddReferences(item, holder, ItemPath(name, i, item), root: false, references);
+                            AddReferences(item, holder, GedcomDocumentComparer.ItemPath(name, i, item), root: false, references);
                         }
                     }
 
@@ -1329,12 +1418,6 @@ public class CrossVersionRoundTripTests
             }
         }
     }
-
-    // The comparer's path of a list item: a record by its label, anything else by its index.
-    private static string ItemPath(string path, int index, object item) =>
-        item is GedcomRecord { Xref.Length: > 0 } record
-            ? GedcomDocumentComparer.RecordLabel(record)
-            : path + "[" + index.ToString(CultureInfo.InvariantCulture) + "]";
 
     private static void Add(Dictionary<string, List<Reference>> references, string xref, Reference reference)
     {

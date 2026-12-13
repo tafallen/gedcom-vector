@@ -41,18 +41,9 @@ internal static class ExpectedFailures
     internal static IReadOnlyList<ExpectedFailure> Entries { get; } = Load();
 
     /// <summary>
-    /// Passes when there is neither a failure nor an entry for this file and check, or both. Otherwise it fails with a
-    /// message that holds the file, the check and <paramref name="failure"/>, which must be free of values.
-    /// </summary>
-    internal static void Check(string file, string check, string? failure)
-    {
-        var problem = Problem(Entries, file, check, failure);
-        Assert.True(problem is null, problem);
-    }
-
-    /// <summary>
-    /// Runs one check and passes its result to <see cref="Check(string, string, string?)"/>. A check that throws always
-    /// fails, with or without an entry, and is named by the exception's type only.
+    /// Runs one check, which returns what failed or null. Passes when there is neither a failure nor an entry for this file
+    /// and check, or both. Otherwise it fails with a message that holds the file, the check and the failure, which must be
+    /// free of values. A check that throws always fails, with or without an entry, and is named by the exception's type only.
     /// </summary>
     internal static void Run(string file, string check, Func<string?> run)
     {
@@ -77,7 +68,7 @@ internal static class ExpectedFailures
         return Problem(entries, file, check, failure);
     }
 
-    /// <summary>What <see cref="Check(string, string, string?)"/> fails with for these entries, or null when it passes.</summary>
+    /// <summary>What <see cref="Run"/> fails with for these entries when the check returned <paramref name="failure"/>, or null when it passes.</summary>
     internal static string? Problem(IReadOnlyList<ExpectedFailure> entries, string file, string check, string? failure)
     {
         if (Array.IndexOf(TestChecks, check) < 0)

@@ -2,6 +2,7 @@ using System.Globalization;
 using Gedcom.Vector.Diagnostics;
 using Gedcom.Vector.Model;
 using Gedcom.Vector.Parsing;
+using Gedcom.Vector.Tests.Conversion;
 using Xunit;
 using Xunit.Abstractions;
 
@@ -43,16 +44,29 @@ public class SmokeCorpusMappingTests(ITestOutputHelper output)
     public void PublicCorpusMapsEveryStandardRecord(string path) =>
         ExpectedFailures.Run(path, ExpectedFailures.Mapping, () => MappingFailure(PublicCorpus.ReadDocument(path)));
 
-    // Null when every standard record was mapped without a mapping error, else the first failure (no values).
+    [Fact]
+    public void EveryUnmappedRecordIsNamedWithoutItsXrefWhenThatCanBeAName()
+    {
+        var document = ConversionTestHelper.Read("0 HEAD\n1 GEDC\n2 VERS 5.5.1\n0 @X1@ XXX\n0 @John Smith@ YYY\n0 _ZZZ\n0 ZZZ\n0 TRLR\n");
+
+        Assert.Equal(
+            "standard record left unmapped, line 4 xref @X1@ tag XXX; standard record left unmapped, line 5 xref - tag YYY; standard record left unmapped, line 7 xref - tag ZZZ",
+            MappingFailure(document));
+        Assert.Null(MappingFailure(ConversionTestHelper.Read("0 HEAD\n1 GEDC\n2 VERS 5.5.1\n0 @I1@ INDI\n0 _ZZZ\n0 TRLR\n")));
+    }
+
+    // Null when every standard record was mapped without a mapping error, else every failure (no values).
     private static string? MappingFailure(GedcomDocument document)
     {
+        var problems = new List<string>();
+
         // Mapping diagnostics (3001-3009) must never be Errors. Reader-level (1xxx/2xxx) codes are out of scope.
         foreach (var diagnostic in document.Diagnostics)
         {
             var code = (int)diagnostic.Code;
             if (code is >= 3001 and <= 3009 && diagnostic.Severity == GedcomDiagnosticSeverity.Error)
             {
-                return "mapping Error GV" + code.ToString(CultureInfo.InvariantCulture) + " record " + (diagnostic.RecordXref ?? "-");
+                problems.Add("mapping Error GV" + code.ToString(CultureInfo.InvariantCulture) + " record " + (diagnostic.RecordXref ?? "-"));
             }
         }
 
@@ -62,12 +76,12 @@ public class SmokeCorpusMappingTests(ITestOutputHelper output)
             var tag = record.Structure.Tag;
             if (tag.Length != 0 && tag[0] != '_')
             {
-                return "standard record left unmapped, xref " + (record.Structure.Xref ?? "-")
-                    + " tag " + LineAccountingTests.TagOf(record.Structure);
+                problems.Add("standard record left unmapped, line " + (record.Structure.SourceLine?.ToString(CultureInfo.InvariantCulture) ?? "?")
+                    + " xref " + (DiagnosticArguments.SafeXref(record.Structure.Xref) ?? "-") + " tag " + LineAccountingTests.TagOf(record.Structure));
             }
         }
 
-        return null;
+        return problems.Count == 0 ? null : string.Join("; ", problems);
     }
 
     [Theory]

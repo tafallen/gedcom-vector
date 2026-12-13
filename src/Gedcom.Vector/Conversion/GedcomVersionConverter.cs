@@ -132,7 +132,7 @@ public static class GedcomVersionConverter
 
     // Visits every structure the source version's rules know and applies its rows for the target: a before-children row
     // first, then (unless that row removed the structure) the children, then an after-children row.
-    private static void ApplyRows(ConversionSession session)
+    internal static void ApplyRows(ConversionSession session)
     {
         var versions = ToVersions(session.Source);
         var path = new List<string>(16);
@@ -143,6 +143,8 @@ public static class GedcomVersionConverter
         {
             Visit(session, record, ancestors, "", versions, path, DiagnosticArguments.SafeXref(record.Xref));
         }
+
+        session.ApplyEdits(session.Records, 0);
 
         session.Report.AddDiagnostics(session.MovedDiagnostics.Items);
     }
@@ -208,14 +210,19 @@ public static class GedcomVersionConverter
 
         if (node.ChildCount > 0)
         {
-            // A snapshot: a child's row may remove it or add siblings.
+            // A snapshot: a child's row may change the list. What it removes or adds there waits until all are visited.
             ancestors.Add(node);
+            var edits = session.PendingEdits;
             foreach (var child in node.ChildSpan.ToArray())
             {
                 Visit(session, child, ancestors, rule.TypeId, versions, path, recordXref);
             }
 
             ancestors.RemoveAt(ancestors.Count - 1);
+            if (session.PendingEdits > edits)
+            {
+                session.ApplyEdits(node.Children, edits);
+            }
         }
 
         if (converting && ConversionTable.TryGetRow(rule.TypeId, session.Target, beforeChildren: false, out var row))

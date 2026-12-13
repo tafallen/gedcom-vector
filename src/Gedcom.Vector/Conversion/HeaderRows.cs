@@ -135,16 +135,7 @@ internal static class HeaderRows
             }
         }
 
-        string? xref = null;
-        foreach (var record in scope.Records)
-        {
-            if (record.Tag == "SUBM" && record.Xref is not null)
-            {
-                xref = record.Xref;
-                break;
-            }
-        }
-
+        var xref = scope.FirstRecord("SUBM")?.Xref;
         if (xref is null)
         {
             xref = scope.NewXref('U');

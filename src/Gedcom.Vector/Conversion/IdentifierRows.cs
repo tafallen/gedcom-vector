@@ -45,9 +45,9 @@ internal static class IdentifierRows
     public static void ExidTo551(ConversionScope scope, GedcomStructure node)
     {
         var tag = TagOfType(TypeOf(node));
-        if (tag is not null && node.Value is not null && scope.Parent is { } parent && Allows551(parent.Tag, tag) && !HasChild(parent, tag))
+        if (tag is not null && node.Value is not null && scope.Parent is { } parent && Allows551(parent.Tag, tag) && !scope.HasSibling(tag))
         {
-            node.Tag = tag;
+            scope.RenameForSiblings(tag);
             node.Children.RemoveAll(static c => c.Tag == "TYPE" && c.ChildCount == 0);
             scope.Report(GedcomDiagnosticCode.IdentifierConverted, ConversionAction.Transformed);
             return;
@@ -101,17 +101,4 @@ internal static class IdentifierRows
         "RFN" => recordTag is "INDI" or "SUBM",
         _ => recordTag is "INDI" or "FAM" or "SOUR" or "REPO" or "OBJE" or "SUBM" or "SNOTE" or "NOTE",
     };
-
-    private static bool HasChild(GedcomStructure parent, string tag)
-    {
-        foreach (var child in parent.ChildSpan)
-        {
-            if (child.Tag == tag)
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
 }

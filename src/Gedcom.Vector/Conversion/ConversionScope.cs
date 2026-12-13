@@ -20,6 +20,14 @@ internal sealed class ConversionSession
     private readonly List<(GedcomStructure Ancestor, string? Restriction)> _restrictions = [];
     private HashSet<string>? _xrefs;
 
+    // What rows removed and added among the children of the structures being visited, in the order of those children and
+    // the innermost structure's last, until ApplyEdits; and every structure removed so far.
+    private readonly List<(GedcomStructure Node, GedcomStructure? After)> _edits = [];
+    private readonly HashSet<GedcomStructure> _removed = new(ReferenceEqualityComparer.Instance);
+
+    // The structure last asked for a child's tag, and the tags of its children.
+    private (GedcomStructure Parent, HashSet<string> Tags)? _childTags;
+
     public ConversionSession(List<GedcomStructure> records, GedcomSpecVersion source, GedcomSpecVersion target, DowngradeStrategy strategy, ConversionReport report)
     {
         ArgumentNullException.ThrowIfNull(records);
@@ -119,6 +127,73 @@ internal sealed class ConversionSession
         }
     }
 
+    /// <summary>Gets how many removals and insertions among siblings wait for <see cref="ApplyEdits"/>.</summary>
+    public int PendingEdits => _edits.Count;
+
+    /// <summary>Gets how many siblings <see cref="ApplyEdits"/> and <see cref="HasChildWithTag"/> went through (a test counter).</summary>
+    internal int SiblingsRead { get; private set; }
+
+    /// <summary>
+    /// Drops <paramref name="node"/>, the structure being visited, from its siblings. It stays in their list until
+    /// <see cref="ApplyEdits"/>, so that any number of removals takes one pass; <see cref="IsRemoved"/> is true at once.
+    /// </summary>
+    public void RemoveFromSiblings(GedcomStructure node)
+    {
+        _removed.Add(node);
+        _edits.Add((node, null));
+    }
+
+    /// <summary>Adds <paramref name="added"/> directly after <paramref name="node"/>, the structure being visited, with <see cref="ApplyEdits"/>.</summary>
+    public void InsertAfter(GedcomStructure node, GedcomStructure added) => _edits.Add((node, added));
+
+    /// <summary>Returns whether a row removed <paramref name="node"/>. A row that looks at siblings must pass over such a structure.</summary>
+    public bool IsRemoved(GedcomStructure node) => _removed.Count > 0 && _removed.Contains(node);
+
+    /// <summary>
+    /// Makes the edits after the first <paramref name="start"/>, which are those among <paramref name="siblings"/>, in one
+    /// pass. Called when all of them have been visited.
+    /// </summary>
+    public void ApplyEdits(List<GedcomStructure> siblings, int start)
+    {
+        if (_edits.Count == start)
+        {
+            return;
+        }
+
+        var result = new List<GedcomStructure>(siblings.Count + _edits.Count - start);
+        var next = start;
+        foreach (var sibling in siblings)
+        {
+            SiblingsRead++;
+            if (!_removed.Contains(sibling))
+            {
+                result.Add(sibling);
+            }
+
+            for (; next < _edits.Count && ReferenceEquals(_edits[next].Node, sibling); next++)
+            {
+                if (_edits[next].After is { } added)
+                {
+                    result.Add(added);
+                }
+            }
+        }
+
+        siblings.Clear();
+        siblings.AddRange(result);
+        _edits.RemoveRange(start, _edits.Count - start);
+    }
+
+    /// <summary>
+    /// Returns whether <paramref name="parent"/> has a child with <paramref name="tag"/>. The children of one structure are
+    /// read once while rows ask about it, so a row that gives one of them a new tag must report it with
+    /// <see cref="AddChildTag"/>.
+    /// </summary>
+    public bool HasChildWithTag(GedcomStructure parent, string tag) => ChildTags(parent).Contains(tag);
+
+    /// <summary>Records that a child of <paramref name="parent"/> now has <paramref name="tag"/>, for <see cref="HasChildWithTag"/>.</summary>
+    public void AddChildTag(GedcomStructure parent, string tag) => ChildTags(parent).Add(tag);
+
     /// <summary>Gets how many structures <see cref="NearestRestriction"/> searched (a test counter).</summary>
     internal int RestrictionSearches { get; private set; }
 
@@ -172,12 +247,33 @@ internal sealed class ConversionSession
         return string.Join('.', safe);
     }
 
+    private HashSet<string> ChildTags(GedcomStructure parent)
+    {
+        if (_childTags is { } known && ReferenceEquals(known.Parent, parent))
+        {
+            return known.Tags;
+        }
+
+        var tags = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var child in parent.ChildSpan)
+        {
+            SiblingsRead++;
+            if (!IsRemoved(child))
+            {
+                tags.Add(child.Tag);
+            }
+        }
+
+        _childTags = (parent, tags);
+        return tags;
+    }
+
     private string? FindRestriction(GedcomStructure structure)
     {
         RestrictionSearches++;
         foreach (var child in structure.ChildSpan)
         {
-            if (child.Tag == "RESN" && !string.IsNullOrEmpty(child.Value))
+            if (child.Tag == "RESN" && !string.IsNullOrEmpty(child.Value) && !IsRemoved(child))
             {
                 return child.Value;
             }
@@ -216,10 +312,12 @@ internal sealed class ConversionSession
 /// <summary>
 /// What a <see cref="ConversionRow"/> sees of the structure it converts, and what it may do. A row may rename the
 /// structure (set its <c>Tag</c>), rewrite its payload (set its <c>Value</c>), insert or remove substructures (its
-/// <c>Children</c>), drop it (<see cref="Remove"/>) and add level-0 records (<see cref="AddRecord"/>, with an xref from
+/// <c>Children</c>), drop it (<see cref="Remove"/>), add a sibling (<see cref="InsertAfter"/>) and add level-0 records (<see cref="AddRecord"/>, with an xref from
 /// <see cref="NewXref"/>). Every change is reported with <see cref="Report"/>. Rows run children first unless they are
 /// <see cref="ConversionRow.BeforeChildren"/> rows: the substructures a row sees are already converted, and structures a
 /// row adds are in the target version's form and are not converted again (the <see cref="LossSweep"/> still checks them).
+/// A dropped structure and an added sibling reach the parent's <c>Children</c> when all of those have been visited, so a
+/// row that looks at siblings passes over the removed ones (<see cref="FirstRecord"/>, <see cref="HasSibling"/>).
 /// </summary>
 internal sealed class ConversionScope
 {
@@ -272,9 +370,6 @@ internal sealed class ConversionScope
 
     /// <summary>Gets the source tag path from the level-0 record to the structure.</summary>
     public string TagPath { get; }
-
-    /// <summary>Gets the level-0 records being converted, in document order. Add records with <see cref="AddRecord"/>.</summary>
-    public IReadOnlyList<GedcomStructure> Records => _session.Records;
 
     /// <summary>Gets the version converted from.</summary>
     public GedcomSpecVersion Source => _session.Source;
@@ -362,23 +457,32 @@ internal sealed class ConversionScope
     /// <summary>Drops the structure, with its substructures, from its parent (or a level-0 record from the records).</summary>
     public void Remove()
     {
-        if (Removed)
+        if (!Removed)
         {
-            return;
+            _session.RemoveFromSiblings(Node);
+            Removed = true;
         }
-
-        var siblings = Parent is null ? _session.Records : Parent.Children;
-        for (var i = 0; i < siblings.Count; i++)
-        {
-            if (ReferenceEquals(siblings[i], Node))
-            {
-                siblings.RemoveAt(i);
-                break;
-            }
-        }
-
-        Removed = true;
     }
+
+    /// <summary>Adds <paramref name="added"/>, in the target version's form, directly after the structure. Only for one that has a parent.</summary>
+    public void InsertAfter(GedcomStructure added) => _session.InsertAfter(Node, added);
+
+    /// <summary>Returns whether the structure's parent has a child with <paramref name="tag"/>, as the rows have left them so far.</summary>
+    public bool HasSibling(string tag) => Parent is not null && _session.HasChildWithTag(Parent, tag);
+
+    /// <summary>Gives the structure <paramref name="tag"/>, so that <see cref="HasSibling"/> finds it there for the siblings after it.</summary>
+    public void RenameForSiblings(string tag)
+    {
+        Node.Tag = tag;
+        if (Parent is not null)
+        {
+            _session.AddChildTag(Parent, tag);
+        }
+    }
+
+    /// <summary>Returns the first level-0 record with <paramref name="tag"/> and an xref, or null.</summary>
+    public GedcomStructure? FirstRecord(string tag) =>
+        _session.Records.Find(r => r.Tag == tag && r.Xref is not null && !_session.IsRemoved(r));
 
     /// <summary>
     /// Returns the smallest unused <c>@{prefix}{n}@</c>, n from 1, checked against every xref in the document, defined or

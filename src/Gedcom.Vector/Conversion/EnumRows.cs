@@ -168,10 +168,10 @@ internal static class EnumRows
         }
 
         // Under the keep strategy the lost items are kept as a _RESN sibling after it and reported as kept (Ruling 3).
-        if (scope.Strategy == DowngradeStrategy.ReportAndKeepAsExtension && scope.Parent is { } parent)
+        if (scope.Strategy == DowngradeStrategy.ReportAndKeepAsExtension && scope.Parent is not null)
         {
             var rest = string.Join(",", items[1..]);
-            parent.Children.Insert(parent.Children.IndexOf(node) + 1, new GedcomStructure { Tag = "_RESN", Value = rest });
+            scope.InsertAfter(new GedcomStructure { Tag = "_RESN", Value = rest });
             scope.Report(GedcomDiagnosticCode.KeptAsExtension, ConversionAction.KeptAsExtension);
             return;
         }

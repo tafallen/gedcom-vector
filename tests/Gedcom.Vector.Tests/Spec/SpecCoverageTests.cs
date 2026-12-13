@@ -1,4 +1,5 @@
 using Gedcom.Vector.Model;
+using Gedcom.Vector.Parsing;
 using Gedcom.Vector.Parsing.Mapping;
 using Xunit;
 
@@ -633,6 +634,24 @@ public class SpecCoverageTests
         }
 
         return rows;
+    }
+
+    /// <summary>Gets every tag of the 5.5.1 and 7.0 substructure tables, records and continuation tags included.</summary>
+    internal static HashSet<string> Tags() =>
+        Gedcom70Substructures().Concat(Gedcom551Substructures()).Select(r => r.Tag).Concat(["CONC", "CONT"]).ToHashSet(StringComparer.Ordinal);
+
+    [Fact]
+    public void StandardTagsAreTheTagsOfBothTables()
+    {
+        var tags = Tags();
+        Assert.True(tags.Count > 100, "The substructure tables did not load.");
+        Assert.Equal(tags.Order(StringComparer.Ordinal), StandardTags.All.Order(StringComparer.Ordinal));
+
+        Assert.True(StandardTags.IsStandardOrExtension("NOTE"));
+        Assert.True(StandardTags.IsStandardOrExtension("_LOC"));
+        Assert.False(StandardTags.IsStandardOrExtension("note"));
+        Assert.False(StandardTags.IsStandardOrExtension("_"));
+        Assert.False(StandardTags.IsStandardOrExtension("_A!"));
     }
 
     // Reads a tab separated table, skipping the header row; trailing empty columns may be absent.

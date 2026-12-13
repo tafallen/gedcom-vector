@@ -5,6 +5,7 @@ using Gedcom.Vector.Diagnostics;
 using Gedcom.Vector.Model;
 using Gedcom.Vector.Parsing;
 using Gedcom.Vector.Tests.Mapping;
+using Gedcom.Vector.Tests.Spec;
 using Xunit;
 
 namespace Gedcom.Vector.Tests.Corpus;
@@ -364,7 +365,7 @@ public class LineAccountingTests
 
     // Splits a line independently of the tokenizer: optional leading spaces and tabs, a 1 to 3 digit level, runs of
     // spaces between level, xref and tag, an optional @xref, the tag, then the value after exactly one space. An xref
-    // ends at the first space, or is a 5.5.1 xref with spaces in it (SpacedXref).
+    // ends at the first space, or on a level-0 line is a 5.5.1 xref with spaces in it (SpacedXrefLength).
     internal static SplitLine Split(string line)
     {
         var i = 0;
@@ -389,11 +390,12 @@ public class LineAccountingTests
             return new SplitLine(false, false, null, "", null);
         }
 
+        var isRecord = line.AsSpan(start, i - start).TrimStart('0').IsEmpty;
         i = SkipSpaces(line, i);
         string? xref = null;
         if (i < line.Length && line[i] == '@')
         {
-            var end = SpacedXref.Match(line, i) is { Success: true } spaced ? i + spaced.Length : NextSpace(line, i);
+            var end = isRecord && SpacedXrefLength(line, i) is > 0 and var length ? i + length : NextSpace(line, i);
             xref = line[i..end];
             i = SkipSpaces(line, end);
         }
@@ -404,8 +406,18 @@ public class LineAccountingTests
     }
 
     // 5.5.1: letters, digits and any other characters but @ between the @ signs, spaces included, a letter or digit
-    // first, and at most 22 characters with both signs.
-    private static readonly Regex SpacedXref = new(@"\G@(?=[^@]{1,20}@)[\p{L}\p{Nd}_](?:[^@\p{C}\s]| )*(?<! )@(?= |\z)", RegexOptions.CultureInvariant);
+    // first, and at most 22 characters with both signs. A valid tag follows.
+    private static readonly Regex SpacedXref = new(@"\G@(?=[^@]{1,20}@)[\p{L}\p{Nd}_](?:[^@\p{Cc}\s]| )*(?<! )@(?= +[A-Za-z0-9_]+(?: |\z))", RegexOptions.CultureInvariant);
+
+    private static readonly HashSet<string> Tags = SpecCoverageTests.Tags();
+
+    // 0 when there is none. A tag as the second word is the tag of the line, after an xref without its closing @.
+    private static int SpacedXrefLength(string line, int i)
+    {
+        var xref = SpacedXref.Match(line, i);
+        var words = xref.Value.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        return xref.Success && !(words.Length > 1 && (Tags.Contains(words[1]) || Regex.IsMatch(words[1], @"\A_[A-Za-z0-9_]+\z"))) ? xref.Length : 0;
+    }
 
     private static int SkipSpaces(string line, int i)
     {
@@ -516,7 +528,9 @@ public class LineAccountingTests
     [InlineData("0   @I1@   INDI  x", true, "@I1@", "INDI", " x")]
     [InlineData("1 NOTE ", true, null, "NOTE", null)]
     [InlineData("0 @my note@ NOTE x", true, "@my note@", "NOTE", "x")]
-    [InlineData("0 @my note@", true, "@my note@", "", null)]
+    [InlineData("0 @my note@", true, "@my", "note@", null)]
+    [InlineData("1 @my note@ NOTE x", true, "@my", "note@", "NOTE x")]
+    [InlineData("0 @I1 NOTE x@ y", true, "@I1", "NOTE", "x@ y")]
     [InlineData("0 @I1 NOTE write to ann@example.com", true, "@I1", "NOTE", "write to ann@example.com")]
     [InlineData("0 @I1 NOTE a longer line of text@ x", true, "@I1", "NOTE", "a longer line of text@ x")]
     [InlineData("1", true, null, "", null)]
@@ -532,6 +546,58 @@ public class LineAccountingTests
         Assert.Equal(xref, split.Xref);
         Assert.Equal(tag, split.Tag);
         Assert.Equal(value, split.Value);
+    }
+
+    [Theory]
+    [InlineData("@a b@")]
+    [InlineData("@a  b@")]
+    [InlineData("@a b @")]
+    [InlineData("@ a b@")]
+    [InlineData("@a \u200Db@")]
+    [InlineData("@a \u00A0b@")]
+    [InlineData("@a \tb@")]
+    [InlineData("@a \u0007b@")]
+    [InlineData("@a \u0085b@")]
+    [InlineData("@\u00E9 b@")]
+    [InlineData("@-a b@")]
+    [InlineData("@_ b@")]
+    [InlineData("@a b@c")]
+    [InlineData("@a b")]
+    [InlineData("@a NOTE b@")]
+    [InlineData("@a  NOTE b@")]
+    [InlineData("@a NOTES b@")]
+    [InlineData("@a CONT b@")]
+    [InlineData("@a _X b@")]
+    [InlineData("@a _ b@")]
+    [InlineData("@a b NOTE c@")]
+    [InlineData("@a 34567890123456789 1@")]
+    [InlineData("@a 345678901234567890 1@")]
+    [InlineData("@a 3456789012345678901 1@")]
+    public void SplitAgreesWithTheReaderOnXrefsWithSpaces(string xref)
+    {
+        foreach (var level in new[] { "0", "00", "1", "10" })
+        {
+            foreach (var rest in new[] { "", " ", " NOTE", "  NOTE x", " x", " B!D x", " @x" })
+            {
+                var line = level + " " + xref + rest;
+                var split = Split(line);
+                var read = GedcomLineTokenizer.Tokenize(line);
+
+                Assert.Equal((split.Xref, split.Tag, split.Value ?? ""), (read.Xref.ToString(), read.Tag.ToString(), read.Value.ToString()));
+            }
+        }
+    }
+
+    // Both reads of the file number its lines; only the second may be accounted for.
+    [Fact]
+    public void AccountsForEveryLineOfAFileReadTwice()
+    {
+        var bytes = Encoding.UTF8.GetBytes(
+            "0 HEAD\n1 GEDC\n2 VERS 5.5.1\n1 SUBM @sub one@\n0 @I1@ INDI\n1 NOTE @my note@\n1 NOTE @my notes@\n2 CONT more\n\nstray\n"
+            + "0 @my note@ NOTE @a b@\n1 CONT x\n0 @sub one@ SUBM\n1 NAME N\n0 TRLR\n");
+
+        Assert.Null(Check("read twice", bytes, failOnError: true).Failure);
+        Assert.Null(ModelFailure(bytes));
     }
 
     private static void Collect(GedcomStructure root, HashSet<GedcomStructure> into)

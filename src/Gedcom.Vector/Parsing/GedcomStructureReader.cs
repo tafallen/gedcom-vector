@@ -9,7 +9,8 @@ namespace Gedcom.Vector.Parsing;
 /// <c>CONT</c> into their parent's value, repairs malformed lines leniently with diagnostics, and records what became
 /// of every line. Each physical line value is unescaped exactly once, on its own, as it is read: a value starting with
 /// <c>@@</c> loses its first <c>@</c> (except, in 5.5.1, one starting <c>@@#</c>), so folding never creates a new leading <c>@@</c>. The pointer flag is taken from
-/// the raw value of a structure's own line. Text of a placeholder structure (empty tag) stays verbatim and is never a
+/// the raw value of a structure's own line; a value with spaces between <c>@</c> signs is a pointer only as
+/// <see cref="SpacedXrefs"/> or <see cref="PointersByForm"/> say. Text of a placeholder structure (empty tag) stays verbatim and is never a
 /// pointer. ANSEL conversion is left to the document reader, which runs it on the folded value.
 /// </summary>
 internal sealed class GedcomStructureReader
@@ -45,6 +46,7 @@ internal sealed class GedcomStructureReader
     private bool _leadingWhitespaceReported;
     private GedcomDiagnostic? _blankDiagnostic;
     private GedcomStructure? _completed;
+    private readonly HashSet<string>.AlternateLookup<ReadOnlySpan<char>>? _spacedXrefs;
 
     // Where the 5.5.1 "@@#" exemption left a leading "@@" undecoded: the structure and the character offset in its
     // value of the first "@". One list for the record being read, one for the record just returned.
@@ -53,6 +55,25 @@ internal sealed class GedcomStructureReader
 
     /// <summary>Gets a value indicating whether the lines are ANSEL read as Latin-1, so undefined bytes in values are counted.</summary>
     public bool IsAnsel { get; init; }
+
+    /// <summary>
+    /// Gets the xrefs with spaces that records of this 5.5.1 file have, as <see cref="FoundSpacedXrefs"/> of an earlier
+    /// read gives them: a value that is one of them is a pointer. Null when there are none or they are not known yet; every
+    /// value with spaces is then text.
+    /// </summary>
+    public HashSet<string>? SpacedXrefs
+    {
+        init => _spacedXrefs = value?.GetAlternateLookup<ReadOnlySpan<char>>();
+    }
+
+    /// <summary>
+    /// Gets a value indicating whether a 5.5.1 value is a pointer with spaces by its form alone. For text in which the
+    /// first <c>@</c> of every other value is doubled, as this library writes it, and for text without its records.
+    /// </summary>
+    public bool PointersByForm { get; init; }
+
+    /// <summary>Gets the xrefs with spaces of the level-0 records read so far, or null when there are none.</summary>
+    public HashSet<string>? FoundSpacedXrefs { get; private set; }
 
     /// <summary>
     /// Gets the number of undefined ANSEL bytes in the values read so far. Tags, xrefs and pointers are kept as Latin-1
@@ -237,7 +258,7 @@ internal sealed class GedcomStructureReader
 
         CloseFrom(level);
         var tagless = line.Kind == GedcomLineKind.NoTag;
-        var isPointer = line.HasValue && !tagless && GedcomValueCodec.IsPointer(line.Value, Version);
+        var isPointer = line.HasValue && !tagless && (GedcomValueCodec.IsPointer(line.Value) || IsPointerWithSpaces(line.Value));
 
         // A pointer is an xref, so it is pooled with the record xrefs it names. Other values are copied: pooling short
         // ones as well saved about 0.35 MB of model on the benchmark shape but made the raw read about 13% slower.
@@ -257,6 +278,10 @@ internal sealed class GedcomStructureReader
         else
         {
             _recordXref = DiagnosticArguments.SafeXref(structure.Xref);
+            if (line.XrefHasSpaces)
+            {
+                (FoundSpacedXrefs ??= new HashSet<string>(StringComparer.Ordinal)).Add(structure.Xref!);
+            }
         }
 
         if (!isPointer)
@@ -287,6 +312,9 @@ internal sealed class GedcomStructureReader
 
         Account(LineDispositionKind.Structure, structure, null);
     }
+
+    private bool IsPointerWithSpaces(ReadOnlySpan<char> value) =>
+        (_spacedXrefs is { } xrefs && xrefs.Contains(value)) || (PointersByForm && GedcomValueCodec.IsPointer(value, Version));
 
     private void Fold(GedcomLine line, int level, bool skipped, bool truncated)
     {

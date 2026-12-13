@@ -44,7 +44,7 @@ graph TD
 
 ### Step B: Lines and Tokens
 * **`GedcomLineReader`** decodes the stream into a pooled character buffer and yields one line at a time with its line number; an over-long line is cut and flagged rather than read without limit.
-* **`GedcomLineTokenizer`** splits a line span into level, xref, tag and value without allocating, and records the lenient repairs it made (leading whitespace, extra delimiters, malformed xrefs, invalid tags). An xref ends at the first space, except a 5.5.1 xref with spaces in it (at most 22 characters).
+* **`GedcomLineTokenizer`** splits a line span into level, xref, tag and value without allocating, and records the lenient repairs it made (leading whitespace, extra delimiters, malformed xrefs, invalid tags). An xref ends at the first space, except one with spaces in it (5.5.1 allows them) on a record line: at most 22 characters, with a valid tag after it and no tag after its first space.
 
 ### Step C: Structure Reader
 * **`GedcomStructureReader`** keeps a level stack and builds one level-0 record tree of `GedcomStructure` nodes at a time, so memory for the raw tree stays proportional to the largest record, not the file.
@@ -54,6 +54,7 @@ graph TD
 
 ### Step D: Document Reader
 * **`GedcomDocumentReader`** detects the version from `HEAD`, decodes ANSEL on folded values (an all-ASCII value is not copied), resolves 7.0 `SCHMA` extension URIs, and hands each record to the mapper as soon as it is read.
+* A 5.5.1 file in which a record has an xref with spaces is read twice: such a value is a pointer only when a record has that xref, and the record can come after it. The first read collects the xrefs and is thrown away, its diagnostics included.
 
 ### Step E: Model Mapper
 * **`GedcomModelMapper`** and **`MapContext`** map each record tree into the typed model through data-driven **`StructureMap<T>`** tables. Each rule names a child tag, its structure type id, the versions it applies to, its cardinality, its payload shape and pointer target, and carries both the delegate that maps it and the delegate that writes it, so reading and writing cannot drift.

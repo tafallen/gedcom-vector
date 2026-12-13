@@ -33,7 +33,8 @@ internal readonly ref struct GedcomLine
         bool hasValue = false,
         bool xrefMalformed = false,
         bool tagInvalid = false,
-        bool extraDelimiter = false)
+        bool extraDelimiter = false,
+        bool xrefHasSpaces = false)
     {
         Kind = kind;
         Text = text;
@@ -46,6 +47,7 @@ internal readonly ref struct GedcomLine
         XrefMalformed = xrefMalformed;
         TagInvalid = tagInvalid;
         ExtraDelimiter = extraDelimiter;
+        XrefHasSpaces = xrefHasSpaces;
     }
 
     public GedcomLineKind Kind { get; }
@@ -71,14 +73,18 @@ internal readonly ref struct GedcomLine
 
     /// <summary>More than one space separated the level, xref or tag from the token after it.</summary>
     public bool ExtraDelimiter { get; }
+
+    /// <summary>The xref is a well-formed one with spaces in it (<see cref="GedcomValueCodec.SpacedXrefLength"/>).</summary>
+    public bool XrefHasSpaces { get; }
 }
 
 /// <summary>
 /// Splits a GEDCOM line into level, xref, tag and value with span operations only. Raises no diagnostics. A run of
 /// spaces between level and xref, xref and tag, or level and tag counts as one delimiter (flagged as
-/// <see cref="GedcomLine.ExtraDelimiter"/>). An xref ends at the first space, unless it is one with spaces in it
-/// (<see cref="GedcomValueCodec.SpacedXrefLength"/>), in either version; the value starts after exactly one space following the tag, so its own
-/// leading spaces are kept.
+/// <see cref="GedcomLine.ExtraDelimiter"/>). An xref ends at the first space. Only on a level-0 line where a valid tag
+/// follows it can it be one with spaces in it (<see cref="GedcomValueCodec.SpacedXrefLength"/>): 5.5.1 allows it, and the
+/// version is not known here. The value starts after exactly one space following the tag, so its own leading spaces are
+/// kept.
 /// </summary>
 internal static class GedcomLineTokenizer
 {
@@ -125,12 +131,14 @@ internal static class GedcomLineTokenizer
         var rest = SkipDelimiter(text[digits..], ref extraDelimiter);
         var xref = default(ReadOnlySpan<char>);
         var xrefMalformed = false;
+        var xrefHasSpaces = false;
         if (!rest.IsEmpty && rest[0] == '@')
         {
             var end = rest.IndexOf(' ');
-            if (end > 1 && rest[end - 1] != '@' && GedcomValueCodec.SpacedXrefLength(rest) is > 0 and var spaced)
+            if (level == 0 && end > 1 && rest[end - 1] != '@' && GedcomValueCodec.SpacedXrefLength(rest) is > 0 and var spaced && StartsWithValidTag(rest[spaced..]))
             {
-                end = spaced == rest.Length ? -1 : spaced;
+                end = spaced;
+                xrefHasSpaces = true;
             }
 
             xref = end < 0 ? rest : rest[..end];
@@ -150,16 +158,6 @@ internal static class GedcomLineTokenizer
             return new GedcomLine(GedcomLineKind.NoTag, text, hadLeading, level, xref, xrefMalformed: xrefMalformed, extraDelimiter: extraDelimiter);
         }
 
-        var tagInvalid = false;
-        foreach (var c in tag)
-        {
-            if (!(char.IsAsciiLetterOrDigit(c) || c == '_'))
-            {
-                tagInvalid = true;
-                break;
-            }
-        }
-
         var value = tagEnd < 0 ? default : rest[(tagEnd + 1)..];
         return new GedcomLine(
             GedcomLineKind.Structure,
@@ -171,8 +169,32 @@ internal static class GedcomLineTokenizer
             value,
             !value.IsEmpty,
             xrefMalformed,
-            tagInvalid,
-            extraDelimiter);
+            !IsValidTag(tag),
+            extraDelimiter,
+            xrefHasSpaces);
+    }
+
+    /// <summary>True when every character of <paramref name="tag"/> is a letter A to Z in either case, a digit or <c>_</c>.</summary>
+    internal static bool IsValidTag(ReadOnlySpan<char> tag)
+    {
+        foreach (var c in tag)
+        {
+            if (!(char.IsAsciiLetterOrDigit(c) || c == '_'))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    // True when the word after the spaces that start text is a valid tag.
+    private static bool StartsWithValidTag(ReadOnlySpan<char> text)
+    {
+        var rest = text.TrimStart(' ');
+        var end = rest.IndexOf(' ');
+        var tag = end < 0 ? rest : rest[..end];
+        return !tag.IsEmpty && IsValidTag(tag);
     }
 
     // Skips the run of spaces that starts span; sets extra when the run is longer than one space and a token follows.

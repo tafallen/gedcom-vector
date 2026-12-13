@@ -104,13 +104,7 @@ internal sealed class DiagnosticBag
             return _marker ??= Truncation(1);
         }
 
-        if (_entryCount != 0)
-        {
-            // Drop the truncation entry from the end; Items puts it back, with the count, when next read.
-            _items.RemoveAt(_items.Count - 1);
-            _entryCount = 0;
-        }
-
+        DropEntry();
         var diagnostic = new GedcomDiagnostic(code, severity, Message(code, template, tag), line, recordXref, tagPath);
         _items.Add(diagnostic);
         if (!alwaysKept)
@@ -119,6 +113,32 @@ internal sealed class DiagnosticBag
         }
 
         return diagnostic;
+    }
+
+    /// <summary>Returns what <see cref="Restore"/> needs to take back everything added from now on.</summary>
+    internal (int Items, int Counted, int Suppressed) Save()
+    {
+        DropEntry();
+        return (_items.Count, _counted, SuppressedCount);
+    }
+
+    /// <summary>Makes the bag hold what it held at <see cref="Save"/>.</summary>
+    internal void Restore((int Items, int Counted, int Suppressed) saved)
+    {
+        DropEntry();
+        _items.RemoveRange(saved.Items, _items.Count - saved.Items);
+        _counted = saved.Counted;
+        SuppressedCount = saved.Suppressed;
+    }
+
+    // Drops the truncation entry from the end; Items puts it back, with the count, when next read.
+    private void DropEntry()
+    {
+        if (_entryCount != 0)
+        {
+            _items.RemoveAt(_items.Count - 1);
+            _entryCount = 0;
+        }
     }
 
     // Built per count and never cached: a cached message could carry a stale count.

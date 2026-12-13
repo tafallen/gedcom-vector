@@ -89,7 +89,7 @@ public static class GedcomVersionConverter
         GedcomReadResult read;
         using (var stream = new MemoryStream(Utf8.GetBytes(text), writable: false))
         {
-            var options = new GedcomReadOptions { MapModel = false, MaxLineLength = RawReadMaxLineLength, ResolveExtensionUris = target == GedcomSpecVersion.Gedcom70 };
+            var options = new GedcomReadOptions { MapModel = false, MaxLineLength = RawReadMaxLineLength, ResolveExtensionUris = target == GedcomSpecVersion.Gedcom70, PointersByForm = true };
             read = GedcomDocumentReader.Read(stream, options, report.DiagnosticBag);
         }
 

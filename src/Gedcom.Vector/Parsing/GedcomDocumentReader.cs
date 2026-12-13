@@ -22,6 +22,12 @@ internal sealed record GedcomReadResult(GedcomDocument Document, LineAccounting?
 /// <see cref="ExtensionRecord"/>), record by record as each is read, starting with HEAD itself. Version, encoding and
 /// SCHMA come from the first record with a tag, which must be HEAD; placeholder records for stray text before it are
 /// skipped for that purpose and kept as extension records.
+/// <para>
+/// A 5.5.1 file in which a record has an xref with spaces (<c>0 @Note 1@ NOTE</c>) is read twice. A value with spaces, such
+/// as <c>1 NOTE @Note 1@</c>, is a pointer only when a record has that xref, which may follow it, and the answer decides
+/// how the lines after the value fold and whether it is ANSEL text. So the first read takes every such value as text and
+/// collects the xrefs, and the second, which starts from nothing, uses them. Any other file is read once.
+/// </para>
 /// </summary>
 internal static class GedcomDocumentReader
 {
@@ -56,6 +62,33 @@ internal static class GedcomDocumentReader
         options ??= new GedcomReadOptions();
         var encoding = GedcomEncodingDetector.Detect(stream);
         var diagnostics = collector ?? new DiagnosticBag(options.MaxDiagnostics);
+        var before = diagnostics.Save();
+        var result = ReadOnce(stream, options, encoding, diagnostics, spacedXrefs: null, out var found);
+        if (found is not null)
+        {
+            diagnostics.Restore(before);
+            stream.Position = 0;
+            result = ReadOnce(stream, options, encoding, diagnostics, found, out _);
+        }
+
+        if (collector is null)
+        {
+            result.Document.Diagnostics.AddRange(diagnostics.Items);
+        }
+
+        return result;
+    }
+
+    // One read of the whole stream, from its start. found is what the read must be repeated with: the xrefs with spaces of
+    // a 5.5.1 file when spacedXrefs is null and it has any, else null.
+    private static GedcomReadResult ReadOnce(
+        Stream stream,
+        GedcomReadOptions options,
+        GedcomEncodingResult encoding,
+        DiagnosticBag diagnostics,
+        HashSet<string>? spacedXrefs,
+        out HashSet<string>? found)
+    {
         var accounting = options.RecordLineAccounting ? new LineAccounting() : null;
         var modelAccounting = options.RecordLineAccounting && options.MapModel ? new MappingAccounting() : null;
         var document = new GedcomDocument();
@@ -72,7 +105,12 @@ internal static class GedcomDocumentReader
         var index = 0;
         using (var lines = new GedcomLineReader(stream, encoding, GedcomLineReader.DefaultBufferSize, options.MaxLineLength))
         {
-            var reader = new GedcomStructureReader(lines, new GedcomStringPool(XrefPoolCapacity(stream)), diagnostics, accounting) { IsAnsel = encoding.IsAnsel };
+            var reader = new GedcomStructureReader(lines, new GedcomStringPool(XrefPoolCapacity(stream)), diagnostics, accounting) 
+            {
+                IsAnsel = encoding.IsAnsel,
+                SpacedXrefs = spacedXrefs,
+                PointersByForm = options.PointersByForm,
+            };
             for (; reader.ReadRecord() is { } record; index++)
             {
                 // The header is the first record with a tag: placeholder records made from stray text before it do
@@ -130,6 +168,8 @@ internal static class GedcomDocumentReader
                 }
             }
 
+            found = spacedXrefs is null && !options.PointersByForm && version == GedcomSpecVersion.Gedcom551 ? reader.FoundSpacedXrefs : null;
+
             // Raised at the end because the message gives the final count.
             var undecodable = encoding.IsAnsel ? reader.UndefinedAnselCount : lines.UndecodableCount;
             if (undecodable > 0)
@@ -152,11 +192,6 @@ internal static class GedcomDocumentReader
         }
 
         document.SourceVersion = version;
-        if (collector is null)
-        {
-            document.Diagnostics.AddRange(diagnostics.Items);
-        }
-
         return new GedcomReadResult(document, accounting, modelAccounting);
     }
 

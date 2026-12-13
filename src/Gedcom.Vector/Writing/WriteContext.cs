@@ -334,8 +334,8 @@ internal sealed class WriteContext : ILineWriterObserver, IDisposable
         }
     }
 
-    private static bool IsWritableXref(string xref) =>
-        xref.Length > 0 && xref[0] == '@' && (xref.AsSpan().IndexOfAny(' ', '\r', '\n') < 0 || GedcomValueCodec.SpacedXrefLength(xref) == xref.Length);
+    private static bool IsWritableXref(string xref, int level) =>
+        xref.Length > 0 && xref[0] == '@' && (xref.AsSpan().IndexOfAny(' ', '\r', '\n') < 0 || (level == 0 && GedcomValueCodec.SpacedXrefLength(xref) == xref.Length));
 
     private void WriteQueued(in WriteItem item, int level)
     {
@@ -369,7 +369,7 @@ internal sealed class WriteContext : ILineWriterObserver, IDisposable
             BeginRecord(xref);
         }
 
-        if (xref is not null && !IsWritableXref(xref))
+        if (xref is not null && !IsWritableXref(xref, level))
         {
             throw new InvalidOperationException(
                 "A " + (DiagnosticArguments.SafeTag(tag) ?? "?") + " record has an xref that cannot be written as GEDCOM text: it is empty, does not start with @, or has a line break or a space where GEDCOM 5.5.1 allows none.");

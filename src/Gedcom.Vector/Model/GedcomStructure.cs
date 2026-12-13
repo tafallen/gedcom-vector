@@ -121,8 +121,9 @@ public sealed class GedcomStructure
     /// <exception cref="InvalidOperationException">
     /// A structure has <see cref="ValueIsPointer"/> set but a value that is not a pointer; a line would need a
     /// level above 999; a <see cref="Tag"/> contains a space or a line break; an <see cref="Xref"/> is empty, does not start with <c>@</c>, or
-    /// contains a line break or a space where GEDCOM 5.5.1 allows none (it allows them inside an xref of at most 22
-    /// characters that starts with a letter or digit, such as <c>@Note 1@</c>); or a <see cref="Tag"/> starts with
+    /// contains a line break, or a space that would not read back (an xref such as <c>@Note 1@</c>, which GEDCOM 5.5.1
+    /// allows, does at level 0 before a valid tag when it has at most 22 characters, starts with a letter or digit and has
+    /// no tag after its first space); or a <see cref="Tag"/> starts with
     /// <c>@</c> on a structure without an <see cref="Xref"/> (it would read back as an xref). The message names the tag
     /// path, never a value.
     /// </exception>
@@ -170,6 +171,11 @@ public sealed class GedcomStructure
     /// GV1004), a level that skips (GV1009) or a line over the reader's length cap (GV1012). The first line may be at
     /// any level from 0 to 999.
     /// </exception>
+    /// <remarks>
+    /// A 5.5.1 value with spaces between <c>@</c> signs, such as <c>1 NOTE @some words@</c>, is flagged as a pointer by its
+    /// form alone, since the text has no other records to look in; <see cref="ToGedcomText"/> writes text of that form as
+    /// <c>@@some words@</c>. A read of a whole file flags it only when a record of the file has that xref.
+    /// </remarks>
     public static GedcomStructure ParseGedcomText(string text, GedcomSpecVersion version)
     {
         ArgumentNullException.ThrowIfNull(text);
@@ -186,7 +192,7 @@ public sealed class GedcomStructure
         using var source = new StringReader(baseLevel == 0 ? text : BuildAncestorLines(baseLevel) + text);
         using var lines = new GedcomLineReader(source);
         var diagnostics = new DiagnosticBag(int.MaxValue);
-        var reader = new GedcomStructureReader(lines, new GedcomStringPool(), diagnostics, null);
+        var reader = new GedcomStructureReader(lines, new GedcomStringPool(), diagnostics, null) { PointersByForm = true };
         reader.UseVersion(version);
         var first = reader.ReadRecord();
         var second = first is null ? null : reader.ReadRecord();
@@ -276,7 +282,7 @@ public sealed class GedcomStructure
     // False when this structure would write an invalid or line-injecting line (see ToGedcomText).
     internal bool IsWritable(int level)
     {
-        if (level > MaxLevel || HasUnsafeCharacter(Tag) || (Xref is not null && (Xref.Length == 0 || (HasUnsafeCharacter(Xref) && GedcomValueCodec.SpacedXrefLength(Xref) != Xref.Length))))
+        if (level > MaxLevel || HasUnsafeCharacter(Tag) || (Xref is not null && (Xref.Length == 0 || (HasUnsafeCharacter(Xref) && !IsWritableSpacedXref(level)))))
         {
             return false;
         }
@@ -295,6 +301,10 @@ public sealed class GedcomStructure
 
         return true;
     }
+
+    // An xref with spaces reads back only on a level-0 line, before a valid tag.
+    private bool IsWritableSpacedXref(int level) =>
+        level == 0 && Tag.Length > 0 && GedcomLineTokenizer.IsValidTag(Tag) && GedcomValueCodec.SpacedXrefLength(Xref) == Xref!.Length;
 
     private static bool HasUnsafeCharacter(string text)
     {

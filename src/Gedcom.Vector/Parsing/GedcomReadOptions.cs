@@ -25,6 +25,13 @@ internal sealed class GedcomReadOptions
     public bool ResolveExtensionUris { get; init; } = true;
 
     /// <summary>
+    /// Gets a value indicating whether the form of a 5.5.1 value with spaces, such as <c>@Note 1@</c>, makes it a pointer
+    /// (<see cref="GedcomStructureReader.PointersByForm"/>). Off by default: a record must have that xref. The converter
+    /// turns it on for the text it has written itself, in which text of that form starts with <c>@@</c>.
+    /// </summary>
+    public bool PointersByForm { get; init; }
+
+    /// <summary>
     /// Gets the longest line kept whole, terminator excluded; a longer line is cut to it with
     /// <see cref="Diagnostics.GedcomDiagnosticCode.LineTooLong"/>. <see cref="GedcomLineReader.DefaultMaxLineLength"/> by
     /// default. It is a limit only: the line buffer grows to it as lines need, and is not allocated at this size. It

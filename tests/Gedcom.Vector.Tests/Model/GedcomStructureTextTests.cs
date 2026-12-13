@@ -486,6 +486,7 @@ public class GedcomStructureTextTests
     [InlineData("A\rB", null)]
     [InlineData("NOTE", "")]
     [InlineData("NOTE", "@X 1")]
+    [InlineData("NOTE", "@X 1@")]
     [InlineData("NOTE", "@X 1 @")]
     [InlineData("NOTE", "@X 1 is longer than 22@")]
     [InlineData("NOTE", "@X\n1@")]
@@ -501,6 +502,34 @@ public class GedcomStructureTextTests
 
         Assert.DoesNotContain("secret", exception.Message, StringComparison.Ordinal);
         Assert.Contains("INDI.", exception.Message, StringComparison.Ordinal);
+    }
+
+    // Each would read back with another xref or tag: a tag after the first space, no valid tag, not a record's line.
+    [Theory]
+    [InlineData("NOTE", "@X NOTE 1@", 0)]
+    [InlineData("B!D", "@X 1@", 0)]
+    [InlineData("", "@X 1@", 0)]
+    [InlineData("NOTE", "@X 1@", 1)]
+    public void ToTextRejectsAnXrefWithSpacesThatWouldNotReadBack(string tag, string xref, int level)
+    {
+        var structure = new GedcomStructure { Tag = tag, Xref = xref };
+
+        Assert.Throws<InvalidOperationException>(() => structure.ToGedcomText(GedcomSpecVersion.Gedcom551, level));
+    }
+
+    // The text has no other records to look in, so the form alone decides here.
+    [Fact]
+    public void TextInPointerFormWithSpacesKeepsItsPointerFlag()
+    {
+        var pointer = GedcomStructure.ParseGedcomText("1 NOTE @some words@\n", GedcomSpecVersion.Gedcom551);
+        Assert.True(pointer.ValueIsPointer);
+        Assert.Equal("1 NOTE @some words@\n", pointer.ToGedcomText(GedcomSpecVersion.Gedcom551, 1));
+
+        var text = GedcomStructure.ParseGedcomText("1 NOTE @@some words@\n", GedcomSpecVersion.Gedcom551);
+        Assert.Equal(("@some words@", false), (text.Value, text.ValueIsPointer));
+        Assert.Equal("1 NOTE @@some words@\n", text.ToGedcomText(GedcomSpecVersion.Gedcom551, 1));
+
+        Assert.False(GedcomStructure.ParseGedcomText("1 NOTE @some words@\n", GedcomSpecVersion.Gedcom70).ValueIsPointer);
     }
 
     [Theory]

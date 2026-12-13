@@ -664,6 +664,8 @@ public class GedcomStructureReaderTests
     [InlineData("0 @I1@ INDI\n1 SECRET-PAYLOAD x\n", "INDI.?")]
     [InlineData("0 @I1@ INDI\n1 ABCDEFGHIJKLMNOPQRSTUVWXYZ012345 x\n2 @X1@ NOTE y\n", "INDI.?.NOTE")]
     [InlineData("0 @SECRET PAYLOAD@ INDI\n1 @X1@ NOTE y\n", "INDI.NOTE")]
+    [InlineData("0 @A SECRET-PAYLOAD OF TEXT@ INDI\n1 @X1@ NOTE y\n", "?.NOTE")]
+    [InlineData("0 @A PAYLOAD! SECRET TEXT LONGER@ INDI\n1 @X1@ NOTE y\n", "?.NOTE")]
     public void DiagnosticArgumentsCarryNoPayload(string text, string tagPath)
     {
         var result = Read(text);

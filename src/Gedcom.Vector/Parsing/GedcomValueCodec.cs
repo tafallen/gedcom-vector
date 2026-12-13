@@ -12,9 +12,10 @@ internal static class GedcomValueCodec
     /// <summary>
     /// True when <paramref name="raw"/> is a pointer such as <c>@I1@</c> or <c>@VOID@</c>: it starts and ends with
     /// <c>@</c>, is at least 3 characters, its second character is neither <c>@</c> nor <c>#</c>, and it contains no
-    /// other <c>@</c> and no whitespace. In 5.5.1 it can also be one with spaces (<see cref="SpacedXrefLength"/>).
+    /// other <c>@</c> and no whitespace. A 5.5.1 pointer with spaces is not one by its form alone: the same form can be
+    /// text, so a read of a file takes it as a pointer only when a record has that xref (<see cref="GedcomStructureReader"/>).
     /// </summary>
-    public static bool IsPointer(ReadOnlySpan<char> raw, GedcomSpecVersion version)
+    public static bool IsPointer(ReadOnlySpan<char> raw)
     {
         if (raw.Length < 3 || raw[0] != '@' || raw[^1] != '@' || raw[1] is '@' or '#')
         {
@@ -23,14 +24,9 @@ internal static class GedcomValueCodec
 
         foreach (var c in raw[1..^1])
         {
-            if (c == '@')
+            if (c == '@' || char.IsWhiteSpace(c))
             {
                 return false;
-            }
-
-            if (char.IsWhiteSpace(c))
-            {
-                return version == GedcomSpecVersion.Gedcom551 && SpacedXrefLength(raw) == raw.Length;
             }
         }
 
@@ -38,10 +34,19 @@ internal static class GedcomValueCodec
     }
 
     /// <summary>
+    /// True when <paramref name="raw"/> is <see cref="IsPointer(ReadOnlySpan{char})"/> or, in 5.5.1, has the form of one
+    /// with spaces (<see cref="SpacedXrefLength"/>). For a value that its pointer flag already tells from text, and for
+    /// text that this library wrote, where the first <c>@</c> of any other value is doubled.
+    /// </summary>
+    public static bool IsPointer(ReadOnlySpan<char> raw, GedcomSpecVersion version) =>
+        IsPointer(raw) || (version == GedcomSpecVersion.Gedcom551 && raw.Length > 0 && SpacedXrefLength(raw) == raw.Length);
+
+    /// <summary>
     /// The length of the xref with spaces, such as <c>@Note 1@</c>, that starts <paramref name="text"/> and is followed by
     /// a space or nothing; 0 when there is none. 5.5.1 allows any characters but <c>@</c> between the <c>@</c> signs,
     /// with a letter or digit first, and 22 characters in all; that limit and the closing <c>@</c> tell such an xref
-    /// from one whose closing <c>@</c> is missing.
+    /// from one whose closing <c>@</c> is missing. So does the word after the first space: when it is a standard tag or
+    /// an extension tag, as in <c>@I7 NOTE x@</c>, it is the line's tag.
     /// </summary>
     public static int SpacedXrefLength(ReadOnlySpan<char> text)
     {
@@ -56,7 +61,7 @@ internal static class GedcomValueCodec
             var c = text[i];
             if (c == '@')
             {
-                return spaced && text[i - 1] != ' ' && (i + 1 == text.Length || text[i + 1] == ' ') ? i + 1 : 0;
+                return spaced && text[i - 1] != ' ' && (i + 1 == text.Length || text[i + 1] == ' ') && !HasTagAfterFirstSpace(text[..i]) ? i + 1 : 0;
             }
 
             if (c == ' ')
@@ -72,9 +77,16 @@ internal static class GedcomValueCodec
         return 0;
     }
 
+    private static bool HasTagAfterFirstSpace(ReadOnlySpan<char> text)
+    {
+        var word = text[text.IndexOf(' ')..].TrimStart(' ');
+        var end = word.IndexOf(' ');
+        return end > 0 && StandardTags.IsStandardOrExtension(word[..end]);
+    }
+
     /// <summary>
     /// True when GEDCOM 7.0 allows <paramref name="xref"/> as a pointer: only <c>A</c> to <c>Z</c>, digits and <c>_</c>, and
-    /// at least one of them, between <c>@</c> signs. Such a value is always <see cref="IsPointer"/>.
+    /// at least one of them, between <c>@</c> signs. Such a value is always <see cref="IsPointer(ReadOnlySpan{char})"/>.
     /// </summary>
     public static bool IsXref70(ReadOnlySpan<char> xref)
     {

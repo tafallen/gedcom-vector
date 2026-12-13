@@ -15,6 +15,10 @@ public class GedcomValueCodecTests
     [InlineData("@I1 @", false)]
     [InlineData("@(I 1)@", false)]
     [InlineData("@I 1@ x", false)]
+    [InlineData("@I NOTE 1@", false)]
+    [InlineData("@I _LOC 1@", false)]
+    [InlineData("@I NOTES 1@", true)]
+    [InlineData("@a \u200Db@", true)]
     [InlineData("@I 1\t2@", false)]
     [InlineData("@#DJULIAN@", false)]
     [InlineData("@@x", false)]
@@ -32,8 +36,11 @@ public class GedcomValueCodecTests
     {
         Assert.Equal(expected, GedcomValueCodec.IsPointer(raw, GedcomSpecVersion.Gedcom551));
 
-        // 7.0 allows no space in a pointer; there it is text whose leading @ was not doubled.
-        Assert.Equal(expected && !raw.Contains(' ', StringComparison.Ordinal), GedcomValueCodec.IsPointer(raw, GedcomSpecVersion.Gedcom70));
+        // 7.0 allows no space in a pointer; there it is text whose leading @ was not doubled. So it is for a file, in
+        // either version, unless a record has that xref.
+        var withoutSpaces = expected && !raw.Contains(' ', StringComparison.Ordinal);
+        Assert.Equal(withoutSpaces, GedcomValueCodec.IsPointer(raw, GedcomSpecVersion.Gedcom70));
+        Assert.Equal(withoutSpaces, GedcomValueCodec.IsPointer(raw));
     }
 
     [Theory]

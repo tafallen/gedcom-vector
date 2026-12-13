@@ -162,30 +162,31 @@ public class GedcomLineTokenizerTests
         Assert.Equal(value, line.Value.ToString());
     }
 
-    [Fact]
-    public void AnXrefWithSpacesAndNoTagIsKept()
-    {
-        var line = GedcomLineTokenizer.Tokenize("0 @Note 1@");
-
-        Assert.Equal(GedcomLineKind.NoTag, line.Kind);
-        Assert.Equal("@Note 1@", line.Xref.ToString());
-        Assert.False(line.XrefMalformed);
-    }
-
-    // No closing @ within 22 characters and before a space: the xref ends at the first space, as malformed.
+    // Only a record line has such an xref, a valid tag must follow it, and a tag after its first space shows that the
+    // closing @ is missing: in every other case the xref ends at the first space, as malformed.
     [Theory]
-    [InlineData("0 @I1 NOTE write to ann@example.com", "@I1")]
-    [InlineData("0 @I1 NOTE a longer line of text@ here", "@I1")]
-    [InlineData("0 @I1 NOTE x @ y", "@I1")]
-    [InlineData("0 @ NOTE x@ y", "@")]
-    public void AnXrefWithoutItsClosingAtEndsAtTheFirstSpace(string text, string xref)
+    [InlineData("0 @I1 NOTE write to ann@example.com", "@I1", "NOTE", "write to ann@example.com")]
+    [InlineData("0 @I1 NOTE a longer line of text@ here", "@I1", "NOTE", "a longer line of text@ here")]
+    [InlineData("0 @I1 NOTE x @ y", "@I1", "NOTE", "x @ y")]
+    [InlineData("0 @ NOTE x@ y", "@", "NOTE", "x@ y")]
+    [InlineData("0 @I7 NOTE x@", "@I7", "NOTE", "x@")]
+    [InlineData("0 @I8 NOTE x@ y", "@I8", "NOTE", "x@ y")]
+    [InlineData("0 @I8  NOTE x@ y", "@I8", "NOTE", "x@ y")]
+    [InlineData("0 @L1 _LOC x@ y", "@L1", "_LOC", "x@ y")]
+    [InlineData("1 @S1 SOUR my@ x", "@S1", "SOUR", "my@ x")]
+    [InlineData("1 @my note@ NOTE x", "@my", "note@", "NOTE x")]
+    [InlineData("0 @Note 1@", "@Note", "1@", "")]
+    [InlineData("0 @Note 1@ ", "@Note", "1@", "")]
+    [InlineData("0 @Note 1@ B!D x", "@Note", "1@", "B!D x")]
+    public void AnXrefWithoutItsClosingAtEndsAtTheFirstSpace(string text, string xref, string tag, string value)
     {
         var line = GedcomLineTokenizer.Tokenize(text);
 
         Assert.Equal(GedcomLineKind.Structure, line.Kind);
         Assert.True(line.XrefMalformed);
         Assert.Equal(xref, line.Xref.ToString());
-        Assert.Equal("NOTE", line.Tag.ToString());
+        Assert.Equal(tag, line.Tag.ToString());
+        Assert.Equal(value, line.Value.ToString());
     }
 
     [Theory]

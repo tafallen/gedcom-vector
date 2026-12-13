@@ -358,6 +358,16 @@ Set on `GedcomImportOptions`, in code or in the `GedcomImport` configuration sec
 
 `MaxFileSizeBytes` limits the text, not the memory. A file of very short lines can take 30 times its size or more as a document, so 100 MB of them needs over 3 GB. For files from untrusted sources, and above all for `.gdz` archives, set a limit not far above the largest file you expect, such as `10_000_000`.
 
+### Public corpus
+
+`tests/corpus/public` pins public GEDCOM files to upstream commits. The ones whose licence allows it are committed; the other 81 are not, and a machine without them runs the committed files only. To fetch them into the git-ignored `tests/corpus/downloaded`, check each against its SHA-256 and enable the rest of the corpus tests:
+
+```bash
+pwsh tools/Get-Corpus.ps1
+```
+
+A second run downloads nothing. CI does this in its `corpus` job and sets `GEDCOM_VECTOR_REQUIRE_CORPUS=1`, so a missing file fails there instead of being skipped. See `tests/corpus/public/README.md`.
+
 ### Native AOT
 
 The library is trimming and Native AOT compatible, including `AddGedcomImport(configuration)`. CI publishes `tests/Gedcom.Vector.AotSmoke` with Native AOT and with the JIT, on Linux and Windows, and fails on an IL warning or on any difference in output. To run the same check locally:
@@ -402,7 +412,7 @@ gedcom-vector/
 │   ├── corpus/                    # Public test files
 │   └── spec/                      # GEDCOM 5.5.1 and 7.0 specification material
 ├── samples/                   # A console app that builds, writes, reads, queries, converts and edits a tree
-├── tools/                     # Run-Benchmarks.ps1, Compare-AotJit.ps1
+├── tools/                     # Run-Benchmarks.ps1, Compare-AotJit.ps1, Get-Corpus.ps1
 ├── docs/
 │   ├── architecture.md        # Pipelines, model and design
 │   ├── performance_roadmap.md # Optimisation history and benchmarks

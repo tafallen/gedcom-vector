@@ -30,6 +30,41 @@ public class PublicCorpusTests
         Assert.True(problems.Count == 0, string.Join(Environment.NewLine, problems));
     }
 
+    /// <summary>
+    /// Every downloaded entry exists and matches its hash. Skipped on a machine that has none of the downloaded files,
+    /// unless <c>GEDCOM_VECTOR_REQUIRE_CORPUS</c> is <c>1</c> (the corpus CI job), where a missing file is a failure.
+    /// The message names manifest paths only.
+    /// </summary>
+    [SkippableFact]
+    public void DownloadedCorpusIsComplete()
+    {
+        var downloaded = PublicCorpus.Entries.Where(e => e.Stored == "downloaded").ToList();
+        Assert.NotEmpty(downloaded);
+        var required = Environment.GetEnvironmentVariable("GEDCOM_VECTOR_REQUIRE_CORPUS") == "1";
+        var anyPresent = downloaded.Any(e => File.Exists(Path.Combine(CorpusPaths.Downloaded, e.Path)));
+        Skip.If(!anyPresent && !required, "No downloaded corpus file is present. Run tools/Get-Corpus.ps1.");
+
+        var problems = new List<string>();
+        foreach (var entry in downloaded)
+        {
+            var full = Path.Combine(CorpusPaths.Downloaded, entry.Path);
+            if (!File.Exists(full))
+            {
+                problems.Add(entry.Path + " is missing.");
+                continue;
+            }
+
+            var actual = Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(full)));
+            if (actual != entry.Sha256)
+            {
+                problems.Add(entry.Path + " has hash " + actual + ", the manifest says " + entry.Sha256 + ".");
+            }
+        }
+
+        Assert.True(problems.Count == 0, problems.Count + " downloaded file(s) wrong. Run tools/Get-Corpus.ps1."
+            + Environment.NewLine + string.Join(Environment.NewLine, problems));
+    }
+
     [Fact]
     public void ManifestEntriesAreComplete()
     {
@@ -204,8 +239,4 @@ public class PublicCorpusTests
 
     private static bool IsHex(string value, int length) =>
         value.Length == length && value.All(c => c is (>= '0' and <= '9') or (>= 'a' and <= 'f'));
-
-    private static string Summarise(IEnumerable<string> folders) =>
-        string.Join(", ", folders.GroupBy(f => f, StringComparer.Ordinal).OrderBy(g => g.Key, StringComparer.Ordinal)
-            .Select(g => (g.Key.Length == 0 ? "(root)" : g.Key) + " (" + g.Count() + ")"));
 }

@@ -67,3 +67,45 @@ jobs:
           path: |
             artifacts/
             !artifacts/build/**
+
+  # Downloads the public corpus files that are not committed and runs the whole suite with them. A missing or changed
+  # file fails this job and names its manifest entry; the jobs above need no network beyond NuGet.
+  corpus:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      # The key is the manifest's hash, with no fallback to an older cache. The script checks every hash after a hit.
+      - name: Cache downloaded corpus
+        uses: actions/cache@v4
+        with:
+          path: tests/corpus/downloaded
+          key: corpus-${{ hashFiles('tests/corpus/public/manifest.json') }}
+
+      - name: Download corpus
+        shell: pwsh
+        run: ./tools/Get-Corpus.ps1
+
+      - name: Restore
+        run: dotnet restore
+
+      - name: Build
+        run: dotnet build --no-restore -c Release
+
+      - name: Test
+        id: test
+        env:
+          GEDCOM_VECTOR_REQUIRE_CORPUS: '1'
+        run: dotnet test --no-build -c Release --logger trx --blame --results-directory TestResults
+
+      - name: Upload test results
+        if: failure() && steps.test.outcome == 'failure'
+        uses: actions/upload-artifact@v4
+        with:
+          name: corpus-test-results
+          path: TestResults/

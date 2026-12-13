@@ -5,7 +5,7 @@ This folder holds GEDCOM files that other people published, pinned to an exact u
 Two kinds of file exist:
 
 - **Committed** files (55) are in this folder. Their licence clearly permits redistribution and their people are fictional. Each upstream licence sits beside its files.
-- **Downloaded** files (81) are not in git. They go to `tests/corpus/downloaded/`, which is git-ignored, and each one is checked against its SHA-256. A machine without them runs the committed files only.
+- **Downloaded** files (81) are not in git. They go to `tests/corpus/downloaded/`, which is git-ignored, and each one is checked against its SHA-256. A machine without them runs the committed files only. `pwsh tools/Get-Corpus.ps1` fetches them at their pinned commits and keeps a file that already has the right hash; it never writes outside that folder and lists each failed entry by manifest path. The CI job `corpus` runs it and sets `GEDCOM_VECTOR_REQUIRE_CORPUS=1`, so `DownloadedCorpusIsComplete` fails there on a missing or changed file and is skipped elsewhere.
 
 Nothing here is ever edited. A check that fails on a file leads to a library fix or an entry in `expected-failures.json`.
 

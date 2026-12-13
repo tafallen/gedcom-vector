@@ -284,15 +284,32 @@ public class GedzipAdapterTests
         Assert.Throws<InvalidDataException>(() => GedzipAdapter.ParseGedzip(input, Reader(Text551.Length)));
     }
 
-    // .NET does not hold a stored (uncompressed) entry to its declared size, so the adapter's limit stops it.
+    // A stored (uncompressed) entry that is longer than it declares. Runtime 10.0.15 does not hold it to the declared
+    // size, so the adapter's limit stops it: the file is FileTooLarge below the real length and whole at it. Runtime
+    // 10.0.16 ends it at the declared 10 bytes, as it does a deflated entry, so the file reads as the first 10 bytes.
+    // Either way the adapter never reads past its limit; any other document is a failure.
     [Fact]
-    public void AStoredEntryLongerThanItDeclaresIsStoppedByTheLimit()
+    public void AStoredEntryLongerThanItDeclaresNeverPassesTheLimit()
     {
         var zip = DeclareSize(Zip(CompressionLevel.NoCompression, ("gedcom.ged", Encoding.UTF8.GetBytes(Text551))), 10);
         using var input = new MemoryStream(zip);
+        var declared = Read(Text551[..10]);
 
-        AssertTooLarge(GedzipAdapter.ParseGedzip(input, Reader(Text551.Length - 1)));
-        Assert.Empty(GedcomDocumentComparer.Compare(Read(Text551), GedzipAdapter.ParseGedzip(input, Reader(Text551.Length))));
+        var belowLength = GedzipAdapter.ParseGedzip(input, Reader(Text551.Length - 1));
+        if (belowLength.Diagnostics.Any(d => d.Code == GedcomDiagnosticCode.FileTooLarge))
+        {
+            AssertTooLarge(belowLength);
+        }
+        else
+        {
+            Assert.Empty(GedcomDocumentComparer.Compare(declared, belowLength));
+        }
+
+        var atLength = GedzipAdapter.ParseGedzip(input, Reader(Text551.Length));
+        Assert.True(
+            GedcomDocumentComparer.Compare(declared, atLength).Count == 0
+            || GedcomDocumentComparer.Compare(Read(Text551), atLength).Count == 0,
+            "Expected the first 10 bytes or the whole file.");
     }
 
     // .NET ends a deflated entry at its declared size, without an exception: a zip bomb unpacks no further, and the

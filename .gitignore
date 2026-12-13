@@ -32,3 +32,6 @@ artifacts/
 # Private GEDCOM corpus (never committed)
 tests/corpus/private/
 *.private.ged
+
+# Downloaded public corpus files (fetched by script, never committed)
+tests/corpus/downloaded/

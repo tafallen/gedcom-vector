@@ -1,0 +1,1362 @@
+[
+  {
+    "path": "gedcom7code/5/age-invalid.ged",
+    "repository": "gedcom7code/test-files",
+    "commit": "4418c40978bdf9e56bbf612558548d670c590816",
+    "sourcePath": "5/age-invalid.ged",
+    "sha256": "aa3c76c26c978d82a7a5f857dcbf4eed9317d5da3bb02501005a2949fa0f4f6e",
+    "license": "Unlicense",
+    "origin": "hand-written",
+    "stored": "committed"
+  },
+  {
+    "path": "gedcom7code/5/age-valid.ged",
+    "repository": "gedcom7code/test-files",
+    "commit": "4418c40978bdf9e56bbf612558548d670c590816",
+    "sourcePath": "5/age-valid.ged",
+    "sha256": "8218118fea6aba156c2ac85369f63e0dbf6595e3a14166adf755c82c09708bc6",
+    "license": "Unlicense",
+    "origin": "hand-written",
+    "stored": "committed"
+  },
+  {
+    "path": "gedcom7code/5/atsign.ged",
+    "repository": "gedcom7code/test-files",
+    "commit": "4418c40978bdf9e56bbf612558548d670c590816",
+    "sourcePath": "5/atsign.ged",
+    "sha256": "577aca90da64105dc3d6c959c6e7eb39fef6c1877908b9f340f1baad9d28d7f3",
+    "license": "Unlicense",
+    "origin": "hand-written",
+    "stored": "committed"
+  },
+  {
+    "path": "gedcom7code/5/char_ascii_1.ged",
+    "repository": "gedcom7code/test-files",
+    "commit": "4418c40978bdf9e56bbf612558548d670c590816",
+    "sourcePath": "5/char_ascii_1.ged",
+    "sha256": "87532a8677b6ae715fd91903fd00551087fea9aea515ed01f581030abea462a4",
+    "license": "Unlicense",
+    "origin": "hand-written",
+    "stored": "committed"
+  },
+  {
+    "path": "gedcom7code/5/char_ascii_2.ged",
+    "repository": "gedcom7code/test-files",
+    "commit": "4418c40978bdf9e56bbf612558548d670c590816",
+    "sourcePath": "5/char_ascii_2.ged",
+    "sha256": "a67e1bee90575d1f0302c7e52471f3ae9870614e118641fc75e8a2fc3fa4a955",
+    "license": "Unlicense",
+    "origin": "hand-written",
+    "stored": "committed"
+  },
+  {
+    "path": "gedcom7code/5/char_utf16be-1.ged",
+    "repository": "gedcom7code/test-files",
+    "commit": "4418c40978bdf9e56bbf612558548d670c590816",
+    "sourcePath": "5/char_utf16be-1.ged",
+    "sha256": "572b29920c4e650d5f482c53c9250fb8273708d1a0c364b7369298936f14f18f",
+    "license": "Unlicense",
+    "origin": "hand-written",
+    "stored": "committed"
+  },
+  {
+    "path": "gedcom7code/5/char_utf16be-2.ged",
+    "repository": "gedcom7code/test-files",
+    "commit": "4418c40978bdf9e56bbf612558548d670c590816",
+    "sourcePath": "5/char_utf16be-2.ged",
+    "sha256": "4468387f8722c063a38a9800fbb19c4f3670d5a81db5442ddc7ddcf61607c49c",
+    "license": "Unlicense",
+    "origin": "hand-written",
+    "stored": "committed"
+  },
+  {
+    "path": "gedcom7code/5/char_utf16le-1.ged",
+    "repository": "gedcom7code/test-files",
+    "commit": "4418c40978bdf9e56bbf612558548d670c590816",
+    "sourcePath": "5/char_utf16le-1.ged",
+    "sha256": "cf469306b9c750af5fcadf585d7ea2b262ca1b4de5dda0213616ca0b361cfc7a",
+    "license": "Unlicense",
+    "origin": "hand-written",
+    "stored": "committed"
+  },
+  {
+    "path": "gedcom7code/5/char_utf16le-2.ged",
+    "repository": "gedcom7code/test-files",
+    "commit": "4418c40978bdf9e56bbf612558548d670c590816",
+    "sourcePath": "5/char_utf16le-2.ged",
+    "sha256": "d24a1af13b9b2f741e39f5e0d7cf08e50c25f80574c83c073c45688521775784",
+    "license": "Unlicense",
+    "origin": "hand-written",
+    "stored": "committed"
+  },
+  {
+    "path": "gedcom7code/5/char_utf8-1.ged",
+    "repository": "gedcom7code/test-files",
+    "commit": "4418c40978bdf9e56bbf612558548d670c590816",
+    "sourcePath": "5/char_utf8-1.ged",
+    "sha256": "7e7dd1316e449f3992bc3d06ee8ed58c441b37d3298c9b4bfb20fb3ae5bde3fa",
+    "license": "Unlicense",
+    "origin": "hand-written",
+    "stored": "committed"
+  },
+  {
+    "path": "gedcom7code/5/char_utf8-2.ged",
+    "repository": "gedcom7code/test-files",
+    "commit": "4418c40978bdf9e56bbf612558548d670c590816",
+    "sourcePath": "5/char_utf8-2.ged",
+    "sha256": "b1007b4d8528117ab551fb5c869a56f960bcbe9f15e175eec2311976a77b7d8d",
+    "license": "Unlicense",
+    "origin": "hand-written",
+    "stored": "committed"
+  },
+  {
+    "path": "gedcom7code/5/char_utf8-3.ged",
+    "repository": "gedcom7code/test-files",
+    "commit": "4418c40978bdf9e56bbf612558548d670c590816",
+    "sourcePath": "5/char_utf8-3.ged",
+    "sha256": "05053177901a118c6dc8b4d5eb96c78f86cda1ee0402a99260c22346cd92c34a",
+    "license": "Unlicense",
+    "origin": "hand-written",
+    "stored": "committed"
+  },
+  {
+    "path": "gedcom7code/5/date-all.ged",
+    "repository": "gedcom7code/test-files",
+    "commit": "4418c40978bdf9e56bbf612558548d670c590816",
+    "sourcePath": "5/date-all.ged",
+    "sha256": "3f63836a36cdebf0e540b4564c9d65868dd7fb183c860beff8a63fdd804bf750",
+    "license": "Unlicense",
+    "origin": "hand-written",
+    "stored": "committed"
+  },
+  {
+    "path": "gedcom7code/5/date-dual-invalid.ged",
+    "repository": "gedcom7code/test-files",
+    "commit": "4418c40978bdf9e56bbf612558548d670c590816",
+    "sourcePath": "5/date-dual-invalid.ged",
+    "sha256": "d3ce86ecab33a90cf232054507080b945351d6a8c704e1b84b902db110f6f5cc",
+    "license": "Unlicense",
+    "origin": "hand-written",
+    "stored": "committed"
+  },
+  {
+    "path": "gedcom7code/5/date-dual-valid.ged",
+    "repository": "gedcom7code/test-files",
+    "commit": "4418c40978bdf9e56bbf612558548d670c590816",
+    "sourcePath": "5/date-dual-valid.ged",
+    "sha256": "1804b848f90601503e895ea71a789fb9f30adb4dd8afe1b97741c465b35c7fba",
+    "license": "Unlicense",
+    "origin": "hand-written",
+    "stored": "committed"
+  },
+  {
+    "path": "gedcom7code/5/enum-ext.ged",
+    "repository": "gedcom7code/test-files",
+    "commit": "4418c40978bdf9e56bbf612558548d670c590816",
+    "sourcePath": "5/enum-ext.ged",
+    "sha256": "db971c82e33b4cf45b19951aee872ee390e54dd62806b85c6709cab0c7e979c1",
+    "license": "Unlicense",
+    "origin": "hand-written",
+    "stored": "committed"
+  },
+  {
+    "path": "gedcom7code/5/filename-1.ged",
+    "repository": "gedcom7code/test-files",
+    "commit": "4418c40978bdf9e56bbf612558548d670c590816",
+    "sourcePath": "5/filename-1.ged",
+    "sha256": "488fb2bfa555f889f2e39f7c070ec46924578302a5165f33807f8afb49f2b123",
+    "license": "Unlicense",
+    "origin": "hand-written",
+    "stored": "committed"
+  },
+  {
+    "path": "gedcom7code/5/lang-all.ged",
+    "repository": "gedcom7code/test-files",
+    "commit": "4418c40978bdf9e56bbf612558548d670c590816",
+    "sourcePath": "5/lang-all.ged",
+    "sha256": "50f0e549f6cab04642f25982863c248690ecd0d485ed576cbcd5ab363343531d",
+    "license": "Unlicense",
+    "origin": "hand-written",
+    "stored": "committed"
+  },
+  {
+    "path": "gedcom7code/5/notes-1.ged",
+    "repository": "gedcom7code/test-files",
+    "commit": "4418c40978bdf9e56bbf612558548d670c590816",
+    "sourcePath": "5/notes-1.ged",
+    "sha256": "f32c5ce630bb2512aea10f205e1b904a6f2a9210d5df4096af4ca7c5d7b16e94",
+    "license": "Unlicense",
+    "origin": "hand-written",
+    "stored": "committed"
+  },
+  {
+    "path": "gedcom7code/5/obje-1.ged",
+    "repository": "gedcom7code/test-files",
+    "commit": "4418c40978bdf9e56bbf612558548d670c590816",
+    "sourcePath": "5/obje-1.ged",
+    "sha256": "0363946c0da4d00270f4c23d4da1888b1fc70daf8a949bc23c669473aceadc4f",
+    "license": "Unlicense",
+    "origin": "hand-written",
+    "stored": "committed"
+  },
+  {
+    "path": "gedcom7code/5/obsolete-1.ged",
+    "repository": "gedcom7code/test-files",
+    "commit": "4418c40978bdf9e56bbf612558548d670c590816",
+    "sourcePath": "5/obsolete-1.ged",
+    "sha256": "74ea5bc654a549dc2457a4e80a0f0ece0d6592782a58da0cdcc4719dba232c3a",
+    "license": "Unlicense",
+    "origin": "hand-written",
+    "stored": "committed"
+  },
+  {
+    "path": "gedcom7code/5/pedi-1.ged",
+    "repository": "gedcom7code/test-files",
+    "commit": "4418c40978bdf9e56bbf612558548d670c590816",
+    "sourcePath": "5/pedi-1.ged",
+    "sha256": "7c5884778aea5ff1cff1eb0ec6b4cc1296c7f701f4793108eaed8b0943438ddd",
+    "license": "Unlicense",
+    "origin": "hand-written",
+    "stored": "committed"
+  },
+  {
+    "path": "gedcom7code/5/rela_1.ged",
+    "repository": "gedcom7code/test-files",
+    "commit": "4418c40978bdf9e56bbf612558548d670c590816",
+    "sourcePath": "5/rela_1.ged",
+    "sha256": "5a438cc1d470631632f5f48e6ca3b8f1ca269de14498889f6953ff719cc76f04",
+    "license": "Unlicense",
+    "origin": "hand-written",
+    "stored": "committed"
+  },
+  {
+    "path": "gedcom7code/5/sour-1.ged",
+    "repository": "gedcom7code/test-files",
+    "commit": "4418c40978bdf9e56bbf612558548d670c590816",
+    "sourcePath": "5/sour-1.ged",
+    "sha256": "ae64dbc853e4f41f49009aac1ec51759574ef45e694acf9a55d7f6c02c30d5cb",
+    "license": "Unlicense",
+    "origin": "hand-written",
+    "stored": "committed"
+  },
+  {
+    "path": "gedcom7code/5/tiny-1.ged",
+    "repository": "gedcom7code/test-files",
+    "commit": "4418c40978bdf9e56bbf612558548d670c590816",
+    "sourcePath": "5/tiny-1.ged",
+    "sha256": "59aa44c95ad8a26be5ded974ec209d1529ee4d0d73ec36eed29b7014096e3a6d",
+    "license": "Unlicense",
+    "origin": "hand-written",
+    "stored": "committed"
+  },
+  {
+    "path": "gedcom7code/5/xref-case.ged",
+    "repository": "gedcom7code/test-files",
+    "commit": "4418c40978bdf9e56bbf612558548d670c590816",
+    "sourcePath": "5/xref-case.ged",
+    "sha256": "a0cea8dcb970d4c08f8bf7cdac7bb3b2d5f1bb5b6a342d5b9d0a453de4f691e1",
+    "license": "Unlicense",
+    "origin": "hand-written",
+    "stored": "committed"
+  },
+  {
+    "path": "gedcom7code/7/age-invalid.ged",
+    "repository": "gedcom7code/test-files",
+    "commit": "4418c40978bdf9e56bbf612558548d670c590816",
+    "sourcePath": "7/age-invalid.ged",
+    "sha256": "a2fcd31d821ca79ed0c02dc0e5ba2e3e15cb863ccd7ed8a8cb6b73917d67dac3",
+    "license": "Unlicense",
+    "origin": "hand-written",
+    "stored": "committed"
+  },
+  {
+    "path": "gedcom7code/7/age-valid.ged",
+    "repository": "gedcom7code/test-files",
+    "commit": "4418c40978bdf9e56bbf612558548d670c590816",
+    "sourcePath": "7/age-valid.ged",
+    "sha256": "c47f0e8b92b31525c362f468fbdb941bf5563911dbfd641b1d4af5dc187e24ac",
+    "license": "Unlicense",
+    "origin": "hand-written",
+    "stored": "committed"
+  },
+  {
+    "path": "gedcom7code/7/atsign.ged",
+    "repository": "gedcom7code/test-files",
+    "commit": "4418c40978bdf9e56bbf612558548d670c590816",
+    "sourcePath": "7/atsign.ged",
+    "sha256": "7132f1d2552c28a3a0d07cbd885f6624fbd073b342005be234a22532c734a25b",
+    "license": "Unlicense",
+    "origin": "hand-written",
+    "stored": "committed"
+  },
+  {
+    "path": "gedcom7code/7/char_ascii_1.ged",
+    "repository": "gedcom7code/test-files",
+    "commit": "4418c40978bdf9e56bbf612558548d670c590816",
+    "sourcePath": "7/char_ascii_1.ged",
+    "sha256": "2a8e653968483c78d163340b1c0a4327e44c00bfc2f40056c28b0c46abba0903",
+    "license": "Unlicense",
+    "origin": "hand-written",
+    "stored": "committed"
+  },
+  {
+    "path": "gedcom7code/7/char_ascii_2.ged",
+    "repository": "gedcom7code/test-files",
+    "commit": "4418c40978bdf9e56bbf612558548d670c590816",
+    "sourcePath": "7/char_ascii_2.ged",
+    "sha256": "2a8e653968483c78d163340b1c0a4327e44c00bfc2f40056c28b0c46abba0903",
+    "license": "Unlicense",
+    "origin": "hand-written",
+    "stored": "committed"
+  },
+  {
+    "path": "gedcom7code/7/char_utf16be-1.ged",
+    "repository": "gedcom7code/test-files",
+    "commit": "4418c40978bdf9e56bbf612558548d670c590816",
+    "sourcePath": "7/char_utf16be-1.ged",
+    "sha256": "d9ed6291b828179f6465ce3dda687fb0d8747a474db70f723214100fb700035f",
+    "license": "Unlicense",
+    "origin": "hand-written",
+    "stored": "committed"
+  },
+  {
+    "path": "gedcom7code/7/char_utf16be-2.ged",
+    "repository": "gedcom7code/test-files",
+    "commit": "4418c40978bdf9e56bbf612558548d670c590816",
+    "sourcePath": "7/char_utf16be-2.ged",
+    "sha256": "a730cf52976af1af25f0799b2c78bf9b3a4fc7e0eb6d43d2ff8bcbeb4aa2368b",
+    "license": "Unlicense",
+    "origin": "hand-written",
+    "stored": "committed"
+  },
+  {
+    "path": "gedcom7code/7/char_utf16le-1.ged",
+    "repository": "gedcom7code/test-files",
+    "commit": "4418c40978bdf9e56bbf612558548d670c590816",
+    "sourcePath": "7/char_utf16le-1.ged",
+    "sha256": "a798bf1aded2dadbc18eea487ec0adffec7f6558f46f1fd67c52e32ca554aace",
+    "license": "Unlicense",
+    "origin": "hand-written",
+    "stored": "committed"
+  },
+  {
+    "path": "gedcom7code/7/char_utf16le-2.ged",
+    "repository": "gedcom7code/test-files",
+    "commit": "4418c40978bdf9e56bbf612558548d670c590816",
+    "sourcePath": "7/char_utf16le-2.ged",
+    "sha256": "32e8a4c002096ccf1a023620fcc46b091d5e03f698ce688de72cd2573269d6e9",
+    "license": "Unlicense",
+    "origin": "hand-written",
+    "stored": "committed"
+  },
+  {
+    "path": "gedcom7code/7/char_utf8-1.ged",
+    "repository": "gedcom7code/test-files",
+    "commit": "4418c40978bdf9e56bbf612558548d670c590816",
+    "sourcePath": "7/char_utf8-1.ged",
+    "sha256": "66178a15f1e6a719d982cee2fc7c1b537943479da58a1877849604f09c7bb0a8",
+    "license": "Unlicense",
+    "origin": "hand-written",
+    "stored": "committed"
+  },
+  {
+    "path": "gedcom7code/7/char_utf8-2.ged",
+    "repository": "gedcom7code/test-files",
+    "commit": "4418c40978bdf9e56bbf612558548d670c590816",
+    "sourcePath": "7/char_utf8-2.ged",
+    "sha256": "7393d253a662953ab6aff9c640437578d135013717a6922c98c84e7cd43dab03",
+    "license": "Unlicense",
+    "origin": "hand-written",
+    "stored": "committed"
+  },
+  {
+    "path": "gedcom7code/7/char_utf8-3.ged",
+    "repository": "gedcom7code/test-files",
+    "commit": "4418c40978bdf9e56bbf612558548d670c590816",
+    "sourcePath": "7/char_utf8-3.ged",
+    "sha256": "72e88c67e84b6493485652c47b37cc423d420c24047dc6578a01c6ecdbdd37b8",
+    "license": "Unlicense",
+    "origin": "hand-written",
+    "stored": "committed"
+  },
+  {
+    "path": "gedcom7code/7/date-all.ged",
+    "repository": "gedcom7code/test-files",
+    "commit": "4418c40978bdf9e56bbf612558548d670c590816",
+    "sourcePath": "7/date-all.ged",
+    "sha256": "00c0c80c311b902cae85b97bceca70e95626905cccb5767e54663a5ffd75c52f",
+    "license": "Unlicense",
+    "origin": "hand-written",
+    "stored": "committed"
+  },
+  {
+    "path": "gedcom7code/7/date-dual-invalid.ged",
+    "repository": "gedcom7code/test-files",
+    "commit": "4418c40978bdf9e56bbf612558548d670c590816",
+    "sourcePath": "7/date-dual-invalid.ged",
+    "sha256": "f0540e99c6dad839dd5257e497d0cbc16caf7c8c0ce4774ce142461f044975cb",
+    "license": "Unlicense",
+    "origin": "hand-written",
+    "stored": "committed"
+  },
+  {
+    "path": "gedcom7code/7/enum-ext.ged",
+    "repository": "gedcom7code/test-files",
+    "commit": "4418c40978bdf9e56bbf612558548d670c590816",
+    "sourcePath": "7/enum-ext.ged",
+    "sha256": "e46a694ad9c126374c6b9fa5c1bd228ae354ecc61a14f7cacaf70e9f38d03b2e",
+    "license": "Unlicense",
+    "origin": "hand-written",
+    "stored": "committed"
+  },
+  {
+    "path": "gedcom7code/7/filename-1.ged",
+    "repository": "gedcom7code/test-files",
+    "commit": "4418c40978bdf9e56bbf612558548d670c590816",
+    "sourcePath": "7/filename-1.ged",
+    "sha256": "2aea4b3284eb3072ec0656c3c10b57f92cb08a1137955b240fefebe75659e4b7",
+    "license": "Unlicense",
+    "origin": "hand-written",
+    "stored": "committed"
+  },
+  {
+    "path": "gedcom7code/7/lang-all.ged",
+    "repository": "gedcom7code/test-files",
+    "commit": "4418c40978bdf9e56bbf612558548d670c590816",
+    "sourcePath": "7/lang-all.ged",
+    "sha256": "5fefbab000782a7574369facb28a859863038e2aa69367496d5795def1778a18",
+    "license": "Unlicense",
+    "origin": "hand-written",
+    "stored": "committed"
+  },
+  {
+    "path": "gedcom7code/7/notes-1.ged",
+    "repository": "gedcom7code/test-files",
+    "commit": "4418c40978bdf9e56bbf612558548d670c590816",
+    "sourcePath": "7/notes-1.ged",
+    "sha256": "1b9113ce387698e9e88d8f034ec0cb35b7fdfa504091d47c1b8e4c05049481ca",
+    "license": "Unlicense",
+    "origin": "hand-written",
+    "stored": "committed"
+  },
+  {
+    "path": "gedcom7code/7/obje-1.ged",
+    "repository": "gedcom7code/test-files",
+    "commit": "4418c40978bdf9e56bbf612558548d670c590816",
+    "sourcePath": "7/obje-1.ged",
+    "sha256": "5bdd44d50cee234d0549ae914718699cbb3e43ce093f1395a5202c0bd85091a8",
+    "license": "Unlicense",
+    "origin": "hand-written",
+    "stored": "committed"
+  },
+  {
+    "path": "gedcom7code/7/obsolete-1.ged",
+    "repository": "gedcom7code/test-files",
+    "commit": "4418c40978bdf9e56bbf612558548d670c590816",
+    "sourcePath": "7/obsolete-1.ged",
+    "sha256": "cfea529a83f01bd48fa3e2f29f1388c3692ea921f72cc70541433241c24c6493",
+    "license": "Unlicense",
+    "origin": "hand-written",
+    "stored": "committed"
+  },
+  {
+    "path": "gedcom7code/7/pedi-1.ged",
+    "repository": "gedcom7code/test-files",
+    "commit": "4418c40978bdf9e56bbf612558548d670c590816",
+    "sourcePath": "7/pedi-1.ged",
+    "sha256": "96bd2dc0f5ef87c5026ff80dced3d0e1233ced90798894bddd1d5a62013a016b",
+    "license": "Unlicense",
+    "origin": "hand-written",
+    "stored": "committed"
+  },
+  {
+    "path": "gedcom7code/7/rela_1.ged",
+    "repository": "gedcom7code/test-files",
+    "commit": "4418c40978bdf9e56bbf612558548d670c590816",
+    "sourcePath": "7/rela_1.ged",
+    "sha256": "537b8d99f2473063585d15c073955475b3459b5ff4566e5d6b134a7d5b3b91b1",
+    "license": "Unlicense",
+    "origin": "hand-written",
+    "stored": "committed"
+  },
+  {
+    "path": "gedcom7code/7/sour-1.ged",
+    "repository": "gedcom7code/test-files",
+    "commit": "4418c40978bdf9e56bbf612558548d670c590816",
+    "sourcePath": "7/sour-1.ged",
+    "sha256": "c555e85d281ffa20d2ed0a51e1be2a995460747e469cd2c22b2be328eae14490",
+    "license": "Unlicense",
+    "origin": "hand-written",
+    "stored": "committed"
+  },
+  {
+    "path": "gedcom7code/7/tiny-1.ged",
+    "repository": "gedcom7code/test-files",
+    "commit": "4418c40978bdf9e56bbf612558548d670c590816",
+    "sourcePath": "7/tiny-1.ged",
+    "sha256": "5cacae0e09e7df567ff2141fa92e4ad7c507de890f049b090e8f1867904ad16d",
+    "license": "Unlicense",
+    "origin": "hand-written",
+    "stored": "committed"
+  },
+  {
+    "path": "gedcom7code/7/xref-case.ged",
+    "repository": "gedcom7code/test-files",
+    "commit": "4418c40978bdf9e56bbf612558548d670c590816",
+    "sourcePath": "7/xref-case.ged",
+    "sha256": "36d9b82d7832b9cbecd71f4ba646cedae43307b098855e00131b813c3fcc1b93",
+    "license": "Unlicense",
+    "origin": "hand-written",
+    "stored": "committed"
+  },
+  {
+    "path": "seed-exports/ancestry-2025-export.ged",
+    "repository": "cacack/gedcom-go",
+    "commit": "4fee8449a673adc6ed7b1b5c100d58b3f044459d",
+    "sourcePath": "testdata/edge-cases/ancestry-2025-export.ged",
+    "sha256": "f7a6fc3e4efdf5bb2a890aba772ced4e3d8d7f444030232ee865181c8dd92e67",
+    "license": "MIT",
+    "origin": "Ancestry",
+    "stored": "committed"
+  },
+  {
+    "path": "seed-exports/familysearch-2025-export.ged",
+    "repository": "cacack/gedcom-go",
+    "commit": "4fee8449a673adc6ed7b1b5c100d58b3f044459d",
+    "sourcePath": "testdata/edge-cases/familysearch-2025-export.ged",
+    "sha256": "adce88378670c9747245b5d36ca93609ec098dc65ff1db2559898aa8c8e3f2ef",
+    "license": "MIT",
+    "origin": "gedcom-go seed file",
+    "stored": "committed"
+  },
+  {
+    "path": "seed-exports/gramps-2025-export.ged",
+    "repository": "cacack/gedcom-go",
+    "commit": "4fee8449a673adc6ed7b1b5c100d58b3f044459d",
+    "sourcePath": "testdata/edge-cases/gramps-2025-export.ged",
+    "sha256": "b4d082010b3421bf9438092b9b450ba788930387741df40247f804015efe334c",
+    "license": "MIT",
+    "origin": "Gramps",
+    "stored": "committed"
+  },
+  {
+    "path": "seed-exports/rootsmagic-2026-export.ged",
+    "repository": "cacack/gedcom-go",
+    "commit": "4fee8449a673adc6ed7b1b5c100d58b3f044459d",
+    "sourcePath": "testdata/edge-cases/rootsmagic-2026-export.ged",
+    "sha256": "10c930e83f530ce03cda279c4b287c53d80f0d9039901d87b0949d5f0a1b82cb",
+    "license": "MIT",
+    "origin": "RootsMagic",
+    "stored": "committed"
+  },
+  {
+    "path": "anonymised/ancestry-5.5.1-utf8.ged",
+    "repository": "rodoslovje/ged-merge",
+    "commit": "78425cfb15c9ce859d59bff7619bfbe03add32e9",
+    "sourcePath": "src/__fixtures__/corpus/ancestry-5.5.1-utf8.ged",
+    "sha256": "f38cf0b2e4d903044fae607743912b813864410329f657330595a6f711672cb8",
+    "license": "MIT",
+    "origin": "Ancestry",
+    "stored": "downloaded"
+  },
+  {
+    "path": "anonymised/brotherskeeper-5.5-w1250.ged",
+    "repository": "rodoslovje/ged-merge",
+    "commit": "78425cfb15c9ce859d59bff7619bfbe03add32e9",
+    "sourcePath": "src/__fixtures__/corpus/brotherskeeper-5.5-w1250.ged",
+    "sha256": "29cdbc86b3c19eef763cc3638f1ab89981824731dd8f0d026ccdaca76e70aec7",
+    "license": "MIT",
+    "origin": "Brother's Keeper",
+    "stored": "downloaded"
+  },
+  {
+    "path": "anonymised/brotherskeeper-5.5.1-w1250.ged",
+    "repository": "rodoslovje/ged-merge",
+    "commit": "78425cfb15c9ce859d59bff7619bfbe03add32e9",
+    "sourcePath": "src/__fixtures__/corpus/brotherskeeper-5.5.1-w1250.ged",
+    "sha256": "df9c433f8cd61a4be8b4f3a5077808f7170ce7953bd43a3bfd607bf6ac5e5882",
+    "license": "MIT",
+    "origin": "Brother's Keeper",
+    "stored": "downloaded"
+  },
+  {
+    "path": "anonymised/brotherskeeper-ansel-w1250.ged",
+    "repository": "rodoslovje/ged-merge",
+    "commit": "78425cfb15c9ce859d59bff7619bfbe03add32e9",
+    "sourcePath": "src/__fixtures__/corpus/brotherskeeper-ansel-w1250.ged",
+    "sha256": "412ccd2c7fd645fac1eda3b47afa1be79db560ef29cdb4773d63f27307025649",
+    "license": "MIT",
+    "origin": "Brother's Keeper",
+    "stored": "downloaded"
+  },
+  {
+    "path": "anonymised/familyhistorian-5.5.1-utf8.ged",
+    "repository": "rodoslovje/ged-merge",
+    "commit": "78425cfb15c9ce859d59bff7619bfbe03add32e9",
+    "sourcePath": "src/__fixtures__/corpus/familyhistorian-5.5.1-utf8.ged",
+    "sha256": "529e1717dc79754106cf7ef4e5f2e2a12df5d93d6322af29ea11ce7c494299f2",
+    "license": "MIT",
+    "origin": "Family Historian",
+    "stored": "downloaded"
+  },
+  {
+    "path": "anonymised/familyhistorian-5.5.1-w1250.ged",
+    "repository": "rodoslovje/ged-merge",
+    "commit": "78425cfb15c9ce859d59bff7619bfbe03add32e9",
+    "sourcePath": "src/__fixtures__/corpus/familyhistorian-5.5.1-w1250.ged",
+    "sha256": "8e320ce7917fa23ffd51296d5712c14580cba1ee7f423b329ca204d9b7a9315f",
+    "license": "MIT",
+    "origin": "Family Historian",
+    "stored": "downloaded"
+  },
+  {
+    "path": "anonymised/geneanet-5.5.1-utf8.ged",
+    "repository": "rodoslovje/ged-merge",
+    "commit": "78425cfb15c9ce859d59bff7619bfbe03add32e9",
+    "sourcePath": "src/__fixtures__/corpus/geneanet-5.5.1-utf8.ged",
+    "sha256": "960d96985dd1a39ee6eaa2844f82779271cd25fbcecab9fefd2e80c677038859",
+    "license": "MIT",
+    "origin": "Geneanet",
+    "stored": "downloaded"
+  },
+  {
+    "path": "anonymised/geneanet-5.5.1-w1250.ged",
+    "repository": "rodoslovje/ged-merge",
+    "commit": "78425cfb15c9ce859d59bff7619bfbe03add32e9",
+    "sourcePath": "src/__fixtures__/corpus/geneanet-5.5.1-w1250.ged",
+    "sha256": "43b10a53a1fd0ad2bb2cba4af92991178e16e245c95fb486fa68269c1d894c0e",
+    "license": "MIT",
+    "origin": "Geneanet",
+    "stored": "downloaded"
+  },
+  {
+    "path": "anonymised/gramps-5.5.1-utf8.ged",
+    "repository": "rodoslovje/ged-merge",
+    "commit": "78425cfb15c9ce859d59bff7619bfbe03add32e9",
+    "sourcePath": "src/__fixtures__/corpus/gramps-5.5.1-utf8.ged",
+    "sha256": "7e9612dda78d44ea81c96c091b2dd93359199081bc1c51b3e3e3b33313955c2b",
+    "license": "MIT",
+    "origin": "Gramps",
+    "stored": "downloaded"
+  },
+  {
+    "path": "anonymised/myheritage-5.5.1-utf8.ged",
+    "repository": "rodoslovje/ged-merge",
+    "commit": "78425cfb15c9ce859d59bff7619bfbe03add32e9",
+    "sourcePath": "src/__fixtures__/corpus/myheritage-5.5.1-utf8.ged",
+    "sha256": "3b2342d886060d92c929ecad33c5fe88abce4ca529d973d38c09b0db7e0c5e37",
+    "license": "MIT",
+    "origin": "MyHeritage",
+    "stored": "downloaded"
+  },
+  {
+    "path": "anonymised/reunion-5.5.1-utf8.ged",
+    "repository": "rodoslovje/ged-merge",
+    "commit": "78425cfb15c9ce859d59bff7619bfbe03add32e9",
+    "sourcePath": "src/__fixtures__/corpus/reunion-5.5.1-utf8.ged",
+    "sha256": "5a108231a23c49380041b9559a1916d16754c0b86caf704359335658cae814a5",
+    "license": "MIT",
+    "origin": "Reunion",
+    "stored": "downloaded"
+  },
+  {
+    "path": "anonymised/rootsmagic-5.5.1-utf8.ged",
+    "repository": "rodoslovje/ged-merge",
+    "commit": "78425cfb15c9ce859d59bff7619bfbe03add32e9",
+    "sourcePath": "src/__fixtures__/corpus/rootsmagic-5.5.1-utf8.ged",
+    "sha256": "09e14f24817e0be590fcfcc588f3a324f721abbf86ee2d34866e0f4ecadd0ead",
+    "license": "MIT",
+    "origin": "RootsMagic",
+    "stored": "downloaded"
+  },
+  {
+    "path": "anonymised/synium-7.0-utf8.ged",
+    "repository": "rodoslovje/ged-merge",
+    "commit": "78425cfb15c9ce859d59bff7619bfbe03add32e9",
+    "sourcePath": "src/__fixtures__/corpus/synium-7.0-utf8.ged",
+    "sha256": "0d310091ffc4505590fa10ac976f46b312d948f361ed6008dbed25f623135f56",
+    "license": "MIT",
+    "origin": "Synium Family Tree",
+    "stored": "downloaded"
+  },
+  {
+    "path": "anonymised/unknown-5.5.1-utf8.ged",
+    "repository": "rodoslovje/ged-merge",
+    "commit": "78425cfb15c9ce859d59bff7619bfbe03add32e9",
+    "sourcePath": "src/__fixtures__/corpus/unknown-5.5.1-utf8.ged",
+    "sha256": "f394b1456077c3edd5e5349c6a6da86c294270fa4b8b7e1e3dcb8859bdb71c7a",
+    "license": "MIT",
+    "origin": "unknown",
+    "stored": "downloaded"
+  },
+  {
+    "path": "anonymised/webtrees-5.5.1-utf8.ged",
+    "repository": "rodoslovje/ged-merge",
+    "commit": "78425cfb15c9ce859d59bff7619bfbe03add32e9",
+    "sourcePath": "src/__fixtures__/corpus/webtrees-5.5.1-utf8.ged",
+    "sha256": "dfb1b4ed43a0cb01700dfc4921f711c33c6de40a173721095179c27618945e98",
+    "license": "MIT",
+    "origin": "webtrees",
+    "stored": "downloaded"
+  },
+  {
+    "path": "familysearch70/age.ged",
+    "repository": "FamilySearch/GEDCOM.io",
+    "commit": "831cc0da859d6dcabd2c876fc411fe8f765b4e54",
+    "sourcePath": "testfiles/gedcom70/age.ged",
+    "sha256": "6e05b6978ecd958e3547910928b88300c7acce7bd438c5f4801a026685daf777",
+    "license": "none stated",
+    "origin": "hand-written",
+    "stored": "downloaded"
+  },
+  {
+    "path": "familysearch70/date.ged",
+    "repository": "FamilySearch/GEDCOM.io",
+    "commit": "831cc0da859d6dcabd2c876fc411fe8f765b4e54",
+    "sourcePath": "testfiles/gedcom70/date.ged",
+    "sha256": "9da631efc18cedb32c08bf15f81f22183520e9fb9388d58263f8179d61232274",
+    "license": "none stated",
+    "origin": "hand-written",
+    "stored": "downloaded"
+  },
+  {
+    "path": "familysearch70/escapes.ged",
+    "repository": "FamilySearch/GEDCOM.io",
+    "commit": "831cc0da859d6dcabd2c876fc411fe8f765b4e54",
+    "sourcePath": "testfiles/gedcom70/escapes.ged",
+    "sha256": "f01b48ad6ee8b90586dd641b85773cb9d6ea5e260ddfb8f77cf5050e6334fe36",
+    "license": "none stated",
+    "origin": "hand-written",
+    "stored": "downloaded"
+  },
+  {
+    "path": "familysearch70/extension-record.ged",
+    "repository": "FamilySearch/GEDCOM.io",
+    "commit": "831cc0da859d6dcabd2c876fc411fe8f765b4e54",
+    "sourcePath": "testfiles/gedcom70/extension-record.ged",
+    "sha256": "10fa20739535688fe7deab54ed8cf8b10683411c6a4b1ed3d0b15916acd4481d",
+    "license": "none stated",
+    "origin": "hand-written",
+    "stored": "downloaded"
+  },
+  {
+    "path": "familysearch70/extensions.ged",
+    "repository": "FamilySearch/GEDCOM.io",
+    "commit": "831cc0da859d6dcabd2c876fc411fe8f765b4e54",
+    "sourcePath": "testfiles/gedcom70/extensions.ged",
+    "sha256": "1a3ae5f2602f8cd72efae01af496fca6fc2e471ecae542f6254b666b32178482",
+    "license": "none stated",
+    "origin": "hand-written",
+    "stored": "downloaded"
+  },
+  {
+    "path": "familysearch70/filename-1.ged",
+    "repository": "FamilySearch/GEDCOM.io",
+    "commit": "831cc0da859d6dcabd2c876fc411fe8f765b4e54",
+    "sourcePath": "testfiles/gedcom70/filename-1.ged",
+    "sha256": "33c5f090a63b1b6da409afb4ea435e50b9daca2f83ddbf05574c1d208192b7d2",
+    "license": "none stated",
+    "origin": "hand-written",
+    "stored": "downloaded"
+  },
+  {
+    "path": "familysearch70/lang.ged",
+    "repository": "FamilySearch/GEDCOM.io",
+    "commit": "831cc0da859d6dcabd2c876fc411fe8f765b4e54",
+    "sourcePath": "testfiles/gedcom70/lang.ged",
+    "sha256": "5e5e27adae90ba146fb4f976b9bbdf44de9a876bab89bd46f81549cb3c393768",
+    "license": "none stated",
+    "origin": "hand-written",
+    "stored": "downloaded"
+  },
+  {
+    "path": "familysearch70/long-url.ged",
+    "repository": "FamilySearch/GEDCOM.io",
+    "commit": "831cc0da859d6dcabd2c876fc411fe8f765b4e54",
+    "sourcePath": "testfiles/gedcom70/long-url.ged",
+    "sha256": "91cb27e7bc154d248d761f544cb8da19a75256e9cce4c0b06b70cff4cac6eed0",
+    "license": "none stated",
+    "origin": "hand-written",
+    "stored": "downloaded"
+  },
+  {
+    "path": "familysearch70/maximal70-lds.ged",
+    "repository": "FamilySearch/GEDCOM.io",
+    "commit": "831cc0da859d6dcabd2c876fc411fe8f765b4e54",
+    "sourcePath": "testfiles/gedcom70/maximal70-lds.ged",
+    "sha256": "240f3b3d7aa040755fe951980d54c2dd3de7d9eb245dec6718cf7c25b6e8f7d3",
+    "license": "none stated",
+    "origin": "hand-written",
+    "stored": "downloaded"
+  },
+  {
+    "path": "familysearch70/maximal70-memories1.ged",
+    "repository": "FamilySearch/GEDCOM.io",
+    "commit": "831cc0da859d6dcabd2c876fc411fe8f765b4e54",
+    "sourcePath": "testfiles/gedcom70/maximal70-memories1.ged",
+    "sha256": "644732ef0f62c106ab844870b2f4cbb56f6603770b86cf8723cf47faed405c27",
+    "license": "none stated",
+    "origin": "hand-written",
+    "stored": "downloaded"
+  },
+  {
+    "path": "familysearch70/maximal70-memories2.ged",
+    "repository": "FamilySearch/GEDCOM.io",
+    "commit": "831cc0da859d6dcabd2c876fc411fe8f765b4e54",
+    "sourcePath": "testfiles/gedcom70/maximal70-memories2.ged",
+    "sha256": "99f33a277ef9bfd08b09930ec28dfd386939fdf4cc48a7efe4974407fc46eca0",
+    "license": "none stated",
+    "origin": "hand-written",
+    "stored": "downloaded"
+  },
+  {
+    "path": "familysearch70/maximal70-tree1.ged",
+    "repository": "FamilySearch/GEDCOM.io",
+    "commit": "831cc0da859d6dcabd2c876fc411fe8f765b4e54",
+    "sourcePath": "testfiles/gedcom70/maximal70-tree1.ged",
+    "sha256": "94be2a7640c19f57b1d5fc4d06aa8e18c534a83f7f9eb6ed0d187965dc0a7b66",
+    "license": "none stated",
+    "origin": "hand-written",
+    "stored": "downloaded"
+  },
+  {
+    "path": "familysearch70/maximal70-tree2.ged",
+    "repository": "FamilySearch/GEDCOM.io",
+    "commit": "831cc0da859d6dcabd2c876fc411fe8f765b4e54",
+    "sourcePath": "testfiles/gedcom70/maximal70-tree2.ged",
+    "sha256": "e825230514e542efe2800a66909409e317e0ed1b52eecdff1cc4c03293b2612a",
+    "license": "none stated",
+    "origin": "hand-written",
+    "stored": "downloaded"
+  },
+  {
+    "path": "familysearch70/maximal70.gdz",
+    "repository": "FamilySearch/GEDCOM.io",
+    "commit": "831cc0da859d6dcabd2c876fc411fe8f765b4e54",
+    "sourcePath": "testfiles/gedcom70/maximal70.gdz",
+    "sha256": "154cf482ff724872091bc6cc19cc9ebb57540a3562b257ee1350eac2f558056e",
+    "license": "none stated",
+    "origin": "hand-written",
+    "stored": "downloaded"
+  },
+  {
+    "path": "familysearch70/maximal70.ged",
+    "repository": "FamilySearch/GEDCOM.io",
+    "commit": "831cc0da859d6dcabd2c876fc411fe8f765b4e54",
+    "sourcePath": "testfiles/gedcom70/maximal70.ged",
+    "sha256": "13348ce3a66d0968d77f05957f9163bc6eee75d08bd4204125ae0b3c5568cdc8",
+    "license": "none stated",
+    "origin": "hand-written",
+    "stored": "downloaded"
+  },
+  {
+    "path": "familysearch70/minimal70.gdz",
+    "repository": "FamilySearch/GEDCOM.io",
+    "commit": "831cc0da859d6dcabd2c876fc411fe8f765b4e54",
+    "sourcePath": "testfiles/gedcom70/minimal70.gdz",
+    "sha256": "09924a0e0bfd426dc80fa6618836772960b2b914174bbb3894f60d09768b412b",
+    "license": "none stated",
+    "origin": "hand-written",
+    "stored": "downloaded"
+  },
+  {
+    "path": "familysearch70/minimal70.ged",
+    "repository": "FamilySearch/GEDCOM.io",
+    "commit": "831cc0da859d6dcabd2c876fc411fe8f765b4e54",
+    "sourcePath": "testfiles/gedcom70/minimal70.ged",
+    "sha256": "c29a542c38668265a2424d962e2f159641252125607c2f9c06ff90b9d99c69f1",
+    "license": "none stated",
+    "origin": "hand-written",
+    "stored": "downloaded"
+  },
+  {
+    "path": "familysearch70/notes-1.ged",
+    "repository": "FamilySearch/GEDCOM.io",
+    "commit": "831cc0da859d6dcabd2c876fc411fe8f765b4e54",
+    "sourcePath": "testfiles/gedcom70/notes-1.ged",
+    "sha256": "1b9113ce387698e9e88d8f034ec0cb35b7fdfa504091d47c1b8e4c05049481ca",
+    "license": "none stated",
+    "origin": "hand-written",
+    "stored": "downloaded"
+  },
+  {
+    "path": "familysearch70/obje-1.ged",
+    "repository": "FamilySearch/GEDCOM.io",
+    "commit": "831cc0da859d6dcabd2c876fc411fe8f765b4e54",
+    "sourcePath": "testfiles/gedcom70/obje-1.ged",
+    "sha256": "8765570338300e760264d28778a2b25ed2d41932f5646aeb31ca7ef119ec8854",
+    "license": "none stated",
+    "origin": "hand-written",
+    "stored": "downloaded"
+  },
+  {
+    "path": "familysearch70/remarriage1.ged",
+    "repository": "FamilySearch/GEDCOM.io",
+    "commit": "831cc0da859d6dcabd2c876fc411fe8f765b4e54",
+    "sourcePath": "testfiles/gedcom70/remarriage1.ged",
+    "sha256": "bdee4ef611e5999530bdb9a335bcaa6b676548d56b635432e25a3e3412c98018",
+    "license": "none stated",
+    "origin": "hand-written",
+    "stored": "downloaded"
+  },
+  {
+    "path": "familysearch70/remarriage2.ged",
+    "repository": "FamilySearch/GEDCOM.io",
+    "commit": "831cc0da859d6dcabd2c876fc411fe8f765b4e54",
+    "sourcePath": "testfiles/gedcom70/remarriage2.ged",
+    "sha256": "68500c3d3debeaf8c56adc4250bbdf5d135658751febd34ba5666cac62f7f32e",
+    "license": "none stated",
+    "origin": "hand-written",
+    "stored": "downloaded"
+  },
+  {
+    "path": "familysearch70/same-sex-marriage.ged",
+    "repository": "FamilySearch/GEDCOM.io",
+    "commit": "831cc0da859d6dcabd2c876fc411fe8f765b4e54",
+    "sourcePath": "testfiles/gedcom70/same-sex-marriage.ged",
+    "sha256": "d3ef711e2ee0f47ebf0fa8ff52977f9f3063034a124dc32a9fdd293d16e26281",
+    "license": "none stated",
+    "origin": "hand-written",
+    "stored": "downloaded"
+  },
+  {
+    "path": "familysearch70/voidptr.ged",
+    "repository": "FamilySearch/GEDCOM.io",
+    "commit": "831cc0da859d6dcabd2c876fc411fe8f765b4e54",
+    "sourcePath": "testfiles/gedcom70/voidptr.ged",
+    "sha256": "ca8f022dcb87d3ddec53b4fb8d6aa7603e5227a20178db6329e062aee9df39f8",
+    "license": "none stated",
+    "origin": "hand-written",
+    "stored": "downloaded"
+  },
+  {
+    "path": "familysearch70/warnings70.ged",
+    "repository": "FamilySearch/GEDCOM.io",
+    "commit": "831cc0da859d6dcabd2c876fc411fe8f765b4e54",
+    "sourcePath": "testfiles/gedcom70/warnings70.ged",
+    "sha256": "b8c3a088ee9cb6e4a83c76245019286ee41da1bf0533219c869cc080fc1e8c7a",
+    "license": "none stated",
+    "origin": "hand-written",
+    "stored": "downloaded"
+  },
+  {
+    "path": "familysearch70/xref.ged",
+    "repository": "FamilySearch/GEDCOM.io",
+    "commit": "831cc0da859d6dcabd2c876fc411fe8f765b4e54",
+    "sourcePath": "testfiles/gedcom70/xref.ged",
+    "sha256": "c194630901c65e13724b47ecd0f11818ac6d4b089757c916506caa08ab8c0870",
+    "license": "none stated",
+    "origin": "hand-written",
+    "stored": "downloaded"
+  },
+  {
+    "path": "gramps/exp_sample_ged.ged",
+    "repository": "gramps-project/gramps",
+    "commit": "9374be0bc379fd490cd237f640665a090afba7c2",
+    "sourcePath": "data/tests/exp_sample_ged.ged",
+    "sha256": "1784236ec067d73370ec6252f9a435abeef36e5021eb75e85550c919a44c6bbb",
+    "license": "GPL-2.0",
+    "origin": "Gramps",
+    "stored": "downloaded"
+  },
+  {
+    "path": "gramps/imp_ANSEL_CR.ged",
+    "repository": "gramps-project/gramps",
+    "commit": "9374be0bc379fd490cd237f640665a090afba7c2",
+    "sourcePath": "data/tests/imp_ANSEL_CR.ged",
+    "sha256": "87b1b78dd59de9b396dc2e33e03212e71035b9df6f7a410c2df5ef60c3a8686f",
+    "license": "GPL-2.0",
+    "origin": "hand-written",
+    "stored": "downloaded"
+  },
+  {
+    "path": "gramps/imp_ANSEL_CRLF.ged",
+    "repository": "gramps-project/gramps",
+    "commit": "9374be0bc379fd490cd237f640665a090afba7c2",
+    "sourcePath": "data/tests/imp_ANSEL_CRLF.ged",
+    "sha256": "68872c31d9608ec97d65fe7583a3505a72aebe252751f49ab25918e2b6256c06",
+    "license": "GPL-2.0",
+    "origin": "hand-written",
+    "stored": "downloaded"
+  },
+  {
+    "path": "gramps/imp_ANSEL_LF.ged",
+    "repository": "gramps-project/gramps",
+    "commit": "9374be0bc379fd490cd237f640665a090afba7c2",
+    "sourcePath": "data/tests/imp_ANSEL_LF.ged",
+    "sha256": "c33f5957c7e20010c09d271767d5a79e840eee0c43f5663336b08dac1b29328f",
+    "license": "GPL-2.0",
+    "origin": "hand-written",
+    "stored": "downloaded"
+  },
+  {
+    "path": "gramps/imp_CustTags.ged",
+    "repository": "gramps-project/gramps",
+    "commit": "9374be0bc379fd490cd237f640665a090afba7c2",
+    "sourcePath": "data/tests/imp_CustTags.ged",
+    "sha256": "5a0d7bfe6127a6e8b05fb805a096d588dab549b15ba3e354cd2b99f277b348e1",
+    "license": "GPL-2.0",
+    "origin": "Family Tree Maker",
+    "stored": "downloaded"
+  },
+  {
+    "path": "gramps/imp_FTM_16dec2015a-mod1.ged",
+    "repository": "gramps-project/gramps",
+    "commit": "9374be0bc379fd490cd237f640665a090afba7c2",
+    "sourcePath": "data/tests/imp_FTM_16dec2015a-mod1.ged",
+    "sha256": "f319a2cfd4b419746bf8427075224d5efced5971da748c2e19df5a6cb251dff2",
+    "license": "GPL-2.0",
+    "origin": "Family Tree Maker",
+    "stored": "downloaded"
+  },
+  {
+    "path": "gramps/imp_FTM_LINK.ged",
+    "repository": "gramps-project/gramps",
+    "commit": "9374be0bc379fd490cd237f640665a090afba7c2",
+    "sourcePath": "data/tests/imp_FTM_LINK.ged",
+    "sha256": "9c0e1641881366d29834bb911a1239823cef98c1e032af87b8541b578ed15416",
+    "license": "GPL-2.0",
+    "origin": "Family Tree Maker",
+    "stored": "downloaded"
+  },
+  {
+    "path": "gramps/imp_FTM_OCCU_bug.ged",
+    "repository": "gramps-project/gramps",
+    "commit": "9374be0bc379fd490cd237f640665a090afba7c2",
+    "sourcePath": "data/tests/imp_FTM_OCCU_bug.ged",
+    "sha256": "23e1f335993f2eb3d8ba84aa386f1d7872fb221128a13d4d9281c06c421d47f1",
+    "license": "GPL-2.0",
+    "origin": "Family Tree Maker",
+    "stored": "downloaded"
+  },
+  {
+    "path": "gramps/imp_FTM_PHOTO.ged",
+    "repository": "gramps-project/gramps",
+    "commit": "9374be0bc379fd490cd237f640665a090afba7c2",
+    "sourcePath": "data/tests/imp_FTM_PHOTO.ged",
+    "sha256": "455ac2600d76562813e895723d08011ab93d119933e8f213265257151f04b345",
+    "license": "GPL-2.0",
+    "origin": "Family Tree Maker",
+    "stored": "downloaded"
+  },
+  {
+    "path": "gramps/imp_Latin_1_CR.ged",
+    "repository": "gramps-project/gramps",
+    "commit": "9374be0bc379fd490cd237f640665a090afba7c2",
+    "sourcePath": "data/tests/imp_Latin_1_CR.ged",
+    "sha256": "99be845cf9107251e83a02e79b1e4c9fae82d4ae01d639ea6da9b546cf75bd99",
+    "license": "GPL-2.0",
+    "origin": "Notepad++",
+    "stored": "downloaded"
+  },
+  {
+    "path": "gramps/imp_Latin_1_CRLF.ged",
+    "repository": "gramps-project/gramps",
+    "commit": "9374be0bc379fd490cd237f640665a090afba7c2",
+    "sourcePath": "data/tests/imp_Latin_1_CRLF.ged",
+    "sha256": "47abb8464d27d08e6dbca9f552d6115d2d3319ef8400daa2970a9d3358279347",
+    "license": "GPL-2.0",
+    "origin": "Notepad++",
+    "stored": "downloaded"
+  },
+  {
+    "path": "gramps/imp_Latin_1_LF.ged",
+    "repository": "gramps-project/gramps",
+    "commit": "9374be0bc379fd490cd237f640665a090afba7c2",
+    "sourcePath": "data/tests/imp_Latin_1_LF.ged",
+    "sha256": "b64c60533bb96fe4e6b5f480a9b2842b94e2042e6393e940e0d0a98906e7d0e8",
+    "license": "GPL-2.0",
+    "origin": "Notepad++",
+    "stored": "downloaded"
+  },
+  {
+    "path": "gramps/imp_MediaTest.ged",
+    "repository": "gramps-project/gramps",
+    "commit": "9374be0bc379fd490cd237f640665a090afba7c2",
+    "sourcePath": "data/tests/imp_MediaTest.ged",
+    "sha256": "9ae0973aff804cda67fafe9003186dfaefc2b594f32407c787103b111b6309a6",
+    "license": "GPL-2.0",
+    "origin": "hand-written",
+    "stored": "downloaded"
+  },
+  {
+    "path": "gramps/imp_MixInlineXrefNote.ged",
+    "repository": "gramps-project/gramps",
+    "commit": "9374be0bc379fd490cd237f640665a090afba7c2",
+    "sourcePath": "data/tests/imp_MixInlineXrefNote.ged",
+    "sha256": "df3d35322e98baddd627e89066252328b97f76de88d9dc4ea4cab518b7724e91",
+    "license": "GPL-2.0",
+    "origin": "RootsMagic",
+    "stored": "downloaded"
+  },
+  {
+    "path": "gramps/imp_Paris.ged",
+    "repository": "gramps-project/gramps",
+    "commit": "9374be0bc379fd490cd237f640665a090afba7c2",
+    "sourcePath": "data/tests/imp_Paris.ged",
+    "sha256": "22913cec01d66b3bab944d6d7f40a3f6b7e120c3c365b7b99f0db76b24822d95",
+    "license": "GPL-2.0",
+    "origin": "Heredis",
+    "stored": "downloaded"
+  },
+  {
+    "path": "gramps/imp_PhonFax_dfs.ged",
+    "repository": "gramps-project/gramps",
+    "commit": "9374be0bc379fd490cd237f640665a090afba7c2",
+    "sourcePath": "data/tests/imp_PhonFax_dfs.ged",
+    "sha256": "acf57e28add16a37e280af91a6831a55f5f93cb0943d2e696e17162b77c2f508",
+    "license": "GPL-2.0",
+    "origin": "hand-written",
+    "stored": "downloaded"
+  },
+  {
+    "path": "gramps/imp_UTF_16_BE_BOM_CR.ged",
+    "repository": "gramps-project/gramps",
+    "commit": "9374be0bc379fd490cd237f640665a090afba7c2",
+    "sourcePath": "data/tests/imp_UTF_16_BE_BOM_CR.ged",
+    "sha256": "2c4879665b82bae5603df8ef964669a496a35bf4a5dd8d0cea0617bd16a8e5f5",
+    "license": "GPL-2.0",
+    "origin": "hand-written",
+    "stored": "downloaded"
+  },
+  {
+    "path": "gramps/imp_UTF_16_BE_BOM_CRLF.ged",
+    "repository": "gramps-project/gramps",
+    "commit": "9374be0bc379fd490cd237f640665a090afba7c2",
+    "sourcePath": "data/tests/imp_UTF_16_BE_BOM_CRLF.ged",
+    "sha256": "5e052a563c7b0ea6da56b0d54c6c25e74c1dc275e7b0f307c1a78a5d3bca1417",
+    "license": "GPL-2.0",
+    "origin": "hand-written",
+    "stored": "downloaded"
+  },
+  {
+    "path": "gramps/imp_UTF_16_BE_BOM_LF.ged",
+    "repository": "gramps-project/gramps",
+    "commit": "9374be0bc379fd490cd237f640665a090afba7c2",
+    "sourcePath": "data/tests/imp_UTF_16_BE_BOM_LF.ged",
+    "sha256": "9efdf9d498a311dbf69065b86a89d5f905c2e26cea1bf156bed93fd95a7c86d5",
+    "license": "GPL-2.0",
+    "origin": "hand-written",
+    "stored": "downloaded"
+  },
+  {
+    "path": "gramps/imp_UTF_16_LE_BOM_CR.ged",
+    "repository": "gramps-project/gramps",
+    "commit": "9374be0bc379fd490cd237f640665a090afba7c2",
+    "sourcePath": "data/tests/imp_UTF_16_LE_BOM_CR.ged",
+    "sha256": "831749712d3ab0c062274726630b66011091aeec0b87485d204690b6211d5e8b",
+    "license": "GPL-2.0",
+    "origin": "hand-written",
+    "stored": "downloaded"
+  },
+  {
+    "path": "gramps/imp_UTF_16_LE_BOM_CRLF.ged",
+    "repository": "gramps-project/gramps",
+    "commit": "9374be0bc379fd490cd237f640665a090afba7c2",
+    "sourcePath": "data/tests/imp_UTF_16_LE_BOM_CRLF.ged",
+    "sha256": "a5499ee5d8c274c71f8091705e5ae3197ab814c5442d02cb9b35a51399f084b7",
+    "license": "GPL-2.0",
+    "origin": "hand-written",
+    "stored": "downloaded"
+  },
+  {
+    "path": "gramps/imp_UTF_16_LE_BOM_LF.ged",
+    "repository": "gramps-project/gramps",
+    "commit": "9374be0bc379fd490cd237f640665a090afba7c2",
+    "sourcePath": "data/tests/imp_UTF_16_LE_BOM_LF.ged",
+    "sha256": "351160631ffbbb382a3fe27c22ffc4c1295323da6009b8502c3ad1ae5f065ef1",
+    "license": "GPL-2.0",
+    "origin": "hand-written",
+    "stored": "downloaded"
+  },
+  {
+    "path": "gramps/imp_UTF_8_BOM_CR.ged",
+    "repository": "gramps-project/gramps",
+    "commit": "9374be0bc379fd490cd237f640665a090afba7c2",
+    "sourcePath": "data/tests/imp_UTF_8_BOM_CR.ged",
+    "sha256": "6636724096cd830154074a0a923ce9421adfc9a87fb6b7a7551dc5a1e6fd1c21",
+    "license": "GPL-2.0",
+    "origin": "hand-written",
+    "stored": "downloaded"
+  },
+  {
+    "path": "gramps/imp_UTF_8_BOM_CRLF.ged",
+    "repository": "gramps-project/gramps",
+    "commit": "9374be0bc379fd490cd237f640665a090afba7c2",
+    "sourcePath": "data/tests/imp_UTF_8_BOM_CRLF.ged",
+    "sha256": "01665b93c264fc6bf0b95ed89d4945d436c2e3768704004d633d64f0a7dd9da2",
+    "license": "GPL-2.0",
+    "origin": "hand-written",
+    "stored": "downloaded"
+  },
+  {
+    "path": "gramps/imp_UTF_8_BOM_LF.ged",
+    "repository": "gramps-project/gramps",
+    "commit": "9374be0bc379fd490cd237f640665a090afba7c2",
+    "sourcePath": "data/tests/imp_UTF_8_BOM_LF.ged",
+    "sha256": "fa877765f1e4298da3e1f990191fb3be926850c7ae6b6f9c5b2fc0bff225e750",
+    "license": "GPL-2.0",
+    "origin": "hand-written",
+    "stored": "downloaded"
+  },
+  {
+    "path": "gramps/imp_UTF_8_NOBOM_CR.ged",
+    "repository": "gramps-project/gramps",
+    "commit": "9374be0bc379fd490cd237f640665a090afba7c2",
+    "sourcePath": "data/tests/imp_UTF_8_NOBOM_CR.ged",
+    "sha256": "5b3949905663d9152a8d823c94079175ff893f1c3af45e84a51d525dd9598ea0",
+    "license": "GPL-2.0",
+    "origin": "hand-written",
+    "stored": "downloaded"
+  },
+  {
+    "path": "gramps/imp_UTF_8_NOBOM_CRLF.ged",
+    "repository": "gramps-project/gramps",
+    "commit": "9374be0bc379fd490cd237f640665a090afba7c2",
+    "sourcePath": "data/tests/imp_UTF_8_NOBOM_CRLF.ged",
+    "sha256": "e446354acbfe1a4539c088317e0d609b1c79dbb7d14c457072edb87895140579",
+    "license": "GPL-2.0",
+    "origin": "hand-written",
+    "stored": "downloaded"
+  },
+  {
+    "path": "gramps/imp_UTF_8_NOBOM_LF.ged",
+    "repository": "gramps-project/gramps",
+    "commit": "9374be0bc379fd490cd237f640665a090afba7c2",
+    "sourcePath": "data/tests/imp_UTF_8_NOBOM_LF.ged",
+    "sha256": "0705aa259a479386d0dab0bf7ab1f8d9ab222f74756d6b3ba7c7f0c639a0da1b",
+    "license": "GPL-2.0",
+    "origin": "hand-written",
+    "stored": "downloaded"
+  },
+  {
+    "path": "gramps/imp_bug_8322_test.ged",
+    "repository": "gramps-project/gramps",
+    "commit": "9374be0bc379fd490cd237f640665a090afba7c2",
+    "sourcePath": "data/tests/imp_bug_8322_test.ged",
+    "sha256": "2dac9fe39fbcb937ad2c21c559533d94bb058c10911fed9cee7683df61c5590a",
+    "license": "GPL-2.0",
+    "origin": "RootsMagic",
+    "stored": "downloaded"
+  },
+  {
+    "path": "gramps/imp_cp1252_CR.ged",
+    "repository": "gramps-project/gramps",
+    "commit": "9374be0bc379fd490cd237f640665a090afba7c2",
+    "sourcePath": "data/tests/imp_cp1252_CR.ged",
+    "sha256": "8c892d70af593540b02a79cba85aad00953b872aab894c00c2e422af235d67d5",
+    "license": "GPL-2.0",
+    "origin": "LifeLines",
+    "stored": "downloaded"
+  },
+  {
+    "path": "gramps/imp_cp1252_CRLF.ged",
+    "repository": "gramps-project/gramps",
+    "commit": "9374be0bc379fd490cd237f640665a090afba7c2",
+    "sourcePath": "data/tests/imp_cp1252_CRLF.ged",
+    "sha256": "dde0ff127bc6fb89df7e479e92e1d878082aedec01ea5cb9746391aaef46a5ec",
+    "license": "GPL-2.0",
+    "origin": "LifeLines",
+    "stored": "downloaded"
+  },
+  {
+    "path": "gramps/imp_cp1252_LF.ged",
+    "repository": "gramps-project/gramps",
+    "commit": "9374be0bc379fd490cd237f640665a090afba7c2",
+    "sourcePath": "data/tests/imp_cp1252_LF.ged",
+    "sha256": "74a3667f20fded5613507464c46a6b84937cf54f7657f3207b1a92027fd39f7b",
+    "license": "GPL-2.0",
+    "origin": "LifeLines",
+    "stored": "downloaded"
+  },
+  {
+    "path": "gramps/imp_notetest_dfs.ged",
+    "repository": "gramps-project/gramps",
+    "commit": "9374be0bc379fd490cd237f640665a090afba7c2",
+    "sourcePath": "data/tests/imp_notetest_dfs.ged",
+    "sha256": "19bbb836d73071101efcb3e490877e6d368f6e33b3077b61c2e683e360c1eaa7",
+    "license": "GPL-2.0",
+    "origin": "GEDitCOM",
+    "stored": "downloaded"
+  },
+  {
+    "path": "gramps/imp_sample.ged",
+    "repository": "gramps-project/gramps",
+    "commit": "9374be0bc379fd490cd237f640665a090afba7c2",
+    "sourcePath": "data/tests/imp_sample.ged",
+    "sha256": "1f941bc03fbabba2a8cdbf74f170eda2e4b975ad38cef3711a83f144c29da19b",
+    "license": "GPL-2.0",
+    "origin": "Legacy Family Tree",
+    "stored": "downloaded"
+  },
+  {
+    "path": "gramps/imp_test_FTM_CONC.ged",
+    "repository": "gramps-project/gramps",
+    "commit": "9374be0bc379fd490cd237f640665a090afba7c2",
+    "sourcePath": "data/tests/imp_test_FTM_CONC.ged",
+    "sha256": "58c31c9982990d7ecb81e89ef7b9418ea944c17ef4b4ab95eed52f477f647bf7",
+    "license": "GPL-2.0",
+    "origin": "Family Tree Maker",
+    "stored": "downloaded"
+  },
+  {
+    "path": "gramps/sample.ged",
+    "repository": "gramps-project/gramps",
+    "commit": "9374be0bc379fd490cd237f640665a090afba7c2",
+    "sourcePath": "example/gedcom/sample.ged",
+    "sha256": "2f2edc42ae94467eb175c0665439e8d5d755708a16f5d96eefae0d4a7983ae60",
+    "license": "GPL-2.0",
+    "origin": "Gramps",
+    "stored": "downloaded"
+  },
+  {
+    "path": "seed-exports/myheritage-2025-export.ged",
+    "repository": "cacack/gedcom-go",
+    "commit": "4fee8449a673adc6ed7b1b5c100d58b3f044459d",
+    "sourcePath": "testdata/edge-cases/myheritage-2025-export.ged",
+    "sha256": "307a335406cee67ba030f2be49e0ee0df90bf584060b82b2780bc72d52728743",
+    "license": "MIT",
+    "origin": "MyHeritage",
+    "stored": "downloaded"
+  },
+  {
+    "path": "torture/TGC551.ged",
+    "repository": "cacack/gedcom-go",
+    "commit": "4fee8449a673adc6ed7b1b5c100d58b3f044459d",
+    "sourcePath": "testdata/gedcom-5.5/torture-test/TGC551.ged",
+    "sha256": "e5f8622d723009fbe70b04e1c30d8651cd53793070857d72ea403b9453061b1a",
+    "license": "none stated",
+    "origin": "GEDitCOM",
+    "stored": "downloaded"
+  },
+  {
+    "path": "torture/TGC551LF.ged",
+    "repository": "cacack/gedcom-go",
+    "commit": "4fee8449a673adc6ed7b1b5c100d58b3f044459d",
+    "sourcePath": "testdata/gedcom-5.5/torture-test/TGC551LF.ged",
+    "sha256": "4fd8c553d9a7ef60aeec67e0df4a1414219d9ef6de4dc35c430fabfbb92e48cd",
+    "license": "none stated",
+    "origin": "GEDitCOM",
+    "stored": "downloaded"
+  },
+  {
+    "path": "torture/TGC55C.ged",
+    "repository": "cacack/gedcom-go",
+    "commit": "4fee8449a673adc6ed7b1b5c100d58b3f044459d",
+    "sourcePath": "testdata/gedcom-5.5/torture-test/TGC55C.ged",
+    "sha256": "f631b100ed8f8ff00ca9d3c6af6015039fe9ec3d30d661a826691d5c562d00e0",
+    "license": "none stated",
+    "origin": "GEDitCOM",
+    "stored": "downloaded"
+  },
+  {
+    "path": "torture/TGC55CLF.ged",
+    "repository": "cacack/gedcom-go",
+    "commit": "4fee8449a673adc6ed7b1b5c100d58b3f044459d",
+    "sourcePath": "testdata/gedcom-5.5/torture-test/TGC55CLF.ged",
+    "sha256": "58f9c22b5c6982fb43390276d531c83110608c75785bd5eada946c9ecdffb347",
+    "license": "none stated",
+    "origin": "GEDitCOM",
+    "stored": "downloaded"
+  }
+]

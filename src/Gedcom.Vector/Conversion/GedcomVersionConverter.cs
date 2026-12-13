@@ -80,20 +80,16 @@ public static class GedcomVersionConverter
         var text = GedcomDocumentWriter.WriteToString(
             document,
             new GedcomWriteOptions { TargetVersion = source, LineEnding = GedcomLineEnding.Lf, MaxLineLength = source == GedcomSpecVersion.Gedcom551 ? FoldLength551 : 0 },
-            out var written,
-            checkXrefs: false);
-
-        // A line the internal text could not fold (one at level 999, or a word longer than the fold length) is read back
-        // whole, so nothing reaches the caller longer than it was: LineLengthExceeded is not the caller's concern.
-        report.AddDiagnostics(written.Diagnostics.Where(d => d.Code != GedcomDiagnosticCode.LineLengthExceeded));
+            out _,
+            checkXrefs: false,
+            report.DiagnosticBag);
 
         GedcomReadResult read;
         using (var stream = new MemoryStream(Utf8.GetBytes(text), writable: false))
         {
-            read = GedcomDocumentReader.Read(stream, new GedcomReadOptions { MapModel = false, MaxLineLength = RawReadMaxLineLength });
+            read = GedcomDocumentReader.Read(stream, new GedcomReadOptions { MapModel = false, MaxLineLength = RawReadMaxLineLength }, report.DiagnosticBag);
         }
 
-        report.AddDiagnostics(read.Document.Diagnostics);
         var kept = read.Document.ExtensionRecords;
         var records = new List<GedcomStructure>(kept.Count + 4);
         foreach (var record in kept)
@@ -145,8 +141,6 @@ public static class GedcomVersionConverter
         }
 
         session.ApplyEdits(session.Records, 0);
-
-        session.Report.AddDiagnostics(session.MovedDiagnostics.Items);
     }
 
     private static void Visit(
@@ -192,7 +186,7 @@ public static class GedcomVersionConverter
         if (converting)
         {
             // Before the rows, so that a moved FORM is converted as the file's. A copy leaves it to the mapping below.
-            MisplacedMedia.MoveRaw(node, rule.TypeId, versions, path, recordXref, session.MovedDiagnostics);
+            MisplacedMedia.MoveRaw(node, rule.TypeId, versions, path, recordXref, session.Report.DiagnosticBag);
         }
 
         if (converting && ConversionTable.TryGetRow(rule.TypeId, session.Target, beforeChildren: true, out var before))
@@ -239,8 +233,7 @@ public static class GedcomVersionConverter
     private static GedcomDocument Map(List<GedcomStructure> records, GedcomSpecVersion target, ConversionReport report, IReadOnlySet<GedcomStructure>? tooDeep)
     {
         var result = new GedcomDocument();
-        var bag = new DiagnosticBag(new GedcomReadOptions().MaxDiagnostics);
-        var mapper = new GedcomModelMapper(result, new MapContext(target, bag, null) { ReportedTooDeep = tooDeep });
+        var mapper = new GedcomModelMapper(result, new MapContext(target, report.DiagnosticBag, null) { ReportedTooDeep = tooDeep });
         var headerSeen = false;
         for (var i = 0; i < records.Count; i++)
         {
@@ -257,7 +250,6 @@ public static class GedcomVersionConverter
 
         mapper.Complete();
         result.SourceVersion = target;
-        report.AddDiagnostics(bag.Items);
         return result;
     }
 

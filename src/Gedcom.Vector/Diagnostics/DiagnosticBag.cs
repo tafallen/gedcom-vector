@@ -3,7 +3,8 @@ namespace Gedcom.Vector.Diagnostics;
 /// <summary>
 /// Collects diagnostics. Error diagnostics and <see cref="GedcomDiagnosticCode.UndecodableText"/> (raised once per file,
 /// and the only sign of damaged text) are always kept; other Info and Warning ones are kept up to a cap. When any were
-/// suppressed, <see cref="Items"/> ends with one truncation entry that gives the final suppressed count.
+/// suppressed, <see cref="Items"/> ends with one truncation entry that gives the final suppressed count. A bag can leave
+/// codes out altogether: they are neither stored nor counted.
 /// </summary>
 internal sealed class DiagnosticBag
 {
@@ -11,6 +12,7 @@ internal sealed class DiagnosticBag
     private const int MaxCachedMessages = 256;
 
     private readonly int _max;
+    private readonly GedcomDiagnosticCode[] _leftOut;
     private readonly List<GedcomDiagnostic> _items = [];
     private readonly Dictionary<(GedcomDiagnosticCode Code, string? Tag), string> _messages = [];
 
@@ -21,10 +23,11 @@ internal sealed class DiagnosticBag
     private GedcomDiagnostic? _marker;
     private int _entryCount;
 
-    internal DiagnosticBag(int maxDiagnostics)
+    internal DiagnosticBag(int maxDiagnostics, params GedcomDiagnosticCode[] leftOut)
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(maxDiagnostics, 1);
         _max = maxDiagnostics;
+        _leftOut = leftOut;
     }
 
     /// <summary>
@@ -54,6 +57,9 @@ internal sealed class DiagnosticBag
         }
     }
 
+    /// <summary>Returns a read-only view of the list <see cref="Items"/> returns; reading <see cref="Items"/> brings its end up to date.</summary>
+    internal IReadOnlyList<GedcomDiagnostic> AsReadOnly() => _items.AsReadOnly();
+
     internal int SuppressedCount { get; private set; }
 
     /// <summary>Gets how many messages were formatted rather than taken from the cache (a test counter).</summary>
@@ -63,18 +69,20 @@ internal sealed class DiagnosticBag
     internal bool IsFull => _counted >= _max;
 
     /// <summary>
-    /// Gets a value indicating whether a diagnostic with <paramref name="code"/> would be suppressed. A caller skips
+    /// Gets a value indicating whether a diagnostic with <paramref name="code"/> would not be stored. A caller skips
     /// building details (line, xref, tag path) only then; one that is always kept always needs them.
     /// </summary>
     internal bool IsFullFor(GedcomDiagnosticCode code) =>
-        _counted >= _max && !IsAlwaysKept(code, DiagnosticMessages.For(code).Severity);
+        IsLeftOut(code) || (_counted >= _max && !IsAlwaysKept(code, DiagnosticMessages.For(code).Severity));
+
+    private bool IsLeftOut(GedcomDiagnosticCode code) => Array.IndexOf(_leftOut, code) >= 0;
 
     private static bool IsAlwaysKept(GedcomDiagnosticCode code, GedcomDiagnosticSeverity severity) =>
         severity == GedcomDiagnosticSeverity.Error || code == GedcomDiagnosticCode.UndecodableText;
 
     /// <summary>
-    /// Adds a diagnostic. Returns it when stored; when suppressed, returns a truncation marker (the entry that ends
-    /// <see cref="Items"/> carries the final count).
+    /// Adds a diagnostic. Returns it when stored; when suppressed or left out, returns a truncation marker (the entry
+    /// that ends <see cref="Items"/> carries the final count).
     /// </summary>
     internal GedcomDiagnostic Add(
         GedcomDiagnosticCode code,
@@ -83,6 +91,11 @@ internal sealed class DiagnosticBag
         string? tagPath = null,
         string? tag = null)
     {
+        if (IsLeftOut(code))
+        {
+            return _marker ??= Truncation(1);
+        }
+
         var (severity, template) = DiagnosticMessages.For(code);
         var alwaysKept = IsAlwaysKept(code, severity);
         if (!alwaysKept && _counted >= _max)

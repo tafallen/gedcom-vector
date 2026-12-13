@@ -1,5 +1,6 @@
 using System.Text;
 using Gedcom.Vector.Conversion;
+using Gedcom.Vector.Diagnostics;
 using Gedcom.Vector.Model;
 using Gedcom.Vector.Parsing.Mapping;
 
@@ -77,6 +78,7 @@ internal static class GedcomDocumentWriter
     /// <param name="options">The options, or null for the defaults.</param>
     /// <param name="result">The diagnostics of the write and the conversion's report when the document was converted.</param>
     /// <param name="checkXrefs">Whether a 7.0 write reports xrefs that 7.0 does not allow (<see cref="Diagnostics.GedcomDiagnosticCode.InvalidXref"/>).</param>
+    /// <param name="collector">What collects the diagnostics of the write, or null for a collector of its own.</param>
     /// <returns>The GEDCOM text.</returns>
     /// <exception cref="ArgumentException">
     /// UTF-16 is asked for with GEDCOM 7.0 (parameter <c>options</c>), or the document's <see cref="GedcomDocument.SourceVersion"/>
@@ -89,13 +91,13 @@ internal static class GedcomDocumentWriter
     /// <see cref="GedcomWriteOptions.MaxLineLength"/> that is neither 0 nor at least 32 (parameter <c>options</c>).
     /// </exception>
     /// <exception cref="InvalidOperationException">A structure cannot be written as GEDCOM text (Ruling 9), or a model element is nested below level 100 (Plan 6b Ruling 6).</exception>
-    public static string WriteToString(GedcomDocument document, GedcomWriteOptions? options, out GedcomWriteResult result, bool checkXrefs = true)
+    public static string WriteToString(GedcomDocument document, GedcomWriteOptions? options, out GedcomWriteResult result, bool checkXrefs = true, DiagnosticBag? collector = null)
     {
         ArgumentNullException.ThrowIfNull(document);
         options ??= DefaultOptions;
         var version = Validate(document, options);
         var report = ConvertIfNeeded(ref document, options);
-        using var context = new WriteContext(version, options, checkXrefs);
+        using var context = new WriteContext(version, options, checkXrefs, collector);
         var headerFirst = HeaderFirst(version);
         Fill(document, context, headerFirst);
         var text = headerFirst

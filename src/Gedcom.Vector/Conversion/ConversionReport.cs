@@ -1,5 +1,6 @@
 using Gedcom.Vector.Diagnostics;
 using Gedcom.Vector.Model;
+using Gedcom.Vector.Parsing;
 
 namespace Gedcom.Vector.Conversion;
 
@@ -55,7 +56,7 @@ public sealed class ConversionEntry
 public sealed class ConversionReport
 {
     private readonly List<ConversionEntry> _entries = [];
-    private readonly List<GedcomDiagnostic> _diagnostics = [];
+    private readonly IReadOnlyList<GedcomDiagnostic> _diagnostics;
 
     /// <summary>Creates an empty report for a conversion from <paramref name="from"/> to <paramref name="to"/>.</summary>
     internal ConversionReport(GedcomSpecVersion from, GedcomSpecVersion to)
@@ -65,7 +66,7 @@ public sealed class ConversionReport
 
         // One read-only view of each list for the report's life: a caller cannot cast it back and change the report.
         Entries = _entries.AsReadOnly();
-        Diagnostics = _diagnostics.AsReadOnly();
+        _diagnostics = DiagnosticBag.AsReadOnly();
     }
 
     /// <summary>Gets the version converted from: the source document's <see cref="GedcomDocument.SourceVersion"/>.</summary>
@@ -81,22 +82,31 @@ public sealed class ConversionReport
     /// Gets the diagnostics raised by the conversion's internal write and read of the source, by moving misplaced media
     /// values (<see cref="GedcomDiagnosticCode.MisplacedMediaValue"/>) and by the mapping of the converted structures, in
     /// that order; the internal write's <see cref="GedcomDiagnosticCode.HeaderValueRewritten"/>
-    /// is left out, since it is not a conversion. The list cannot be changed.
+    /// is left out, since it is not a conversion. At most 10,000 Info and Warning diagnostics are kept for the whole
+    /// conversion; Errors are always kept. When any were left out, the last one is the only
+    /// <see cref="GedcomDiagnosticCode.DiagnosticsTruncated"/> and gives their number. The list cannot be changed.
     /// </summary>
-    public IReadOnlyList<GedcomDiagnostic> Diagnostics { get; }
-
-    internal void Add(ConversionEntry entry) => _entries.Add(entry);
-
-    internal void AddDiagnostics(IEnumerable<GedcomDiagnostic> diagnostics)
+    public IReadOnlyList<GedcomDiagnostic> Diagnostics
     {
-        foreach (var diagnostic in diagnostics)
+        get
         {
-            if (diagnostic.Code != GedcomDiagnosticCode.HeaderValueRewritten)
-            {
-                _diagnostics.Add(diagnostic);
-            }
+            // Reading the items brings the truncation entry at their end up to date.
+            _ = DiagnosticBag.Items;
+            return _diagnostics;
         }
     }
+
+    /// <summary>
+    /// Gets the one collector of every step of the conversion, so that its cap and its truncation entry are the report's.
+    /// The internal write's <see cref="GedcomDiagnosticCode.LineLengthExceeded"/> is left out too: the line is read back
+    /// whole, so nothing reaches the caller longer than it was.
+    /// </summary>
+    internal DiagnosticBag DiagnosticBag { get; } = new(
+        new GedcomReadOptions().MaxDiagnostics,
+        GedcomDiagnosticCode.HeaderValueRewritten,
+        GedcomDiagnosticCode.LineLengthExceeded);
+
+    internal void Add(ConversionEntry entry) => _entries.Add(entry);
 }
 
 /// <summary>The converted document and the report of the conversion.</summary>

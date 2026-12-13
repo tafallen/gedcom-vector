@@ -20,7 +20,7 @@ internal sealed class WriteContext : ILineWriterObserver, IDisposable
 
     private readonly List<string> _path = new(16);
     private readonly List<WriteQueue> _queues = [];
-    private readonly DiagnosticBag _diagnostics = new(MaxDiagnostics);
+    private readonly DiagnosticBag _diagnostics;
     private readonly GedcomLineWriter _body;
     private readonly bool _checkXrefs;
     private GedcomLineWriter? _head;
@@ -37,14 +37,15 @@ internal sealed class WriteContext : ILineWriterObserver, IDisposable
 
     /// <summary>
     /// Creates the context of one write in <paramref name="version"/>. With <paramref name="checkXrefs"/> set, a 7.0 write
-    /// raises <see cref="GedcomDiagnosticCode.InvalidXref"/>.
+    /// raises <see cref="GedcomDiagnosticCode.InvalidXref"/>. The diagnostics go to <paramref name="collector"/> when given.
     /// </summary>
-    public WriteContext(GedcomSpecVersion version, GedcomWriteOptions options, bool checkXrefs = true)
+    public WriteContext(GedcomSpecVersion version, GedcomWriteOptions options, bool checkXrefs = true, DiagnosticBag? collector = null)
     {
         ArgumentNullException.ThrowIfNull(options);
         Version = version;
         Versions = version == GedcomSpecVersion.Gedcom70 ? GedcomVersions.V70 : GedcomVersions.V551;
         Options = options;
+        _diagnostics = collector ?? new DiagnosticBag(MaxDiagnostics);
         _checkXrefs = checkXrefs && version == GedcomSpecVersion.Gedcom70;
         _body = new GedcomLineWriter(version, options.LineEnding, options.MaxLineLength, this);
         _writer = _body;

@@ -50,12 +50,6 @@ internal sealed class ConversionSession
 
     public ConversionReport Report { get; }
 
-    /// <summary>
-    /// Gets the diagnostics raised while the rows ran: media lines moved under their file (<see cref="MisplacedMedia"/>)
-    /// and structures not converted for their depth (<see cref="MarkTooDeep"/>).
-    /// </summary>
-    public DiagnosticBag MovedDiagnostics { get; } = new(new GedcomReadOptions().MaxDiagnostics);
-
     /// <summary>Gets or sets the renaming of the xrefs that the target version does not allow, or null when none needs it.</summary>
     public XrefRows? Xrefs { get; set; }
 
@@ -83,7 +77,7 @@ internal sealed class ConversionSession
     {
         MarkSourceExtension(node);
         (_tooDeep ??= new HashSet<GedcomStructure>(ReferenceEqualityComparer.Instance)).Add(node);
-        MovedDiagnostics.Add(GedcomDiagnosticCode.NestingTooDeep, node.SourceLine, recordXref, tagPath, DiagnosticArguments.SafeTag(node.Tag));
+        Report.DiagnosticBag.Add(GedcomDiagnosticCode.NestingTooDeep, node.SourceLine, recordXref, tagPath, DiagnosticArguments.SafeTag(node.Tag));
     }
 
     /// <summary>Returns whether <see cref="MarkSourceExtension"/> marked <paramref name="node"/>.</summary>

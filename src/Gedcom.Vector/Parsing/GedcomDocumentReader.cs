@@ -39,9 +39,13 @@ internal static class GedcomDocumentReader
         return (int)Math.Clamp(remaining / BytesPerPooledXref, 256, MaxInitialXrefPool);
     }
 
-    /// <summary>Reads <paramref name="stream"/>, which must be seekable, from its start.</summary>
+    /// <summary>
+    /// Reads <paramref name="stream"/>, which must be seekable, from its start. The diagnostics go to
+    /// <paramref name="collector"/> when given, and otherwise to the document, up to
+    /// <see cref="GedcomReadOptions.MaxDiagnostics"/>.
+    /// </summary>
     /// <exception cref="ArgumentException">The stream is not seekable.</exception>
-    public static GedcomReadResult Read(Stream stream, GedcomReadOptions? options = null)
+    public static GedcomReadResult Read(Stream stream, GedcomReadOptions? options = null, DiagnosticBag? collector = null)
     {
         ArgumentNullException.ThrowIfNull(stream);
         if (!stream.CanSeek)
@@ -51,7 +55,7 @@ internal static class GedcomDocumentReader
 
         options ??= new GedcomReadOptions();
         var encoding = GedcomEncodingDetector.Detect(stream);
-        var diagnostics = new DiagnosticBag(options.MaxDiagnostics);
+        var diagnostics = collector ?? new DiagnosticBag(options.MaxDiagnostics);
         var accounting = options.RecordLineAccounting ? new LineAccounting() : null;
         var modelAccounting = options.RecordLineAccounting && options.MapModel ? new MappingAccounting() : null;
         var document = new GedcomDocument();
@@ -148,7 +152,11 @@ internal static class GedcomDocumentReader
         }
 
         document.SourceVersion = version;
-        document.Diagnostics.AddRange(diagnostics.Items);
+        if (collector is null)
+        {
+            document.Diagnostics.AddRange(diagnostics.Items);
+        }
+
         return new GedcomReadResult(document, accounting, modelAccounting);
     }
 

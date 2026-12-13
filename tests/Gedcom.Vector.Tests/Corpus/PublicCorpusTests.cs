@@ -5,8 +5,6 @@ namespace Gedcom.Vector.Tests.Corpus;
 
 public class PublicCorpusTests
 {
-    private static readonly string[] NonCorpusNames = ["manifest.json", "expected-failures.json", "README.md", "LICENSE"];
-
     [Fact]
     public void EveryCommittedFileMatchesItsHash()
     {
@@ -86,29 +84,8 @@ public class PublicCorpusTests
     {
         var listed = new HashSet<string>(
             PublicCorpus.Entries.Where(e => e.Stored == "committed").Select(e => e.Path), StringComparer.Ordinal);
-        var unlisted = new List<string>();
-        foreach (var file in Directory.EnumerateFiles(CorpusPaths.Public, "*", SearchOption.AllDirectories))
-        {
-            var relative = Path.GetRelativePath(CorpusPaths.Public, file).Replace('\\', '/');
-            if (NonCorpusNames.Contains(Path.GetFileName(file), StringComparer.Ordinal) || listed.Contains(relative))
-            {
-                continue;
-            }
-
-            unlisted.Add(Path.GetDirectoryName(relative)?.Replace('\\', '/') ?? string.Empty);
-        }
-
-        var readme = File.ReadAllText(Path.Combine(CorpusPaths.Smoke, "README.md"));
-        foreach (var file in Directory.EnumerateFiles(CorpusPaths.Smoke))
-        {
-            var name = Path.GetFileName(file);
-            if (name != "README.md" && !readme.Contains(name, StringComparison.Ordinal))
-            {
-                unlisted.Add("smoke");
-            }
-        }
-
-        Assert.True(unlisted.Count == 0, "Corpus files that are not listed: " + Summarise(unlisted));
+        var message = PublicCorpus.FindUnlistedCorpusFiles(CorpusPaths.Root, listed);
+        Assert.True(message is null, message);
     }
 
     [Fact]
@@ -161,6 +138,69 @@ public class PublicCorpusTests
             Directory.Delete(root, recursive: true);
         }
     }
+
+    [Fact]
+    public void GuardReportsNestedAndMisspeltCorpusFolders()
+    {
+        var root = NewRoot();
+        try
+        {
+            var corpus = Path.Combine(root, "tests", "corpus");
+            Directory.CreateDirectory(Path.Combine(corpus, "smoke", "Hidden Smoke Tree"));
+            File.WriteAllText(Path.Combine(corpus, "smoke", "README.md"), "none");
+            File.WriteAllText(Path.Combine(corpus, "smoke", "Hidden Smoke Tree", "Smoke Person.ged"), "0 HEAD");
+            Directory.CreateDirectory(Path.Combine(corpus, "public", "Nested Public Name"));
+            File.WriteAllText(Path.Combine(corpus, "public", "Nested Public Name", "Public Person.ged"), "0 HEAD");
+            Directory.CreateDirectory(Path.Combine(root, "docs", "Family Name"));
+            File.WriteAllText(Path.Combine(root, "docs", "Family Name", "Docs Person.GED"), "0 HEAD");
+
+            var unlisted = PublicCorpus.FindUnlistedCorpusFiles(root, new HashSet<string>());
+            Assert.NotNull(unlisted);
+            Assert.Contains("tests/corpus/smoke (1)", unlisted, StringComparison.Ordinal);
+            Assert.Contains("tests/corpus/public (1)", unlisted, StringComparison.Ordinal);
+
+            var stray = PublicCorpus.FindStrayGedcomFiles(root);
+            Assert.NotNull(stray);
+            Assert.Contains("docs (1)", stray, StringComparison.Ordinal);
+
+            foreach (var message in new[] { unlisted, stray })
+            {
+                foreach (var forbidden in new[] { "Hidden", "Smoke Person", "Nested", "Public Person", "Family", "Docs Person" })
+                {
+                    Assert.DoesNotContain(forbidden, message, StringComparison.Ordinal);
+                }
+            }
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void GuardComparesCorpusFolderNamesByExactCase()
+    {
+        var root = NewRoot();
+        try
+        {
+            var upper = Path.Combine(root, "tests", "corpus", "PUBLIC");
+            Directory.CreateDirectory(upper);
+            File.WriteAllText(Path.Combine(upper, "Upper Person.ged"), "0 HEAD");
+
+            var message = PublicCorpus.FindStrayGedcomFiles(root);
+
+            Assert.NotNull(message);
+            Assert.Contains("tests (1)", message, StringComparison.Ordinal);
+            Assert.DoesNotContain("PUBLIC", message, StringComparison.Ordinal);
+            Assert.DoesNotContain("Upper", message, StringComparison.Ordinal);
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    private static string NewRoot() => Path.Combine(Path.GetTempPath(), "gv-guard-" + Guid.NewGuid().ToString("N"));
 
     private static bool IsHex(string value, int length) =>
         value.Length == length && value.All(c => c is (>= '0' and <= '9') or (>= 'a' and <= 'f'));

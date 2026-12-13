@@ -30,6 +30,7 @@ internal sealed record PublicCorpusFile(string Path, string Sha256, bool IsCommi
 /// </summary>
 internal static class PublicCorpus
 {
+    private static readonly string[] NonCorpusNames = ["manifest.json", "expected-failures.json", "README.md", "LICENSE"];
     private static readonly string[] SkippedAtAnyDepth = ["bin", "obj"];
     private static readonly string[] SkippedAtRoot = [".git", ".superpowers", "artifacts"];
     private static readonly string[] CorpusFolders = ["public", "smoke", "downloaded", "private"];
@@ -76,9 +77,68 @@ internal static class PublicCorpus
         }
 
         var total = counts.Values.Sum();
-        var folders = string.Join(", ", counts.Select(c => (c.Key.Length == 0 ? "(root)" : c.Key) + " (" + c.Value + ")"));
+        var folders = string.Join(", ", counts.Select(c => c.Key + " (" + c.Value + ")"));
         return total + " GEDCOM file(s) found outside the corpus folders. Folders: " + folders
             + ". Move them to tests/corpus/private/ or delete them.";
+    }
+
+    /// <summary>
+    /// Looks under <paramref name="root"/> for files in <c>tests/corpus/public</c> that are not in
+    /// <paramref name="listedCommitted"/> (manifest paths, forward slashes), and for files in <c>tests/corpus/smoke</c>
+    /// that are in a subfolder or that the folder's README does not name. Returns null when all are listed, otherwise a
+    /// message with the two corpus folders and counts only, never a file or nested folder name.
+    /// </summary>
+    internal static string? FindUnlistedCorpusFiles(string root, IReadOnlySet<string> listedCommitted)
+    {
+        var publicDir = System.IO.Path.Combine(root, "tests", "corpus", "public");
+        var smokeDir = System.IO.Path.Combine(root, "tests", "corpus", "smoke");
+        var publicCount = 0;
+        if (Directory.Exists(publicDir))
+        {
+            foreach (var file in Directory.EnumerateFiles(publicDir, "*", SearchOption.AllDirectories))
+            {
+                var relative = System.IO.Path.GetRelativePath(publicDir, file).Replace('\\', '/');
+                if (!NonCorpusNames.Contains(System.IO.Path.GetFileName(file), StringComparer.Ordinal)
+                    && !listedCommitted.Contains(relative))
+                {
+                    publicCount++;
+                }
+            }
+        }
+
+        var smokeCount = 0;
+        if (Directory.Exists(smokeDir))
+        {
+            var readmePath = System.IO.Path.Combine(smokeDir, "README.md");
+            var readme = File.Exists(readmePath) ? File.ReadAllText(readmePath) : string.Empty;
+            foreach (var file in Directory.EnumerateFiles(smokeDir, "*", SearchOption.AllDirectories))
+            {
+                var nested = !string.Equals(System.IO.Path.GetDirectoryName(file), smokeDir.TrimEnd('\\', '/'), StringComparison.Ordinal);
+                var name = System.IO.Path.GetFileName(file);
+                if (nested || (name != "README.md" && !readme.Contains(name, StringComparison.Ordinal)))
+                {
+                    smokeCount++;
+                }
+            }
+        }
+
+        if (publicCount + smokeCount == 0)
+        {
+            return null;
+        }
+
+        var parts = new List<string>();
+        if (publicCount > 0)
+        {
+            parts.Add("tests/corpus/public (" + publicCount + ")");
+        }
+
+        if (smokeCount > 0)
+        {
+            parts.Add("tests/corpus/smoke (" + smokeCount + ")");
+        }
+
+        return "Corpus files that are not listed: " + string.Join(", ", parts) + ".";
     }
 
     private static void Walk(DirectoryInfo dir, string relative, SortedDictionary<string, int> counts)
@@ -95,7 +155,8 @@ internal static class PublicCorpus
 
         if (stray > 0)
         {
-            counts[relative] = stray;
+            var top = relative.Length == 0 ? "(root)" : relative.Split('/')[0];
+            counts[top] = counts.GetValueOrDefault(top) + stray;
         }
 
         foreach (var child in dir.EnumerateDirectories())
@@ -108,7 +169,7 @@ internal static class PublicCorpus
             var childRelative = relative.Length == 0 ? child.Name : relative + "/" + child.Name;
             if (SkippedAtAnyDepth.Contains(child.Name, StringComparer.OrdinalIgnoreCase)
                 || (relative.Length == 0 && SkippedAtRoot.Contains(child.Name, StringComparer.OrdinalIgnoreCase))
-                || (relative == "tests/corpus" && CorpusFolders.Contains(child.Name, StringComparer.OrdinalIgnoreCase)))
+                || (relative == "tests/corpus" && CorpusFolders.Contains(child.Name, StringComparer.Ordinal)))
             {
                 continue;
             }

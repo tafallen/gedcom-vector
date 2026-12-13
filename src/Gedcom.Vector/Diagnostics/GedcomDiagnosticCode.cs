@@ -179,6 +179,12 @@ public enum GedcomDiagnosticCode
     /// A structure not defined in the target GEDCOM version of a conversion was kept as an extension: its tag gained a
     /// leading underscore and its substructures were kept unchanged (Info).
     /// </summary>
+    /// <remarks>
+    /// In a conversion to 5.5.1 this holds for <c>UID</c>, <c>EXID</c> and <c>RESN</c> whatever the
+    /// <see cref="Conversion.DowngradeStrategy"/>. 5.5.1 holds one <c>RESN</c> word: the strongest of a 7.0 list stays
+    /// (<c>confidential</c>, then <c>privacy</c>, then <c>locked</c>) and the other items are kept beside it as
+    /// <c>_RESN</c>, with this code at the <c>RESN</c>. A <c>RESN</c> where 5.5.1 has none is kept whole.
+    /// </remarks>
     KeptAsExtension = 5002,
 
     /// <summary>A conversion created a record to hold content the target GEDCOM version keeps in a record (Info).</summary>
@@ -198,7 +204,7 @@ public enum GedcomDiagnosticCode
 
     /// <summary>
     /// A payload has no form in the target GEDCOM version of a conversion; the structure or its payload was dropped
-    /// (Warning).
+    /// (Warning). A 7.0 <c>RESN</c> that holds only commas is one; any other restriction is kept.
     /// </summary>
     ValueNotConvertible = 5008,
 

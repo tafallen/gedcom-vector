@@ -102,7 +102,8 @@ foreach (var entry in result.Conversion?.Entries ?? [])
 * The input stream must be seekable. Copy a network or compressed stream into a `MemoryStream` first.
 * A same-version write keeps all the content, but can reorder lines: single values such as `SEX` come before repeatable structures such as `NAME`. Writing the result again gives the same bytes.
 * Each list is written in its own order, so `family.Children.Reverse()` or a new name at `Names[0]` is kept. `SourceOrder` places a list's elements among the other children of their parent: in a list that was not reordered, a new element goes directly before the next element that has a `SourceOrder`, or last. In a reordered list only the order within the list is promised. Events and attributes added in code are written in list order, not grouped by kind. Extensions are still written by their `SourceOrder`.
-* A conversion to 7.0, GEDZIP included, renames xrefs that 7.0 does not allow, such as `@i-1@`: upper case, then `_` for every other character, and `_2`, `_3` and so on for a name already taken. Valid xrefs never change. Each rename is an `XrefRenamed` (5010) entry in the report, whose message names the new xref, so follow these entries if you track records by xref.
+* A conversion to 7.0, GEDZIP included, renames xrefs that 7.0 does not allow, such as `@i-1@`: upper case, then `_` for every other character, and `_2`, `_3` and so on for a name already taken. An xref that no record has becomes a generated `@X1@`, `@X2@` and so on. Valid xrefs never change, and neither does text such as `1 NAME @smith@`, under a tag that takes no pointer. Each rename is an `XrefRenamed` (5010) entry in the report, whose message names the new xref, so follow these entries if you track records by xref.
+* 5.5.1 holds one `RESN` word. A conversion to it keeps the strongest (`confidential`, then `privacy`, then `locked`) and always keeps the others, and a `RESN` where 5.5.1 has none, as `_RESN`, whatever the `DowngradeStrategy`. Software that reads 5.5.1 files may ignore `_RESN`, so check the `KeptAsExtension` (5002) entries before you share such a file.
 * Lines end with CRLF by default. `GedcomWriteOptions` sets the line ending, encoding, 5.5.1 line length and what happens to structures the target version cannot hold.
 * `ParseAsync`, `ParseParallelAsync` and `WriteAsync` are the asynchronous and multi-file forms. `GedcomVersionConverter.Convert` converts a document without writing it.
 
@@ -337,7 +338,7 @@ dotnet run -c Release --project tests/Gedcom.Vector.Benchmarks -- --filter *
 | :--- | :--- | :--- |
 | `UTF-8`, `UTF8` | UTF-8 | Bytes that are not valid UTF-8 are read as Windows-1252, which they nearly always are |
 | `ASCII` | UTF-8 | ASCII text is also UTF-8 |
-| `ANSEL` | Custom `AnselDecoder` | All of ANSEL (Z39.47); combining diacritics decoded with flat lookup tables; all-ASCII values are not copied. Trusted even when the bytes are also valid UTF-8 |
+| `ANSEL` | Custom `AnselDecoder` | All of ANSEL (Z39.47); combining diacritics decoded with flat lookup tables and composed (`é` is one character) without the platform's culture data, so also with `InvariantGlobalization`; all-ASCII values are not copied. Trusted even when the bytes are also valid UTF-8 |
 | `ANSI`, `WINDOWS-1252`, `WINDOWS1252`, `CP1252`, `CP-1252` | Windows-1252 | `ANSI` is trusted even when the bytes are also valid UTF-8 |
 | `LATIN-1`, `LATIN1`, `ISO-8859-1`, `ISO8859-1` | ISO-8859-1 (Latin-1) | |
 | `IBMPC`, `CP437`, `IBM DOS`, `MSDOS` | Code page 437 | Shares its common accented letters with code page 850; some 850 letters are misread, without a diagnostic |

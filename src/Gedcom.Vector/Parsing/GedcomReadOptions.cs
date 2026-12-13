@@ -19,6 +19,12 @@ internal sealed class GedcomReadOptions
     public bool MapModel { get; init; } = true;
 
     /// <summary>
+    /// Gets a value indicating whether an extension gets the URI that a 7.0 <c>HEAD.SCHMA</c> declares for its tag (the
+    /// default). The converter turns it off for a conversion to 5.5.1, which has no <c>SCHMA</c>.
+    /// </summary>
+    public bool ResolveExtensionUris { get; init; } = true;
+
+    /// <summary>
     /// Gets the longest line kept whole, terminator excluded; a longer line is cut to it with
     /// <see cref="Diagnostics.GedcomDiagnosticCode.LineTooLong"/>. <see cref="GedcomLineReader.DefaultMaxLineLength"/> by
     /// default. It is a limit only: the line buffer grows to it as lines need, and is not allocated at this size. It

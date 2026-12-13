@@ -95,7 +95,7 @@ internal static class GedcomDocumentReader
                     DecodeAnsel(record, work);
                 }
 
-                if (isHeaderSlot && version == GedcomSpecVersion.Gedcom70 && record.Tag == "HEAD")
+                if (isHeaderSlot && version == GedcomSpecVersion.Gedcom70 && options.ResolveExtensionUris && record.Tag == "HEAD")
                 {
                     schema = ReadSchema(record);
                 }

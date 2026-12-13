@@ -170,6 +170,29 @@ public class HeaderConversionTests
         Assert.Single(output.Split('\n'), line => line.StartsWith("1 CHAR", StringComparison.Ordinal));
     }
 
+    // The converted document must be what reading its own 5.5.1 text gives, where no SCHMA declares a URI.
+    [Theory]
+    [InlineData(DowngradeStrategy.ReportAndDrop)]
+    [InlineData(DowngradeStrategy.ReportAndKeepAsExtension)]
+    public void TheUrisOfExtensionsGoWithTheSchema(DowngradeStrategy strategy)
+    {
+        var source = Read(Head70 + "1 SCHMA\n2 TAG _X https://example.com/x\n1 SUBM @U1@\n0 @U1@ SUBM\n1 NAME N\n1 _X a\n2 _Y b\n3 _X c\n0 _X\n0 TRLR\n");
+        Assert.Equal("https://example.com/x", source.ExtensionRecords[0].Structure.ExtensionUri);
+
+        var result = GedcomVersionConverter.Convert(source, GedcomSpecVersion.Gedcom551, strategy);
+
+        var extension = result.Document.Submitters[0].Extensions[0].Structure;
+        Assert.Null(extension.ExtensionUri);
+        Assert.Null(extension.Children[0].Children[0].ExtensionUri);
+        Assert.Null(result.Document.ExtensionRecords[0].Structure.ExtensionUri);
+        Assert.Equal("HEAD.SCHMA", Assert.Single(result.Report.Entries).TagPath);
+
+        // A copy in 7.0 keeps them, and the source is not changed.
+        var copy = GedcomVersionConverter.Convert(source, GedcomSpecVersion.Gedcom70, strategy).Document;
+        Assert.Equal("https://example.com/x", copy.ExtensionRecords[0].Structure.ExtensionUri);
+        Assert.Equal("https://example.com/x", source.ExtensionRecords[0].Structure.ExtensionUri);
+    }
+
     [Fact]
     public void TheSchemaIsDroppedAndReportedForFiveFiveOne()
     {

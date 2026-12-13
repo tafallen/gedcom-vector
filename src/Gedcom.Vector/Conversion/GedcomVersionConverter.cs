@@ -59,7 +59,7 @@ public static class GedcomVersionConverter
 
         var source = document.SourceVersion;
         var report = new ConversionReport(source, target);
-        var records = ReadRawRecords(document, source, report);
+        var records = ReadRawRecords(document, source, target, report);
         RestoreCharacterSet(document, records);
         var session = new ConversionSession(records, source, target, strategy, report);
         session.Xrefs = source != target && target == GedcomSpecVersion.Gedcom70 ? XrefRows.Find(session) : null;
@@ -75,7 +75,9 @@ public static class GedcomVersionConverter
 
     // The document's own-version text, read back without mapping: every level-0 record is kept with its raw tree.
     // The text is not the caller's, so its xrefs are not checked: 5.5.1 allows them, and writing a 7.0 copy reports them.
-    private static List<GedcomStructure> ReadRawRecords(GedcomDocument document, GedcomSpecVersion source, ConversionReport report)
+    // The extension URIs of a 7.0 document are read only for a copy: they go with the SCHMA, which 5.5.1 does not have and
+    // the loss sweep reports.
+    private static List<GedcomStructure> ReadRawRecords(GedcomDocument document, GedcomSpecVersion source, GedcomSpecVersion target, ConversionReport report)
     {
         var text = GedcomDocumentWriter.WriteToString(
             document,
@@ -87,7 +89,8 @@ public static class GedcomVersionConverter
         GedcomReadResult read;
         using (var stream = new MemoryStream(Utf8.GetBytes(text), writable: false))
         {
-            read = GedcomDocumentReader.Read(stream, new GedcomReadOptions { MapModel = false, MaxLineLength = RawReadMaxLineLength }, report.DiagnosticBag);
+            var options = new GedcomReadOptions { MapModel = false, MaxLineLength = RawReadMaxLineLength, ResolveExtensionUris = target == GedcomSpecVersion.Gedcom70 };
+            read = GedcomDocumentReader.Read(stream, options, report.DiagnosticBag);
         }
 
         var kept = read.Document.ExtensionRecords;

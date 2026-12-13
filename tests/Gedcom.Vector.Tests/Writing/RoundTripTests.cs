@@ -307,6 +307,11 @@ public class RoundTripTests
         }
     }
 
+    [Theory]
+    [MemberData(nameof(PublicCorpus.PresentFiles), MemberType = typeof(PublicCorpus))]
+    public void PublicCorpusRoundTrips(string path) =>
+        ExpectedFailures.Run(path, ExpectedFailures.RoundTrip, () => RoundTripFile(() => PublicCorpus.ReadDocument(path)));
+
     [SkippableFact]
     public void PrivateCorpusRoundTrips()
     {
@@ -316,7 +321,7 @@ public class RoundTripTests
         {
             var path = files[i];
             var index = i;
-            if (FileFailure(i, () => RoundTripFile(PrivateCorpus.ReadBytes(path, index))) is { } failure)
+            if (FileFailure(i, () => RoundTripFile(() => ReadBytes(PrivateCorpus.ReadBytes(path, index)))) is { } failure)
             {
                 failures.Add(failure);
             }
@@ -355,13 +360,13 @@ public class RoundTripTests
         }
     }
 
-    // Round-trips one file's bytes with CRLF and LF; null when both held, else the failures by line ending.
-    private static string? RoundTripFile(byte[] bytes)
+    // Round-trips one file, read anew each time, with CRLF and LF; null when both held, else the failures by line ending.
+    private static string? RoundTripFile(Func<GedcomDocument> read)
     {
         var failures = new List<string>();
         foreach (var options in new[] { CrLf, Lf })
         {
-            if (RoundTrip(ReadBytes(bytes), options).Failure is { } failure)
+            if (RoundTrip(read(), options).Failure is { } failure)
             {
                 failures.Add(options.LineEnding + ": " + failure);
             }

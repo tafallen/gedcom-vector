@@ -24,27 +24,8 @@ public class SmokeCorpusMappingTests(ITestOutputHelper output)
             }
 
             var document = result.Document;
-
-            // Mapping diagnostics (3001-3009) must never be Errors. Reader-level (1xxx/2xxx) codes are out of scope.
-            foreach (var diagnostic in document.Diagnostics)
-            {
-                var code = (int)diagnostic.Code;
-                Assert.False(
-                    code is >= 3001 and <= 3009 && diagnostic.Severity == GedcomDiagnosticSeverity.Error,
-                    name + ": mapping Error GV" + code.ToString(CultureInfo.InvariantCulture)
-                        + " record " + (diagnostic.RecordXref ?? "-"));
-            }
-
-            // Every record left in ExtensionRecords is an underscore-tagged extension or a tagless placeholder.
-            foreach (var record in document.ExtensionRecords)
-            {
-                var tag = record.Structure.Tag;
-                var allowed = tag.Length == 0 || tag[0] == '_';
-                Assert.True(
-                    allowed,
-                    name + ": standard record left unmapped, xref " + (record.Structure.Xref ?? "-")
-                        + " tag " + (LineAccountingTests.TagOf(record.Structure)));
-            }
+            var failure = MappingFailure(document);
+            Assert.True(failure is null, name + ": " + failure);
 
             var mapped = document.Individuals.Count + document.Families.Count + document.Sources.Count
                 + document.Repositories.Count + document.SharedNotes.Count + document.Multimedia.Count
@@ -55,6 +36,38 @@ public class SmokeCorpusMappingTests(ITestOutputHelper output)
             output.WriteLine(
                 $"{name}: mapped {mapped}, extension {document.ExtensionRecords.Count}, diagnostics error {errors} warning {warnings} info {infos}");
         }
+    }
+
+    [Theory]
+    [MemberData(nameof(PublicCorpus.PresentFiles), MemberType = typeof(PublicCorpus))]
+    public void PublicCorpusMapsEveryStandardRecord(string path) =>
+        ExpectedFailures.Run(path, ExpectedFailures.Mapping, () => MappingFailure(PublicCorpus.ReadDocument(path)));
+
+    // Null when every standard record was mapped without a mapping error, else the first failure (no values).
+    private static string? MappingFailure(GedcomDocument document)
+    {
+        // Mapping diagnostics (3001-3009) must never be Errors. Reader-level (1xxx/2xxx) codes are out of scope.
+        foreach (var diagnostic in document.Diagnostics)
+        {
+            var code = (int)diagnostic.Code;
+            if (code is >= 3001 and <= 3009 && diagnostic.Severity == GedcomDiagnosticSeverity.Error)
+            {
+                return "mapping Error GV" + code.ToString(CultureInfo.InvariantCulture) + " record " + (diagnostic.RecordXref ?? "-");
+            }
+        }
+
+        // Every record left in ExtensionRecords is an underscore-tagged extension or a tagless placeholder.
+        foreach (var record in document.ExtensionRecords)
+        {
+            var tag = record.Structure.Tag;
+            if (tag.Length != 0 && tag[0] != '_')
+            {
+                return "standard record left unmapped, xref " + (record.Structure.Xref ?? "-")
+                    + " tag " + LineAccountingTests.TagOf(record.Structure);
+            }
+        }
+
+        return null;
     }
 
     [Theory]

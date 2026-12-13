@@ -21,8 +21,7 @@ public class LineAccountingTests
         foreach (var file in files)
         {
             var report = Check(Path.GetFileName(file), File.ReadAllBytes(file), failOnError: false);
-            Assert.True(report.Problems.Count == 0, report.Describe());
-            Assert.True(report.LineCount > 0, report.Label + " produced no accounted lines.");
+            Assert.True(report.Failure is null, report.Failure);
         }
     }
 
@@ -33,17 +32,20 @@ public class LineAccountingTests
         Assert.NotEmpty(files);
         foreach (var file in files)
         {
-            GedcomReadResult result;
-            using (var stream = File.OpenRead(file))
-            {
-                result = GedcomDocumentReader.Read(stream, new GedcomReadOptions { RecordLineAccounting = true });
-            }
-
-            Assert.NotNull(result.ModelAccounting);
-            Assert.NotEmpty(result.ModelAccounting.Records);
-            ModelAssert.FullyAccounted(result);
+            var failure = ModelFailure(File.ReadAllBytes(file));
+            Assert.True(failure is null, Path.GetFileName(file) + ": " + failure);
         }
     }
+
+    [Theory]
+    [MemberData(nameof(PublicCorpus.PresentTextFiles), MemberType = typeof(PublicCorpus))]
+    public void AccountsForEveryPublicLine(string path) =>
+        ExpectedFailures.Run(path, ExpectedFailures.Accounting, () => Check(path, PublicCorpus.ReadBytes(path), failOnError: true).Failure);
+
+    [Theory]
+    [MemberData(nameof(PublicCorpus.PresentTextFiles), MemberType = typeof(PublicCorpus))]
+    public void ModelAccountsForEveryPublicStructure(string path) =>
+        ExpectedFailures.Run(path, ExpectedFailures.Accounting, () => ModelFailure(PublicCorpus.ReadBytes(path)));
 
     // A FORM or TITL beside the one FILE is moved into the file's model object: the raw lines and the model both hold it.
     [Theory]
@@ -69,8 +71,7 @@ public class LineAccountingTests
         {
             // Private files are named by index only: a file name can be personal.
             var report = Check(FileLabel(i), PrivateCorpus.ReadBytes(files[i], i), failOnError: true);
-            Assert.True(report.Problems.Count == 0, report.Describe());
-            Assert.True(report.LineCount > 0, report.Label + " produced no accounted lines.");
+            Assert.True(report.Failure is null, report.Failure);
         }
     }
 
@@ -148,6 +149,14 @@ public class LineAccountingTests
         Assert.Equal(5, problems.Count);
         Assert.All(problems, p => Assert.DoesNotContain("John", p, StringComparison.Ordinal));
         Assert.All(problems, p => Assert.DoesNotContain("lost", p, StringComparison.Ordinal));
+    }
+
+    // Null when every raw structure of the file reached the model, else what did not (tag paths and line numbers).
+    private static string? ModelFailure(byte[] bytes)
+    {
+        using var stream = new MemoryStream(bytes, writable: false);
+        var result = GedcomDocumentReader.Read(stream, new GedcomReadOptions { RecordLineAccounting = true });
+        return result.ModelAccounting is { Records.Count: > 0 } ? ModelAssert.Failure(result) : "no record is accounted for";
     }
 
     private static CorpusReport Check(string label, byte[] bytes, bool failOnError)
@@ -542,6 +551,12 @@ public class LineAccountingTests
 
     private sealed record CorpusReport(string Label, int LineCount, List<string> Problems)
     {
+        /// <summary>Gets what failed, with the file's label, or null when every line of the file is accounted for.</summary>
+        public string? Failure =>
+            Problems.Count > 0 ? Describe()
+            : LineCount == 0 ? Label + " produced no accounted lines."
+            : null;
+
         public string Describe()
         {
             var text = new StringBuilder();

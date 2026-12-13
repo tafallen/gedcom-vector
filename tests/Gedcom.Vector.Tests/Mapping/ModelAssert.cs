@@ -22,6 +22,13 @@ internal static class ModelAssert
     /// <summary>Asserts that every raw record of <paramref name="result"/> is fully accounted for.</summary>
     public static void FullyAccounted(GedcomReadResult result)
     {
+        var failure = Failure(result);
+        Assert.True(failure is null, failure);
+    }
+
+    /// <summary>What <see cref="FullyAccounted(GedcomReadResult)"/> fails with, or null when everything is accounted for.</summary>
+    public static string? Failure(GedcomReadResult result)
+    {
         var accounting = result.ModelAccounting;
         Assert.NotNull(accounting);
         var problems = new List<string>();
@@ -39,7 +46,7 @@ internal static class ModelAssert
         }
 
         CheckExtensionsAreReachable(result.Document, accounting, problems);
-        Report(problems);
+        return Describe(problems);
     }
 
     /// <summary>Asserts that <paramref name="root"/> and its subtree are fully accounted for.</summary>
@@ -47,14 +54,14 @@ internal static class ModelAssert
     {
         var problems = new List<string>();
         Check(root, accounting, problems);
-        Report(problems);
+        Assert.True(problems.Count == 0, Describe(problems));
     }
 
-    private static void Report(List<string> problems)
+    private static string? Describe(List<string> problems)
     {
         if (problems.Count == 0)
         {
-            return;
+            return null;
         }
 
         var text = new StringBuilder();
@@ -65,7 +72,7 @@ internal static class ModelAssert
             text.Append("\n  ").Append(problem);
         }
 
-        Assert.Fail(text.ToString());
+        return text.ToString();
     }
 
     // Returns the number of recorded structures visited.

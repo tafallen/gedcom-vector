@@ -17,13 +17,15 @@ namespace Gedcom.Vector.Tests.Conversion;
 /// <summary>
 /// Spec 7, test 3: a document converted to the other GEDCOM version and back keeps its model. Every difference the
 /// <see cref="GedcomDocumentComparer"/> then finds must belong to a record that has an entry in one of the two
-/// conversion reports; the header counts as one record, whose entries have no record xref. A record a conversion
+/// conversion reports. An entry without a record xref belongs to the header or to a record without one, which its tag
+/// path names: such an entry explains the records of that tag without an xref. A record a conversion
 /// created is explained by its <see cref="GedcomDiagnosticCode.RecordCreated"/> entry, and so is the model member that
 /// holds the only reference to it (the header's pointer to the submitter of Ruling 9, a note lifted into a record). An
 /// entry at <c>HEAD.SCHMA</c> explains the extension URIs that the schema declared. Before the comparison, the records
 /// the upgrade lifted out of inline structures are put back inline (<see cref="InlineCreatedRecords"/>), since the
-/// downgrade does not re-inline them, and a standard 5.5.1 character set that comes back as UTF-8 is taken as unchanged
-/// (<see cref="NormaliseCharacterSet"/>).
+/// downgrade does not re-inline them, with the several texts that a lift joins into one apart again
+/// (<see cref="SplitJoinedTexts"/>), and the header lines that only name the version, form and character set of the file
+/// are taken as unchanged (<see cref="NormaliseHeader"/>).
 /// </summary>
 public class CrossVersionRoundTripTests
 {
@@ -34,6 +36,9 @@ public class CrossVersionRoundTripTests
 
     // The labels GedcomDocumentComparer gives a record in a list: its tag, then its xref.
     private static readonly string[] RecordTags = ["INDI", "FAM", "SOUR", "REPO", "SNOTE", "OBJE", "SUBM", "SUBN"];
+
+    private const string LineageLinked = "LINEAGE-LINKED";
+    private const string Utf8 = "UTF-8";
 
     // The standard 5.5.1 character sets, which a conversion to 7.0 removes with no entry (Task 3 ruling).
     private static readonly string[] StandardCharacterSets = ["ANSEL", "ASCII", "UNICODE", "UTF-8"];
@@ -89,6 +94,11 @@ public class CrossVersionRoundTripTests
 
         Assert.True(errors.Count == 0, input + ":" + Environment.NewLine + string.Join(Environment.NewLine, errors));
     }
+
+    [Theory]
+    [MemberData(nameof(PublicCorpus.PresentFiles), MemberType = typeof(PublicCorpus))]
+    public void PublicCorpusConvertsBothWays(string path) =>
+        ExpectedFailures.Run(path, ExpectedFailures.CrossVersion, () => BothWays(PublicCorpus.ReadDocument(path)));
 
     [SkippableFact]
     public void PrivateCorpusConvertsBothWays()
@@ -326,6 +336,94 @@ public class CrossVersionRoundTripTests
     }
 
     [Fact]
+    public void AnEntryWithoutAnXrefExplainsItsTagOnly()
+    {
+        // The age in weeks has an entry at INDI.DEAT.AGE, without an xref. It is of the second individual, and not of the
+        // header, the family without an xref or the individual with one.
+        var original = ConversionTestHelper.Read(
+            "0 HEAD\n1 GEDC\n2 VERS 7.0\n1 SUBM @U1@\n1 COPR c\n0 @I1@ INDI\n1 SEX M\n0 INDI\n1 DEAT\n2 AGE 3w\n0 FAM\n1 NCHI 2\n0 @U1@ SUBM\n1 NAME N\n0 TRLR\n");
+        var conversions = ConvertThereAndBack(original);
+        Assert.Contains("Individuals[1].Events[0].Age", GedcomDocumentComparer.Compare(original, conversions.Back.Document));
+        Assert.Empty(UnexplainedDifferences(original, conversions));
+
+        var back = conversions.Back.Document;
+        back.Header.Copyright = null;
+        back.Individuals[0].Sex = null;
+        back.Families[0].Attributes.Clear();
+
+        Assert.Equal(
+            ["Families[0].Attributes count 1 became 0", "Header.Copyright is missing", "INDI @I1@ .Sex is missing"],
+            UnexplainedDifferences(original, conversions).Order(StringComparer.Ordinal));
+    }
+
+    [Theory]
+    [InlineData("0 HEAD\n0 @I1@ INDI\n0 TRLR\n")]
+    [InlineData("0 HEAD\n1 SUBM @U1@\n1 GEDC\n2 VERS 5.5\n0 @U1@ SUBM\n1 NAME N\n0 TRLR\n")]
+    [InlineData("0 HEAD\n1 SUBM @U1@\n1 GEDC\n2 VERS 5.5\n2 FORM Lineage-Linked\n1 CHAR ANSEL\n0 @U1@ SUBM\n1 NAME N\n0 TRLR\n")]
+    [InlineData("0 HEAD\n1 SUBM @U1@\n1 CHAR UTF-8\n1 GEDC\n2 VERS 7.0.3\n2 FORM LINEAGE-LINKED\n0 @U1@ SUBM\n1 NAME N\n0 TRLR\n")]
+    public void HeaderLinesThatNameTheFileAreNormalised(string input)
+    {
+        var original = ConversionTestHelper.Read(input);
+        var conversions = ConvertThereAndBack(original);
+
+        Assert.Empty(UnexplainedDifferences(original, conversions));
+
+        // Any other version is not what a conversion writes, so it is reported, and so is anything else in the GEDC.
+        var header = conversions.Back.Document.Header;
+        header.Format ??= new GedcomFormat();
+        header.Format.Version = "9.9";
+        header.Format.Extensions.Add(new GedcomExtension { Structure = new GedcomStructure { Tag = "_X" } });
+        var unexplained = UnexplainedDifferences(original, conversions);
+        Assert.NotEmpty(unexplained);
+        Assert.All(unexplained, d => Assert.StartsWith("Header.Format", d, StringComparison.Ordinal));
+    }
+
+    [Theory]
+    [InlineData("1 CHAR ANSI\n", "", "Header.Extensions count 1 became 0")]
+    [InlineData("1 CHAR UTF-8\n2 _X y\n", "", "Header.Extensions count 1 became 0")]
+    [InlineData("", "2 FORM LINEAGE-LINKED\n3 _X y\n", "Header.Format.Extensions count 1 became 0")]
+    [InlineData("", "2 FORM Event\n", "Header.Format.Extensions count 1 became 0")]
+    public void AHeaderLineThatSevenDoesNotImplyIsNotPutBack(string head, string format, string expected)
+    {
+        var original = ConversionTestHelper.Read("0 HEAD\n" + head + "1 GEDC\n2 VERS 7.0\n" + format + "1 SUBM @U1@\n0 @U1@ SUBM\n1 NAME N\n0 TRLR\n");
+        var back = ConversionTestHelper.Read("0 HEAD\n1 GEDC\n2 VERS 7.0\n1 SUBM @U1@\n0 @U1@ SUBM\n1 NAME N\n0 TRLR\n");
+        var none = new ConversionReport(GedcomSpecVersion.Gedcom70, GedcomSpecVersion.Gedcom551);
+
+        Assert.Equal([expected], UnexplainedDifferences(original, new RoundTripConversions(new ConversionResult(back, none), new ConversionResult(back, none))));
+    }
+
+    [Fact]
+    public void SeveralTextsOfAnInlineCitationAreSplitAgain()
+    {
+        // A 7.0 SOUR record holds one TEXT, so the lift joins them with line breaks (Ruling 6).
+        var original = ConversionTestHelper.Read(Head551 + "0 @I1@ INDI\n1 SOUR Register\n2 TEXT one\n2 TEXT two\n3 CONT three\n2 TEXT\n0 TRLR\n");
+        Assert.Equal(3, original.Individuals[0].Citations[0].InlineTexts.Count);
+        Assert.Empty(UnexplainedDifferences(original, ConvertThereAndBack(original)));
+
+        // Only text that joins to exactly the same is split: a lost text is still reported.
+        var conversions = ConvertThereAndBack(original);
+        conversions.Back.Document.Sources[0].Text!.Text = "one\ntwo\nthree";
+        Assert.Equal(
+            ["INDI @I1@ .Citations[0].InlineTexts count 3 became 1", "INDI @I1@ .Citations[0].InlineTexts[0].Text"],
+            UnexplainedDifferences(original, conversions));
+    }
+
+    [Fact]
+    public void AnExtensionRecordThatBecomesARecordNeedsAnEntry()
+    {
+        // 7.0 has no NOTE record. As 5.5.1 the line is one, which the way back renames to SNOTE, with an entry.
+        var original = ConversionTestHelper.Read("0 HEAD\n1 GEDC\n2 VERS 7.0\n1 SUBM @U1@\n0 @N1@ NOTE Text\n0 @U1@ SUBM\n1 NAME N\n0 TRLR\n");
+        Assert.Equal("NOTE", Assert.Single(original.ExtensionRecords, r => r.Structure.Tag == "NOTE").Structure.Tag);
+        var conversions = ConvertThereAndBack(original);
+        Assert.Contains("SharedNotes count 0 became 1", GedcomDocumentComparer.Compare(original, conversions.Back.Document));
+        Assert.Empty(UnexplainedDifferences(original, conversions));
+
+        // A note that no extension record had is not explained.
+        conversions.Back.Document.SharedNotes.Add(new SharedNoteRecord { Xref = "@N2@" });
+        Assert.Equal(["SharedNotes count 0 became 2"], UnexplainedDifferences(original, conversions));
+    }
+
+    [Fact]
     public void ADeclaredCharacterSetIsNormalisedOnlyFromAStandardSetToUtf8()
     {
         // ANSEL, a standard 5.5.1 set, is removed with no entry going to 7.0 and comes back as UTF-8 without its VERS.
@@ -351,10 +449,12 @@ public class CrossVersionRoundTripTests
     /// Puts the records the upgrade lifted back inline in the document converted back (which this changes), compares it
     /// with <paramref name="original"/> and returns the differences no report entry explains (Task 10 ruling): a
     /// difference is explained when its record has an entry in either report. The record is the header for a
-    /// <c>Header</c> path (entries without a record xref), the labelled record (<c>INDI @I1@ .Names[0]</c>), the
+    /// <c>Header</c> path (entries at <c>HEAD</c>), the labelled record (<c>INDI @I1@ .Names[0]</c>), a record without an
+    /// xref (<c>Individuals[5].Names[0]</c>, by the entries without one at its tag), the
     /// submission record, an extension record by its xref, or the records a child-order difference names. A change in
     /// the count of a record list is explained when each record on one side only has an entry: a
-    /// <see cref="GedcomDiagnosticCode.RecordCreated"/> one for a record the conversions added. A created record's entry
+    /// <see cref="GedcomDiagnosticCode.RecordCreated"/> one for a record the conversions added, any for one that was an
+    /// extension record, since a tag the source version does not define can be a record of the other version. A created record's entry
     /// also explains the differences under the model member that holds the only reference to it (the header's pointer
     /// to the submitter of Ruling 9, a note lifted into a record), and nothing else of its holder. An entry at
     /// <c>HEAD.SCHMA</c> explains differences in <c>ExtensionUri</c> members only. The entries of a record put back
@@ -363,8 +463,9 @@ public class CrossVersionRoundTripTests
     /// <see cref="GedcomDiagnosticCode.XrefRenamed"/> entry explains no record: it explains only the renamed xref of a
     /// record and each pointer to it, the xref or pointer property or extension value alone, and only where the
     /// round-tripped document holds the new xref that the entry of that very old xref names (<see cref="RenamedXrefs"/>).
-    /// Text that is only shaped like a pointer must come back as that text (<see cref="WithTextValues"/>). The declared
-    /// character set is normalised first (<see cref="NormaliseCharacterSet"/>).
+    /// Text that is only shaped like a pointer must come back as that text (<see cref="WithTextValues"/>). The header lines
+    /// that name the file's version, form and character set are normalised first (<see cref="NormaliseHeader"/>), and so
+    /// are texts that a lift joined (<see cref="SplitJoinedTexts"/>).
     /// </summary>
     internal static List<string> UnexplainedDifferences(GedcomDocument original, RoundTripConversions conversions)
     {
@@ -374,7 +475,8 @@ public class CrossVersionRoundTripTests
         original = WithTextValues(original);
         var upgrade = original.SourceVersion == GedcomSpecVersion.Gedcom551 ? there.Report : back.Report;
         var inlined = InlineCreatedRecords(back.Document, upgrade);
-        NormaliseCharacterSet(original, back.Document);
+        SplitJoinedTexts(original, back.Document, inlined.Values);
+        NormaliseHeader(original, back.Document);
 
         var withEntries = new HashSet<string>(StringComparer.Ordinal);
         var created = new HashSet<string>(StringComparer.Ordinal);
@@ -388,7 +490,7 @@ public class CrossVersionRoundTripTests
                 continue;
             }
 
-            var key = entry.RecordXref ?? HeaderKey;
+            var key = entry.RecordXref ?? entry.TagPath.Split('.')[0];
             var isCreation = entry.Code == GedcomDiagnosticCode.RecordCreated;
             if (isCreation)
             {
@@ -415,20 +517,138 @@ public class CrossVersionRoundTripTests
             .ToList();
     }
 
-    // The declared encoding (Task 10 ruling): CHAR names the file's byte encoding, which the reader has already decoded,
-    // and 7.0 is UTF-8 only. When a 5.5.1 source declares a standard set and the round-tripped header declares UTF-8, the
-    // round-tripped character set and its version are taken as the source's, as the same-version round trip does for a
-    // rewritten CHAR (WriterTestHelper.NormaliseRewrittenHeader). This changes the round-tripped header.
-    private static void NormaliseCharacterSet(GedcomDocument original, GedcomDocument actual)
+    /// <summary>
+    /// The header lines that name the file itself, which the conversions write without an entry because they are the
+    /// conversion (the release notes of Plan 5b): <c>GEDC.VERS</c>, <c>GEDC.FORM LINEAGE-LINKED</c> and a standard
+    /// <c>CHAR</c>. Where <paramref name="actual"/>, converted there and back, has exactly the line a conversion writes
+    /// (<c>7.0</c>, or <c>5.5.1</c> with <c>LINEAGE-LINKED</c> and <c>UTF-8</c>), it is given what
+    /// <paramref name="original"/> has, as the same-version round trip does for a rewritten line
+    /// (<see cref="WriterTestHelper.NormaliseRewrittenHeader"/>). A 7.0 header that holds <c>CHAR</c> or <c>FORM</c>, as
+    /// extensions, gets them back when they say what 7.0 implies. This changes <paramref name="actual"/>.
+    /// </summary>
+    private static void NormaliseHeader(GedcomDocument original, GedcomDocument actual)
     {
-        var source = original.Header;
-        if (original.SourceVersion == GedcomSpecVersion.Gedcom551
-            && Array.Exists(StandardCharacterSets, set => string.Equals(set, source.CharacterSet, StringComparison.OrdinalIgnoreCase))
-            && actual.Header.CharacterSet == "UTF-8")
+        var (source, header) = (original.Header, actual.Header);
+        var is551 = original.SourceVersion == GedcomSpecVersion.Gedcom551;
+        if (header.Format is { } format)
+        {
+            if (format.Version == Name(original.SourceVersion))
+            {
+                format.Version = source.Format?.Version;
+            }
+
+            if (is551 && format.Form is { Name: LineageLinked, Extensions.Count: 0 } && (source.Format?.Form is null || IsLineageLinked(source.Format.Form.Name)))
+            {
+                format.Form = source.Format?.Form;
+            }
+
+            if (!is551 && source.Format is { } sourceFormat)
+            {
+                PutBack(sourceFormat, format, "FORM", IsLineageLinked, versionAllowed: false);
+            }
+
+            if (source.Format is null && format is { Version: null, Form: null, Extensions.Count: 0 })
+            {
+                header.Format = null;
+            }
+        }
+
+        if (is551 && header.CharacterSet == Utf8 && (source.CharacterSet is null || IsStandardCharacterSet(source.CharacterSet)))
         {
             // A missing VERS is part of the rewrite; a different one is not.
-            actual.Header.CharacterSet = source.CharacterSet;
-            actual.Header.CharacterSetVersion ??= source.CharacterSetVersion;
+            header.CharacterSet = source.CharacterSet;
+            header.CharacterSetVersion ??= source.CharacterSetVersion;
+        }
+
+        if (!is551)
+        {
+            PutBack(source, header, "CHAR", IsStandardCharacterSet, versionAllowed: true);
+        }
+    }
+
+    private static bool IsLineageLinked(string? form) => string.Equals(form, LineageLinked, StringComparison.OrdinalIgnoreCase);
+
+    private static bool IsStandardCharacterSet(string? value) =>
+        Array.Exists(StandardCharacterSets, set => string.Equals(set, value, StringComparison.OrdinalIgnoreCase));
+
+    // Puts the extension tag of source back in the same place when actual has none and its value is implied.
+    private static void PutBack(GedcomElement source, GedcomElement actual, string tag, Func<string?, bool> isImplied, bool versionAllowed)
+    {
+        var index = source.Extensions.FindIndex(e => e.Structure.Tag == tag);
+        if (index >= 0
+            && source.Extensions[index].Structure is { } structure
+            && isImplied(structure.Value)
+            && structure.Children.TrueForAll(c => versionAllowed && c.Tag == "VERS")
+            && !actual.Extensions.Exists(e => e.Structure.Tag == tag))
+        {
+            actual.Extensions.Insert(Math.Min(index, actual.Extensions.Count), new GedcomExtension { Structure = structure });
+        }
+    }
+
+    /// <summary>
+    /// A lifted inline citation with several <c>TEXT</c>s comes back with one, since a 7.0 <c>SOUR</c> record holds one
+    /// (Plan 5b Ruling 6). In each citation at one of <paramref name="members"/> whose one text is exactly the source's
+    /// texts joined with line breaks, they are taken apart again. This changes <paramref name="actual"/>.
+    /// </summary>
+    private static void SplitJoinedTexts(GedcomDocument original, GedcomDocument actual, IEnumerable<string> members)
+    {
+        Dictionary<string, SourceCitation>? expected = null;
+        Dictionary<string, SourceCitation>? found = null;
+        foreach (var member in members)
+        {
+            if (Citations(original, ref expected).TryGetValue(member, out var source)
+                && source.InlineTexts.Count > 1
+                && source.InlineTexts.TrueForAll(t => t.Extensions.Count == 0)
+                && Citations(actual, ref found).TryGetValue(member, out var citation)
+                && citation.InlineTexts is [{ Extensions.Count: 0 } joined]
+                && joined.Text == string.Join('\n', source.InlineTexts.Select(t => t.Text)))
+            {
+                citation.InlineTexts.Clear();
+                citation.InlineTexts.AddRange(source.InlineTexts.Select(t => new SourceText { Text = t.Text }));
+            }
+        }
+    }
+
+    // Every source citation in the document, by its comparer path, collected once.
+    private static Dictionary<string, SourceCitation> Citations(GedcomDocument document, ref Dictionary<string, SourceCitation>? found)
+    {
+        if (found is null)
+        {
+            found = new Dictionary<string, SourceCitation>(StringComparer.Ordinal);
+            CollectCitations(document, "", found);
+        }
+
+        return found;
+    }
+
+    private static void CollectCitations(object owner, string path, Dictionary<string, SourceCitation> found)
+    {
+        if (owner is SourceCitation citation)
+        {
+            found[path] = citation;
+        }
+
+        foreach (var property in Properties(owner.GetType()))
+        {
+            var name = path.Length == 0 ? property.Name : path + "." + property.Name;
+            switch (property.GetValue(owner))
+            {
+                case GedcomStructure:
+                    break;
+                case IList list:
+                    for (var i = 0; i < list.Count; i++)
+                    {
+                        if (list[i] is { } item && IsModel(item.GetType()))
+                        {
+                            CollectCitations(item, ItemPath(name, i, item), found);
+                        }
+                    }
+
+                    break;
+                case { } value when IsModel(value.GetType()):
+                    CollectCitations(value, name, found);
+                    break;
+            }
         }
     }
 
@@ -884,6 +1104,11 @@ public class CrossVersionRoundTripTests
             return (expected.Submission?.Xref ?? actual.Submission?.Xref) is { } submission && withEntries.Contains(submission);
         }
 
+        if (RecordWithoutXref(difference, expected) is { } tag)
+        {
+            return withEntries.Contains(tag);
+        }
+
         if (difference.StartsWith("ExtensionRecords[", StringComparison.Ordinal))
         {
             var end = difference.IndexOf(']', StringComparison.Ordinal);
@@ -903,10 +1128,14 @@ public class CrossVersionRoundTripTests
             var after = RecordXrefs(actual, property);
             var added = after.Except(before).ToList();
             var removed = before.Except(after).ToList();
-            return added.Count + removed.Count > 0 && added.TrueForAll(created.Contains) && removed.TrueForAll(withEntries.Contains);
+            return added.Count + removed.Count > 0 && added.TrueForAll(IsExplainedAddition) && removed.TrueForAll(withEntries.Contains);
         }
 
         return false;
+
+        // Created, or an extension record of the source that the other version has a record for.
+        bool IsExplainedAddition(string xref) =>
+            created.Contains(xref) || (withEntries.Contains(xref) && expected.ExtensionRecords.Exists(r => r.Structure.Xref == xref));
     }
 
     // The xref of a difference that starts with a record label ("INDI @I1@ .Names[0]"), else null.
@@ -914,6 +1143,20 @@ public class CrossVersionRoundTripTests
     {
         var parts = difference.Split(' ', 3);
         return parts.Length == 3 && Array.IndexOf(RecordTags, parts[0]) >= 0 && IsXref(parts[1]) ? parts[1] : null;
+    }
+
+    // The tag of the record that a difference in a record without an xref starts with ("Individuals[5].Names[0]"), else null.
+    private static string? RecordWithoutXref(string difference, GedcomDocument expected)
+    {
+        var open = difference.IndexOf('[', StringComparison.Ordinal);
+        var close = difference.IndexOf(']', StringComparison.Ordinal);
+        return open > 0 && close > open
+            && typeof(GedcomDocument).GetProperty(difference[..open])?.GetValue(expected) is IList list
+            && int.TryParse(difference.AsSpan(open + 1, close - open - 1), NumberStyles.None, CultureInfo.InvariantCulture, out var index)
+            && index < list.Count
+            && list[index] is GedcomRecord { Xref.Length: 0 } record
+                ? GedcomDocumentComparer.RecordLabel(record).Split(' ')[0]
+                : null;
     }
 
     private static bool IsXref(string text) => text.Length > 2 && text[0] == '@' && text[^1] == '@';

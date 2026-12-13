@@ -1,4 +1,8 @@
 using System.Text.Json;
+using Gedcom.Vector.Gedzip;
+using Gedcom.Vector.Model;
+using Gedcom.Vector.Tests.Writing;
+using Xunit;
 
 namespace Gedcom.Vector.Tests.Corpus;
 
@@ -61,6 +65,28 @@ internal static class PublicCorpus
             ?? throw new ArgumentException("The manifest does not list this path.", nameof(path));
         return File.ReadAllBytes(file.FullPath);
     }
+
+    /// <summary>Whether the file is a GEDZIP archive (<c>.gdz</c>), which has no lines of its own to account for.</summary>
+    internal static bool IsGedzip(string path) => path.EndsWith(".gdz", StringComparison.Ordinal);
+
+    /// <summary>Reads a listed file, named by its manifest path, as a document; an archive through <see cref="GedzipAdapter"/>.</summary>
+    internal static GedcomDocument ReadDocument(string path)
+    {
+        var bytes = ReadBytes(path);
+        if (!IsGedzip(path))
+        {
+            return RoundTripTests.ReadBytes(bytes);
+        }
+
+        using var stream = new MemoryStream(bytes, writable: false);
+        return GedzipAdapter.ParseGedzip(stream, new GedcomImportAdapter());
+    }
+
+    /// <summary>The paths of all files in <see cref="Present"/>, for a theory.</summary>
+    public static TheoryData<string> PresentFiles() => new(Present.Select(f => f.Path));
+
+    /// <summary>The paths of the files in <see cref="Present"/> that are GEDCOM text, not archives.</summary>
+    public static TheoryData<string> PresentTextFiles() => new(Present.Where(f => !IsGedzip(f.Path)).Select(f => f.Path));
 
     /// <summary>
     /// Looks for <c>.ged</c> and <c>.gdz</c> files (any case) under <paramref name="root"/>, outside the corpus folders

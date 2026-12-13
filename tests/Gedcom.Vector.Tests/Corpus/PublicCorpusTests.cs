@@ -8,24 +8,9 @@ public class PublicCorpusTests
     [Fact]
     public void EveryCommittedFileMatchesItsHash()
     {
-        var committed = PublicCorpus.Entries.Where(e => e.Stored == "committed").ToList();
+        var committed = PublicCorpus.Listed.Where(f => f.IsCommitted).ToList();
         Assert.NotEmpty(committed);
-        var problems = new List<string>();
-        foreach (var entry in committed)
-        {
-            var full = Path.Combine(CorpusPaths.Public, entry.Path);
-            if (!File.Exists(full))
-            {
-                problems.Add(entry.Path + " is missing.");
-                continue;
-            }
-
-            var actual = Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(full)));
-            if (actual != entry.Sha256)
-            {
-                problems.Add(entry.Path + " has hash " + actual + ", the manifest says " + entry.Sha256 + ".");
-            }
-        }
+        var problems = HashProblems(committed);
 
         Assert.True(problems.Count == 0, string.Join(Environment.NewLine, problems));
     }
@@ -38,28 +23,13 @@ public class PublicCorpusTests
     [SkippableFact]
     public void DownloadedCorpusIsComplete()
     {
-        var downloaded = PublicCorpus.Entries.Where(e => e.Stored == "downloaded").ToList();
+        var downloaded = PublicCorpus.Listed.Where(f => !f.IsCommitted).ToList();
         Assert.NotEmpty(downloaded);
         var required = Environment.GetEnvironmentVariable("GEDCOM_VECTOR_REQUIRE_CORPUS") == "1";
-        var anyPresent = downloaded.Any(e => File.Exists(Path.Combine(CorpusPaths.Downloaded, e.Path)));
+        var anyPresent = downloaded.Exists(f => File.Exists(f.FullPath));
         Skip.If(!anyPresent && !required, "No downloaded corpus file is present. Run tools/Get-Corpus.ps1.");
 
-        var problems = new List<string>();
-        foreach (var entry in downloaded)
-        {
-            var full = Path.Combine(CorpusPaths.Downloaded, entry.Path);
-            if (!File.Exists(full))
-            {
-                problems.Add(entry.Path + " is missing.");
-                continue;
-            }
-
-            var actual = Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(full)));
-            if (actual != entry.Sha256)
-            {
-                problems.Add(entry.Path + " has hash " + actual + ", the manifest says " + entry.Sha256 + ".");
-            }
-        }
+        var problems = HashProblems(downloaded);
 
         Assert.True(problems.Count == 0, problems.Count + " downloaded file(s) wrong. Run tools/Get-Corpus.ps1."
             + Environment.NewLine + string.Join(Environment.NewLine, problems));
@@ -233,6 +203,28 @@ public class PublicCorpusTests
         {
             Directory.Delete(root, recursive: true);
         }
+    }
+
+    // The files that are missing or whose bytes do not have the pinned hash, by manifest path.
+    private static List<string> HashProblems(List<PublicCorpusFile> files)
+    {
+        var problems = new List<string>();
+        foreach (var file in files)
+        {
+            if (!File.Exists(file.FullPath))
+            {
+                problems.Add(file.Path + " is missing.");
+                continue;
+            }
+
+            var actual = Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(file.FullPath)));
+            if (actual != file.Sha256)
+            {
+                problems.Add(file.Path + " has hash " + actual + ", the manifest says " + file.Sha256 + ".");
+            }
+        }
+
+        return problems;
     }
 
     private static string NewRoot() => Path.Combine(Path.GetTempPath(), "gv-guard-" + Guid.NewGuid().ToString("N"));

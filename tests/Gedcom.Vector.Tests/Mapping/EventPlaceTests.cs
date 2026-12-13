@@ -747,6 +747,9 @@ public class EventPlaceTests
     [InlineData("N1,5")]
     [InlineData("N1.2.3")]
     [InlineData("N 5")]
+
+    // A long s: its upper case is S only where the platform has culture data.
+    [InlineData("\u017F5")]
     public void MalformedLatitudeHasNoDegrees(string? latitude)
     {
         var coordinates = new PlaceCoordinates { Latitude = latitude };

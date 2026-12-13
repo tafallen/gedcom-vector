@@ -1,3 +1,4 @@
+using System.Text;
 using Gedcom.Vector.Parsing;
 using Xunit;
 
@@ -151,6 +152,101 @@ public class AnselDecoderTests
         // must not be silently dropped or throw.
         var bytes = new byte[] { (byte)'x', 0xE2 };
         Assert.Equal("x́", AnselDecoder.Decode(bytes));
+    }
+
+    // Letters, marks and their order as string.Normalize gives them: the test run has culture data (the first assert),
+    // the decoder must not need it. Every byte with every two marks, the marks before it, after it or on both sides.
+    [Fact]
+    public void EveryLetterWithUpToTwoMarksComposesAsNormalizationFormC()
+    {
+        AssertNormalizes();
+        var marks = Combining.Keys.ToArray();
+        var letters = Enumerable.Range(0, 0x100).Where(b => !Combining.ContainsKey(b)).ToArray();
+        var checks = 0;
+        foreach (var letter in letters)
+        {
+            AssertComposed(letter, [], []);
+            foreach (var first in marks)
+            {
+                AssertComposed(letter, [first], []);
+                AssertComposed(letter, [], [first]);
+                foreach (var second in marks)
+                {
+                    AssertComposed(letter, [first, second], []);
+                    AssertComposed(letter, [first], [second]);
+                    checks++;
+                }
+            }
+        }
+
+        Assert.Equal(letters.Length * 29 * 29, checks);
+    }
+
+    // Three marks: the ANSEL letters a composed character can start with, the four with a horn among them.
+    [Fact]
+    public void EveryLatinLetterWithThreeMarksComposesAsNormalizationFormC()
+    {
+        AssertNormalizes();
+        var marks = Combining.Keys.ToArray();
+        foreach (var letter in Enumerable.Range('A', 26).Concat(Enumerable.Range('a', 26)).Concat(Spacing.Keys))
+        {
+            foreach (var first in marks)
+            {
+                foreach (var second in marks)
+                {
+                    foreach (var third in marks)
+                    {
+                        AssertComposed(letter, [first, second, third], []);
+                    }
+                }
+            }
+        }
+    }
+
+    // Marks only, and more marks than any composed character holds.
+    [Fact]
+    public void MarksWithoutALetterAndLongRunsOfMarksAreOrderedAsNormalizationFormC()
+    {
+        AssertNormalizes();
+        var marks = Combining.Keys.ToArray();
+        foreach (var first in marks)
+        {
+            foreach (var second in marks)
+            {
+                var expected = string.Concat(Combining[first], Combining[second]).Normalize(NormalizationForm.FormC);
+                Assert.Equal(expected, AnselDecoder.Decode([(byte)first, (byte)second]));
+            }
+        }
+
+        AssertComposed('e', [.. marks, .. marks.Reverse()], marks);
+        AssertComposed(0xAC, [.. marks.Reverse(), .. marks], marks);
+    }
+
+    private static void AssertNormalizes() => Assert.Equal("\u00E9", "e\u0301".Normalize(NormalizationForm.FormC));
+
+    private static void AssertComposed(int letter, ReadOnlySpan<int> before, ReadOnlySpan<int> after)
+    {
+        var ansel = new StringBuilder();
+        var text = new StringBuilder().Append(letter < 0x80 ? (char)letter : Spacing.GetValueOrDefault(letter, '\uFFFD'));
+        foreach (var mark in before)
+        {
+            ansel.Append((char)mark);
+            text.Append(Combining[mark]);
+        }
+
+        ansel.Append((char)letter);
+        foreach (var mark in after)
+        {
+            ansel.Append((char)mark);
+            text.Append(Combining[mark]);
+        }
+
+        var expected = text.ToString().Normalize(NormalizationForm.FormC);
+        var actual = AnselDecoder.Decode(ansel.ToString());
+        if (!string.Equals(expected, actual, StringComparison.Ordinal))
+        {
+            Assert.Fail("Not in form C: " + Convert.ToHexString(Encoding.Latin1.GetBytes(ansel.ToString())));
+        }
     }
 }
 

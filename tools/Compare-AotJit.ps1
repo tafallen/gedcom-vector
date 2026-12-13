@@ -16,6 +16,7 @@ Both binaries then run over:
   SOUR citations and NOTEs whose source xref a conversion to 7.0 renames, and a 7.0 chain of NOTEs and SOUR citations
   that the model holds down to level 100. The smoke app runs on a 256 KB stack, so these check the stack use of the
   Native AOT binary;
+- a generated ANSEL file whose names have one or two marks on a letter, in each of those modes;
 - the smoke corpus GEDZIP, for each export target, and as the source of a new GEDZIP;
 - --config, which sets the library up through dependency injection: the configured limits must appear in stdout, and
   a size limit below the file's size must stop the read;
@@ -25,7 +26,8 @@ Both binaries then run over:
 For every run the exit code, stdout, stderr and the bytes of the output file (compared by SHA-256) must be identical
 between the two binaries, and the exit code must be the expected one. A --structures run must print RoundTrip=ok
 (every record's text re-parses to the same structure), and so must a --model run (the same-version export, read back
-and exported again, is byte-identical). A run that fails must leave no output file, and no run may print the name
+and exported again, is byte-identical). The output of the ANSEL files must hold the composed text given here: both
+binaries run without culture data, so they would agree on a wrong text too. A run that fails must leave no output file, and no run may print the name
 or the folder of its input, output or configuration file.
 
 One line per comparison is printed (file name, mode, match or DIFF); file contents are never printed. The script
@@ -155,6 +157,8 @@ function Add-Run {
         [int]$Expected = 0,
         # Lines that stdout must hold.
         [string[]]$Lines = @(),
+        # Lines that the output file, read as UTF-8, must hold.
+        [string[]]$OutputLines = @(),
         # Text that stderr must hold.
         [string]$ErrorText = '',
         # The extension of the output file.
@@ -163,15 +167,24 @@ function Add-Run {
         [switch]$Unwritable
     )
     $runs.Add([pscustomobject]@{
-        Name = $Name; Mode = $Mode; Input = $InputPath; Arguments = $Arguments; Expected = $Expected; Lines = $Lines; ErrorText = $ErrorText
+        Name = $Name; Mode = $Mode; Input = $InputPath; Arguments = $Arguments; Expected = $Expected; Lines = $Lines; OutputLines = $OutputLines; ErrorText = $ErrorText
         OutExtension = $OutExtension; Unwritable = [bool]$Unwritable
     })
 }
 
-function Add-TargetRuns([string]$name, [string]$path) {
-    Add-Run $name 'none' $path
-    foreach ($t in '5.5.1', '7.0') { Add-Run $name $t $path @('--target', $t) }
+function Add-TargetRuns([string]$name, [string]$path, [string[]]$outputLines = @()) {
+    Add-Run $name 'none' $path -OutputLines $outputLines
+    foreach ($t in '5.5.1', '7.0') { Add-Run $name $t $path @('--target', $t) -OutputLines $outputLines }
 }
+
+function Add-AllRuns([string]$name, [string]$path, [string[]]$outputLines = @()) {
+    Add-TargetRuns $name $path $outputLines
+    foreach ($mode in 'structures', 'model') { Add-Run $name $mode $path @("--$mode") -Lines 'RoundTrip=ok' -OutputLines $outputLines }
+}
+
+# The names of the ANSEL smoke file, composed. Escapes keep this file ASCII.
+$anselSample = (Get-Item -LiteralPath (Join-Path $repoRoot 'tests/corpus/smoke/ansel-551.ged')).FullName
+$anselNames = "1 NAME Ren`u{E9}e /Dupont/", "1 NAME Hel`u{FC}e /Dupont/", "1 NAME M`u{FC}ller /Dupont/", "1 NAME `u{D8}yvind /Dupont/"
 
 foreach ($dir in $Corpus) {
     if (-not (Test-Path -LiteralPath $dir -PathType Container)) { Fail "Corpus directory not found: $dir" }
@@ -180,11 +193,9 @@ foreach ($dir in $Corpus) {
         $Include | Where-Object { $name -like $_ } | Select-Object -First 1
     } | Sort-Object Name
     foreach ($file in $files) {
-        Add-TargetRuns $file.Name $file.FullName
-        if ($file.Extension -ieq '.ged') {
-            Add-Run $file.Name 'structures' $file.FullName @('--structures') -Lines 'RoundTrip=ok'
-            Add-Run $file.Name 'model' $file.FullName @('--model') -Lines 'RoundTrip=ok'
-        }
+        $outputLines = @(if ($file.FullName -eq $anselSample) { $anselNames })
+        if ($file.Extension -ieq '.ged') { Add-AllRuns $file.Name $file.FullName $outputLines }
+        else { Add-TargetRuns $file.Name $file.FullName }
     }
 }
 if ($runs.Count -eq 0) { Fail 'No corpus files selected.' }
@@ -220,11 +231,25 @@ $deepInputs = @(
     New-DeepChain 'deep-70.ged' "0 HEAD`n1 GEDC`n2 VERS 7.0`n" '@S1@' 1
 )
 foreach ($deep in $deepInputs) {
-    $deepName = '(' + [System.IO.Path]::GetFileName($deep) + ')'
-    Add-TargetRuns $deepName $deep
-    Add-Run $deepName 'structures' $deep @('--structures') -Lines 'RoundTrip=ok'
-    Add-Run $deepName 'model' $deep @('--model') -Lines 'RoundTrip=ok'
+    Add-AllRuns ('(' + [System.IO.Path]::GetFileName($deep) + ')') $deep
 }
+
+# ANSEL bytes, given as Latin-1, with the text they must become: two marks that compose one after the other, the same
+# two marks in both orders, a horned letter that takes the second of its marks first, and a letter with no composed form.
+$marks = [ordered]@{
+    "`u{E3}`u{E2}e"  = "`u{1EBF}"
+    "`u{E3}`u{F2}o"  = "`u{1ED9}"
+    "`u{F2}`u{E3}o"  = "`u{1ED9}"
+    "`u{E8}`u{E5}u"  = "`u{1D6}"
+    "`u{E2}`u{F2}`u{BC}" = "`u{1EE3}`u{301}"
+    "`u{E2}q"        = "q`u{301}"
+}
+$anselMarks = Join-Path $fixtures 'ansel-marks.ged'
+$anselText = "0 HEAD`n1 GEDC`n2 VERS 5.5.1`n2 FORM LINEAGE-LINKED`n1 CHAR ANSEL`n"
+$index = 0
+foreach ($ansel in $marks.Keys) { $index++; $anselText += "0 @I$index@ INDI`n1 NAME $ansel /X/`n" }
+[System.IO.File]::WriteAllText($anselMarks, $anselText + "0 TRLR`n", [System.Text.Encoding]::Latin1)
+Add-AllRuns '(ansel-marks.ged)' $anselMarks @($marks.Values | ForEach-Object { "1 NAME $_ /X/" })
 
 $txtInput = New-Fixture 'not-a-gedcom.txt' 'plain text'
 $notAZip = New-Fixture 'not-a-zip.gdz' 'plain text'
@@ -283,7 +308,8 @@ foreach ($run in $runs) {
         $arguments = @($run.Input, $outFile) + $run.Arguments
         $r = Invoke-Smoke $build.Exe $arguments
         $hash = if (Test-Path $outFile) { (Get-FileHash -Algorithm SHA256 -Path $outFile).Hash } else { $null }
-        $results[$build.Id] = [pscustomobject]@{ Exit = $r.Exit; Stdout = $r.Stdout; Stderr = $r.Stderr; Hash = $hash; OutFile = $outFile }
+        $outputText = if ($hash -and $run.OutputLines) { [System.IO.File]::ReadAllText($outFile) -split "`r?`n" } else { @() }
+        $results[$build.Id] = [pscustomobject]@{ Exit = $r.Exit; Stdout = $r.Stdout; Stderr = $r.Stderr; Hash = $hash; OutFile = $outFile; Output = $outputText }
     }
 
     $a = $results['aot']
@@ -297,6 +323,10 @@ foreach ($run in $runs) {
     foreach ($result in $a, $j) {
         foreach ($line in $run.Lines) {
             if (($result.Stdout -split "`n") -cnotcontains $line) { $problems.Add("no '$line' in stdout") }
+        }
+        foreach ($line in $run.OutputLines) {
+            # Ordinal: -ccontains compares by culture, which takes a letter and its mark for the composed character.
+            if (-not ($result.Output | Where-Object { [string]::Equals($_, $line, [System.StringComparison]::Ordinal) })) { $problems.Add('the output file lacks expected text') }
         }
         if ($run.Expected -eq 0 -and -not $result.Hash) { $problems.Add('no output file') }
         if ($run.Expected -ne 0 -and $result.Hash) { $problems.Add('a failed run left an output file') }

@@ -89,7 +89,8 @@ public sealed class PlaceCoordinates : GedcomElement
             return null;
         }
 
-        var hemisphere = char.ToUpperInvariant(span[0]);
+        // ASCII only, since which other characters have one of the letters as upper case depends on the platform.
+        var hemisphere = char.IsAsciiLetterLower(span[0]) ? (char)(span[0] - 'a' + 'A') : span[0];
         if (hemisphere != positive && hemisphere != negative)
         {
             return null;

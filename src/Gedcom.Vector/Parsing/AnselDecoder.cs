@@ -2,6 +2,10 @@ using System.Text;
 
 namespace Gedcom.Vector.Parsing;
 
+/// <summary>
+/// Decodes ANSEL bytes, read as Latin-1, into Unicode text in normalization form C, with <see cref="AnselComposition"/>:
+/// the same on every platform and under invariant globalization.
+/// </summary>
 internal static class AnselDecoder
 {
     private static readonly char[] CombiningMarksArray = new char[256];
@@ -87,52 +91,6 @@ internal static class AnselDecoder
         SpacingCharactersArray[0xC4] = '♯'; // musical sharp
     }
 
-    private struct PendingMarks
-    {
-        private char _m0, _m1, _m2, _m3;
-        private List<char>? _overflow;
-        private int _count;
-
-        public int Count => _count;
-
-        public void Add(char c)
-        {
-            if (_count < 4)
-            {
-                switch (_count)
-                {
-                    case 0: _m0 = c; break;
-                    case 1: _m1 = c; break;
-                    case 2: _m2 = c; break;
-                    case 3: _m3 = c; break;
-                }
-            }
-            else
-            {
-                _overflow ??= new List<char>();
-                _overflow.Add(c);
-            }
-            _count++;
-        }
-
-        public void AppendTo(StringBuilder builder)
-        {
-            if (_count > 0) builder.Append(_m0);
-            if (_count > 1) builder.Append(_m1);
-            if (_count > 2) builder.Append(_m2);
-            if (_count > 3) builder.Append(_m3);
-            if (_overflow != null)
-            {
-                for (int i = 0; i < _overflow.Count; i++)
-                {
-                    builder.Append(_overflow[i]);
-                }
-                _overflow.Clear();
-            }
-            _count = 0;
-        }
-    }
-
     public static string Decode(string latin1String)
     {
         if (latin1String == null) return string.Empty;
@@ -158,66 +116,49 @@ internal static class AnselDecoder
             return latin1Span.ToString();
         }
 
+        // Marks at the end have no letter after them (malformed). They follow the last one instead, so that none is lost.
+        var end = latin1Span.Length;
+        while (end > 0 && IsMark(latin1Span[end - 1]))
+        {
+            end--;
+        }
+
+        var trailing = latin1Span[end..];
         var builder = new StringBuilder(latin1Span.Length);
-        var pendingMarks = new PendingMarks();
-
-        for (int i = 0; i < latin1Span.Length; i++)
+        if (end == 0)
         {
-            var c = latin1Span[i];
-            var b = (byte)c;
-            var mark = CombiningMarksArray[b];
-            if (mark != '\0')
+            AnselComposition.AppendMarks(builder, trailing);
+        }
+
+        var marks = 0;
+        for (var i = 0; i < end; i++)
+        {
+            if (IsMark(latin1Span[i]))
             {
-                pendingMarks.Add(mark);
+                marks++;
                 continue;
             }
 
-            builder.Append(DecodeBaseByte(b));
-            if (pendingMarks.Count > 0)
+            var letter = DecodeBaseByte((byte)latin1Span[i]);
+            var after = i == end - 1 ? trailing : default;
+            if (marks == 0 && after.IsEmpty)
             {
-                pendingMarks.AppendTo(builder);
+                builder.Append(letter);
+            }
+            else
+            {
+                AnselComposition.Append(builder, letter, latin1Span.Slice(i - marks, marks), after);
+                marks = 0;
             }
         }
 
-        if (pendingMarks.Count > 0)
-        {
-            pendingMarks.AppendTo(builder);
-        }
-
-        return builder.ToString().Normalize(NormalizationForm.FormC);
+        return builder.ToString();
     }
 
-    public static string Decode(byte[] anselBytes)
-    {
-        var builder = new StringBuilder(anselBytes.Length);
-        var pendingMarks = new PendingMarks();
+    public static string Decode(byte[] anselBytes) => Decode(Encoding.Latin1.GetString(anselBytes));
 
-        for (int i = 0; i < anselBytes.Length; i++)
-        {
-            var b = anselBytes[i];
-            var mark = CombiningMarksArray[b];
-            if (mark != '\0')
-            {
-                pendingMarks.Add(mark);
-                continue;
-            }
-
-            builder.Append(DecodeBaseByte(b));
-            if (pendingMarks.Count > 0)
-            {
-                pendingMarks.AppendTo(builder);
-            }
-        }
-
-        // Malformed input: trailing combining marks with no base character to
-        // attach to. Append rather than drop, so no information is silently lost.
-        if (pendingMarks.Count > 0)
-        {
-            pendingMarks.AppendTo(builder);
-        }
-
-        return builder.ToString().Normalize(NormalizationForm.FormC);
-    }
+    /// <summary>Returns the Unicode mark of an ANSEL byte, read as Latin-1, that <see cref="IsMark"/> accepts.</summary>
+    public static char MarkOf(char latin1) => CombiningMarksArray[(byte)latin1];
 
     /// <summary>Counts the bytes of <paramref name="latin1Span"/>, read as Latin-1, that decode to U+FFFD.</summary>
     public static int CountUndefined(ReadOnlySpan<char> latin1Span)
@@ -239,6 +180,8 @@ internal static class AnselDecoder
 
         return count;
     }
+
+    private static bool IsMark(char latin1) => CombiningMarksArray[(byte)latin1] != '\0';
 
     private static bool IsUndefined(char latin1) =>
         latin1 >= 0x80 && CombiningMarksArray[(byte)latin1] == '\0' && SpacingCharactersArray[(byte)latin1] == '\0';

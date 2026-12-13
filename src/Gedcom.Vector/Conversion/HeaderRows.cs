@@ -14,12 +14,12 @@ internal static class HeaderRows
 
     /// <summary>
     /// 5.5.1 <c>HEAD.CHAR</c> to 7.0: 7.0 is UTF-8 only, so a standard 5.5.1 character set (<c>UTF-8</c>,
-    /// <c>UNICODE</c>, <c>ANSEL</c>, <c>ASCII</c>) with at most its <c>VERS</c> is removed with no entry. Any other is
+    /// <c>UNICODE</c>, <c>ANSEL</c>, <c>ASCII</c>) with at most its <c>VERS</c>, and nothing under that, is removed with no entry. Any other is
     /// left to the <see cref="LossSweep"/>, which reports it.
     /// </summary>
     public static void RemoveCharacterSet(ConversionScope scope, GedcomStructure node)
     {
-        if (IsStandardCharacterSet(node.Value) && HasOnlyChildren(node, "VERS"))
+        if (IsStandardCharacterSet(node.Value) && HasOnlyLeafChildren(node, "VERS"))
         {
             scope.Remove();
         }
@@ -159,11 +159,11 @@ internal static class HeaderRows
         || string.Equals(value, "ANSEL", StringComparison.OrdinalIgnoreCase)
         || string.Equals(value, "ASCII", StringComparison.OrdinalIgnoreCase);
 
-    private static bool HasOnlyChildren(GedcomStructure node, string tag)
+    private static bool HasOnlyLeafChildren(GedcomStructure node, string tag)
     {
         foreach (var child in node.ChildSpan)
         {
-            if (child.Tag != tag)
+            if (child.Tag != tag || child.ChildCount > 0)
             {
                 return false;
             }

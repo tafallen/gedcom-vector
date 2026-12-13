@@ -132,6 +132,21 @@ public class HeaderConversionTests
     }
 
     [Fact]
+    public void AStandardCharacterSetWithMoreThanItsVersionIsReported()
+    {
+        const string Input = "0 HEAD\n1 GEDC\n2 VERS 5.5.1\n2 FORM LINEAGE-LINKED\n1 CHAR UTF-8\n2 VERS 1\n3 _X y\n0 TRLR\n";
+
+        var (output, report) = Convert(Input, GedcomSpecVersion.Gedcom70);
+
+        Assert.Equal(Head70 + "0 TRLR\n", output);
+        var entry = Assert.Single(report.Entries);
+        Assert.Equal(("HEAD.CHAR", GedcomDiagnosticCode.NotInTargetVersion, ConversionAction.Dropped), (entry.TagPath, entry.Code, entry.Action));
+
+        var (kept, _) = Convert(Input, GedcomSpecVersion.Gedcom70, DowngradeStrategy.ReportAndKeepAsExtension);
+        Assert.Contains("\n1 _CHAR UTF-8\n2 VERS 1\n3 _X y\n", kept, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void ANonStandardCharacterSetIsKeptAsExtensionWithTheKeepStrategy()
     {
         const string Input = "0 HEAD\n1 GEDC\n2 VERS 5.5.1\n2 FORM LINEAGE-LINKED\n1 CHAR ANSI\n2 VERS 1252\n0 TRLR\n";

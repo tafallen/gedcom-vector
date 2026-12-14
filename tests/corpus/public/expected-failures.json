@@ -14,7 +14,7 @@
     "check": "validate",
     "message": "@X1@ has no associated record",
     "count": 1,
-    "reason": "The file is invalid: it points to a record it does not have. A conversion keeps the xref, as 7.0 could only hold @VOID@ instead, which would lose it."
+    "reason": "The file is invalid: HEAD.SUBM points to @test@, but the record is @TEST@. 7.0 allows no lower-case xref, so the conversion gives the pointer the generated xref @X1@, with a 5010 entry. 7.0 could only hold @VOID@ instead, which would not show that it is a pointer to a missing record."
   },
   {
     "file": "seed-exports/familysearch-2025-export.ged",
@@ -197,6 +197,20 @@
     "message": "@N7@ has no associated record",
     "count": 1,
     "reason": "The file is invalid: it points to a record it does not have. A conversion keeps the xref, as 7.0 could only hold @VOID@ instead, which would lose it."
+  },
+  {
+    "file": "gramps/imp_sample.ged",
+    "check": "validate",
+    "message": "Duplicate Xref @S4@",
+    "count": 1,
+    "reason": "The file is invalid: it has two SOUR records with the xref @S4@ (lines 1052 and 1110). Both are kept; pointers go to the first."
+  },
+  {
+    "file": "gramps/imp_sample.ged",
+    "check": "validate",
+    "message": "SUBM is missing a substructure of type https://gedcom.io/terms/v7/NAME",
+    "count": 1,
+    "reason": "The file is invalid: its line 1109 is a SUBM record with a value and no NAME, which 5.5.1 requires too. A conversion does not invent one."
   },
   {
     "file": "gramps/imp_sample.ged",

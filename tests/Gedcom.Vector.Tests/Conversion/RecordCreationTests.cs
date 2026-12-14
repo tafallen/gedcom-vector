@@ -82,6 +82,23 @@ public class RecordCreationTests
         Assert.DoesNotContain(document.Diagnostics, d => (int)d.Code is >= 3000 and < 4000);
     }
 
+    // GEDCOM 5.5 has notes on an embedded object, and programs still write them in 5.5.1 files, where the object has none.
+    // The 7.0 link has none either, but its record does.
+    [Fact]
+    public void TheNotesOfAnEmbeddedObjectMoveToItsRecord()
+    {
+        const string input = Head551 + Submitter + "0 @I1@ INDI\n1 OBJE\n2 FILE a.jpg\n3 FORM image/jpeg\n2 NOTE At the sea\n3 CONT in May\n2 NOTE @N1@\n0 @N1@ NOTE Shared\n0 TRLR\n";
+
+        var (output, report) = Convert(input, GedcomSpecVersion.Gedcom70);
+
+        Assert.Contains("0 @I1@ INDI\n1 OBJE @O1@\n0 @", output, StringComparison.Ordinal);
+        Assert.Contains("0 @O1@ OBJE\n1 FILE a.jpg\n2 FORM image/jpeg\n1 NOTE At the sea\n2 CONT in May\n1 SNOTE @N1@\n0 ", output, StringComparison.Ordinal);
+        Assert.Equal(
+            ["@I1@ INDI.OBJE.NOTE TagRenamed Transformed", "@N1@ NOTE TagRenamed Transformed", "@O1@ OBJE RecordCreated Transformed"],
+            report.Entries.Select(e => e.RecordXref + " " + e.TagPath + " " + e.Code + " " + e.Action).Order(StringComparer.Ordinal));
+        Assert.Empty(report.Diagnostics);
+    }
+
     [Fact]
     public void AnInlineSourceInsideAnInlineNoteIsNotModelledAndStaysAsWritten()
     {

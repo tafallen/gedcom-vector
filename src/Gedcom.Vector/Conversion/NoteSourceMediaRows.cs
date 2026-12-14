@@ -116,8 +116,9 @@ internal static class NoteSourceMediaRows
     /// its <c>FILE</c>s with their substructures, the link's <c>TITL</c> becomes the <c>TITL</c> of each file that has
     /// none, and the link points to the record. Reported with <see cref="GedcomDiagnosticCode.RecordCreated"/> at the new
     /// record. A <c>TITL</c> that no file takes (a link with no <c>FILE</c>, or one whose every file has a title) stays on
-    /// the link, which 7.0 also gives a <c>TITL</c>. The nearest restriction above the link is copied onto the record as
-    /// its <c>RESN</c> (see <see cref="CanLift"/>).
+    /// the link, which 7.0 also gives a <c>TITL</c>. A <c>NOTE</c> of the link, from GEDCOM 5.5, moves to the record, as a
+    /// 7.0 link has none. The nearest restriction above the link is copied onto the record as its <c>RESN</c> (see
+    /// <see cref="CanLift"/>).
     /// </summary>
     public static void EmbeddedMediaToRecord(ConversionScope scope, GedcomStructure node)
     {
@@ -154,6 +155,7 @@ internal static class NoteSourceMediaRows
             }
         }
 
+        MoveNotes(scope, node, record);
         PointTo(scope, node, record);
     }
 
@@ -208,6 +210,27 @@ internal static class NoteSourceMediaRows
         }
 
         return [.. typeIds];
+    }
+
+    private static void MoveNotes(ConversionScope scope, GedcomStructure link, GedcomStructure record)
+    {
+        var notes = link.Children.FindAll(static c => c.Tag == "NOTE");
+        if (notes.Count == 0)
+        {
+            return;
+        }
+
+        link.Children.RemoveAll(static c => c.Tag == "NOTE");
+        foreach (var note in notes)
+        {
+            if (note.ValueIsPointer)
+            {
+                scope.ReportChild(note, GedcomDiagnosticCode.TagRenamed, ConversionAction.Transformed);
+                note.Tag = "SNOTE";
+            }
+
+            record.Children.Add(note);
+        }
     }
 
     // Whether the target version's rules have a pointer-carrying tag under the parent. The parent's type id is the

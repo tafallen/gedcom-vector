@@ -110,6 +110,8 @@ public sealed class ConversionReport
         GedcomDiagnosticCode.LineLengthExceeded);
 
     internal void Add(ConversionEntry entry) => _entries.Add(entry);
+
+    internal void Remove(HashSet<ConversionEntry> entries) => _entries.RemoveAll(entries.Contains);
 }
 
 /// <summary>The converted document and the report of the conversion.</summary>

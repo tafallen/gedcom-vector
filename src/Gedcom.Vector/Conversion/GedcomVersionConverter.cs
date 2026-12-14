@@ -74,6 +74,7 @@ public static class GedcomVersionConverter
         if (source != target)
         {
             LossSweep.Run(session);
+            session.RemoveUntrueEntries();
             session.Xrefs?.Run();
         }
 

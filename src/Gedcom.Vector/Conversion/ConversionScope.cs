@@ -26,6 +26,11 @@ internal sealed class ConversionSession
     private readonly List<(GedcomStructure Node, GedcomStructure? After)> _edits = [];
     private readonly HashSet<GedcomStructure> _removed = new(ReferenceEqualityComparer.Instance);
 
+    // The structures reported as kept, with their entries, and the structures dropped since the first of them that have
+    // substructures; both null in a conversion without any.
+    private List<(GedcomStructure Node, ConversionEntry Entry)>? _kept;
+    private List<GedcomStructure>? _dropped;
+
     // The structure last asked for a child's tag, and the tags of its children.
     private (GedcomStructure Parent, HashSet<string> Tags)? _childTags;
 
@@ -110,8 +115,8 @@ internal sealed class ConversionSession
     /// <summary>Returns whether <see cref="MarkSourceExtension"/> marked <paramref name="node"/>.</summary>
     public bool IsSourceExtension(GedcomStructure node) => _sourceExtensions.Contains(node);
 
-    /// <summary>Adds an entry for a structure: its message is the code's template with the tags only, plus the optional fixed <paramref name="note"/>.</summary>
-    public void AddEntry(string? recordXref, string tagPath, GedcomDiagnosticCode code, ConversionAction action, string? tag, ReadOnlySpan<string> safeArguments, string? note = null)
+    /// <summary>Adds an entry for <paramref name="node"/>: its message is the code's template with the tags only, plus the optional fixed <paramref name="note"/>.</summary>
+    public void AddEntry(GedcomStructure node, string? recordXref, string tagPath, GedcomDiagnosticCode code, ConversionAction action, string? tag, ReadOnlySpan<string> safeArguments, string? note = null)
     {
         var message = DiagnosticMessages.Format(DiagnosticMessages.For(code).Template, DiagnosticArguments.SafeTag(tag));
         for (var i = 0; i < safeArguments.Length; i++)
@@ -125,7 +130,61 @@ internal sealed class ConversionSession
             message += " (" + note + ")";
         }
 
-        Report.Add(new ConversionEntry(recordXref, tagPath, code, message, action));
+        var entry = new ConversionEntry(recordXref, tagPath, code, message, action);
+        Report.Add(entry);
+        if (action == ConversionAction.KeptAsExtension)
+        {
+            (_kept ??= []).Add((node, entry));
+        }
+    }
+
+    /// <summary>
+    /// Notes that <paramref name="node"/> goes with its substructures, so that <see cref="RemoveUntrueEntries"/> finds
+    /// what was reported as kept below it. Whoever drops a structure that can have converted substructures calls it.
+    /// </summary>
+    public void NoteDropped(GedcomStructure node)
+    {
+        if (_kept is not null && node.ChildCount > 0)
+        {
+            (_dropped ??= []).Add(node);
+        }
+    }
+
+    /// <summary>
+    /// Takes the entries of structures kept as extensions below a dropped structure out of the report, when everything is
+    /// converted: the entry of the dropped one says what became of them. The substructures come first in the walk, and the
+    /// <see cref="LossSweep"/> after all the rows, so it is not known earlier. All other entries stay true.
+    /// </summary>
+    public void RemoveUntrueEntries()
+    {
+        if (_dropped is null)
+        {
+            return;
+        }
+
+        var below = new HashSet<GedcomStructure>(ReferenceEqualityComparer.Instance);
+        var work = new Stack<GedcomStructure>(_dropped);
+        while (work.Count > 0)
+        {
+            foreach (var child in work.Pop().ChildSpan)
+            {
+                if (below.Add(child))
+                {
+                    work.Push(child);
+                }
+            }
+        }
+
+        var untrue = new HashSet<ConversionEntry>(ReferenceEqualityComparer.Instance);
+        foreach (var (node, entry) in _kept!)
+        {
+            if (below.Contains(node))
+            {
+                untrue.Add(entry);
+            }
+        }
+
+        Report.Remove(untrue);
     }
 
     /// <summary>Gets how many xrefs <see cref="NewXref"/> tried (a test counter).</summary>
@@ -160,6 +219,7 @@ internal sealed class ConversionSession
     /// </summary>
     public void RemoveFromSiblings(GedcomStructure node)
     {
+        NoteDropped(node);
         _removed.Add(node);
         _edits.Add((node, null));
     }
@@ -444,14 +504,14 @@ internal sealed class ConversionScope
     /// be tags (each is filtered with <see cref="DiagnosticArguments.SafeTag"/>), never payload values.
     /// </summary>
     public void Report(GedcomDiagnosticCode code, ConversionAction action, params string[] safeArguments) =>
-        _session.AddEntry(RecordXref, TagPath, code, action, _sourceTag, safeArguments);
+        _session.AddEntry(Node, RecordXref, TagPath, code, action, _sourceTag, safeArguments);
 
     /// <summary>
     /// As <see cref="Report"/>, with <paramref name="note"/> appended to the message in parentheses. The note must be fixed
     /// text built from program constants, never a payload value.
     /// </summary>
     public void ReportNoted(GedcomDiagnosticCode code, ConversionAction action, string note) =>
-        _session.AddEntry(RecordXref, TagPath, code, action, _sourceTag, [], note);
+        _session.AddEntry(Node, RecordXref, TagPath, code, action, _sourceTag, [], note);
 
     /// <summary>
     /// Reports what was done with <paramref name="child"/>, a substructure of this structure (one a row removed or
@@ -460,7 +520,7 @@ internal sealed class ConversionScope
     public void ReportChild(GedcomStructure child, GedcomDiagnosticCode code, ConversionAction action)
     {
         ArgumentNullException.ThrowIfNull(child);
-        _session.AddEntry(RecordXref, TagPath + "." + (DiagnosticArguments.SafeTag(child.Tag) ?? "?"), code, action, child.Tag, []);
+        _session.AddEntry(child, RecordXref, TagPath + "." + (DiagnosticArguments.SafeTag(child.Tag) ?? "?"), code, action, child.Tag, []);
     }
 
     /// <summary>
@@ -470,7 +530,7 @@ internal sealed class ConversionScope
     public void ReportRecord(GedcomStructure record, GedcomDiagnosticCode code, ConversionAction action)
     {
         ArgumentNullException.ThrowIfNull(record);
-        _session.AddEntry(DiagnosticArguments.SafeXref(record.Xref), ConversionSession.PathOf([record.Tag]), code, action, record.Tag, []);
+        _session.AddEntry(record, DiagnosticArguments.SafeXref(record.Xref), ConversionSession.PathOf([record.Tag]), code, action, record.Tag, []);
     }
 
     /// <summary>
@@ -505,6 +565,7 @@ internal sealed class ConversionScope
         }
         else
         {
+            _session.NoteDropped(node);
             Node.Children.Remove(node);
         }
     }

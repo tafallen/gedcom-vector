@@ -45,6 +45,6 @@ internal static class RecordTextRule
     public static void AddNote(ConversionSession session, GedcomStructure record, string text, string? recordXref)
     {
         record.Children.Add(new GedcomStructure { Tag = "NOTE", Value = text });
-        session.AddEntry(recordXref, ConversionSession.PathOf([record.Tag]), GedcomDiagnosticCode.ValueRewritten, ConversionAction.Transformed, record.Tag, []);
+        session.AddEntry(record, recordXref, ConversionSession.PathOf([record.Tag]), GedcomDiagnosticCode.ValueRewritten, ConversionAction.Transformed, record.Tag, []);
     }
 }

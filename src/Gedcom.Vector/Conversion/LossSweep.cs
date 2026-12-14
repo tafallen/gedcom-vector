@@ -200,6 +200,7 @@ internal static class LossSweep
 
         path.Add(node.Tag);
         session.AddEntry(
+            node,
             recordXref,
             ConversionSession.PathOf(path),
             GedcomDiagnosticCode.KeptAsExtension,
@@ -216,12 +217,13 @@ internal static class LossSweep
         var tagPath = ConversionSession.PathOf(path);
         if (session.Strategy == DowngradeStrategy.ReportAndKeepAsExtension)
         {
-            session.AddEntry(recordXref, tagPath, GedcomDiagnosticCode.KeptAsExtension, ConversionAction.KeptAsExtension, node.Tag, []);
+            session.AddEntry(node, recordXref, tagPath, GedcomDiagnosticCode.KeptAsExtension, ConversionAction.KeptAsExtension, node.Tag, []);
             node.Tag = "_" + node.Tag;
             return false;
         }
 
-        session.AddEntry(recordXref, tagPath, GedcomDiagnosticCode.NotInTargetVersion, ConversionAction.Dropped, node.Tag, []);
+        session.AddEntry(node, recordXref, tagPath, GedcomDiagnosticCode.NotInTargetVersion, ConversionAction.Dropped, node.Tag, []);
+        session.NoteDropped(node);
         return true;
     }
 

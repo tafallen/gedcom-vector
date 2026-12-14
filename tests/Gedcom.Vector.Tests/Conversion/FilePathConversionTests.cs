@@ -1,5 +1,6 @@
 using Gedcom.Vector.Conversion;
 using Gedcom.Vector.Diagnostics;
+using Gedcom.Vector.Tests.Corpus;
 using Xunit;
 using static Gedcom.Vector.Tests.Conversion.ConversionTestHelper;
 
@@ -35,6 +36,9 @@ public class FilePathConversionTests
     [InlineData("FILE:/C:/a.jpg", "FILE:///C:/a.jpg")]
     [InlineData(@"\\localhost\share\a.jpg", "file:////localhost/share/a.jpg")]
     [InlineData("file:notes/a.jpg", "file%3Anotes/a.jpg")]
+    [InlineData("a://b.jpg", "file:///a://b.jpg")]
+    [InlineData("1a://b.jpg", "1a%3A//b.jpg")]
+    [InlineData("a b://c.jpg", "a%20b%3A//c.jpg")]
     public void APathBecomesAUrl(string path, string url)
     {
         var (output, report) = Convert(Head551 + "0 @O1@ OBJE\n1 FILE " + path + "\n2 FORM image/bmp\n0 TRLR\n", GedcomSpecVersion.Gedcom70);
@@ -101,25 +105,179 @@ public class FilePathConversionTests
         Assert.Contains("\n1 FILE " + back + "\n", Convert(output, GedcomSpecVersion.Gedcom70).Output, StringComparison.Ordinal);
     }
 
-    // A path that would not come back as the same URL is no better than the URL.
+    // The escapes of a path become the characters they stand for, in any case of the hexadecimal digits.
+    [Theory]
+    [InlineData("media/CharlotteBront%C3%AB.jpg", "media/CharlotteBront\u00EB.jpg")]
+    [InlineData("media/CharlotteBront%c3%ab.jpg", "media/CharlotteBront\u00EB.jpg")]
+    [InlineData("file:///home/Bront%C3%AB.jpg", "/home/Bront\u00EB.jpg")]
+    [InlineData("photos/a%2Db.jpg", "photos/a-b.jpg")]
+    [InlineData("%E2%82%AC/%F0%9F%93%B7.jpg", "\u20AC/\U0001F4F7.jpg")]
+    [InlineData("a%3Fb%23c%5Bd%5D.jpg", "a?b#c[d].jpg")]
+    [InlineData("100%25.jpg", "100%.jpg")]
+    [InlineData("a%2541.jpg", "a%41.jpg")]
+    [InlineData("%20a%20", " a ")]
+    [InlineData("a%2Fb%20c.jpg", "a%2Fb c.jpg")]
+    [InlineData("%C3%20%FF%2d.jpg", "%C3 %FF-.jpg")]
+    [InlineData("file:///home/a%2Fb%20c.jpg", "/home/a%2Fb c.jpg")]
+    [InlineData("https%3a/not.a.url/x", "https:/not.a.url/x")]
+    [InlineData("https%3a//not.a.url/x", "./https://not.a.url/x")]
+    [InlineData("C%3A/a.jpg", "./C:/a.jpg")]
+    [InlineData("file%3A/home/a.jpg", "./file:/home/a.jpg")]
+    public void AnEscapeBecomesItsCharacterAndComesBack(string url, string path)
+    {
+        var (output, report) = Convert(Media70(url), GedcomSpecVersion.Gedcom551);
+
+        Assert.Equal(path, FileOf(output));
+        Assert.Equal(("OBJE.FILE", GedcomDiagnosticCode.ValueRewritten), (Assert.Single(report.Entries).TagPath, report.Entries[0].Code));
+        Assert.Equal(Unescaped(url), Unescaped(FileOf(Convert(output, GedcomSpecVersion.Gedcom70).Output)));
+    }
+
+    // An escaped separator, control character or byte that is no UTF-8 has no place in a path as that character.
     [Theory]
     [InlineData("media/a.jpg")]
-    [InlineData("https://host.example.com/a%20b.jpg")]
-    [InlineData("media/Bront%C3%AB.jpg")]
     [InlineData("media/a%2Fb.jpg")]
+    [InlineData("media/a%2fb%5c.jpg")]
+    [InlineData("media/%0A%7f%C2%85.jpg")]
     [InlineData("media/%FF.jpg")]
-    [InlineData("media/%0A.jpg")]
-    [InlineData("media/a.jpg#top")]
-    [InlineData("file:/home/a.jpg#top")]
-    [InlineData("file://localhost/home/a%2Fb.jpg")]
+    [InlineData("media/%E2%82.jpg")]
+    [InlineData("media/%C0%AF.jpg")]
+    [InlineData("https://host.example.com/a%20b.jpg")]
+    [InlineData("file:///home/a.jpg#top")]
+    [InlineData("file:///home/a%252Fb.jpg")]
     [InlineData("file://localhost")]
-    [InlineData("file%3A/home/a.jpg")]
-    public void AUrlWithoutAnExactPathStaysAsWritten(string url)
+    public void AUrlThatIsItsOwnPathStaysBothWays(string url)
     {
-        var (output, report) = Convert(Head70 + "0 @O1@ OBJE\n1 FILE " + url + "\n2 FORM image/x\n0 TRLR\n", GedcomSpecVersion.Gedcom551);
-
-        Assert.Contains("\n1 FILE " + url + "\n", output, StringComparison.Ordinal);
+        var (output, report) = Convert(Media70(url), GedcomSpecVersion.Gedcom551);
+        Assert.Equal(url, FileOf(output));
         Assert.Empty(report.Entries);
+
+        var (back, backReport) = Convert(output, GedcomSpecVersion.Gedcom70);
+        Assert.Equal(url, FileOf(back));
+        Assert.Empty(backReport.Entries);
+    }
+
+    // A path is taken literally, but for the escapes that a conversion to 5.5.1 leaves in it.
+    [Theory]
+    [InlineData("a%41.jpg", "a%2541.jpg")]
+    [InlineData("Bront%C3%AB.jpg", "Bront%25C3%25AB.jpg")]
+    [InlineData("50%2", "50%252")]
+    [InlineData("a%2Fb%5cc%0a%FF%C2%80 d%25", "a%2Fb%5cc%0a%FF%C2%80%20d%2525")]
+    [InlineData("./a.jpg", "./a.jpg")]
+    [InlineData("./C:/a.jpg", "C%3A/a.jpg")]
+    [InlineData(@".\C:\a b.jpg", "C%3A/a%20b.jpg")]
+    [InlineData(@"C:\a%2Fb%.jpg", "file:///C:/a%2Fb%25.jpg")]
+    public void APercentSignInAPathIsEscapedOnce(string path, string url) => Assert.Equal(url, FilePathConversion.To70(path));
+
+    // The only names without a URL of their own hold the text of an escape that stays one, such as "%2F", or a percent sign
+    // and a byte that is no UTF-8, as in "100%dead". The path is the name; the way to 7.0 takes it for the escape.
+    [Theory]
+    [InlineData("a%252Fb.jpg", "a%2Fb.jpg")]
+    [InlineData("100%25dead.jpg", "100%dead.jpg")]
+    public void ANameThatHoldsTheTextOfAKeptEscapeIsReadAsTheEscape(string url, string path)
+    {
+        Assert.Equal(path, FilePathConversion.To551(url));
+        Assert.Equal(path, FilePathConversion.To70(path));
+    }
+
+    [Theory]
+    [MemberData(nameof(Urls))]
+    public void AUrlIsEquivalentAndStableFromTheFirstTripOn(string url)
+    {
+        var path = FileOf(Convert(Media70(url), GedcomSpecVersion.Gedcom551).Output);
+        var back = FileOf(Convert(Media551(path), GedcomSpecVersion.Gedcom70).Output);
+        Assert.Equal(Unescaped(url), Unescaped(back));
+
+        var again = FileOf(Convert(Media70(back), GedcomSpecVersion.Gedcom551).Output);
+        Assert.Equal(path, again);
+        Assert.Equal(back, FileOf(Convert(Media551(again), GedcomSpecVersion.Gedcom70).Output));
+    }
+
+    public static TheoryData<string> Urls() =>
+    [
+        "media/a.jpg", "media/CharlotteBront%C3%AB.jpg", "media/CharlotteBront%c3%ab.jpg", "media/CharlotteBront\u00EB.jpg",
+        "photos/a%2Db.jpg", "photos/a%2db.jpg", "https%3a//not.a.url/even-though-similar", "https%3A/not.a.url/even-though-similar",
+        "C%3A/a.jpg", "c%3a/a%20b.jpg", "file%3A/home/a.jpg", "file%3A//host/a.jpg",
+        "a%2Fb.jpg", "a%5Cb.jpg", "a%2fb%5cc.jpg", "%09a%0Ab%7F.jpg", "%C2%85.jpg", "%FF%C3.jpg", "%C3%28.jpg", "%E2%82.jpg",
+        "a%2541.jpg", "100%25.jpg", "100%25%25.jpg", "%20a.jpg", "a.jpg%20", "%20", "a%20%20b.jpg", "a%3Fb%23c.jpg", "a%5B1%5D.jpg", "%40I1%40",
+        "%E2%82%AC.jpg", "%F0%9F%93%B7.jpg", "./a.jpg", "./https%3A//h/a.jpg", "a%3Ab.jpg", "dir/a:b.jpg",
+        "file:///home/a%20b.jpg", "file:///C:/a%20b.jpg", "file:///C%3A/a.jpg", "file:///c:/Bront%C3%AB.jpg", "file://host/share/a%2Fb.jpg",
+        "file:///home/a%252Fb.jpg", "file:///a.jpg?x#y", "file://host:80/a%20b.jpg", "file:////host/share/a.jpg",
+        "https://host.example.com/a%20b%2Fc.jpg?q=%41#z",
+    ];
+
+    [Theory]
+    [MemberData(nameof(Paths))]
+    public void APathIsStableFromTheFirstTripOn(string path)
+    {
+        var url = FileOf(Convert(Media551(path), GedcomSpecVersion.Gedcom70).Output);
+        var back = FileOf(Convert(Media70(url), GedcomSpecVersion.Gedcom551).Output);
+        Assert.Equal(url, FileOf(Convert(Media551(back), GedcomSpecVersion.Gedcom70).Output));
+
+        // Only the form of the path may change: the direction of its slashes, and "./" that says nothing.
+        Assert.Equal(path.Replace('\\', '/'), back.Replace('\\', '/'));
+    }
+
+    public static TheoryData<string> Paths() =>
+    [
+        "a.jpg", @"photos\a.jpg", "photos/a b.jpg", " a.jpg", "a.jpg ", "a%41.jpg", "a%2541.jpg", "100%.jpg", "100%25.jpg", "%", "%%2", "%zz",
+        "Bront\u00EB.jpg", "Bront%C3%AB.jpg", "a%2Fb.jpg", "a%5cb.jpg", "a%0Ab.jpg", "a%FFb.jpg", "a%C3(.jpg", "a%252Fb.jpg",
+        @"C:\photos\a b.jpg", "C:/photos/a%20b.jpg", @"c:\a%2Fb.jpg", @"\\host\share\a b.jpg", @"\\localhost\share\a.jpg", @"\\?\C:\a.jpg", "//host/share/a.jpg",
+        "/home/a b.jpg", "/home/a%2Fb.jpg", "/", "./a.jpg", "../a.jpg", "./C:/a.jpg", "./https://h/a b.jpg", "https:/one-slash",
+        "C:a.jpg", "notes:a.jpg", "file:notes/a.jpg", "a?b#c[d].jpg", "@a@.jpg", "\U0001F4F7.jpg",
+        "https://h/a%20b.jpg?x=1#y",
+    ];
+
+    /// <summary>Every <c>FILE</c> of the committed corpus names the same file after a conversion to 5.5.1 and back.</summary>
+    [Fact]
+    public void EveryFileOfTheCommittedCorpusHasAnEquivalentUrlAfterTheTrip()
+    {
+        var checkedValues = 0;
+        foreach (var file in PublicCorpus.Present.Where(f => f.IsCommitted))
+        {
+            var document = PublicCorpus.ReadDocument(file.Path);
+            if (document.SourceVersion != GedcomSpecVersion.Gedcom70)
+            {
+                document = GedcomVersionConverter.Convert(document, GedcomSpecVersion.Gedcom70).Document;
+            }
+
+            var back = GedcomVersionConverter.Convert(GedcomVersionConverter.Convert(document, GedcomSpecVersion.Gedcom551).Document, GedcomSpecVersion.Gedcom70).Document;
+            var before = document.Multimedia.SelectMany(m => m.Files).Select(f => Unescaped(f.Path ?? "")).ToArray();
+            var after = back.Multimedia.SelectMany(m => m.Files).Select(f => Unescaped(f.Path ?? "")).ToArray();
+
+            Assert.True(before.AsSpan().SequenceEqual(after), file.Path);
+            checkedValues += before.Length;
+        }
+
+        Assert.True(checkedValues >= 10, "The corpus has only " + checkedValues + " FILE values.");
+    }
+
+    // The names of a GEDZIP are those of its FILE values, so a conversion there and back must still find them.
+    [Fact]
+    public void TheNamesOfAGedzipAreStillFoundAfterTheTrip()
+    {
+        var back = FileOf(Convert(Convert(Media70("media/CharlotteBront%C3%AB%20100%25.jpg"), GedcomSpecVersion.Gedcom551).Output, GedcomSpecVersion.Gedcom70).Output);
+
+        Assert.Equal("media/CharlotteBront\u00EB 100%.jpg", Uri.UnescapeDataString(back));
+    }
+
+    private static string Media70(string url) => Head70 + "0 @O1@ OBJE\n1 FILE " + Payload(url) + "\n2 FORM image/x\n0 TRLR\n";
+
+    private static string Media551(string path) => Head551 + "0 @O1@ OBJE\n1 FILE " + Payload(path) + "\n2 FORM x\n0 TRLR\n";
+
+    private static string Payload(string value) => value.StartsWith('@') ? "@" + value : value;
+
+    private static string FileOf(string output) => ConversionTestHelper.Read(output).Multimedia[0].Files[0].Path ?? "";
+
+    // What a URL says, without regard to how: an escape as its character, but for those that mean something else as one.
+    private static string Unescaped(string url)
+    {
+        var plain = url.StartsWith("./", StringComparison.Ordinal) ? url[2..] : url;
+        foreach (var character in new[] { "%25", "%2F", "%5C", "%3F", "%23" })
+        {
+            plain = plain.Replace(character, "\u0001" + character[1..], StringComparison.OrdinalIgnoreCase);
+        }
+
+        return Uri.UnescapeDataString(plain);
     }
 
     [Fact]

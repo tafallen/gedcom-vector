@@ -52,6 +52,24 @@ public class InvalidValueConversionTests
         Assert.Empty(report.Entries);
     }
 
+    // 7.0 allows an extension value in every enumeration, so it is no text for a PHRASE.
+    [Theory]
+    [InlineData("1 NAME A /B/\n2 TYPE _STEP\n", "1 NAME A /B/\n2 TYPE _STEP\n")]
+    [InlineData("1 ASSO @I1@\n2 ROLE _CHILD\n", "1 ASSO @I1@\n2 RELA _CHILD\n")]
+    [InlineData("1 SOUR @S1@\n2 EVEN BIRT\n3 ROLE _CHILD\n", "1 SOUR @S1@\n2 EVEN BIRT\n3 ROLE _CHILD\n")]
+    [InlineData("1 SOUR @S1@\n2 EVEN _PARTY\n", "1 SOUR @S1@\n2 EVEN _PARTY\n")]
+    [InlineData("1 FAMC @F1@\n2 PEDI _STEP\n", "1 FAMC @F1@\n2 PEDI _STEP\n")]
+    public void AnExtensionValueStaysInBothConversions(string seven, string fiveFiveOne)
+    {
+        const string Others = "0 @S1@ SOUR\n0 @F1@ FAM\n1 CHIL @I1@\n0 TRLR\n";
+        var (there, _) = Convert(Head70 + "0 @I1@ INDI\n" + seven + Others, GedcomSpecVersion.Gedcom551);
+        Assert.EndsWith("\n0 @I1@ INDI\n" + fiveFiveOne + Others, there, StringComparison.Ordinal);
+
+        var (back, report) = Convert(there, GedcomSpecVersion.Gedcom70);
+        Assert.EndsWith("\n0 @I1@ INDI\n" + seven + Others, back, StringComparison.Ordinal);
+        Assert.DoesNotContain(report.Entries, e => e.Code == GedcomDiagnosticCode.PhraseMerged);
+    }
+
     // The words 7.0 has still restrict; the others are kept beside them.
     [Fact]
     public void TheKnownWordsOfARestrictionStay()

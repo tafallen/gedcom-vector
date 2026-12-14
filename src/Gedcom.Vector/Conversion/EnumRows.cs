@@ -25,7 +25,7 @@ internal static class EnumRows
     /// <summary>5.5.1 <c>NAME.TYPE</c> to 7.0: a known word in upper case, any other text as <c>OTHER</c> with a <c>PHRASE</c>.</summary>
     public static void NameTypeTo70(ConversionScope scope, GedcomStructure node)
     {
-        if (string.IsNullOrEmpty(node.Value))
+        if (IsEmptyOrExtension(node.Value))
         {
             return;
         }
@@ -449,7 +449,7 @@ internal static class EnumRows
     }
 
     // Nothing to convert: no value, or an extension value, which 7.0 allows in every enumeration (type-Enum: extTag).
-    private static bool IsEmptyOrExtension([NotNullWhen(false)] string? value)
+    internal static bool IsEmptyOrExtension([NotNullWhen(false)] string? value)
     {
         if (string.IsNullOrEmpty(value))
         {

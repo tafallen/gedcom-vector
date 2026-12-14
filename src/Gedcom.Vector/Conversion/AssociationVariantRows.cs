@@ -14,15 +14,21 @@ internal static class AssociationVariantRows
     private const string Latin = "und-Latn";
     private const string Undetermined = "und";
 
-    /// <summary>5.5.1 <c>ASSO.RELA</c> to 7.0 <c>ROLE OTHER</c> with the text as its <c>PHRASE</c>.</summary>
+    /// <summary>
+    /// 5.5.1 <c>ASSO.RELA</c> to 7.0 <c>ROLE OTHER</c> with the text as its <c>PHRASE</c>. An extension value, which 7.0
+    /// allows in every enumeration, stays.
+    /// </summary>
     public static void RelaToRole(ConversionScope scope, GedcomStructure node)
     {
         var text = node.Value;
         node.Tag = "ROLE";
-        node.Value = Other;
-
-        if (!string.IsNullOrEmpty(text))
+        if (string.IsNullOrEmpty(text))
         {
+            node.Value = Other;
+        }
+        else if (!EnumRows.IsEmptyOrExtension(text))
+        {
+            node.Value = Other;
             DateRows.AddPhrase(node, text);
         }
 

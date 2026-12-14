@@ -85,18 +85,26 @@ internal static class DateRows
 
     /// <summary>
     /// A 7.0 date to 5.5.1: its <c>PHRASE</c> merged into <c>INT date (phrase)</c> or <c>(phrase)</c>, or dropped and
-    /// reported at the <c>PHRASE</c>; the payload rewritten when 5.5.1 cannot hold it.
+    /// reported at the <c>PHRASE</c>; the payload rewritten when 5.5.1 cannot hold it. Where the date must be exact (the
+    /// 7.0 type has no <c>PHRASE</c>), <c>(phrase)</c> is not allowed in 5.5.1 either, so a date with nothing but text is
+    /// kept as <c>_DATE</c>, as <see cref="DateTo70"/> keeps it.
     /// </summary>
     public static void DateTo551(ConversionScope scope, GedcomStructure node)
     {
         var phraseNode = ConsumablePhrase(scope, node);
         var date = new GedcomDate(node.Value ?? "") { Phrase = phraseNode is null ? null : phraseNode.Value ?? "" };
-        if (phraseNode is null && date.IsValidIn(GedcomSpecVersion.Gedcom551))
+        if (phraseNode is null && date.Kind != GedcomDateKind.PhraseOnly && date.IsValidIn(GedcomSpecVersion.Gedcom551))
         {
             return;
         }
 
         var (value, _, lossy) = DateConversion.ToVersion(date, GedcomSpecVersion.Gedcom551);
+        if (new GedcomDate(value).Kind == GedcomDateKind.PhraseOnly && !HasPhrase(scope.TypeId, GedcomVersions.V70))
+        {
+            scope.KeepAsExtension();
+            return;
+        }
+
         var changed = !string.Equals(value, node.Value ?? "", StringComparison.Ordinal);
         node.Value = value;
         if (phraseNode is null)

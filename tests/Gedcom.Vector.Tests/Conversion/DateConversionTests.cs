@@ -271,6 +271,49 @@ public class DateConversionTests
         Assert.Empty(backReport.Entries);
     }
 
+    // The same the other way: 5.5.1 has a (date phrase) for an event, not where the date must be exact.
+    [Theory]
+    [InlineData("sometime", DowngradeStrategy.ReportAndDrop)]
+    [InlineData("sometime", DowngradeStrategy.ReportAndKeepAsExtension)]
+    [InlineData("(about then)", DowngradeStrategy.ReportAndDrop)]
+    public void ATextOnlyExactDateIsKeptAsAnExtensionFor551(string date, DowngradeStrategy strategy)
+    {
+        var input = Head70 + "1 DATE " + date + "\n1 SOUR APP\n2 DATA D\n3 DATE " + date + "\n" + Submitter
+            + "0 @I1@ INDI\n1 BAPL\n2 STAT COMPLETED\n3 DATE " + date + "\n1 CHAN\n2 DATE " + date + "\n3 TIME 10:00\n" + Trailer;
+
+        var (output, result, _) = ConvertAndWrite(input, GedcomSpecVersion.Gedcom551, strategy);
+
+        Assert.Contains("\n1 _DATE " + date + "\n", output, StringComparison.Ordinal);
+        Assert.Contains("\n2 DATA D\n3 _DATE " + date + "\n", output, StringComparison.Ordinal);
+        Assert.Contains("\n2 STAT COMPLETED\n3 _DATE " + date + "\n", output, StringComparison.Ordinal);
+        Assert.Contains("\n1 CHAN\n2 _DATE " + date + "\n3 TIME 10:00\n", output, StringComparison.Ordinal);
+        Assert.Equal(
+            ["HEAD.DATE", "HEAD.SOUR.DATA.DATE", "INDI.BAPL.STAT.DATE", "INDI.CHAN.DATE"],
+            result.Report.Entries.Select(e => e.TagPath).ToArray());
+        Assert.All(result.Report.Entries, e => Assert.Equal(GedcomDiagnosticCode.KeptAsExtension, e.Code));
+        Assert.All(result.Report.Entries, e => Assert.Equal(ConversionAction.KeptAsExtension, e.Action));
+
+        // The model has no place for an extension under the STAT of an ordinance, so it keeps that STAT as written.
+        Assert.Equal(GedcomDiagnosticCode.UnexpectedSubstructure, Assert.Single(result.Report.Diagnostics).Code);
+
+        var (back, backReport) = Convert(output, GedcomSpecVersion.Gedcom70);
+        Assert.Contains("\n1 CHAN\n2 _DATE ", back, StringComparison.Ordinal);
+        Assert.Empty(backReport.Entries);
+    }
+
+    [Theory]
+    [InlineData("sometime", "(sometime)", 1)]
+    [InlineData("(about then)", "(about then)", 0)]
+    public void ATextOnlyDateThatMayBeAPhraseStaysADateFor551(string date, string expected, int entries)
+    {
+        var (output, report) = Convert(
+            Head70 + Submitter + "0 @I1@ INDI\n1 BIRT\n2 DATE " + date + "\n1 BAPL\n2 DATE " + date + "\n" + Trailer, GedcomSpecVersion.Gedcom551);
+
+        Assert.Contains("\n1 BIRT\n2 DATE " + expected + "\n1 BAPL\n2 DATE " + expected + "\n", output, StringComparison.Ordinal);
+        Assert.Equal(2 * entries, report.Entries.Count);
+        Assert.All(report.Entries, e => Assert.Equal(GedcomDiagnosticCode.ValueRewritten, e.Code));
+    }
+
     // Ruling 3: under ReportAndKeepAsExtension a value-level loss keeps the lost structure as _ plus its tag.
     [Theory]
     [InlineData(

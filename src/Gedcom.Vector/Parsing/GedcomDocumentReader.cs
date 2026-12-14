@@ -105,7 +105,7 @@ internal static class GedcomDocumentReader
         var index = 0;
         using (var lines = new GedcomLineReader(stream, encoding, GedcomLineReader.DefaultBufferSize, options.MaxLineLength))
         {
-            var reader = new GedcomStructureReader(lines, new GedcomStringPool(XrefPoolCapacity(stream)), diagnostics, accounting) 
+            var reader = new GedcomStructureReader(lines, new GedcomStringPool(XrefPoolCapacity(stream)), diagnostics, accounting)
             {
                 IsAnsel = encoding.IsAnsel,
                 SpacedXrefs = spacedXrefs,

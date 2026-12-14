@@ -52,6 +52,31 @@ public class SourceExtensionConversionTests
     }
 
     [Fact]
+    public void ATranslationOfAFileIsConvertedLikeTheFile()
+    {
+        const string input = Head551 + "0 @O1@ OBJE\n1 FILE my cat.jpg\n2 FORM jpg\n2 TRAN small\\my cat.png\n3 FORM png\n0 TRLR\n";
+
+        var (output, report) = Convert(input, GedcomSpecVersion.Gedcom70);
+
+        Assert.Contains("1 FILE my%20cat.jpg\n2 FORM image/jpeg\n2 TRAN small/my%20cat.png\n3 FORM image/png\n", output, StringComparison.Ordinal);
+        Assert.Equal(
+            ["@O1@ OBJE.FILE", "@O1@ OBJE.FILE.FORM", "@O1@ OBJE.FILE.TRAN", "@O1@ OBJE.FILE.TRAN.FORM"],
+            report.Entries.Select(e => e.RecordXref + " " + e.TagPath).Order(StringComparer.Ordinal));
+        Assert.All(report.Entries, e => Assert.Equal(GedcomDiagnosticCode.ValueRewritten, e.Code));
+    }
+
+    [Fact]
+    public void AFileTranslationThatFiveFiveOneDoesNotHaveHasOneEntry()
+    {
+        const string input = Head70 + "0 @O1@ OBJE\n1 FILE a.jpg\n2 FORM image/x\n2 TRAN my%20cat.png\n3 FORM image/png\n0 TRLR\n";
+
+        var (output, report) = Convert(input, GedcomSpecVersion.Gedcom551, DowngradeStrategy.ReportAndKeepAsExtension);
+
+        Assert.Contains("\n2 _TRAN my%20cat.png\n3 FORM image/png\n", output, StringComparison.Ordinal);
+        Assert.DoesNotContain(report.Entries, e => e.TagPath == "OBJE.FILE.TRAN" && e.Code == GedcomDiagnosticCode.ValueRewritten);
+    }
+
+    [Fact]
     public void ADroppedOrRenamedOneLeavesItsSiblingsInOrder()
     {
         // 7.0 has RESN on an object, 5.5.1 does not; the value is in neither version.

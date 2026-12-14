@@ -377,10 +377,10 @@ internal static class EnumRows
         }
     }
 
-    /// <summary>5.5.1 file <c>FORM</c> word to its 7.0 media type.</summary>
+    /// <summary>5.5.1 file <c>FORM</c> word to its 7.0 media type, for a <c>FILE.TRAN</c> in a 5.5.1 file too.</summary>
     public static void FormTo70(ConversionScope scope, GedcomStructure node)
     {
-        if (scope.ParentTypeId == "FILE" && MediaTypeTable.To70(node.Value) is { } type)
+        if (scope.ParentTypeId is "FILE" or "FILE-TRAN" && MediaTypeTable.To70(node.Value) is { } type)
         {
             Rewrite(scope, node, type);
         }

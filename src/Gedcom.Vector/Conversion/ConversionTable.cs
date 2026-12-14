@@ -84,7 +84,9 @@ internal static class ConversionTable
         new("medi-70", "MEDI", GedcomSpecVersion.Gedcom70, EnumRows.MediumTo70),
         new("medi-551", "MEDI", GedcomSpecVersion.Gedcom551, EnumRows.MediumTo551),
         new("form-type-70", "g551-FORM-TYPE", GedcomSpecVersion.Gedcom70, EnumRows.FormTypeTo70),
-        new("file-70", "FILE", GedcomSpecVersion.Gedcom70, NoteSourceMediaRows.FileTo70),
+
+        // A FILE.TRAN, which only 7.0 defines, in a 5.5.1 file.
+        new("file-70", ["FILE", "FILE-TRAN"], GedcomSpecVersion.Gedcom70, NoteSourceMediaRows.FileTo70),
         new("file-551", "FILE", GedcomSpecVersion.Gedcom551, NoteSourceMediaRows.FileTo551),
         new("form-70", "FORM", GedcomSpecVersion.Gedcom70, EnumRows.FormTo70),
         new("form-551", "FORM", GedcomSpecVersion.Gedcom551, EnumRows.FormTo551),

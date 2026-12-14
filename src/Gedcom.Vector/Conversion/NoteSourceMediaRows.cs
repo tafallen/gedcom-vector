@@ -248,8 +248,9 @@ internal static class NoteSourceMediaRows
     // any ancestor within it, covers it. The nearest one is copied onto the new record when the target's record type has
     // RESN, in the target's spelling whether or not the walk has converted it yet; otherwise the row does not lift, and
     // the structure stays inline under its restriction for the loss sweep to report what the target cannot hold. True
-    // when the row may lift, with the RESN payload to copy (null when there is no restriction).
-    private static bool CanLift(ConversionScope scope, string recordTypeId, out string? restriction)
+    // when the row may lift, with the RESN to add (null when there is no restriction): the items 7.0 has, or a _RESN when
+    // it has none of them.
+    private static bool CanLift(ConversionScope scope, string recordTypeId, out GedcomStructure? restriction)
     {
         restriction = null;
         var nearest = scope.NearestRestriction();
@@ -263,8 +264,14 @@ internal static class NoteSourceMediaRows
             return false;
         }
 
-        restriction = scope.Target == GedcomSpecVersion.Gedcom70 ? EnumRows.RestrictionSpelling70(nearest) : Restriction551(nearest);
-        return restriction is not null;
+        var (known, unknown) = scope.Target == GedcomSpecVersion.Gedcom70 ? EnumRows.RestrictionParts70(nearest) : (Restriction551(nearest), null);
+        if ((known ?? unknown) is not { } value)
+        {
+            return false;
+        }
+
+        restriction = new GedcomStructure { Tag = known is null ? EnumRows.KeptRestriction : "RESN", Value = value };
+        return true;
     }
 
     // 5.5.1 holds one restriction word: a single known word in lower case, else none (the row then does not lift). No
@@ -272,11 +279,11 @@ internal static class NoteSourceMediaRows
     private static string? Restriction551(string value) =>
         value.Contains(',', StringComparison.Ordinal) ? null : EnumSpellingTable.Find(EnumSpellingTable.Restrictions, value.Trim());
 
-    private static void AddRestriction(GedcomStructure record, string? restriction)
+    private static void AddRestriction(GedcomStructure record, GedcomStructure? restriction)
     {
         if (restriction is not null)
         {
-            record.Children.Add(new GedcomStructure { Tag = "RESN", Value = restriction });
+            record.Children.Add(restriction);
         }
     }
 

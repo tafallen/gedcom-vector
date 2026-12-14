@@ -89,6 +89,8 @@ internal static class ConversionTable
         new("form-70", "FORM", GedcomSpecVersion.Gedcom70, EnumRows.FormTo70),
         new("form-551", "FORM", GedcomSpecVersion.Gedcom551, EnumRows.FormTo551),
         new("sex-70", "SEX", GedcomSpecVersion.Gedcom70, EnumRows.SexTo70),
+        new("quay-70", "QUAY", GedcomSpecVersion.Gedcom70, EnumRows.QualityTo70),
+        new("count-70", ["INDI-NCHI", "FAM-NCHI", "NMR"], GedcomSpecVersion.Gedcom70, EnumRows.CountTo70),
         new("famc-stat-70", "FAMC-STAT", GedcomSpecVersion.Gedcom70, EnumRows.LinkStatusTo70),
         new("famc-stat-551", "FAMC-STAT", GedcomSpecVersion.Gedcom551, EnumRows.LinkStatusTo551),
         new("adop-70", "FAMC-ADOP", GedcomSpecVersion.Gedcom70, EnumRows.AdopterTo70),

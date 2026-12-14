@@ -267,8 +267,8 @@ internal sealed class ConversionSession
         RestrictionSearches++;
         foreach (var child in structure.ChildSpan)
         {
-            // A restriction 5.5.1 cannot hold is already kept as an extension when a later sibling asks.
-            var restricts = child.Tag == "RESN" || (Target == GedcomSpecVersion.Gedcom551 && child.Tag == EnumRows.KeptRestriction);
+            // A restriction the target cannot hold is already kept as an extension when a later sibling asks.
+            var restricts = child.Tag is "RESN" or EnumRows.KeptRestriction;
             if (restricts && !string.IsNullOrEmpty(child.Value) && !IsRemoved(child))
             {
                 return child.Value;
@@ -448,6 +448,17 @@ internal sealed class ConversionScope
         {
             Node.Children.Remove(node);
         }
+    }
+
+    /// <summary>
+    /// Keeps the structure as an extension, <c>_</c> plus its tag, because the target version does not allow its payload
+    /// and has no other form for it. Unlike <see cref="Lose"/> it does so whatever the <see cref="Strategy"/>: the payload
+    /// is not allowed in the source version either, so the change of version is no reason to drop it.
+    /// </summary>
+    public void KeepAsExtension()
+    {
+        ReportNoted(GedcomDiagnosticCode.KeptAsExtension, ConversionAction.KeptAsExtension, "its value is not allowed there");
+        Node.Tag = "_" + Node.Tag;
     }
 
     /// <summary>Drops the structure, with its substructures, from its parent (or a level-0 record from the records).</summary>

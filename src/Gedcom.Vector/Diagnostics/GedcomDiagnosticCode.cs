@@ -185,6 +185,9 @@ public enum GedcomDiagnosticCode
     /// <see cref="Conversion.DowngradeStrategy"/>. 5.5.1 holds one <c>RESN</c> word: the strongest of a 7.0 list stays
     /// (<c>confidential</c>, then <c>privacy</c>, then <c>locked</c>) and the other items are kept beside it as
     /// <c>_RESN</c>, with this code at the <c>RESN</c>. A <c>RESN</c> where 5.5.1 has none is kept whole.
+    /// In a conversion to 7.0 it holds likewise for a structure whose payload neither version allows and that has no
+    /// <c>PHRASE</c> to take it: <c>SEX</c>, <c>QUAY</c>, <c>RESN</c>, <c>STAT</c>, the <c>ADOP</c> of an adoption,
+    /// <c>NCHI</c>, <c>NMR</c> and <c>TIME</c>.
     /// </remarks>
     KeptAsExtension = 5002,
 

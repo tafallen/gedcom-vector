@@ -567,6 +567,21 @@ public class ConversionTableTests
             Head70 + "1 SUBM @U1@\n" + Submitter + "0 @I1@ INDI\n1 SEX M\n0 TRLR\n",
             [GedcomDiagnosticCode.ValueRewritten]),
 
+
+        // InvalidValueConversionTests has the other values 7.0 has no form for.
+        new(
+            "quay-70",
+            Head551 + "1 SUBM @U1@\n" + Submitter + "0 @I1@ INDI\n1 SOUR @S1@\n2 QUAY 3\n1 SOUR @S1@\n2 QUAY 4\n0 @S1@ SOUR\n0 TRLR\n",
+            GedcomSpecVersion.Gedcom70,
+            Head70 + "1 SUBM @U1@\n" + Submitter + "0 @I1@ INDI\n1 SOUR @S1@\n2 QUAY 3\n1 SOUR @S1@\n2 _QUAY 4\n0 @S1@ SOUR\n0 TRLR\n",
+            [GedcomDiagnosticCode.KeptAsExtension]),
+        new(
+            "count-70",
+            Head551 + "1 SUBM @U1@\n" + Submitter + "0 @I1@ INDI\n1 NCHI 2\n1 NMR once\n0 @F1@ FAM\n1 NCHI many\n0 TRLR\n",
+            GedcomSpecVersion.Gedcom70,
+            Head70 + "1 SUBM @U1@\n" + Submitter + "0 @I1@ INDI\n1 NCHI 2\n1 _NMR once\n0 @F1@ FAM\n1 _NCHI many\n0 TRLR\n",
+            [GedcomDiagnosticCode.KeptAsExtension, GedcomDiagnosticCode.KeptAsExtension]),
+
         new(
             "resn-70",
             Head551 + "1 SUBM @U1@\n" + Submitter + "0 @I1@ INDI\n1 RESN confidential\n0 @I2@ INDI\n1 RESN LOCKED\n0 TRLR\n",

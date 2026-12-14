@@ -9,16 +9,17 @@ namespace Gedcom.Vector.Conversion;
 /// The conversion rows of the enumerations and media formats (Ruling 12): <c>NAME.TYPE</c>, <c>PEDI</c>, <c>MEDI</c> and
 /// the 5.5.1 <c>FORM.TYPE</c>, <c>RESN</c>, the event <c>ROLE</c> and the file <c>FORM</c>. A value already in the
 /// target's spelling is not reported. Converting to 7.0, text that is no known word becomes the <c>PHRASE</c> of
-/// <c>OTHER</c> where 7.0 has them (of <c>EVEN</c>, any event, for the cited event). Any other value that is no known
-/// word is left as written (the mapper raises its own diagnostic), and so is an extension value (<c>_</c> and capital
-/// letters, digits or <c>_</c>), which 7.0 allows in every enumeration.
+/// <c>OTHER</c> where 7.0 has them (of <c>EVEN</c>, any event, for the cited event), and elsewhere the structure is kept
+/// as an extension (<see cref="ConversionScope.KeepAsExtension"/>). An extension value (<c>_</c> and capital letters,
+/// digits or <c>_</c>), which 7.0 allows in every enumeration, stays. Any other value that is no known word, such as an
+/// item of <c>DATA.EVEN</c> or a word converted to 5.5.1, is left as written (the mapper raises its own diagnostic).
 /// </summary>
 internal static class EnumRows
 {
     private const string Other = "OTHER";
     private const string AnyEvent = "EVEN";
 
-    /// <summary>The tag of a restriction that 5.5.1 cannot hold as a <c>RESN</c>.</summary>
+    /// <summary>The tag of a restriction that the target version cannot hold as a <c>RESN</c>.</summary>
     public const string KeptRestriction = "_RESN";
 
     /// <summary>5.5.1 <c>NAME.TYPE</c> to 7.0: a known word in upper case, any other text as <c>OTHER</c> with a <c>PHRASE</c>.</summary>
@@ -128,7 +129,17 @@ internal static class EnumRows
     public static void AdopterTo70(ConversionScope scope, GedcomStructure node) => ToWord<AdoptingParent>(scope, node);
 
     /// <summary>5.5.1 ordinance <c>STAT</c> to 7.0: the word in upper case, <c>PRE-1970</c> as <c>PRE_1970</c> and <c>DNS/CAN</c> as <c>DNS_CAN</c>.</summary>
-    public static void OrdinanceStatusTo70(ConversionScope scope, GedcomStructure node) => ToWord<OrdinanceStatus>(scope, node);
+    public static void OrdinanceStatusTo70(ConversionScope scope, GedcomStructure node)
+    {
+        // Two words the model knows from 5.5 are in neither version's list.
+        if (GedcomEnumTables.Get<OrdinanceStatus>().Parse(node.Value ?? "") is OrdinanceStatus.Cleared or OrdinanceStatus.Qualified)
+        {
+            scope.KeepAsExtension();
+            return;
+        }
+
+        ToWord<OrdinanceStatus>(scope, node);
+    }
 
     /// <summary>7.0 ordinance <c>STAT</c> to 5.5.1: <c>PRE_1970</c> as <c>PRE-1970</c> and <c>DNS_CAN</c> as <c>DNS/CAN</c>.</summary>
     public static void OrdinanceStatusTo551(ConversionScope scope, GedcomStructure node)
@@ -144,21 +155,71 @@ internal static class EnumRows
         }
     }
 
-    /// <summary>
-    /// <c>RESN</c> to 7.0: each word in upper case. A list keeps its commas and spacing.
-    /// </summary>
-    public static void RestrictionTo70(ConversionScope scope, GedcomStructure node)
+    /// <summary>5.5.1 citation <c>QUAY</c> to 7.0, the same four digits.</summary>
+    public static void QualityTo70(ConversionScope scope, GedcomStructure node) => ToWord<DataQuality>(scope, node);
+
+    /// <summary>5.5.1 <c>NCHI</c> and <c>NMR</c> to 7.0, whose payload is a whole number; any other text is kept as <c>_NCHI</c> or <c>_NMR</c>.</summary>
+    public static void CountTo70(ConversionScope scope, GedcomStructure node)
     {
-        if (string.IsNullOrEmpty(node.Value))
+        var count = node.Value?.Trim();
+        if (string.IsNullOrEmpty(count) || !count.All(char.IsAsciiDigit))
         {
+            scope.KeepAsExtension();
             return;
         }
 
-        Rewrite(scope, node, RestrictionSpelling70(node.Value));
+        Rewrite(scope, node, count);
     }
 
-    /// <summary>A <c>RESN</c> payload in 7.0 spelling: each known word in upper case, commas and spacing kept.</summary>
-    public static string RestrictionSpelling70(string value)
+    /// <summary>
+    /// 5.5.1 <c>RESN</c> to 7.0: each word in upper case. A list keeps its commas and spacing. Items that are no word of
+    /// 7.0 are kept as a <c>_RESN</c> sibling (see <see cref="RestrictionParts70"/>), and a <c>RESN</c> of nothing else,
+    /// or of nothing at all, becomes the <c>_RESN</c>.
+    /// </summary>
+    public static void RestrictionTo70(ConversionScope scope, GedcomStructure node)
+    {
+        var (known, unknown) = RestrictionParts70(node.Value ?? "");
+        if (known is null)
+        {
+            scope.KeepAsExtension();
+            return;
+        }
+
+        Rewrite(scope, node, known);
+        if (unknown is not null)
+        {
+            scope.InsertAfter(new GedcomStructure { Tag = KeptRestriction, Value = unknown });
+            scope.Report(GedcomDiagnosticCode.KeptAsExtension, ConversionAction.KeptAsExtension);
+        }
+    }
+
+    /// <summary>
+    /// Splits a <c>RESN</c> payload into the items 7.0 allows, in 7.0 spelling, and the others as written; either part is
+    /// null when it has none. Empty items are left out, unless the payload has no other: then it is the second part whole.
+    /// </summary>
+    public static (string? Known, string? Unknown) RestrictionParts70(string value)
+    {
+        var items = value.Split(',', StringSplitOptions.TrimEntries);
+        if (items.All(IsRestriction70))
+        {
+            return (RestrictionSpelling70(value), null);
+        }
+
+        var known = items.Where(IsRestriction70).ToList();
+        var unknown = items.Where(static i => i.Length > 0 && !IsRestriction70(i)).ToList();
+        if (known.Count == 0 && unknown.Count == 0)
+        {
+            return (null, value);
+        }
+
+        return (known.Count == 0 ? null : RestrictionSpelling70(string.Join(", ", known)), unknown.Count == 0 ? null : string.Join(", ", unknown));
+    }
+
+    private static bool IsRestriction70(string item) =>
+        item.Length > 0 && (IsEmptyOrExtension(item) || EnumSpellingTable.Find(EnumSpellingTable.Restrictions, item) is not null);
+
+    // A RESN payload in 7.0 spelling: each known word in upper case, commas and spacing kept.
+    private static string RestrictionSpelling70(string value)
     {
         var items = value.Split(',');
         for (var i = 0; i < items.Length; i++)
@@ -322,12 +383,17 @@ internal static class EnumRows
         }
     }
 
+    // The 7.0 word of the value, in any case. Any other value, or none, has no 7.0 form: the structure becomes an extension.
     private static void ToWord<TEnum>(ConversionScope scope, GedcomStructure node)
         where TEnum : struct, Enum
     {
         if (Word<TEnum>(node.Value) is { } word)
         {
             Rewrite(scope, node, word);
+        }
+        else if (string.IsNullOrEmpty(node.Value) || !IsEmptyOrExtension(node.Value))
+        {
+            scope.KeepAsExtension();
         }
     }
 

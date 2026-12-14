@@ -125,12 +125,21 @@ internal static class DateRows
         scope.Lose(phraseNode, GedcomDiagnosticCode.ValueNotConvertible);
     }
 
-    /// <summary>A time to the target's form (for 5.5.1 without its UTC <c>Z</c>).</summary>
+    /// <summary>
+    /// A time to the target's form (for 5.5.1 without its UTC <c>Z</c>). One that is no time is left as written in 5.5.1,
+    /// and kept as <c>_TIME</c> in 7.0, which allows no other text there (<see cref="ConversionScope.KeepAsExtension"/>).
+    /// </summary>
     public static void TimeToTarget(ConversionScope scope, GedcomStructure node)
     {
         var time = new GedcomTime(node.Value ?? "");
         if (time.IsValidIn(scope.Target))
         {
+            return;
+        }
+
+        if (scope.Target == GedcomSpecVersion.Gedcom70 && !time.IsParsed)
+        {
+            scope.KeepAsExtension();
             return;
         }
 

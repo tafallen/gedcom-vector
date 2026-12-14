@@ -38,8 +38,8 @@ records with the same tag and no xref only the last.
 It prints one line per file and every message that was not expected, and exits 1 on any failure.
 
 .PARAMETER WorkFolder
-Where to clone and build. It must be outside the repository, and new, empty or left by an earlier run, which is then
-used again. It is kept. Without it the script uses a new folder under the system's temporary folder and removes it.
+Where to clone and build. It must be outside the repository, also when a link leads there, and new, empty or left by an
+earlier run, which is then used again. On Windows it needs a drive letter: \\server\share and \\?\ are refused. It is kept. Without it the script uses a new folder under the system's temporary folder and removes it.
 
 .PARAMETER SelfTest
 Checks this script and the validator instead of the corpus: files that the script writes, one valid and three not, and
@@ -103,15 +103,36 @@ function Invoke-Checked([string]$what, [string]$file, [string[]]$arguments, [has
     $run.Stdout
 }
 
+# The full path of a work folder, with the junctions and symbolic links in it followed. Throws when that is in a copy of
+# this repository, or cannot be told. Creates nothing. The caller uses the returned path, which is the one checked.
+function Resolve-WorkFolder([string]$folder) {
+    $path = [System.IO.Path]::GetFullPath($folder, (Get-Location -PSProvider FileSystem).ProviderPath)
+    for ($links = 0; ; $links++) {
+        if ($links -gt 40) { throw 'The work folder leads through too many links.' }
+        # \\server\share and \\?\ can name any local folder.
+        if ($IsWindows -and $path.StartsWith('\\')) { throw 'The work folder is a network or device path. Give one with a drive letter.' }
+        # The topmost link, so that the folder it is in has none above it.
+        $link = $null
+        for ($part = $path; $part; $part = [System.IO.Path]::GetDirectoryName($part)) {
+            if ([System.IO.DirectoryInfo]::new($part).LinkTarget) { $link = $part }
+        }
+        if (-not $link) { break }
+        $rest = $path.Substring($link.Length).TrimStart([System.IO.Path]::DirectorySeparatorChar)
+        $target = [System.IO.Path]::Combine([System.IO.DirectoryInfo]::new($link).LinkTarget, $rest)
+        $path = [System.IO.Path]::GetFullPath($target, [System.IO.Path]::GetDirectoryName($link))
+    }
+    # By what it holds, so that the repository is found under another drive letter or spelling too.
+    for ($part = $path; $part; $part = [System.IO.Path]::GetDirectoryName($part)) {
+        if (Test-Path -LiteralPath (Join-Path $part 'tools/Test-GedValidate.ps1') -PathType Leaf) {
+            throw 'The work folder is inside the repository, whose build settings would apply to the validator. Choose another.'
+        }
+    }
+    return $path
+}
+
 # The full path of the work folder, created and marked as this script's.
 function Initialize-WorkFolder([string]$folder) {
-    $full = [System.IO.Path]::GetFullPath($folder, (Get-Location -PSProvider FileSystem).ProviderPath)
-    $comparison = if ($IsLinux) { [System.StringComparison]::Ordinal } else { [System.StringComparison]::OrdinalIgnoreCase }
-    $separator = [System.IO.Path]::DirectorySeparatorChar
-    $fullPrefix = $full.TrimEnd($separator) + $separator
-    if ($fullPrefix.StartsWith([System.IO.Path]::GetFullPath($repoRoot).TrimEnd($separator) + $separator, $comparison)) {
-        throw 'The work folder is inside the repository, whose build settings would apply to the validator. Choose another.'
-    }
+    $full = Resolve-WorkFolder $folder
     if (Test-Path -LiteralPath $full) {
         $isOurs = Test-Path -LiteralPath (Join-Path $full $marker) -PathType Leaf
         if (-not $isOurs -and (Get-ChildItem -LiteralPath $full -Force | Select-Object -First 1)) {
@@ -318,6 +339,33 @@ function Invoke-SelfTest {
         $isRight = if ($wanted) { $failures.Count -gt 0 -and $failures[0].Contains($wanted) } else { $failures.Count -eq 0 }
         Assert-Case $name $isRight $failures
     }
+
+    # Work folders. Nothing is created in any of them. Only Windows has the network and device forms.
+    $link = Join-Path $folder 'link'
+    $second = Join-Path $folder 'second'
+    $inside = Join-Path $repoRoot 'tests'
+    $linkType = if ($IsWindows) { 'Junction' } else { 'SymbolicLink' }
+    foreach ($old in $second, $link) { if ([System.IO.DirectoryInfo]::new($old).LinkTarget) { [System.IO.Directory]::Delete($old) } }
+    $null = New-Item -ItemType $linkType -Path $link -Target $inside
+    $null = New-Item -ItemType $linkType -Path $second -Target $link
+    $workFolders = [ordered]@{
+        'a work folder outside'                      = @((Join-Path $folder 'new/one'), $true)
+        'a work folder in the repository'            = @((Join-Path $inside 'new'), $false)
+        'a work folder that a link leads to'         = @((Join-Path $link 'new/one'), $false)
+        'a work folder that two links lead to'       = @((Join-Path $second 'new'), $false)
+        'a work folder beside the target of a link'  = @((Join-Path $link '..' 'new'), $true)
+    }
+    if ($IsWindows) {
+        $workFolders['a work folder as a share'] = @(('\\localhost\' + $repoRoot.Replace(':', '$') + '\new'), $false)
+        $workFolders['a work folder as a share, with slashes'] = @(('//localhost/' + $repoRoot.Replace(':', '$').Replace('\', '/') + '/new'), $false)
+        $workFolders['a work folder as a device path'] = @("\\?\$repoRoot\new", $false)
+    }
+    foreach ($name in $workFolders.Keys) {
+        $path, $isAllowed = $workFolders[$name]
+        $failures = @(try { $null = Resolve-WorkFolder $path } catch { $_.Exception.Message })
+        Assert-Case $name (($failures.Count -eq 0) -eq $isAllowed) $failures
+    }
+    foreach ($old in $second, $link) { [System.IO.Directory]::Delete($old) }
 
     # Outputs that are no list of errors.
     $outputs = [ordered]@{

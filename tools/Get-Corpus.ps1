@@ -8,9 +8,11 @@ Reads tests/corpus/public/manifest.json. For every entry stored as "downloaded" 
 https://raw.githubusercontent.com/<repository>/<commit>/<sourcePath> (each path segment escaped), writes the bytes to a
 temporary file in the destination, checks the SHA-256 and only then moves the file into place under its manifest path.
 
-- A file that is already there with the right hash is kept and not fetched again. One with a wrong hash is fetched again.
+- A file that is already there with the right hash is kept and not fetched again. One with a wrong hash is fetched again,
+  and removed when that fails.
 - Each file gets three tries. A 404 or any other 4xx answer is not retried.
-- The script goes through all entries, then lists every failure by manifest path and exits 1 if there was one.
+- The script goes through all entries, also after an unexpected error in one, then lists every failure by manifest path
+  and exits 1 if there was one.
 - It never writes outside the destination: an entry whose path is empty, absolute, has a drive or a backslash, or holds
   "." or ".." is refused as a failure and nothing is fetched for it.
 - Temporary files are removed on every path, including a failure or an interrupted run.
@@ -105,41 +107,52 @@ $tempFile = Join-Path $root ('.get-corpus-' + [guid]::NewGuid().ToString('N') + 
 
 try {
     foreach ($entry in $entries) {
-        $problem = Test-Entry $entry $root
-        if ($problem) {
-            $failures.Add("$($entry.path): refused, $problem.")
-            continue
-        }
-
-        $target = [System.IO.Path]::GetFullPath([System.IO.Path]::Combine($root, [string]$entry.path))
-        if ((Test-Path -LiteralPath $target -PathType Leaf) -and (Get-Sha256 $target) -eq $entry.sha256) {
-            $present++
-            continue
-        }
-
-        $segments = ([string]$entry.sourcePath).Split('/') | ForEach-Object { [uri]::EscapeDataString($_) }
-        $url = "https://raw.githubusercontent.com/$($entry.repository)/$($entry.commit)/$($segments -join '/')"
-
-        $error1 = $null
-        for ($try = 1; $try -le $maxTries; $try++) {
-            $error1 = Receive-File $url $tempFile
-            if (-not $error1) {
-                $actual = Get-Sha256 $tempFile
-                if ($actual -eq $entry.sha256) { break }
-                $error1 = "hash is $actual, the manifest says $($entry.sha256)"
+        $name = '(an entry without a path)'
+        try {
+            $name = [string]$entry.path
+            $problem = Test-Entry $entry $root
+            if ($problem) {
+                $failures.Add("${name}: refused, $problem.")
+                continue
             }
-            if (Test-Path -LiteralPath $tempFile) { Remove-Item -LiteralPath $tempFile -Force }
-            if (-not $script:retryable) { break }
-        }
 
-        if ($error1) {
-            $failures.Add("$($entry.path): $error1.")
-            continue
-        }
+            $target = [System.IO.Path]::GetFullPath([System.IO.Path]::Combine($root, [string]$entry.path))
+            if ((Test-Path -LiteralPath $target -PathType Leaf) -and (Get-Sha256 $target) -eq $entry.sha256) {
+                $present++
+                continue
+            }
 
-        New-Item -ItemType Directory -Force -Path (Split-Path -Parent $target) | Out-Null
-        Move-Item -LiteralPath $tempFile -Destination $target -Force
-        $fetched++
+            $segments = ([string]$entry.sourcePath).Split('/') | ForEach-Object { [uri]::EscapeDataString($_) }
+            $url = "https://raw.githubusercontent.com/$($entry.repository)/$($entry.commit)/$($segments -join '/')"
+
+            $error1 = $null
+            for ($try = 1; $try -le $maxTries; $try++) {
+                $error1 = Receive-File $url $tempFile
+                if (-not $error1) {
+                    $actual = Get-Sha256 $tempFile
+                    if ($actual -eq $entry.sha256) { break }
+                    $error1 = "hash is $actual, the manifest says $($entry.sha256)"
+                }
+                if (Test-Path -LiteralPath $tempFile) { Remove-Item -LiteralPath $tempFile -Force }
+                if (-not $script:retryable) { break }
+            }
+
+            if ($error1) {
+                $failures.Add("${name}: $error1.")
+
+                # What is there has the wrong hash: it must not pass for the pinned file.
+                if (Test-Path -LiteralPath $target -PathType Leaf) { Remove-Item -LiteralPath $target -Force }
+                continue
+            }
+
+            New-Item -ItemType Directory -Force -Path (Split-Path -Parent $target) | Out-Null
+            Move-Item -LiteralPath $tempFile -Destination $target -Force
+            $fetched++
+        }
+        catch {
+            # One entry that cannot be read or written does not stop the others.
+            $failures.Add("${name}: $($_.Exception.Message)")
+        }
     }
 }
 finally {

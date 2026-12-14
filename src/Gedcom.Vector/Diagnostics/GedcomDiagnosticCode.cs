@@ -188,6 +188,9 @@ public enum GedcomDiagnosticCode
     /// In a conversion to 7.0 it holds likewise for a structure whose payload neither version allows and that has no
     /// <c>PHRASE</c> to take it: <c>SEX</c>, <c>QUAY</c>, <c>RESN</c>, <c>STAT</c>, the <c>ADOP</c> of an adoption,
     /// <c>NCHI</c>, <c>NMR</c> and <c>TIME</c>.
+    /// In both directions it holds likewise for a structure that the source version does not define where it stands, or
+    /// whose payload is of the wrong kind there (text for a pointer, say), when the target version does not define it
+    /// either: a <c>BIRT.RIN</c>, an <c>ALIA</c> with a name, or a tag that no version has.
     /// </remarks>
     KeptAsExtension = 5002,
 

@@ -126,14 +126,13 @@ public class ConverterPipelineTests
     }
 
     [Theory]
-    [InlineData(GedcomSpecVersion.Gedcom551, GedcomSpecVersion.Gedcom551)]
-    [InlineData(GedcomSpecVersion.Gedcom70, GedcomSpecVersion.Gedcom70)]
-    [InlineData(GedcomSpecVersion.Gedcom551, GedcomSpecVersion.Gedcom70)]
-    [InlineData(GedcomSpecVersion.Gedcom70, GedcomSpecVersion.Gedcom551)]
-    public void StructuresTheSourceHeldAsExtensionsStayAsWritten(GedcomSpecVersion from, GedcomSpecVersion to)
+    [InlineData(GedcomSpecVersion.Gedcom551)]
+    [InlineData(GedcomSpecVersion.Gedcom70)]
+    public void ACopyLeavesStructuresTheSourceHeldAsExtensionsAsWritten(GedcomSpecVersion version)
     {
         // An unknown standard tag (UnmodelledStandardTag) and a FAMC with text instead of a pointer (InvalidPayload).
-        var header = from == GedcomSpecVersion.Gedcom551
+        // SourceExtensionConversionTests has the conversions to the other version.
+        var header = version == GedcomSpecVersion.Gedcom551
             ? "0 HEAD\n1 GEDC\n2 VERS 5.5.1\n2 FORM LINEAGE-LINKED\n1 CHAR UTF-8\n"
             : "0 HEAD\n1 GEDC\n2 VERS 7.0\n";
         var input = header + "0 @I1@ INDI\n1 FOO x\n2 BAR y\n1 FAMC text\n0 TRLR\n";
@@ -143,14 +142,10 @@ public class ConverterPipelineTests
 
         foreach (var strategy in new[] { DowngradeStrategy.ReportAndDrop, DowngradeStrategy.ReportAndKeepAsExtension })
         {
-            var (output, report) = Convert(input, to, strategy);
+            var (output, report) = Convert(input, version, strategy);
 
             Assert.Contains("0 @I1@ INDI\n1 FOO x\n2 BAR y\n1 FAMC text\n", output, StringComparison.Ordinal);
-            Assert.DoesNotContain(report.Entries, e => e.TagPath.StartsWith("INDI", StringComparison.Ordinal));
-            if (from == to)
-            {
-                Assert.True(report.Entries.Count == 0, Describe(report.Entries));
-            }
+            Assert.True(report.Entries.Count == 0, Describe(report.Entries));
         }
     }
 

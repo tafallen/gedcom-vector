@@ -64,9 +64,16 @@ internal sealed class ConversionSession
 
     /// <summary>
     /// Marks <paramref name="node"/> as a structure the source version already held as an extension (no source rule, or
-    /// a payload of the wrong shape): it and its subtree are left as written and the <see cref="LossSweep"/> skips them.
+    /// a payload of the wrong shape): the rows do not see it or its subtree, and the <see cref="LossSweep"/> decides what
+    /// becomes of it.
     /// </summary>
     public void MarkSourceExtension(GedcomStructure node) => _sourceExtensions.Add(node);
+
+    /// <summary>Takes the mark of <see cref="MarkSourceExtension"/> off <paramref name="node"/>, which is converted after all.</summary>
+    public void UnmarkSourceExtension(GedcomStructure node) => _sourceExtensions.Remove(node);
+
+    /// <summary>Gets a value indicating whether any structure has the mark of <see cref="MarkSourceExtension"/>.</summary>
+    public bool HasSourceExtensions => _sourceExtensions.Count > 0;
 
     /// <summary>
     /// Marks <paramref name="node"/>, below <see cref="MapContext.MaxModelledLevel"/>, as a source extension (the source
@@ -317,6 +324,9 @@ internal sealed class ConversionSession
 /// </summary>
 internal sealed class ConversionScope
 {
+    /// <summary>The note of an entry for a structure kept as an extension because of its payload, not its tag.</summary>
+    internal const string ValueNotAllowed = "its value is not allowed there";
+
     private readonly ConversionSession _session;
 
     // The tag the structure had in the source, so a report names it whether the row renames before or after reporting.
@@ -457,7 +467,7 @@ internal sealed class ConversionScope
     /// </summary>
     public void KeepAsExtension()
     {
-        ReportNoted(GedcomDiagnosticCode.KeptAsExtension, ConversionAction.KeptAsExtension, "its value is not allowed there");
+        ReportNoted(GedcomDiagnosticCode.KeptAsExtension, ConversionAction.KeptAsExtension, ValueNotAllowed);
         Node.Tag = "_" + Node.Tag;
     }
 

@@ -12,6 +12,11 @@ namespace Gedcom.Vector.Conversion;
 /// read back as raw structures; each structure the source version models is rewritten in the target's form, what the
 /// target cannot hold is dropped or kept as an extension (<see cref="DowngradeStrategy"/>) and reported, and the result
 /// is mapped into a new document with the target version's rules. The source document is not changed.
+/// A structure the source version does not define where it stands, or whose payload is of the wrong kind there, such as a
+/// 5.5.1 <c>ALIA</c> with a name, is converted as any other where the target version defines it. Elsewhere its tag gains
+/// a leading underscore, whatever the strategy, and it is reported with
+/// <see cref="GedcomDiagnosticCode.KeptAsExtension"/>; its value and substructures stay as written. A structure whose
+/// tag already starts with an underscore is not changed, and neither is one whose tag would not be a valid extension tag.
 /// Conversion to 7.0 also renames the xrefs that 7.0 does not allow, such as <c>@i-1@</c>, with every pointer to them
 /// (<see cref="GedcomDiagnosticCode.XrefRenamed"/>); all other xrefs stay the same. Text that only looks like such a
 /// pointer, under a tag that takes none, stays the same text.
@@ -167,8 +172,8 @@ public static class GedcomVersionConverter
         }
 
         // A structure the source rules do not model (an extension, an unknown tag or a wrong-shape payload) is not
-        // walked into, and the loss sweep leaves it as written: its loss is not caused by the version change. Text that is
-        // only shaped like a pointer, and that 7.0 would not read as one, is converted as any other text.
+        // walked into. The loss sweep, which knows its place in the result, converts it there or makes it an extension.
+        // Text that is only shaped like a pointer, and that 7.0 would not read as one, is converted as any other text.
         var covered = MappingRegistry.Covers(parentTypeId, node.Tag, versions, out var rule);
         if (covered && session.Xrefs is { } xrefs && StructureMap.IsWrongShape(rule!.Pointer, node))
         {
@@ -181,6 +186,25 @@ public static class GedcomVersionConverter
             return;
         }
 
+        ConvertStructure(session, node, ancestors, parentTypeId, rule, versions, path, recordXref);
+    }
+
+    /// <summary>
+    /// Converts <paramref name="node"/> as a structure of the type <paramref name="rule"/> gives: its rows and, with the
+    /// rules of <paramref name="versions"/>, the source version, its substructures. <paramref name="ancestors"/> and
+    /// <paramref name="path"/> go from the level-0 record to its parent. What the rows do to its siblings waits for
+    /// <see cref="ConversionSession.ApplyEdits"/>.
+    /// </summary>
+    internal static void ConvertStructure(
+        ConversionSession session,
+        GedcomStructure node,
+        List<GedcomStructure> ancestors,
+        string parentTypeId,
+        ChildRule rule,
+        GedcomVersions versions,
+        List<string> path,
+        string? recordXref)
+    {
         var parent = ancestors.Count == 0 ? null : ancestors[^1];
 
         // A row converts from the other version: converting to the source's own version applies none, so it copies.
@@ -256,6 +280,6 @@ public static class GedcomVersionConverter
         return result;
     }
 
-    private static GedcomVersions ToVersions(GedcomSpecVersion version) =>
+    internal static GedcomVersions ToVersions(GedcomSpecVersion version) =>
         version == GedcomSpecVersion.Gedcom70 ? GedcomVersions.V70 : GedcomVersions.V551;
 }

@@ -100,23 +100,19 @@ public class RecordCreationTests
     }
 
     [Fact]
-    public void AnInlineSourceInsideAnInlineNoteIsNotModelledAndStaysAsWritten()
+    public void AnInlineSourceInsideAnInlineNoteIsKeptAsAnExtension()
     {
         // Review Focus 2's literal nesting: 5.5.1 NOTE_STRUCTURE has no SOUR_CITATION, so the source rules do not model
-        // a SOUR under an inline NOTE. The row walk does not enter it: no record is created and it stays as written.
+        // a SOUR under an inline NOTE. 7.0 has one there, but only as a pointer, so no record is created.
         const string input = Head551 + Submitter
             + "0 @I1@ INDI\n1 BIRT\n2 NOTE Event note\n3 SOUR Parish register\n0 @S1@ SOUR\n1 TITL Existing\n0 TRLR\n";
 
         var (output, result, _) = ConvertAndWrite(input, GedcomSpecVersion.Gedcom70);
 
-        Assert.Contains("0 @I1@ INDI\n1 BIRT\n2 NOTE Event note\n3 SOUR Parish register\n", output, StringComparison.Ordinal);
+        Assert.Contains("0 @I1@ INDI\n1 BIRT\n2 NOTE Event note\n3 _SOUR Parish register\n", output, StringComparison.Ordinal);
         Assert.DoesNotContain("@S2@", output, StringComparison.Ordinal);
-        Assert.True(result.Report.Entries.Count == 0, Describe(result.Report.Entries));
-
-        // 7.0 has a SOUR under a NOTE, but only as a pointer: mapping the text one reports it and keeps it as written.
-        var diagnostic = Assert.Single(result.Report.Diagnostics);
-        Assert.Equal(GedcomDiagnosticCode.InvalidPayload, diagnostic.Code);
-        Assert.Equal("INDI.BIRT.NOTE.SOUR", diagnostic.TagPath);
+        Assert.Equal(["@I1@ INDI.BIRT.NOTE.SOUR KeptAsExtension KeptAsExtension"], DescribeLines(result.Report));
+        Assert.Empty(result.Report.Diagnostics);
     }
 
     [Fact]

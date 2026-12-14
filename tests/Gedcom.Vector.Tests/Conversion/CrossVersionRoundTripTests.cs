@@ -505,6 +505,19 @@ public class CrossVersionRoundTripTests
     }
 
     [Fact]
+    public void AnExtensionRecordWithoutAnXrefThatGetsAnUnderscoreNeedsAnEntry()
+    {
+        var original = ConversionTestHelper.Read(Head551 + "0 XXX a\n0 XXX b\n0 TRLR\n");
+        var conversions = ConvertThereAndBack(original);
+        Assert.Equal(2, conversions.There.Report.Entries.Count(e => e.TagPath == "XXX"));
+        Assert.Empty(UnexplainedDifferences(original, conversions));
+
+        // The entries explain the tags, not the values.
+        conversions.Back.Document.ExtensionRecords[0].Structure.Value = "c";
+        Assert.Single(UnexplainedDifferences(original, conversions));
+    }
+
+    [Fact]
     public void AnExtensionRecordThatTheOtherVersionDropsNeedsAnEntry()
     {
         // 7.0 has no SUBN record. As 5.5.1 the line is one, which the way back drops, with an entry.
@@ -570,6 +583,7 @@ public class CrossVersionRoundTripTests
         var inlined = InlineCreatedRecords(back.Document, upgrade);
         SplitJoinedTexts(original, back.Document, inlined.Values);
         NormaliseHeader(original, back.Document);
+        TakeOffUnderscores(original, back.Document, there.Report.Entries.Concat(back.Report.Entries));
 
         var withEntries = new HashSet<string>(StringComparer.Ordinal);
         var created = new HashSet<string>(StringComparer.Ordinal);
@@ -633,6 +647,26 @@ public class CrossVersionRoundTripTests
             .ToHashSet();
         unexplained.RemoveAll(difference => RecordWithoutXref(difference, original) is { } record && alone.Contains(record));
         return unexplained;
+    }
+
+    /// <summary>
+    /// Takes the underscore off one extension record without an xref for each entry that says one was added, so that the
+    /// rest of the record is still compared. This changes <paramref name="actual"/>.
+    /// </summary>
+    private static void TakeOffUnderscores(GedcomDocument original, GedcomDocument actual, IEnumerable<ConversionEntry> entries)
+    {
+        foreach (var entry in entries)
+        {
+            if (entry is { RecordXref: null, Code: GedcomDiagnosticCode.KeptAsExtension } && !entry.TagPath.Contains('.', StringComparison.Ordinal))
+            {
+                var index = original.ExtensionRecords.Zip(actual.ExtensionRecords).TakeWhile(
+                    pair => pair.First.Structure is not { Xref: null } source || source.Tag != entry.TagPath || pair.Second.Structure.Tag != "_" + entry.TagPath).Count();
+                if (index < Math.Min(original.ExtensionRecords.Count, actual.ExtensionRecords.Count))
+                {
+                    actual.ExtensionRecords[index].Structure.Tag = entry.TagPath;
+                }
+            }
+        }
     }
 
     /// <summary>

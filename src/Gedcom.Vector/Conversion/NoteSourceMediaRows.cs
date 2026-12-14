@@ -233,7 +233,7 @@ internal static class NoteSourceMediaRows
         }
     }
 
-    // Whether the target version's rules have a pointer-carrying tag under the parent. The parent's type id is the
+    // Whether the target version's rules have a pointer-carrying tag under the parent. The parent's type id is mostly the
     // source's: a record whose type id differs between the versions (the 5.5.1 NOTE record and the 7.0 SNOTE record) is
     // looked up under the other version's id, its rule's PairedTypeId. Any other parent whose id differs between the
     // versions has no note, citation or media link in the target: the 5.5.1 name ROMN and FONE (g551-ROMN, g551-FONE)
@@ -242,16 +242,17 @@ internal static class NoteSourceMediaRows
     // reports it once, whether or not a later row renames the parent to TRAN.
     private static bool TargetHasPointer(ConversionScope scope, string tag)
     {
-        var parentTypeId = TargetRecordTypeId(scope.ParentTypeId) ?? scope.ParentTypeId;
-        return MappingRegistry.Covers(parentTypeId, tag, TargetVersions(scope), out var rule)
+        var versions = TargetVersions(scope);
+        var parentTypeId = TargetRecordTypeId(scope.ParentTypeId, versions) ?? scope.ParentTypeId;
+        return MappingRegistry.Covers(parentTypeId, tag, versions, out var rule)
             && rule.Pointer is PointerShape.Required or PointerShape.Optional;
     }
 
     private static GedcomVersions TargetVersions(ConversionScope scope) =>
         scope.Target == GedcomSpecVersion.Gedcom70 ? GedcomVersions.V70 : GedcomVersions.V551;
 
-    // The other version's type id of a level-0 record type, or null when it has the same one (or is not a record type).
-    private static string? TargetRecordTypeId(string typeId)
+    // The target version's type id of a level-0 record type, or null when that is the same one (or not a record type).
+    private static string? TargetRecordTypeId(string typeId, GedcomVersions target)
     {
         if (MappingRegistry.TryGetMap("", out var documentMap))
         {
@@ -259,7 +260,7 @@ internal static class NoteSourceMediaRows
             {
                 if (rule.TypeId == typeId)
                 {
-                    return rule.PairedTypeId;
+                    return (rule.Versions & target) == 0 ? rule.PairedTypeId : null;
                 }
             }
         }

@@ -6,6 +6,7 @@ using Gedcom.Vector.Model;
 using Gedcom.Vector.Parsing;
 using Gedcom.Vector.Tests.Mapping;
 using Gedcom.Vector.Tests.Spec;
+using Gedcom.Vector.Tests.Writing;
 using Xunit;
 
 namespace Gedcom.Vector.Tests.Corpus;
@@ -74,6 +75,24 @@ public class LineAccountingTests
             var report = Check(FileLabel(i), PrivateCorpus.ReadBytes(files[i], i), failOnError: true);
             Assert.True(report.Failure is null, report.Failure);
         }
+    }
+
+    [SkippableFact]
+    public void ModelAccountsForEveryPrivateCorpusStructure()
+    {
+        var files = PrivateCorpus.Files();
+        var failures = new List<string>();
+        for (var i = 0; i < files.Count; i++)
+        {
+            var path = files[i];
+            var index = i;
+            if (RoundTripTests.FileFailure(i, () => ModelFailure(PrivateCorpus.ReadBytes(path, index))) is { } failure)
+            {
+                failures.Add(failure);
+            }
+        }
+
+        Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures));
     }
 
     internal static string FileLabel(int index) => "file #" + (index + 1).ToString(CultureInfo.InvariantCulture);

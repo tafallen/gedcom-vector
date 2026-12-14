@@ -8,5 +8,1265 @@
     "file": "gramps/imp_sample.ged",
     "check": "mapping",
     "reason": "The file is invalid on purpose, to test an importer. Four level-0 records are no valid 5.5.1 records and are kept as extension records: one with the unknown tag XXX, a SUBM with a pointer as its value (line 1109), a SOUR with text as its value (line 1110) and a TRLR with text after it."
+  },
+  {
+    "file": "gedcom7code/5/xref-case.ged",
+    "check": "validate",
+    "message": "@X1@ has no associated record",
+    "count": 1,
+    "reason": "Open: the file is invalid: it points to a record it does not have. 7.0 could hold @VOID@ there, but the xref would be lost (roadmap, Pointers to missing records)."
+  },
+  {
+    "file": "seed-exports/familysearch-2025-export.ged",
+    "check": "validate",
+    "message": "HEAD does not permit multiple substructures of type https://gedcom.io/terms/v7/NOTE",
+    "count": 1,
+    "reason": "The file is invalid: it has more than one NOTE under one HEAD, where 5.5.1 allows one too. All are kept."
+  },
+  {
+    "file": "seed-exports/rootsmagic-2026-export.ged",
+    "check": "validate",
+    "message": "NAME is not a valid substructure of SOUR",
+    "count": 61,
+    "reason": "Open: the file has this where 5.5.1 does not define it, so the library holds it as an extension and a conversion writes it unchanged and without an entry. Keeping it under an extension tag instead would be valid (roadmap, Misplaced standard structures)."
+  },
+  {
+    "file": "anonymised/ancestry-5.5.1-utf8.ged",
+    "check": "validate",
+    "message": "\"\" is not a valid URI reference",
+    "count": 12,
+    "reason": "The file is invalid: it has FILE without a file name, which neither version allows, and a conversion does not invent one."
+  },
+  {
+    "file": "anonymised/ancestry-5.5.1-utf8.ged",
+    "check": "validate",
+    "message": "MARR is not a valid substructure of INDI",
+    "count": 1,
+    "reason": "Open: the file has this where 5.5.1 does not define it, so the library holds it as an extension and a conversion writes it unchanged and without an entry. Keeping it under an extension tag instead would be valid (roadmap, Misplaced standard structures)."
+  },
+  {
+    "file": "anonymised/ancestry-5.5.1-utf8.ged",
+    "check": "validate",
+    "message": "DATE is not a valid substructure of MARR",
+    "count": 1,
+    "reason": "Open: the file has this where 5.5.1 does not define it, so the library holds it as an extension and a conversion writes it unchanged and without an entry. Keeping it under an extension tag instead would be valid (roadmap, Misplaced standard structures)."
+  },
+  {
+    "file": "anonymised/ancestry-5.5.1-utf8.ged",
+    "check": "validate",
+    "message": "PLAC is not a valid substructure of MARR",
+    "count": 1,
+    "reason": "Open: the file has this where 5.5.1 does not define it, so the library holds it as an extension and a conversion writes it unchanged and without an entry. Keeping it under an extension tag instead would be valid (roadmap, Misplaced standard structures)."
+  },
+  {
+    "file": "anonymised/ancestry-5.5.1-utf8.ged",
+    "check": "validate",
+    "message": "SOUR is not a valid substructure of SEX",
+    "count": 1,
+    "reason": "Open: the file has this where 5.5.1 does not define it, so the library holds it as an extension and a conversion writes it unchanged and without an entry. Keeping it under an extension tag instead would be valid (roadmap, Misplaced standard structures)."
+  },
+  {
+    "file": "anonymised/ancestry-5.5.1-utf8.ged",
+    "check": "validate",
+    "message": "PAGE is not a valid substructure of SOUR",
+    "count": 1,
+    "reason": "Open: the file has this where 5.5.1 does not define it, so the library holds it as an extension and a conversion writes it unchanged and without an entry. Keeping it under an extension tag instead would be valid (roadmap, Misplaced standard structures)."
+  },
+  {
+    "file": "anonymised/ancestry-5.5.1-utf8.ged",
+    "check": "validate",
+    "message": "WWW is not a valid substructure of DATA",
+    "count": 3,
+    "reason": "Open: the file has this where 5.5.1 does not define it, so the library holds it as an extension and a conversion writes it unchanged and without an entry. Keeping it under an extension tag instead would be valid (roadmap, Misplaced standard structures)."
+  },
+  {
+    "file": "anonymised/ancestry-5.5.1-utf8.ged",
+    "check": "validate",
+    "message": "DATE is not a valid substructure of PUBL",
+    "count": 14,
+    "reason": "Open: the file has this where 5.5.1 does not define it, so the library holds it as an extension and a conversion writes it unchanged and without an entry. Keeping it under an extension tag instead would be valid (roadmap, Misplaced standard structures)."
+  },
+  {
+    "file": "anonymised/ancestry-5.5.1-utf8.ged",
+    "check": "validate",
+    "message": "PLAC is not a valid substructure of PUBL",
+    "count": 14,
+    "reason": "Open: the file has this where 5.5.1 does not define it, so the library holds it as an extension and a conversion writes it unchanged and without an entry. Keeping it under an extension tag instead would be valid (roadmap, Misplaced standard structures)."
+  },
+  {
+    "file": "anonymised/ancestry-5.5.1-utf8.ged",
+    "check": "validate",
+    "message": "DATE is not a valid substructure of OBJE",
+    "count": 8,
+    "reason": "Open: the file has this where 5.5.1 does not define it, so the library holds it as an extension and a conversion writes it unchanged and without an entry. Keeping it under an extension tag instead would be valid (roadmap, Misplaced standard structures)."
+  },
+  {
+    "file": "anonymised/ancestry-5.5.1-utf8.ged",
+    "check": "validate",
+    "message": "PLAC is not a valid substructure of OBJE",
+    "count": 3,
+    "reason": "Open: the file has this where 5.5.1 does not define it, so the library holds it as an extension and a conversion writes it unchanged and without an entry. Keeping it under an extension tag instead would be valid (roadmap, Misplaced standard structures)."
+  },
+  {
+    "file": "anonymised/brotherskeeper-ansel-w1250.ged",
+    "check": "validate",
+    "message": "EVEN is missing a substructure of type https://gedcom.io/terms/v7/TYPE",
+    "count": 5,
+    "reason": "Open: 7.0 requires TYPE under EVEN, the 5.5.1 registry data does not. The file has none, and a conversion adds none, as what to write and how to report it needs a ruling (roadmap, EVEN without TYPE)."
+  },
+  {
+    "file": "anonymised/familyhistorian-5.5.1-utf8.ged",
+    "check": "validate",
+    "message": "NAME is not a valid substructure of RESI",
+    "count": 2,
+    "reason": "Open: the file has this where 5.5.1 does not define it, so the library holds it as an extension and a conversion writes it unchanged and without an entry. Keeping it under an extension tag instead would be valid (roadmap, Misplaced standard structures)."
+  },
+  {
+    "file": "anonymised/familyhistorian-5.5.1-utf8.ged",
+    "check": "validate",
+    "message": "ADR1 is not a valid substructure of RESI",
+    "count": 2,
+    "reason": "Open: the file has this where 5.5.1 does not define it, so the library holds it as an extension and a conversion writes it unchanged and without an entry. Keeping it under an extension tag instead would be valid (roadmap, Misplaced standard structures)."
+  },
+  {
+    "file": "anonymised/familyhistorian-5.5.1-utf8.ged",
+    "check": "validate",
+    "message": "CITY is not a valid substructure of RESI",
+    "count": 2,
+    "reason": "Open: the file has this where 5.5.1 does not define it, so the library holds it as an extension and a conversion writes it unchanged and without an entry. Keeping it under an extension tag instead would be valid (roadmap, Misplaced standard structures)."
+  },
+  {
+    "file": "anonymised/geneanet-5.5.1-utf8.ged",
+    "check": "validate",
+    "message": "\"...\" is not a valid name",
+    "count": 7,
+    "reason": "The file is invalid: NAME has a third slash or only one. 7.0 says it has no standard way to write a name that contains a slash, and the library cannot tell which ones delimit the surname."
+  },
+  {
+    "file": "anonymised/geneanet-5.5.1-utf8.ged",
+    "check": "validate",
+    "message": "TYPE is not a valid substructure of ASSO",
+    "count": 5,
+    "reason": "Open: the file has this where 5.5.1 does not define it, so the library holds it as an extension and a conversion writes it unchanged and without an entry. Keeping it under an extension tag instead would be valid (roadmap, Misplaced standard structures)."
+  },
+  {
+    "file": "anonymised/geneanet-5.5.1-utf8.ged",
+    "check": "validate",
+    "message": "ASSO points to a FAM record",
+    "count": 1,
+    "reason": "The file is invalid: it has ASSO with a pointer to a family, the form of GEDCOM 5.5. 5.5.1 and 7.0 allow individuals only, so there is no pointer to write."
+  },
+  {
+    "file": "anonymised/geneanet-5.5.1-utf8.ged",
+    "check": "validate",
+    "message": "RELA is not a valid substructure of ASSO",
+    "count": 4,
+    "reason": "Open: the file has this where 5.5.1 does not define it, so the library holds it as an extension and a conversion writes it unchanged and without an entry. Keeping it under an extension tag instead would be valid (roadmap, Misplaced standard structures)."
+  },
+  {
+    "file": "anonymised/geneanet-5.5.1-utf8.ged",
+    "check": "validate",
+    "message": "ASSO is missing a substructure of type https://gedcom.io/terms/v7/ROLE",
+    "count": 4,
+    "reason": "Open: the file has ASSO with RELA under an event where 5.5.1 does not define them, so the library holds it as an extension and a conversion writes it unchanged and without an entry. Keeping it under an extension tag instead would be valid (roadmap, Misplaced standard structures)."
+  },
+  {
+    "file": "anonymised/myheritage-5.5.1-utf8.ged",
+    "check": "validate",
+    "message": "*",
+    "count": 1,
+    "reason": "Open: over 100 errors, after which the validator stops. 83 of the 100 shown are for RIN under events and citations, where 5.5.1 does not define it, so a conversion writes it unchanged (roadmap, Misplaced standard structures). The others are citations with more than one PAGE, which the file has and 5.5.1 does not allow either."
+  },
+  {
+    "file": "anonymised/reunion-5.5.1-utf8.ged",
+    "check": "validate",
+    "message": "Payload must be a pointer",
+    "count": 1,
+    "reason": "Open: the file is invalid: ALIA has a name as its value, the form of GEDCOM 5.5, where 5.5.1 and 7.0 have a pointer. The library holds it as an extension and a conversion writes it unchanged (roadmap, Misplaced standard structures)."
+  },
+  {
+    "file": "anonymised/reunion-5.5.1-utf8.ged",
+    "check": "validate",
+    "message": "\"...\" has no associated record",
+    "count": 1,
+    "reason": "Open: the file is invalid: ALIA has a name as its value, the form of GEDCOM 5.5, where 5.5.1 and 7.0 have a pointer. The library holds it as an extension and a conversion writes it unchanged (roadmap, Misplaced standard structures)."
+  },
+  {
+    "file": "anonymised/reunion-5.5.1-utf8.ged",
+    "check": "validate",
+    "message": "CLAW is not a valid substructure of FAM",
+    "count": 1,
+    "reason": "Open: the file has this where 5.5.1 does not define it, so the library holds it as an extension and a conversion writes it unchanged and without an entry. Keeping it under an extension tag instead would be valid (roadmap, Misplaced standard structures)."
+  },
+  {
+    "file": "anonymised/rootsmagic-5.5.1-utf8.ged",
+    "check": "validate",
+    "message": "NAME is not a valid substructure of SOUR",
+    "count": 98,
+    "reason": "Open: the file has this where 5.5.1 does not define it, so the library holds it as an extension and a conversion writes it unchanged and without an entry. Keeping it under an extension tag instead would be valid (roadmap, Misplaced standard structures)."
+  },
+  {
+    "file": "anonymised/synium-7.0-utf8.ged",
+    "check": "validate",
+    "message": "*",
+    "count": 1,
+    "reason": "The file is invalid: it declares 7.0.3 but holds lower-case enumeration words, dates and level-0 NOTE records of 5.5.1. The validator stops at 100 errors for the file itself and for the output, so neither list is complete and the two cannot be compared."
+  },
+  {
+    "file": "anonymised/unknown-5.5.1-utf8.ged",
+    "check": "validate",
+    "message": "DATE is not a valid substructure of NAME",
+    "count": 30,
+    "reason": "Open: the file has this where 5.5.1 does not define it, so the library holds it as an extension and a conversion writes it unchanged and without an entry. Keeping it under an extension tag instead would be valid (roadmap, Misplaced standard structures)."
+  },
+  {
+    "file": "anonymised/webtrees-5.5.1-utf8.ged",
+    "check": "validate",
+    "message": "\"...\" is not a valid time",
+    "count": 3,
+    "reason": "Open: the file has this where 5.5.1 does not define it, so the library holds it as an extension and a conversion writes it unchanged and without an entry. Keeping it under an extension tag instead would be valid (roadmap, Misplaced standard structures)."
+  },
+  {
+    "file": "anonymised/webtrees-5.5.1-utf8.ged",
+    "check": "validate",
+    "message": "\"none\" is not a valid value for RESN",
+    "count": 1,
+    "reason": "Open: the file has this where 5.5.1 does not define it, so the library holds it as an extension and a conversion writes it unchanged and without an entry. Keeping it under an extension tag instead would be valid (roadmap, Misplaced standard structures)."
+  },
+  {
+    "file": "anonymised/webtrees-5.5.1-utf8.ged",
+    "check": "validate",
+    "message": "\"locked\" is not a valid value for RESN",
+    "count": 1,
+    "reason": "Open: the file has this where 5.5.1 does not define it, so the library holds it as an extension and a conversion writes it unchanged and without an entry. Keeping it under an extension tag instead would be valid (roadmap, Misplaced standard structures)."
+  },
+  {
+    "file": "anonymised/webtrees-5.5.1-utf8.ged",
+    "check": "validate",
+    "message": "OBJE does not permit multiple substructures of type https://gedcom.io/terms/v7/RESN",
+    "count": 1,
+    "reason": "The file is invalid: it has two RESN under one OBJE record, where 5.5.1 allows none and 7.0 one."
+  },
+  {
+    "file": "anonymised/webtrees-5.5.1-utf8.ged",
+    "check": "validate",
+    "message": "RESN is not a valid substructure of SOUR",
+    "count": 2,
+    "reason": "Open: the file has this where 5.5.1 does not define it, so the library holds it as an extension and a conversion writes it unchanged and without an entry. Keeping it under an extension tag instead would be valid (roadmap, Misplaced standard structures)."
+  },
+  {
+    "file": "gramps/exp_sample_ged.ged",
+    "check": "validate",
+    "message": "\"...\" is not a valid time",
+    "count": 1,
+    "reason": "Open: the file has this where 5.5.1 does not define it, so the library holds it as an extension and a conversion writes it unchanged and without an entry. Keeping it under an extension tag instead would be valid (roadmap, Misplaced standard structures)."
+  },
+  {
+    "file": "gramps/exp_sample_ged.ged",
+    "check": "validate",
+    "message": "STAT is missing a substructure of type https://gedcom.io/terms/v7/DATE-exact",
+    "count": 1,
+    "reason": "The file is invalid: it has STAT without DATE, which 5.5.1 requires too. A conversion does not invent one."
+  },
+  {
+    "file": "gramps/exp_sample_ged.ged",
+    "check": "validate",
+    "message": "PHON is not a valid substructure of INDI",
+    "count": 2,
+    "reason": "Open: the file has this where 5.5.1 does not define it, so the library holds it as an extension and a conversion writes it unchanged and without an entry. Keeping it under an extension tag instead would be valid (roadmap, Misplaced standard structures)."
+  },
+  {
+    "file": "gramps/exp_sample_ged.ged",
+    "check": "validate",
+    "message": "EMAIL is not a valid substructure of INDI",
+    "count": 1,
+    "reason": "Open: the file has this where 5.5.1 does not define it, so the library holds it as an extension and a conversion writes it unchanged and without an entry. Keeping it under an extension tag instead would be valid (roadmap, Misplaced standard structures)."
+  },
+  {
+    "file": "gramps/exp_sample_ged.ged",
+    "check": "validate",
+    "message": "FAX is not a valid substructure of INDI",
+    "count": 1,
+    "reason": "Open: the file has this where 5.5.1 does not define it, so the library holds it as an extension and a conversion writes it unchanged and without an entry. Keeping it under an extension tag instead would be valid (roadmap, Misplaced standard structures)."
+  },
+  {
+    "file": "gramps/exp_sample_ged.ged",
+    "check": "validate",
+    "message": "WWW is not a valid substructure of INDI",
+    "count": 1,
+    "reason": "Open: the file has this where 5.5.1 does not define it, so the library holds it as an extension and a conversion writes it unchanged and without an entry. Keeping it under an extension tag instead would be valid (roadmap, Misplaced standard structures)."
+  },
+  {
+    "file": "gramps/exp_sample_ged.ged",
+    "check": "validate",
+    "message": "FORM is not a valid substructure of OBJE",
+    "count": 1,
+    "reason": "Open: the file has this where 5.5.1 does not define it, so the library holds it as an extension and a conversion writes it unchanged and without an entry. Keeping it under an extension tag instead would be valid (roadmap, Misplaced standard structures)."
+  },
+  {
+    "file": "gramps/exp_sample_ged.ged",
+    "check": "validate",
+    "message": "HUSB is not a valid substructure of BIRT",
+    "count": 1,
+    "reason": "Open: the file has this where 5.5.1 does not define it, so the library holds it as an extension and a conversion writes it unchanged and without an entry. Keeping it under an extension tag instead would be valid (roadmap, Misplaced standard structures)."
+  },
+  {
+    "file": "gramps/exp_sample_ged.ged",
+    "check": "validate",
+    "message": "AGE is not a valid substructure of HUSB",
+    "count": 1,
+    "reason": "Open: the file has this where 5.5.1 does not define it, so the library holds it as an extension and a conversion writes it unchanged and without an entry. Keeping it under an extension tag instead would be valid (roadmap, Misplaced standard structures)."
+  },
+  {
+    "file": "gramps/exp_sample_ged.ged",
+    "check": "validate",
+    "message": "WIFE is not a valid substructure of BIRT",
+    "count": 1,
+    "reason": "Open: the file has this where 5.5.1 does not define it, so the library holds it as an extension and a conversion writes it unchanged and without an entry. Keeping it under an extension tag instead would be valid (roadmap, Misplaced standard structures)."
+  },
+  {
+    "file": "gramps/exp_sample_ged.ged",
+    "check": "validate",
+    "message": "AGE is not a valid substructure of WIFE",
+    "count": 1,
+    "reason": "Open: the file has this where 5.5.1 does not define it, so the library holds it as an extension and a conversion writes it unchanged and without an entry. Keeping it under an extension tag instead would be valid (roadmap, Misplaced standard structures)."
+  },
+  {
+    "file": "gramps/exp_sample_ged.ged",
+    "check": "validate",
+    "message": "IDNO is missing a substructure of type https://gedcom.io/terms/v7/TYPE",
+    "count": 1,
+    "reason": "Open: 7.0 requires TYPE under IDNO, the 5.5.1 registry data does not. The file has none, and a conversion adds none, as what to write and how to report it needs a ruling (roadmap, EVEN without TYPE)."
+  },
+  {
+    "file": "gramps/exp_sample_ged.ged",
+    "check": "validate",
+    "message": "RFN is not a valid substructure of FAM",
+    "count": 1,
+    "reason": "Open: the file has this where 5.5.1 does not define it, so the library holds it as an extension and a conversion writes it unchanged and without an entry. Keeping it under an extension tag instead would be valid (roadmap, Misplaced standard structures)."
+  },
+  {
+    "file": "gramps/exp_sample_ged.ged",
+    "check": "validate",
+    "message": "REPO is missing a substructure of type https://gedcom.io/terms/v7/NAME",
+    "count": 2,
+    "reason": "The file is invalid: it has REPO without NAME, which 5.5.1 requires too. A conversion does not invent one."
+  },
+  {
+    "file": "gramps/exp_sample_ged.ged",
+    "check": "validate",
+    "message": "OBJE is missing a substructure of type https://gedcom.io/terms/v7/FILE",
+    "count": 1,
+    "reason": "The file is invalid: it has OBJE without FILE, which 5.5.1 requires too. A conversion does not invent one."
+  },
+  {
+    "file": "gramps/imp_FTM_16dec2015a-mod1.ged",
+    "check": "validate",
+    "message": "SUBM is missing a substructure of type https://gedcom.io/terms/v7/NAME",
+    "count": 1,
+    "reason": "The file is invalid: it has SUBM without NAME, which 5.5.1 requires too. A conversion does not invent one."
+  },
+  {
+    "file": "gramps/imp_FTM_16dec2015a-mod1.ged",
+    "check": "validate",
+    "message": "FILE is missing a substructure of type https://gedcom.io/terms/v7/FORM",
+    "count": 3,
+    "reason": "The file is invalid: it has FILE without FORM, which 5.5.1 requires too. A conversion does not invent one."
+  },
+  {
+    "file": "gramps/imp_FTM_LINK.ged",
+    "check": "validate",
+    "message": "SUBM is missing a substructure of type https://gedcom.io/terms/v7/NAME",
+    "count": 1,
+    "reason": "The file is invalid: it has SUBM without NAME, which 5.5.1 requires too. A conversion does not invent one."
+  },
+  {
+    "file": "gramps/imp_FTM_OCCU_bug.ged",
+    "check": "validate",
+    "message": "SUBM is missing a substructure of type https://gedcom.io/terms/v7/NAME",
+    "count": 1,
+    "reason": "The file is invalid: it has SUBM without NAME, which 5.5.1 requires too. A conversion does not invent one."
+  },
+  {
+    "file": "gramps/imp_FTM_PHOTO.ged",
+    "check": "validate",
+    "message": "SUBM is missing a substructure of type https://gedcom.io/terms/v7/NAME",
+    "count": 1,
+    "reason": "The file is invalid: it has SUBM without NAME, which 5.5.1 requires too. A conversion does not invent one."
+  },
+  {
+    "file": "gramps/imp_FTM_PHOTO.ged",
+    "check": "validate",
+    "message": "FILE is missing a substructure of type https://gedcom.io/terms/v7/FORM",
+    "count": 5,
+    "reason": "The file is invalid: it has FILE without FORM, which 5.5.1 requires too. A conversion does not invent one."
+  },
+  {
+    "file": "gramps/imp_MediaTest.ged",
+    "check": "validate",
+    "message": "FORM is not a valid substructure of OBJE",
+    "count": 2,
+    "reason": "Open: the file has this where 5.5.1 does not define it, so the library holds it as an extension and a conversion writes it unchanged and without an entry. Keeping it under an extension tag instead would be valid (roadmap, Misplaced standard structures)."
+  },
+  {
+    "file": "gramps/imp_MediaTest.ged",
+    "check": "validate",
+    "message": "TITL is not a valid substructure of OBJE",
+    "count": 2,
+    "reason": "Open: the file has this where 5.5.1 does not define it, so the library holds it as an extension and a conversion writes it unchanged and without an entry. Keeping it under an extension tag instead would be valid (roadmap, Misplaced standard structures)."
+  },
+  {
+    "file": "gramps/imp_MediaTest.ged",
+    "check": "validate",
+    "message": "BLOB is not a valid substructure of OBJE",
+    "count": 2,
+    "reason": "Open: the file has this where 5.5.1 does not define it, so the library holds it as an extension and a conversion writes it unchanged and without an entry. Keeping it under an extension tag instead would be valid (roadmap, Misplaced standard structures)."
+  },
+  {
+    "file": "gramps/imp_MediaTest.ged",
+    "check": "validate",
+    "message": "CONT is not a valid substructure of BLOB",
+    "count": 8,
+    "reason": "Open: the file has this where 5.5.1 does not define it, so the library holds it as an extension and a conversion writes it unchanged and without an entry. Keeping it under an extension tag instead would be valid (roadmap, Misplaced standard structures)."
+  },
+  {
+    "file": "gramps/imp_MediaTest.ged",
+    "check": "validate",
+    "message": "OBJE is not a valid substructure of OBJE",
+    "count": 1,
+    "reason": "Open: the file has this where 5.5.1 does not define it, so the library holds it as an extension and a conversion writes it unchanged and without an entry. Keeping it under an extension tag instead would be valid (roadmap, Misplaced standard structures)."
+  },
+  {
+    "file": "gramps/imp_MediaTest.ged",
+    "check": "validate",
+    "message": "OBJE is missing a substructure of type https://gedcom.io/terms/v7/FILE",
+    "count": 2,
+    "reason": "The file is invalid: it has OBJE without FILE, which 5.5.1 requires too. A conversion does not invent one."
+  },
+  {
+    "file": "gramps/imp_MediaTest.ged",
+    "check": "validate",
+    "message": "DATE is not a valid substructure of FILE",
+    "count": 1,
+    "reason": "Open: the file has this where 5.5.1 does not define it, so the library holds it as an extension and a conversion writes it unchanged and without an entry. Keeping it under an extension tag instead would be valid (roadmap, Misplaced standard structures)."
+  },
+  {
+    "file": "gramps/imp_MediaTest.ged",
+    "check": "validate",
+    "message": "TEXT is not a valid substructure of FILE",
+    "count": 1,
+    "reason": "Open: the file has this where 5.5.1 does not define it, so the library holds it as an extension and a conversion writes it unchanged and without an entry. Keeping it under an extension tag instead would be valid (roadmap, Misplaced standard structures)."
+  },
+  {
+    "file": "gramps/imp_MediaTest.ged",
+    "check": "validate",
+    "message": "FILE is missing a substructure of type https://gedcom.io/terms/v7/FORM",
+    "count": 2,
+    "reason": "The file is invalid: it has FILE without FORM, which 5.5.1 requires too. A conversion does not invent one."
+  },
+  {
+    "file": "gramps/imp_Paris.ged",
+    "check": "validate",
+    "message": "EVEN does not permit multiple substructures of type https://gedcom.io/terms/v7/TYPE",
+    "count": 1,
+    "reason": "The file is invalid: it has more than one TYPE under one EVEN, where 5.5.1 allows one too. All are kept."
+  },
+  {
+    "file": "gramps/imp_PhonFax_dfs.ged",
+    "check": "validate",
+    "message": "DATE is not a valid substructure of SOUR",
+    "count": 1,
+    "reason": "Open: the file has this where 5.5.1 does not define it, so the library holds it as an extension and a conversion writes it unchanged and without an entry. Keeping it under an extension tag instead would be valid (roadmap, Misplaced standard structures)."
+  },
+  {
+    "file": "gramps/imp_PhonFax_dfs.ged",
+    "check": "validate",
+    "message": "NAME is not a valid substructure of SUBM",
+    "count": 1,
+    "reason": "Open: the file has this where 5.5.1 does not define it, so the library holds it as an extension and a conversion writes it unchanged and without an entry. Keeping it under an extension tag instead would be valid (roadmap, Misplaced standard structures)."
+  },
+  {
+    "file": "gramps/imp_PhonFax_dfs.ged",
+    "check": "validate",
+    "message": "ADDR is not a valid substructure of INDI",
+    "count": 1,
+    "reason": "Open: the file has this where 5.5.1 does not define it, so the library holds it as an extension and a conversion writes it unchanged and without an entry. Keeping it under an extension tag instead would be valid (roadmap, Misplaced standard structures)."
+  },
+  {
+    "file": "gramps/imp_PhonFax_dfs.ged",
+    "check": "validate",
+    "message": "ADR1 is not a valid substructure of ADDR",
+    "count": 1,
+    "reason": "Open: the file has this where 5.5.1 does not define it, so the library holds it as an extension and a conversion writes it unchanged and without an entry. Keeping it under an extension tag instead would be valid (roadmap, Misplaced standard structures)."
+  },
+  {
+    "file": "gramps/imp_PhonFax_dfs.ged",
+    "check": "validate",
+    "message": "CITY is not a valid substructure of ADDR",
+    "count": 1,
+    "reason": "Open: the file has this where 5.5.1 does not define it, so the library holds it as an extension and a conversion writes it unchanged and without an entry. Keeping it under an extension tag instead would be valid (roadmap, Misplaced standard structures)."
+  },
+  {
+    "file": "gramps/imp_PhonFax_dfs.ged",
+    "check": "validate",
+    "message": "STAE is not a valid substructure of ADDR",
+    "count": 1,
+    "reason": "Open: the file has this where 5.5.1 does not define it, so the library holds it as an extension and a conversion writes it unchanged and without an entry. Keeping it under an extension tag instead would be valid (roadmap, Misplaced standard structures)."
+  },
+  {
+    "file": "gramps/imp_PhonFax_dfs.ged",
+    "check": "validate",
+    "message": "POST is not a valid substructure of ADDR",
+    "count": 1,
+    "reason": "Open: the file has this where 5.5.1 does not define it, so the library holds it as an extension and a conversion writes it unchanged and without an entry. Keeping it under an extension tag instead would be valid (roadmap, Misplaced standard structures)."
+  },
+  {
+    "file": "gramps/imp_PhonFax_dfs.ged",
+    "check": "validate",
+    "message": "PHON is not a valid substructure of INDI",
+    "count": 2,
+    "reason": "Open: the file has this where 5.5.1 does not define it, so the library holds it as an extension and a conversion writes it unchanged and without an entry. Keeping it under an extension tag instead would be valid (roadmap, Misplaced standard structures)."
+  },
+  {
+    "file": "gramps/imp_PhonFax_dfs.ged",
+    "check": "validate",
+    "message": "EMAIL is not a valid substructure of INDI",
+    "count": 1,
+    "reason": "Open: the file has this where 5.5.1 does not define it, so the library holds it as an extension and a conversion writes it unchanged and without an entry. Keeping it under an extension tag instead would be valid (roadmap, Misplaced standard structures)."
+  },
+  {
+    "file": "gramps/imp_PhonFax_dfs.ged",
+    "check": "validate",
+    "message": "FAX is not a valid substructure of INDI",
+    "count": 1,
+    "reason": "Open: the file has this where 5.5.1 does not define it, so the library holds it as an extension and a conversion writes it unchanged and without an entry. Keeping it under an extension tag instead would be valid (roadmap, Misplaced standard structures)."
+  },
+  {
+    "file": "gramps/imp_PhonFax_dfs.ged",
+    "check": "validate",
+    "message": "WWW is not a valid substructure of INDI",
+    "count": 1,
+    "reason": "Open: the file has this where 5.5.1 does not define it, so the library holds it as an extension and a conversion writes it unchanged and without an entry. Keeping it under an extension tag instead would be valid (roadmap, Misplaced standard structures)."
+  },
+  {
+    "file": "gramps/imp_bug_8322_test.ged",
+    "check": "validate",
+    "message": "NOTE is not a valid substructure of ADDR",
+    "count": 15,
+    "reason": "Open: the file has this where 5.5.1 does not define it, so the library holds it as an extension and a conversion writes it unchanged and without an entry. Keeping it under an extension tag instead would be valid (roadmap, Misplaced standard structures)."
+  },
+  {
+    "file": "gramps/imp_bug_8322_test.ged",
+    "check": "validate",
+    "message": "RESI does not permit multiple substructures of type https://gedcom.io/terms/v7/ADDR",
+    "count": 3,
+    "reason": "The file is invalid: it has more than one ADDR under one RESI, where 5.5.1 allows one too. All are kept."
+  },
+  {
+    "file": "gramps/imp_bug_8322_test.ged",
+    "check": "validate",
+    "message": "RESI does not permit multiple substructures of type https://gedcom.io/terms/v7/PLAC",
+    "count": 1,
+    "reason": "The file is invalid: it has more than one PLAC under one RESI, where 5.5.1 allows one too. All are kept."
+  },
+  {
+    "file": "gramps/imp_notetest_dfs.ged",
+    "check": "validate",
+    "message": "TEST is not a valid substructure of NOTE",
+    "count": 24,
+    "reason": "Open: the file has this where 5.5.1 does not define it, so the library holds it as an extension and a conversion writes it unchanged and without an entry. Keeping it under an extension tag instead would be valid (roadmap, Misplaced standard structures)."
+  },
+  {
+    "file": "gramps/imp_notetest_dfs.ged",
+    "check": "validate",
+    "message": "HEAD does not permit multiple substructures of type https://gedcom.io/terms/v7/NOTE",
+    "count": 1,
+    "reason": "The file is invalid: it has more than one NOTE under one HEAD, where 5.5.1 allows one too. All are kept."
+  },
+  {
+    "file": "gramps/imp_notetest_dfs.ged",
+    "check": "validate",
+    "message": "TEST is not a valid substructure of SNOTE",
+    "count": 1,
+    "reason": "Open: the file has this where 5.5.1 does not define it, so the library holds it as an extension and a conversion writes it unchanged and without an entry. Keeping it under an extension tag instead would be valid (roadmap, Misplaced standard structures)."
+  },
+  {
+    "file": "gramps/imp_notetest_dfs.ged",
+    "check": "validate",
+    "message": "TEST is not a valid substructure of SUBM",
+    "count": 1,
+    "reason": "Open: the file has this where 5.5.1 does not define it, so the library holds it as an extension and a conversion writes it unchanged and without an entry. Keeping it under an extension tag instead would be valid (roadmap, Misplaced standard structures)."
+  },
+  {
+    "file": "gramps/imp_notetest_dfs.ged",
+    "check": "validate",
+    "message": "TEST is not a valid substructure of INDI",
+    "count": 1,
+    "reason": "Open: the file has this where 5.5.1 does not define it, so the library holds it as an extension and a conversion writes it unchanged and without an entry. Keeping it under an extension tag instead would be valid (roadmap, Misplaced standard structures)."
+  },
+  {
+    "file": "gramps/imp_notetest_dfs.ged",
+    "check": "validate",
+    "message": "NOTE is not a valid substructure of NOTE",
+    "count": 1,
+    "reason": "Open: the file has this where 5.5.1 does not define it, so the library holds it as an extension and a conversion writes it unchanged and without an entry. Keeping it under an extension tag instead would be valid (roadmap, Misplaced standard structures)."
+  },
+  {
+    "file": "gramps/imp_notetest_dfs.ged",
+    "check": "validate",
+    "message": "NOTE is not a valid substructure of ADDR",
+    "count": 2,
+    "reason": "Open: the file has this where 5.5.1 does not define it, so the library holds it as an extension and a conversion writes it unchanged and without an entry. Keeping it under an extension tag instead would be valid (roadmap, Misplaced standard structures)."
+  },
+  {
+    "file": "gramps/imp_notetest_dfs.ged",
+    "check": "validate",
+    "message": "TEST is not a valid substructure of ADDR",
+    "count": 1,
+    "reason": "Open: the file has this where 5.5.1 does not define it, so the library holds it as an extension and a conversion writes it unchanged and without an entry. Keeping it under an extension tag instead would be valid (roadmap, Misplaced standard structures)."
+  },
+  {
+    "file": "gramps/imp_notetest_dfs.ged",
+    "check": "validate",
+    "message": "TEST is not a valid substructure of TEST",
+    "count": 1,
+    "reason": "Open: the file has this where 5.5.1 does not define it, so the library holds it as an extension and a conversion writes it unchanged and without an entry. Keeping it under an extension tag instead would be valid (roadmap, Misplaced standard structures)."
+  },
+  {
+    "file": "gramps/imp_notetest_dfs.ged",
+    "check": "validate",
+    "message": "TEST is not a valid substructure of FAMS",
+    "count": 1,
+    "reason": "Open: the file has this where 5.5.1 does not define it, so the library holds it as an extension and a conversion writes it unchanged and without an entry. Keeping it under an extension tag instead would be valid (roadmap, Misplaced standard structures)."
+  },
+  {
+    "file": "gramps/imp_notetest_dfs.ged",
+    "check": "validate",
+    "message": "TEST is not a valid substructure of OBJE",
+    "count": 1,
+    "reason": "Open: the file has this where 5.5.1 does not define it, so the library holds it as an extension and a conversion writes it unchanged and without an entry. Keeping it under an extension tag instead would be valid (roadmap, Misplaced standard structures)."
+  },
+  {
+    "file": "gramps/imp_notetest_dfs.ged",
+    "check": "validate",
+    "message": "TEST is not a valid substructure of REFN",
+    "count": 1,
+    "reason": "Open: the file has this where 5.5.1 does not define it, so the library holds it as an extension and a conversion writes it unchanged and without an entry. Keeping it under an extension tag instead would be valid (roadmap, Misplaced standard structures)."
+  },
+  {
+    "file": "gramps/imp_notetest_dfs.ged",
+    "check": "validate",
+    "message": "CHAN is not a valid substructure of NOTE",
+    "count": 9,
+    "reason": "Open: the file has this where 5.5.1 does not define it, so the library holds it as an extension and a conversion writes it unchanged and without an entry. Keeping it under an extension tag instead would be valid (roadmap, Misplaced standard structures)."
+  },
+  {
+    "file": "gramps/imp_notetest_dfs.ged",
+    "check": "validate",
+    "message": "DATE is not a valid substructure of CHAN",
+    "count": 9,
+    "reason": "Open: the file has this where 5.5.1 does not define it, so the library holds it as an extension and a conversion writes it unchanged and without an entry. Keeping it under an extension tag instead would be valid (roadmap, Misplaced standard structures)."
+  },
+  {
+    "file": "gramps/imp_notetest_dfs.ged",
+    "check": "validate",
+    "message": "TIME is not a valid substructure of DATE",
+    "count": 9,
+    "reason": "Open: the file has this where 5.5.1 does not define it, so the library holds it as an extension and a conversion writes it unchanged and without an entry. Keeping it under an extension tag instead would be valid (roadmap, Misplaced standard structures)."
+  },
+  {
+    "file": "gramps/imp_notetest_dfs.ged",
+    "check": "validate",
+    "message": "@SOURCE1@ has no associated record",
+    "count": 1,
+    "reason": "Open: the file is invalid: it points to a record it does not have. 7.0 could hold @VOID@ there, but the xref would be lost (roadmap, Pointers to missing records)."
+  },
+  {
+    "file": "gramps/imp_notetest_dfs.ged",
+    "check": "validate",
+    "message": "ASSO is missing a substructure of type https://gedcom.io/terms/v7/ROLE",
+    "count": 1,
+    "reason": "The file is invalid: it has ASSO without RELA (7.0 ROLE), which 5.5.1 requires too. A conversion does not invent one."
+  },
+  {
+    "file": "gramps/imp_notetest_dfs.ged",
+    "check": "validate",
+    "message": "TEST is not a valid substructure of FAM",
+    "count": 1,
+    "reason": "Open: the file has this where 5.5.1 does not define it, so the library holds it as an extension and a conversion writes it unchanged and without an entry. Keeping it under an extension tag instead would be valid (roadmap, Misplaced standard structures)."
+  },
+  {
+    "file": "gramps/imp_notetest_dfs.ged",
+    "check": "validate",
+    "message": "TEST is not a valid substructure of SOUR",
+    "count": 2,
+    "reason": "Open: the file has this where 5.5.1 does not define it, so the library holds it as an extension and a conversion writes it unchanged and without an entry. Keeping it under an extension tag instead would be valid (roadmap, Misplaced standard structures)."
+  },
+  {
+    "file": "gramps/imp_notetest_dfs.ged",
+    "check": "validate",
+    "message": "TEST is not a valid substructure of DATA",
+    "count": 1,
+    "reason": "Open: the file has this where 5.5.1 does not define it, so the library holds it as an extension and a conversion writes it unchanged and without an entry. Keeping it under an extension tag instead would be valid (roadmap, Misplaced standard structures)."
+  },
+  {
+    "file": "gramps/imp_notetest_dfs.ged",
+    "check": "validate",
+    "message": "NOTE is not a valid substructure of DATA",
+    "count": 1,
+    "reason": "Open: the file has this where 5.5.1 does not define it, so the library holds it as an extension and a conversion writes it unchanged and without an entry. Keeping it under an extension tag instead would be valid (roadmap, Misplaced standard structures)."
+  },
+  {
+    "file": "gramps/imp_notetest_dfs.ged",
+    "check": "validate",
+    "message": "TEST is not a valid substructure of REPO",
+    "count": 1,
+    "reason": "Open: the file has this where 5.5.1 does not define it, so the library holds it as an extension and a conversion writes it unchanged and without an entry. Keeping it under an extension tag instead would be valid (roadmap, Misplaced standard structures)."
+  },
+  {
+    "file": "gramps/imp_sample.ged",
+    "check": "validate",
+    "message": "Payload must be a pointer",
+    "count": 1,
+    "reason": "Open: the file is invalid: ALIA has a name as its value, the form of GEDCOM 5.5, where 5.5.1 and 7.0 have a pointer. The library holds it as an extension and a conversion writes it unchanged (roadmap, Misplaced standard structures)."
+  },
+  {
+    "file": "gramps/imp_sample.ged",
+    "check": "validate",
+    "message": "MARR payload must be 'Y' or empty",
+    "count": 2,
+    "reason": "Open: the file is invalid: it has text as the value of an event or ordinance, which takes Y or nothing. A conversion writes it unchanged (roadmap, Text as the value of an event)."
+  },
+  {
+    "file": "gramps/imp_sample.ged",
+    "check": "validate",
+    "message": "Undocumented standard record",
+    "count": 1,
+    "reason": "The file is invalid: it has a level-0 record with the unknown tag XXX, which is kept as an extension record."
+  },
+  {
+    "file": "gramps/imp_sample.ged",
+    "check": "validate",
+    "message": "SUBM payload must be null",
+    "count": 1,
+    "reason": "The file is invalid: it has a level-0 record with a value, where neither version allows one. The record is kept as an extension record."
+  },
+  {
+    "file": "gramps/imp_sample.ged",
+    "check": "validate",
+    "message": "SOUR payload must be null",
+    "count": 1,
+    "reason": "The file is invalid: it has a level-0 record with a value, where neither version allows one. The record is kept as an extension record."
+  },
+  {
+    "file": "gramps/imp_sample.ged",
+    "check": "validate",
+    "message": "NOTE is not a valid substructure of ADDR",
+    "count": 2,
+    "reason": "Open: the file has this where 5.5.1 does not define it, so the library holds it as an extension and a conversion writes it unchanged and without an entry. Keeping it under an extension tag instead would be valid (roadmap, Misplaced standard structures)."
+  },
+  {
+    "file": "gramps/imp_sample.ged",
+    "check": "validate",
+    "message": "SOUR is not a valid substructure of CHAN",
+    "count": 1,
+    "reason": "Open: the file has this where 5.5.1 does not define it, so the library holds it as an extension and a conversion writes it unchanged and without an entry. Keeping it under an extension tag instead would be valid (roadmap, Misplaced standard structures)."
+  },
+  {
+    "file": "gramps/imp_sample.ged",
+    "check": "validate",
+    "message": "@N7@ has no associated record",
+    "count": 1,
+    "reason": "Open: the file is invalid: it points to a record it does not have. 7.0 could hold @VOID@ there, but the xref would be lost (roadmap, Pointers to missing records)."
+  },
+  {
+    "file": "gramps/imp_sample.ged",
+    "check": "validate",
+    "message": "PHON is not a valid substructure of ADDR",
+    "count": 1,
+    "reason": "Open: the file has this where 5.5.1 does not define it, so the library holds it as an extension and a conversion writes it unchanged and without an entry. Keeping it under an extension tag instead would be valid (roadmap, Misplaced standard structures)."
+  },
+  {
+    "file": "gramps/imp_sample.ged",
+    "check": "validate",
+    "message": "ADDR does not permit multiple substructures of type https://gedcom.io/terms/v7/ADR1",
+    "count": 1,
+    "reason": "The file is invalid: it has more than one ADR1 under one ADDR, where 5.5.1 allows one too. All are kept."
+  },
+  {
+    "file": "gramps/imp_sample.ged",
+    "check": "validate",
+    "message": "@S999@ has no associated record",
+    "count": 1,
+    "reason": "Open: the file is invalid: it points to a record it does not have. 7.0 could hold @VOID@ there, but the xref would be lost (roadmap, Pointers to missing records)."
+  },
+  {
+    "file": "gramps/imp_sample.ged",
+    "check": "validate",
+    "message": "\"...\" has no associated record",
+    "count": 1,
+    "reason": "Open: the file is invalid: ALIA has a name as its value, the form of GEDCOM 5.5, where 5.5.1 and 7.0 have a pointer. The library holds it as an extension and a conversion writes it unchanged (roadmap, Misplaced standard structures)."
+  },
+  {
+    "file": "gramps/imp_sample.ged",
+    "check": "validate",
+    "message": "CHAN is missing a substructure of type https://gedcom.io/terms/v7/DATE-exact",
+    "count": 1,
+    "reason": "The file is invalid: it has CHAN without DATE, which 5.5.1 requires too. A conversion does not invent one."
+  },
+  {
+    "file": "gramps/imp_sample.ged",
+    "check": "validate",
+    "message": "DATE is not a valid substructure of RESN",
+    "count": 1,
+    "reason": "Open: the file has this where 5.5.1 does not define it, so the library holds it as an extension and a conversion writes it unchanged and without an entry. Keeping it under an extension tag instead would be valid (roadmap, Misplaced standard structures)."
+  },
+  {
+    "file": "gramps/imp_sample.ged",
+    "check": "validate",
+    "message": "TIME is not a valid substructure of DATE",
+    "count": 1,
+    "reason": "Open: the file has this where 5.5.1 does not define it, so the library holds it as an extension and a conversion writes it unchanged and without an entry. Keeping it under an extension tag instead would be valid (roadmap, Misplaced standard structures)."
+  },
+  {
+    "file": "gramps/imp_sample.ged",
+    "check": "validate",
+    "message": "DATE is not a valid substructure of NAME",
+    "count": 1,
+    "reason": "Open: the file has this where 5.5.1 does not define it, so the library holds it as an extension and a conversion writes it unchanged and without an entry. Keeping it under an extension tag instead would be valid (roadmap, Misplaced standard structures)."
+  },
+  {
+    "file": "gramps/imp_sample.ged",
+    "check": "validate",
+    "message": "SOUR is not a valid substructure of FAMC",
+    "count": 1,
+    "reason": "Open: the file has this where 5.5.1 does not define it, so the library holds it as an extension and a conversion writes it unchanged and without an entry. Keeping it under an extension tag instead would be valid (roadmap, Misplaced standard structures)."
+  },
+  {
+    "file": "gramps/imp_sample.ged",
+    "check": "validate",
+    "message": "RIN is not a valid substructure of BIRT",
+    "count": 1,
+    "reason": "Open: the file has this where 5.5.1 does not define it, so the library holds it as an extension and a conversion writes it unchanged and without an entry. Keeping it under an extension tag instead would be valid (roadmap, Misplaced standard structures)."
+  },
+  {
+    "file": "gramps/imp_sample.ged",
+    "check": "validate",
+    "message": "SOUR is not a valid substructure of CAUS",
+    "count": 1,
+    "reason": "Open: the file has this where 5.5.1 does not define it, so the library holds it as an extension and a conversion writes it unchanged and without an entry. Keeping it under an extension tag instead would be valid (roadmap, Misplaced standard structures)."
+  },
+  {
+    "file": "gramps/imp_sample.ged",
+    "check": "validate",
+    "message": "OBJE is not a valid substructure of PLAC",
+    "count": 1,
+    "reason": "Open: the file has this where 5.5.1 does not define it, so the library holds it as an extension and a conversion writes it unchanged and without an entry. Keeping it under an extension tag instead would be valid (roadmap, Misplaced standard structures)."
+  },
+  {
+    "file": "gramps/imp_sample.ged",
+    "check": "validate",
+    "message": "FILE is not a valid substructure of OBJE",
+    "count": 2,
+    "reason": "Open: the file has this where 5.5.1 does not define it, so the library holds it as an extension and a conversion writes it unchanged and without an entry. Keeping it under an extension tag instead would be valid (roadmap, Misplaced standard structures)."
+  },
+  {
+    "file": "gramps/imp_sample.ged",
+    "check": "validate",
+    "message": "SOUR is not a valid substructure of PLAC",
+    "count": 1,
+    "reason": "Open: the file has this where 5.5.1 does not define it, so the library holds it as an extension and a conversion writes it unchanged and without an entry. Keeping it under an extension tag instead would be valid (roadmap, Misplaced standard structures)."
+  },
+  {
+    "file": "gramps/imp_sample.ged",
+    "check": "validate",
+    "message": "TIME is not a valid substructure of ENGA",
+    "count": 1,
+    "reason": "Open: the file has this where 5.5.1 does not define it, so the library holds it as an extension and a conversion writes it unchanged and without an entry. Keeping it under an extension tag instead would be valid (roadmap, Misplaced standard structures)."
+  },
+  {
+    "file": "gramps/imp_sample.ged",
+    "check": "validate",
+    "message": "ADOP is not a valid substructure of CHIL",
+    "count": 1,
+    "reason": "Open: the file has this where 5.5.1 does not define it, so the library holds it as an extension and a conversion writes it unchanged and without an entry. Keeping it under an extension tag instead would be valid (roadmap, Misplaced standard structures)."
+  },
+  {
+    "file": "gramps/imp_sample.ged",
+    "check": "validate",
+    "message": "ADDR is not a valid substructure of FAM",
+    "count": 1,
+    "reason": "Open: the file has this where 5.5.1 does not define it, so the library holds it as an extension and a conversion writes it unchanged and without an entry. Keeping it under an extension tag instead would be valid (roadmap, Misplaced standard structures)."
+  },
+  {
+    "file": "gramps/imp_sample.ged",
+    "check": "validate",
+    "message": "PERI is not a valid substructure of SOUR",
+    "count": 1,
+    "reason": "Open: the file has this where 5.5.1 does not define it, so the library holds it as an extension and a conversion writes it unchanged and without an entry. Keeping it under an extension tag instead would be valid (roadmap, Misplaced standard structures)."
+  },
+  {
+    "file": "gramps/imp_sample.ged",
+    "check": "validate",
+    "message": "DATE is not a valid substructure of ADDR",
+    "count": 1,
+    "reason": "Open: the file has this where 5.5.1 does not define it, so the library holds it as an extension and a conversion writes it unchanged and without an entry. Keeping it under an extension tag instead would be valid (roadmap, Misplaced standard structures)."
+  },
+  {
+    "file": "gramps/imp_sample.ged",
+    "check": "validate",
+    "message": "SOUR is not a valid substructure of ADDR",
+    "count": 1,
+    "reason": "Open: the file has this where 5.5.1 does not define it, so the library holds it as an extension and a conversion writes it unchanged and without an entry. Keeping it under an extension tag instead would be valid (roadmap, Misplaced standard structures)."
+  },
+  {
+    "file": "gramps/imp_sample.ged",
+    "check": "validate",
+    "message": "DATE is not a valid substructure of SOUR",
+    "count": 1,
+    "reason": "Open: the file has this where 5.5.1 does not define it, so the library holds it as an extension and a conversion writes it unchanged and without an entry. Keeping it under an extension tag instead would be valid (roadmap, Misplaced standard structures)."
+  },
+  {
+    "file": "gramps/imp_sample.ged",
+    "check": "validate",
+    "message": "REFN is not a valid substructure of SOUR",
+    "count": 1,
+    "reason": "Open: the file has this where 5.5.1 does not define it, so the library holds it as an extension and a conversion writes it unchanged and without an entry. Keeping it under an extension tag instead would be valid (roadmap, Misplaced standard structures)."
+  },
+  {
+    "file": "gramps/imp_sample.ged",
+    "check": "validate",
+    "message": "TYPE is not a valid substructure of REFN",
+    "count": 1,
+    "reason": "Open: the file has this where 5.5.1 does not define it, so the library holds it as an extension and a conversion writes it unchanged and without an entry. Keeping it under an extension tag instead would be valid (roadmap, Misplaced standard structures)."
+  },
+  {
+    "file": "gramps/imp_sample.ged",
+    "check": "validate",
+    "message": "EVEN is not a valid substructure of SOUR",
+    "count": 1,
+    "reason": "Open: the file has this where 5.5.1 does not define it, so the library holds it as an extension and a conversion writes it unchanged and without an entry. Keeping it under an extension tag instead would be valid (roadmap, Misplaced standard structures)."
+  },
+  {
+    "file": "gramps/imp_sample.ged",
+    "check": "validate",
+    "message": "ROLE is not a valid substructure of EVEN",
+    "count": 1,
+    "reason": "Open: the file has this where 5.5.1 does not define it, so the library holds it as an extension and a conversion writes it unchanged and without an entry. Keeping it under an extension tag instead would be valid (roadmap, Misplaced standard structures)."
+  },
+  {
+    "file": "gramps/imp_sample.ged",
+    "check": "validate",
+    "message": "OBJE is not a valid substructure of SOUR",
+    "count": 1,
+    "reason": "Open: the file has this where 5.5.1 does not define it, so the library holds it as an extension and a conversion writes it unchanged and without an entry. Keeping it under an extension tag instead would be valid (roadmap, Misplaced standard structures)."
+  },
+  {
+    "file": "gramps/imp_sample.ged",
+    "check": "validate",
+    "message": "OBJE is missing a substructure of type https://gedcom.io/terms/v7/FILE",
+    "count": 1,
+    "reason": "The file is invalid: it has OBJE without FILE, which 5.5.1 requires too. A conversion does not invent one."
+  },
+  {
+    "file": "gramps/imp_sample.ged",
+    "check": "validate",
+    "message": "FILE is missing a substructure of type https://gedcom.io/terms/v7/FORM",
+    "count": 2,
+    "reason": "The file is invalid: it has FILE without FORM, which 5.5.1 requires too. A conversion does not invent one."
+  },
+  {
+    "file": "gramps/imp_sample.ged",
+    "check": "validate",
+    "message": "CONT is not a valid substructure of TRLR",
+    "count": 2,
+    "reason": "The file is invalid: it has text after TRLR, which is kept with it."
+  },
+  {
+    "file": "gramps/imp_sample.ged",
+    "check": "validate",
+    "message": "TRLR must not contain substructures",
+    "count": 1,
+    "reason": "The file is invalid: it has text after TRLR, which is kept with it."
+  },
+  {
+    "file": "torture/TGC551.ged",
+    "check": "validate",
+    "message": "CONL payload must be null",
+    "count": 1,
+    "reason": "Open: the file is invalid: it has text as the value of an event or ordinance, which takes Y or nothing. A conversion writes it unchanged (roadmap, Text as the value of an event)."
+  },
+  {
+    "file": "torture/TGC551.ged",
+    "check": "validate",
+    "message": "SOUR is not a valid substructure of PLAC",
+    "count": 1,
+    "reason": "Open: the file has this where 5.5.1 does not define it, so the library holds it as an extension and a conversion writes it unchanged and without an entry. Keeping it under an extension tag instead would be valid (roadmap, Misplaced standard structures)."
+  },
+  {
+    "file": "torture/TGC551.ged",
+    "check": "validate",
+    "message": "SOUR is not a valid substructure of SNOTE",
+    "count": 1,
+    "reason": "Open: the file has this where 5.5.1 does not define it, so the library holds it as an extension and a conversion writes it unchanged and without an entry. Keeping it under an extension tag instead would be valid (roadmap, Misplaced standard structures)."
+  },
+  {
+    "file": "torture/TGC551.ged",
+    "check": "validate",
+    "message": "AGE is not a valid substructure of ENGA",
+    "count": 1,
+    "reason": "Open: the file has this where 5.5.1 does not define it, so the library holds it as an extension and a conversion writes it unchanged and without an entry. Keeping it under an extension tag instead would be valid (roadmap, Misplaced standard structures)."
+  },
+  {
+    "file": "torture/TGC551.ged",
+    "check": "validate",
+    "message": "STAT is missing a substructure of type https://gedcom.io/terms/v7/DATE-exact",
+    "count": 1,
+    "reason": "The file is invalid: it has STAT without DATE, which 5.5.1 requires too. A conversion does not invent one."
+  },
+  {
+    "file": "torture/TGC551.ged",
+    "check": "validate",
+    "message": "TITL is not a valid substructure of OBJE",
+    "count": 1,
+    "reason": "Open: the file has this where 5.5.1 does not define it, so the library holds it as an extension and a conversion writes it unchanged and without an entry. Keeping it under an extension tag instead would be valid (roadmap, Misplaced standard structures)."
+  },
+  {
+    "file": "torture/TGC551.ged",
+    "check": "validate",
+    "message": "FORM is not a valid substructure of OBJE",
+    "count": 1,
+    "reason": "Open: the file has this where 5.5.1 does not define it, so the library holds it as an extension and a conversion writes it unchanged and without an entry. Keeping it under an extension tag instead would be valid (roadmap, Misplaced standard structures)."
+  },
+  {
+    "file": "torture/TGC551.ged",
+    "check": "validate",
+    "message": "BLOB is not a valid substructure of OBJE",
+    "count": 1,
+    "reason": "Open: the file has this where 5.5.1 does not define it, so the library holds it as an extension and a conversion writes it unchanged and without an entry. Keeping it under an extension tag instead would be valid (roadmap, Misplaced standard structures)."
+  },
+  {
+    "file": "torture/TGC551.ged",
+    "check": "validate",
+    "message": "CONT is not a valid substructure of BLOB",
+    "count": 7,
+    "reason": "Open: the file has this where 5.5.1 does not define it, so the library holds it as an extension and a conversion writes it unchanged and without an entry. Keeping it under an extension tag instead would be valid (roadmap, Misplaced standard structures)."
+  },
+  {
+    "file": "torture/TGC551.ged",
+    "check": "validate",
+    "message": "OBJE is missing a substructure of type https://gedcom.io/terms/v7/FILE",
+    "count": 1,
+    "reason": "The file is invalid: it has OBJE without FILE, which 5.5.1 requires too. A conversion does not invent one."
+  },
+  {
+    "file": "torture/TGC551LF.ged",
+    "check": "validate",
+    "message": "CONL payload must be null",
+    "count": 1,
+    "reason": "Open: the file is invalid: it has text as the value of an event or ordinance, which takes Y or nothing. A conversion writes it unchanged (roadmap, Text as the value of an event)."
+  },
+  {
+    "file": "torture/TGC551LF.ged",
+    "check": "validate",
+    "message": "SOUR is not a valid substructure of PLAC",
+    "count": 1,
+    "reason": "Open: the file has this where 5.5.1 does not define it, so the library holds it as an extension and a conversion writes it unchanged and without an entry. Keeping it under an extension tag instead would be valid (roadmap, Misplaced standard structures)."
+  },
+  {
+    "file": "torture/TGC551LF.ged",
+    "check": "validate",
+    "message": "SOUR is not a valid substructure of SNOTE",
+    "count": 1,
+    "reason": "Open: the file has this where 5.5.1 does not define it, so the library holds it as an extension and a conversion writes it unchanged and without an entry. Keeping it under an extension tag instead would be valid (roadmap, Misplaced standard structures)."
+  },
+  {
+    "file": "torture/TGC551LF.ged",
+    "check": "validate",
+    "message": "AGE is not a valid substructure of ENGA",
+    "count": 1,
+    "reason": "Open: the file has this where 5.5.1 does not define it, so the library holds it as an extension and a conversion writes it unchanged and without an entry. Keeping it under an extension tag instead would be valid (roadmap, Misplaced standard structures)."
+  },
+  {
+    "file": "torture/TGC551LF.ged",
+    "check": "validate",
+    "message": "STAT is missing a substructure of type https://gedcom.io/terms/v7/DATE-exact",
+    "count": 1,
+    "reason": "The file is invalid: it has STAT without DATE, which 5.5.1 requires too. A conversion does not invent one."
+  },
+  {
+    "file": "torture/TGC551LF.ged",
+    "check": "validate",
+    "message": "TITL is not a valid substructure of OBJE",
+    "count": 1,
+    "reason": "Open: the file has this where 5.5.1 does not define it, so the library holds it as an extension and a conversion writes it unchanged and without an entry. Keeping it under an extension tag instead would be valid (roadmap, Misplaced standard structures)."
+  },
+  {
+    "file": "torture/TGC551LF.ged",
+    "check": "validate",
+    "message": "FORM is not a valid substructure of OBJE",
+    "count": 1,
+    "reason": "Open: the file has this where 5.5.1 does not define it, so the library holds it as an extension and a conversion writes it unchanged and without an entry. Keeping it under an extension tag instead would be valid (roadmap, Misplaced standard structures)."
+  },
+  {
+    "file": "torture/TGC551LF.ged",
+    "check": "validate",
+    "message": "BLOB is not a valid substructure of OBJE",
+    "count": 1,
+    "reason": "Open: the file has this where 5.5.1 does not define it, so the library holds it as an extension and a conversion writes it unchanged and without an entry. Keeping it under an extension tag instead would be valid (roadmap, Misplaced standard structures)."
+  },
+  {
+    "file": "torture/TGC551LF.ged",
+    "check": "validate",
+    "message": "CONT is not a valid substructure of BLOB",
+    "count": 7,
+    "reason": "Open: the file has this where 5.5.1 does not define it, so the library holds it as an extension and a conversion writes it unchanged and without an entry. Keeping it under an extension tag instead would be valid (roadmap, Misplaced standard structures)."
+  },
+  {
+    "file": "torture/TGC551LF.ged",
+    "check": "validate",
+    "message": "OBJE is missing a substructure of type https://gedcom.io/terms/v7/FILE",
+    "count": 1,
+    "reason": "The file is invalid: it has OBJE without FILE, which 5.5.1 requires too. A conversion does not invent one."
+  },
+  {
+    "file": "torture/TGC55C.ged",
+    "check": "validate",
+    "message": "CONL payload must be null",
+    "count": 1,
+    "reason": "Open: the file is invalid: it has text as the value of an event or ordinance, which takes Y or nothing. A conversion writes it unchanged (roadmap, Text as the value of an event)."
+  },
+  {
+    "file": "torture/TGC55C.ged",
+    "check": "validate",
+    "message": "SOUR is not a valid substructure of PLAC",
+    "count": 1,
+    "reason": "Open: the file has this where 5.5.1 does not define it, so the library holds it as an extension and a conversion writes it unchanged and without an entry. Keeping it under an extension tag instead would be valid (roadmap, Misplaced standard structures)."
+  },
+  {
+    "file": "torture/TGC55C.ged",
+    "check": "validate",
+    "message": "SOUR is not a valid substructure of SNOTE",
+    "count": 1,
+    "reason": "Open: the file has this where 5.5.1 does not define it, so the library holds it as an extension and a conversion writes it unchanged and without an entry. Keeping it under an extension tag instead would be valid (roadmap, Misplaced standard structures)."
+  },
+  {
+    "file": "torture/TGC55C.ged",
+    "check": "validate",
+    "message": "AGE is not a valid substructure of ENGA",
+    "count": 1,
+    "reason": "Open: the file has this where 5.5.1 does not define it, so the library holds it as an extension and a conversion writes it unchanged and without an entry. Keeping it under an extension tag instead would be valid (roadmap, Misplaced standard structures)."
+  },
+  {
+    "file": "torture/TGC55C.ged",
+    "check": "validate",
+    "message": "STAT is missing a substructure of type https://gedcom.io/terms/v7/DATE-exact",
+    "count": 1,
+    "reason": "The file is invalid: it has STAT without DATE, which 5.5.1 requires too. A conversion does not invent one."
+  },
+  {
+    "file": "torture/TGC55C.ged",
+    "check": "validate",
+    "message": "TITL is not a valid substructure of OBJE",
+    "count": 1,
+    "reason": "Open: the file has this where 5.5.1 does not define it, so the library holds it as an extension and a conversion writes it unchanged and without an entry. Keeping it under an extension tag instead would be valid (roadmap, Misplaced standard structures)."
+  },
+  {
+    "file": "torture/TGC55C.ged",
+    "check": "validate",
+    "message": "FORM is not a valid substructure of OBJE",
+    "count": 1,
+    "reason": "Open: the file has this where 5.5.1 does not define it, so the library holds it as an extension and a conversion writes it unchanged and without an entry. Keeping it under an extension tag instead would be valid (roadmap, Misplaced standard structures)."
+  },
+  {
+    "file": "torture/TGC55C.ged",
+    "check": "validate",
+    "message": "BLOB is not a valid substructure of OBJE",
+    "count": 1,
+    "reason": "Open: the file has this where 5.5.1 does not define it, so the library holds it as an extension and a conversion writes it unchanged and without an entry. Keeping it under an extension tag instead would be valid (roadmap, Misplaced standard structures)."
+  },
+  {
+    "file": "torture/TGC55C.ged",
+    "check": "validate",
+    "message": "CONT is not a valid substructure of BLOB",
+    "count": 7,
+    "reason": "Open: the file has this where 5.5.1 does not define it, so the library holds it as an extension and a conversion writes it unchanged and without an entry. Keeping it under an extension tag instead would be valid (roadmap, Misplaced standard structures)."
+  },
+  {
+    "file": "torture/TGC55C.ged",
+    "check": "validate",
+    "message": "OBJE is missing a substructure of type https://gedcom.io/terms/v7/FILE",
+    "count": 1,
+    "reason": "The file is invalid: it has OBJE without FILE, which 5.5.1 requires too. A conversion does not invent one."
+  },
+  {
+    "file": "torture/TGC55CLF.ged",
+    "check": "validate",
+    "message": "CONL payload must be null",
+    "count": 1,
+    "reason": "Open: the file is invalid: it has text as the value of an event or ordinance, which takes Y or nothing. A conversion writes it unchanged (roadmap, Text as the value of an event)."
+  },
+  {
+    "file": "torture/TGC55CLF.ged",
+    "check": "validate",
+    "message": "SOUR is not a valid substructure of PLAC",
+    "count": 1,
+    "reason": "Open: the file has this where 5.5.1 does not define it, so the library holds it as an extension and a conversion writes it unchanged and without an entry. Keeping it under an extension tag instead would be valid (roadmap, Misplaced standard structures)."
+  },
+  {
+    "file": "torture/TGC55CLF.ged",
+    "check": "validate",
+    "message": "SOUR is not a valid substructure of SNOTE",
+    "count": 1,
+    "reason": "Open: the file has this where 5.5.1 does not define it, so the library holds it as an extension and a conversion writes it unchanged and without an entry. Keeping it under an extension tag instead would be valid (roadmap, Misplaced standard structures)."
+  },
+  {
+    "file": "torture/TGC55CLF.ged",
+    "check": "validate",
+    "message": "AGE is not a valid substructure of ENGA",
+    "count": 1,
+    "reason": "Open: the file has this where 5.5.1 does not define it, so the library holds it as an extension and a conversion writes it unchanged and without an entry. Keeping it under an extension tag instead would be valid (roadmap, Misplaced standard structures)."
+  },
+  {
+    "file": "torture/TGC55CLF.ged",
+    "check": "validate",
+    "message": "STAT is missing a substructure of type https://gedcom.io/terms/v7/DATE-exact",
+    "count": 1,
+    "reason": "The file is invalid: it has STAT without DATE, which 5.5.1 requires too. A conversion does not invent one."
+  },
+  {
+    "file": "torture/TGC55CLF.ged",
+    "check": "validate",
+    "message": "TITL is not a valid substructure of OBJE",
+    "count": 1,
+    "reason": "Open: the file has this where 5.5.1 does not define it, so the library holds it as an extension and a conversion writes it unchanged and without an entry. Keeping it under an extension tag instead would be valid (roadmap, Misplaced standard structures)."
+  },
+  {
+    "file": "torture/TGC55CLF.ged",
+    "check": "validate",
+    "message": "FORM is not a valid substructure of OBJE",
+    "count": 1,
+    "reason": "Open: the file has this where 5.5.1 does not define it, so the library holds it as an extension and a conversion writes it unchanged and without an entry. Keeping it under an extension tag instead would be valid (roadmap, Misplaced standard structures)."
+  },
+  {
+    "file": "torture/TGC55CLF.ged",
+    "check": "validate",
+    "message": "BLOB is not a valid substructure of OBJE",
+    "count": 1,
+    "reason": "Open: the file has this where 5.5.1 does not define it, so the library holds it as an extension and a conversion writes it unchanged and without an entry. Keeping it under an extension tag instead would be valid (roadmap, Misplaced standard structures)."
+  },
+  {
+    "file": "torture/TGC55CLF.ged",
+    "check": "validate",
+    "message": "CONT is not a valid substructure of BLOB",
+    "count": 7,
+    "reason": "Open: the file has this where 5.5.1 does not define it, so the library holds it as an extension and a conversion writes it unchanged and without an entry. Keeping it under an extension tag instead would be valid (roadmap, Misplaced standard structures)."
+  },
+  {
+    "file": "torture/TGC55CLF.ged",
+    "check": "validate",
+    "message": "OBJE is missing a substructure of type https://gedcom.io/terms/v7/FILE",
+    "count": 1,
+    "reason": "The file is invalid: it has OBJE without FILE, which 5.5.1 requires too. A conversion does not invent one."
   }
 ]

@@ -1,0 +1,456 @@
+#Requires -Version 7
+<#
+.SYNOPSIS
+Converts every smoke and public corpus file to GEDCOM 7.0 and lets an independent validator, GedValidate, judge the output.
+
+.DESCRIPTION
+Clones ArmidaleSoftware/gedcom7 and FamilySearch/GEDCOM-registries at pinned commits into the work folder, without
+submodules, checks both, builds GedValidate and the smoke app (as a JIT build), and then, for every file:
+- converts it to a 7.0 .ged file with tests/Gedcom.Vector.AotSmoke (a .gdz file too: its output is the .ged inside);
+- validates the output;
+- for a 7.0 input, validates the input as well (a .gdz file as it is).
+
+How a validator run is judged:
+- Only its output counts. Its exit code is the number of errors, which is 0 on Linux for 256 of them.
+- "No errors found" is valid. Each line "Line <n>: <message>" is one error. Any other output is a failure as a whole:
+  nothing at all, text on stderr, "An error occurred", "Stopped after 100 errors", "Missing TRLR record".
+- The validator picks its rules by the header's version, so an output that does not say 7.0 there is a failure.
+
+What is accepted, with line numbers removed and messages counted:
+- for a 7.0 input, every message that the input has at least as often. Of an input with 100 or more errors the validator
+  shows the first 100. Only those count, so such a file can fail by mistake but never pass by mistake;
+- the messages that tests/corpus/public/expected-failures.json lists for the file under the check "validate", exactly as
+  often as it says. An entry with the message * and the count 1 accepts an output that is a failure as a whole. An entry
+  can have "..." for the value that a message starts with, so that the list need not repeat it: '"..." is not a valid
+  name' counts every such message that has no entry of its own.
+An entry that is not used fails the run. One for a file that is not on disk is not looked at. A file that cannot be
+converted always fails.
+
+Entries of other checks belong to the tests and are ignored here. A downloaded file that is missing is counted in the
+summary; it fails the run when GEDCOM_VECTOR_REQUIRE_CORPUS is 1. A file whose hash is not the manifest's is not read.
+
+The validator's messages hold values from the files. That is why the script reads only the manifest's files and the smoke
+corpus as git lists it, and has no parameter for another input.
+
+What the validator does not see: one error per line at most, nothing under a record it cannot read, and of several
+records with the same tag and no xref only the last.
+
+It prints one line per file and every message that was not expected, and exits 1 on any failure.
+
+.PARAMETER WorkFolder
+Where to clone and build. It must be outside the repository, and new, empty or left by an earlier run, which is then
+used again. It is kept. Without it the script uses a new folder under the system's temporary folder and removes it.
+
+.PARAMETER SelfTest
+Checks this script and the validator instead of the corpus: files that the script writes, one valid and three not, and
+the rules above. The corpus is not read.
+
+.EXAMPLE
+pwsh tools/Test-GedValidate.ps1 -SelfTest
+
+.EXAMPLE
+pwsh tools/Test-GedValidate.ps1 -WorkFolder ../gedvalidate
+#>
+[CmdletBinding()]
+param(
+    [string]$WorkFolder,
+    [switch]$SelfTest
+)
+
+Set-StrictMode -Version Latest
+$ErrorActionPreference = 'Stop'
+
+$repoRoot = Split-Path -Parent $PSScriptRoot
+$publicDir = Join-Path $repoRoot 'tests/corpus/public'
+$validatorCommit = '9f3d855fe4fbe14abf0764b96b98b37818ca37a9'
+$registriesCommit = 'ca0803998d8772ae744102cdb67f04c59f2e8ca3'
+$marker = '.test-gedvalidate'
+$anyOutput = '*'
+$ordinal = [System.StringComparer]::Ordinal
+$utf8 = [System.Text.UTF8Encoding]::new($false)
+
+# Runs a program without a shell and returns its exit code and output. A run over the time limit is stopped and throws.
+function Invoke-Program([string]$file, [string[]]$arguments, [hashtable]$environment = @{}, [int]$timeoutSeconds = 600) {
+    $psi = [System.Diagnostics.ProcessStartInfo]::new($file)
+    foreach ($argument in $arguments) { $psi.ArgumentList.Add($argument) }
+    foreach ($name in $environment.Keys) { $psi.Environment[$name] = $environment[$name] }
+    $psi.WorkingDirectory = $script:work
+    $psi.RedirectStandardOutput = $true
+    $psi.RedirectStandardError = $true
+    $psi.StandardOutputEncoding = $utf8
+    $psi.StandardErrorEncoding = $utf8
+    $psi.UseShellExecute = $false
+    $process = [System.Diagnostics.Process]::Start($psi)
+    try {
+        $stdout = $process.StandardOutput.ReadToEndAsync()
+        $stderr = $process.StandardError.ReadToEndAsync()
+        if (-not $process.WaitForExit($timeoutSeconds * 1000)) {
+            $process.Kill($true)
+            throw "$([System.IO.Path]::GetFileName($file)) $($arguments[0]) ran longer than $timeoutSeconds seconds."
+        }
+        $process.WaitForExit()
+        [pscustomobject]@{ Exit = $process.ExitCode; Stdout = $stdout.GetAwaiter().GetResult(); Stderr = $stderr.GetAwaiter().GetResult() }
+    }
+    finally { $process.Dispose() }
+}
+
+function Invoke-Checked([string]$what, [string]$file, [string[]]$arguments, [hashtable]$environment = @{}) {
+    $run = Invoke-Program $file $arguments $environment
+    if ($run.Exit -ne 0) {
+        Write-Host ((($run.Stdout + $run.Stderr) -split "`r?`n" | Where-Object { $_ } | Select-Object -Last 15) -join "`n")
+        throw "$what failed with exit code $($run.Exit)."
+    }
+    $run.Stdout
+}
+
+# The full path of the work folder, created and marked as this script's.
+function Initialize-WorkFolder([string]$folder) {
+    $full = [System.IO.Path]::GetFullPath($folder, (Get-Location -PSProvider FileSystem).ProviderPath)
+    $comparison = if ($IsLinux) { [System.StringComparison]::Ordinal } else { [System.StringComparison]::OrdinalIgnoreCase }
+    $separator = [System.IO.Path]::DirectorySeparatorChar
+    $fullPrefix = $full.TrimEnd($separator) + $separator
+    if ($fullPrefix.StartsWith([System.IO.Path]::GetFullPath($repoRoot).TrimEnd($separator) + $separator, $comparison)) {
+        throw 'The work folder is inside the repository, whose build settings would apply to the validator. Choose another.'
+    }
+    if (Test-Path -LiteralPath $full) {
+        $isOurs = Test-Path -LiteralPath (Join-Path $full $marker) -PathType Leaf
+        if (-not $isOurs -and (Get-ChildItem -LiteralPath $full -Force | Select-Object -First 1)) {
+            throw 'The work folder holds other files. Choose a new or empty folder, or one that an earlier run left.'
+        }
+    }
+    New-Item -ItemType Directory -Force -Path $full | Out-Null
+    Set-Content -LiteralPath (Join-Path $full $marker) -Value 'Made by tools/Test-GedValidate.ps1.'
+    return $full
+}
+
+# Clones a repository without its submodules, or takes the clone of an earlier run, and checks that it is the pinned commit.
+function Get-PinnedClone([string]$name, [string]$repository, [string]$commit) {
+    $folder = Join-Path $script:work $name
+    if (-not (Test-Path -LiteralPath $folder)) {
+        $quiet = @{ GIT_TERMINAL_PROMPT = '0' }
+        for ($try = 1; ; $try++) {
+            try {
+                $null = Invoke-Checked "Cloning $repository" 'git' @('clone', '--quiet', '--no-checkout', '--no-recurse-submodules', "https://github.com/$repository.git", $folder) $quiet
+                break
+            }
+            catch {
+                if (Test-Path -LiteralPath $folder) { Remove-Item -LiteralPath $folder -Recurse -Force }
+                if ($try -ge 3) { throw }
+            }
+        }
+        $null = Invoke-Checked "Checking out $repository" 'git' @('-C', $folder, 'checkout', '--quiet', '--detach', $commit)
+    }
+    $head = (Invoke-Checked "Reading the commit of $repository" 'git' @('-C', $folder, 'rev-parse', 'HEAD')).Trim()
+    if ($head -cne $commit) { throw "$repository is at $head, not at $commit. Delete the work folder." }
+    $changes = (Invoke-Checked "Checking $repository" 'git' @('-C', $folder, 'status', '--porcelain')).Trim()
+    if ($changes) { throw "$repository has changed files. Delete the work folder." }
+    return $folder
+}
+
+# Builds GedValidate and returns the path of its dll.
+function Build-Validator([string]$source) {
+    # These files keep build settings of a parent folder out. The target replaces one in Gedcom7.csproj that copies a git
+    # hook into the folder git uses for them, which can be one that all of the user's repositories share.
+    $empty = '<Project />'
+    Set-Content -LiteralPath (Join-Path $script:work 'Directory.Build.props') -Value $empty
+    Set-Content -LiteralPath (Join-Path $script:work 'Directory.Packages.props') -Value $empty
+    Set-Content -LiteralPath (Join-Path $script:work 'Directory.Build.targets') -Value '<Project><Target Name="PreBuild" /></Project>'
+    $project = Join-Path $source 'GedValidate/GedValidate.csproj'
+    $null = Invoke-Checked 'Building GedValidate' 'dotnet' @('build', $project, '-c', 'Release', '-nologo', '-nodeReuse:false', '-p:UseSharedCompilation=false')
+    $dll = Join-Path $source 'GedValidate/bin/Release/net8.0/GedValidate.dll'
+    if (-not (Test-Path -LiteralPath $dll -PathType Leaf)) { throw 'The build left no GedValidate.dll.' }
+    return $dll
+}
+
+# Builds the smoke app as a JIT build in the work folder and returns the path of its dll.
+function Build-SmokeApp {
+    $project = Join-Path $repoRoot 'tests/Gedcom.Vector.AotSmoke/Gedcom.Vector.AotSmoke.csproj'
+    $output = Join-Path $script:work 'smoke'
+    $null = Invoke-Checked 'Building the smoke app' 'dotnet' @('publish', $project, '-c', 'Release', '-o', $output, '-p:PublishAot=false',
+        '--artifacts-path', (Join-Path $script:work 'smoke-build'), '-nologo', '-nodeReuse:false', '-p:UseSharedCompilation=false')
+    return Join-Path $output 'Gedcom.Vector.AotSmoke.dll'
+}
+
+# Reads what one validator run printed. Messages holds one text per error, without its line number. Problem is $null, or
+# says why the output as a whole cannot be taken as a list of errors.
+function Read-ValidatorOutput([string]$stdout, [string]$stderr) {
+    $messages = [System.Collections.Generic.List[string]]::new()
+    $problem = $null
+    $lines = $stdout -split "`r?`n"
+    $noErrors = $false
+    if ($stderr.Trim()) { $problem = 'the validator wrote to stderr: ' + ($stderr.Trim() -split "`r?`n")[0] }
+    elseif ($lines.Count -lt 2 -or -not $lines[0].StartsWith('Validating ', [System.StringComparison]::Ordinal)) { $problem = 'the validator printed no result' }
+    # A complete run ends with an empty line.
+    elseif ($lines.Count -lt 4 -or $lines[-1] -or $lines[-2]) { $problem = 'the output of the validator is cut short: ' + ($lines[1..($lines.Count - 1)] -join ' ') }
+    else {
+        foreach ($line in $lines[1..($lines.Count - 3)]) {
+            if ($line -cmatch '^Line [0-9]+: (.+)$') { $messages.Add($Matches[1]) }
+            elseif ($line -ceq 'No errors found') { $noErrors = $true }
+            elseif (-not $problem) { $problem = "the validator printed: $line" }
+        }
+        if (-not $problem -and $noErrors -and $messages.Count -gt 0) { $problem = 'the validator printed errors and "No errors found"' }
+    }
+    [pscustomobject]@{ Messages = $messages; Problem = $problem }
+}
+
+function Invoke-Validator([string]$path) {
+    # The validator targets .NET 8 and checks exact dates with the current culture.
+    $run = Invoke-Program 'dotnet' @($script:validator, $script:registries, $path) @{ DOTNET_ROLL_FORWARD = 'Major'; DOTNET_SYSTEM_GLOBALIZATION_INVARIANT = '1' }
+    Read-ValidatorOutput $run.Stdout $run.Stderr
+}
+
+function Get-Counts($messages) {
+    $counts = [System.Collections.Generic.Dictionary[string, int]]::new($ordinal)
+    foreach ($message in $messages) { $counts[$message] = 1 + $(if ($counts.ContainsKey($message)) { $counts[$message] } else { 0 }) }
+    return , $counts
+}
+
+# A message with "..." for the value it starts with, as an entry may have it.
+function Hide-Value([string]$message) {
+    $message -creplace '^".*"(?= is not a valid )', '"..."' -creplace '^(?!@).+(?= has no associated record$)', '"..."'
+}
+
+# Compares the result for an output with that of its 7.0 input ($null for another input) and with the entries for the
+# file. Returns the texts of what is wrong, none when the file passes.
+function Get-Failures($result, $inputResult, $entries) {
+    $failures = [System.Collections.Generic.List[string]]::new()
+    $counts = if ($result.Problem) { Get-Counts @($anyOutput) } else { Get-Counts $result.Messages }
+    if (-not $result.Problem -and $inputResult) {
+        $inputCounts = Get-Counts $inputResult.Messages
+        foreach ($message in @($counts.Keys)) {
+            if ($inputCounts.ContainsKey($message)) { $counts[$message] = [Math]::Max(0, $counts[$message] - $inputCounts[$message]) }
+        }
+    }
+    $expected = [System.Collections.Generic.Dictionary[string, int]]::new($ordinal)
+    foreach ($entry in $entries) {
+        if (-not $expected.TryAdd([string]$entry.message, [int]$entry.count)) { $failures.Add("expected-failures.json lists a message twice: $($entry.message)") }
+    }
+    foreach ($message in @($counts.Keys)) {
+        $hidden = Hide-Value $message
+        if ($hidden -ceq $message -or $expected.ContainsKey($message) -or -not $expected.ContainsKey($hidden)) { continue }
+        $counts[$hidden] = $counts[$message] + $(if ($counts.ContainsKey($hidden)) { $counts[$hidden] } else { 0 })
+        [void]$counts.Remove($message)
+    }
+    foreach ($message in $counts.Keys) {
+        $found = $counts[$message]
+        $allowed = if ($expected.ContainsKey($message)) { $expected[$message] } else { 0 }
+        if ($found -le $allowed) { continue }
+        if ($message -ceq $anyOutput) {
+            $failures.Add($result.Problem)
+            foreach ($shown in $result.Messages | Select-Object -First 5) { $failures.Add("  among its messages: $shown") }
+        }
+        elseif ($allowed) { $failures.Add("$found x $message (expected $allowed)") }
+        else { $failures.Add("$found x $message") }
+    }
+    foreach ($message in $expected.Keys) {
+        $found = if ($counts.ContainsKey($message)) { $counts[$message] } else { 0 }
+        if ($found -lt $expected[$message]) { $failures.Add("expected-failures.json lists $($expected[$message]) x $message, but there are $found. Correct or remove the entry.") }
+    }
+    return , $failures
+}
+
+# Whether the validator will read this file by the 7.0 rules. It looks for the first "2 VERS" after the first "1 GEDC".
+function Test-DeclaresSeven([string]$path) {
+    $inFormat = $false
+    foreach ($line in [System.IO.File]::ReadLines($path)) {
+        if (-not $inFormat) { $inFormat = $line.Contains('1 GEDC') }
+        elseif ($line.Contains('2 VERS')) { return $line -cmatch '^2 VERS 7\.0(\.[0-9]+)?$' }
+    }
+    return $false
+}
+
+# Converts and validates one file. Returns the failures and a short text for the file's line.
+function Test-CorpusFile([string]$path, [string]$output, $entries) {
+    $run = Invoke-Program 'dotnet' @($script:smokeApp, $path, $output, '--target', '7.0')
+    if ($run.Exit -ne 0 -or -not (Test-Path -LiteralPath $output -PathType Leaf)) {
+        return [pscustomobject]@{ Summary = 'not converted'; Failures = @("the conversion failed with exit code $($run.Exit): $(($run.Stderr.Trim() -split "`r?`n")[0])") }
+    }
+    if ($run.Stdout -cnotmatch '(?m)^SourceVersion=Gedcom(551|70)$') {
+        return [pscustomobject]@{ Summary = 'not converted'; Failures = @('the conversion printed no source version') }
+    }
+    $isSeven = $Matches[1] -eq '70'
+    if (-not (Test-DeclaresSeven $output)) {
+        return [pscustomobject]@{ Summary = 'not validated'; Failures = @('the output does not declare version 7.0, so the validator would use other rules') }
+    }
+    $result = Invoke-Validator $output
+    $inputResult = if ($isSeven) { Invoke-Validator $path } else { $null }
+    $summary = "$(if ($isSeven) { '7.0' } else { '5.5.1' }), " + $(if ($result.Problem) { 'no usable result' } else { "$($result.Messages.Count) error(s)" })
+    if ($inputResult) {
+        $summary += ", input $($inputResult.Messages.Count)"
+        if ($inputResult.Problem) { $summary += " ($($inputResult.Problem); only the messages it shows count)" }
+    }
+    if (@($entries).Count) { $summary += ", $(@($entries).Count) entry(s)" }
+    [pscustomobject]@{ Summary = $summary; Failures = Get-Failures $result $inputResult $entries }
+}
+
+function Write-Result([string]$name, [string]$summary, $failures) {
+    $count = @($failures).Count
+    Write-Host "$(if ($count) { 'FAIL' } else { 'ok  ' }) ${name}: $summary"
+    foreach ($failure in $failures) { Write-Host "       $failure" }
+}
+
+# Returns the number of self-test cases that went wrong.
+function Invoke-SelfTest {
+    function Assert-Case([string]$name, [bool]$isRight, $failures) {
+        Write-Host "$(if ($isRight) { 'ok  ' } else { 'FAIL' }) self-test, ${name}: $(@($failures).Count) failure(s)"
+        if (-not $isRight) {
+            foreach ($failure in $failures) { Write-Host "       $failure" }
+            $script:selfTestWrong++
+        }
+    }
+    $script:selfTestWrong = 0
+    $folder = Join-Path $script:work 'self-test'
+    New-Item -ItemType Directory -Force -Path $folder | Out-Null
+    $head = "0 HEAD`n1 GEDC`n2 VERS 7.0`n"
+    $sex = "1 SEX Q`n"
+    $files = [ordered]@{
+        'valid'               = @("${head}0 TRLR`n", '')
+        'no HEAD.GEDC'        = @("0 HEAD`n0 TRLR`n", 'HEAD is missing a substructure of type https://gedcom.io/terms/v7/GEDC')
+        'one invalid SEX'     = @("${head}0 @I1@ INDI`n${sex}0 TRLR`n", '"Q" is not a valid value for SEX')
+        '256 invalid SEX'     = @("${head}0 @I1@ INDI`n$($sex * 256)0 TRLR`n", 'Stopped after 100 errors')
+    }
+    $index = 0
+    foreach ($name in $files.Keys) {
+        $text, $wanted = $files[$name]
+        $path = Join-Path $folder "case-$((++$index)).ged"
+        [System.IO.File]::WriteAllText($path, $text, $utf8)
+        $failures = Get-Failures (Invoke-Validator $path) $null @()
+        $isRight = if ($wanted) { $failures.Count -gt 0 -and $failures[0].Contains($wanted) } else { $failures.Count -eq 0 }
+        Assert-Case $name $isRight $failures
+    }
+
+    # Outputs that are no list of errors.
+    $outputs = [ordered]@{
+        'no output'            = ''
+        'the usage text'       = "usage: GedValidate <gedcomRegistriesPath> <filename>`n"
+        'an error'             = "Validating a.ged:`nAn error occurred: x`n"
+        'no result line'       = "Validating a.ged:`n"
+        'cut short'            = "Validating a.ged:`nLine 1: x`n"
+        'a line of other text' = "Validating a.ged:`nMissing TRLR record`n`n"
+        'both results'         = "Validating a.ged:`nNo errors found`nLine 1: x`n`n"
+    }
+    $whole = @{ message = $anyOutput; count = 1 }
+    foreach ($name in $outputs.Keys) {
+        $result = Read-ValidatorOutput $outputs[$name] ''
+        $failures = Get-Failures $result $null @()
+        Assert-Case $name ($failures.Count -gt 0 -and (Get-Failures $result $null @($whole)).Count -eq 0) $failures
+    }
+    $failures = Get-Failures (Read-ValidatorOutput "Validating a.ged:`nNo errors found`n`n" 'Unhandled exception.') $null @()
+    Assert-Case 'text on stderr' ($failures.Count -gt 0) $failures
+
+    # The rules for entries and for a 7.0 input.
+    $valid = Read-ValidatorOutput "Validating a.ged:`nNo errors found`n`n" ''
+    $two = Read-ValidatorOutput "Validating a.ged:`nLine 1: x`nLine 22: x`n`n" ''
+    $one = Read-ValidatorOutput "Validating a.ged:`nLine 7: x`n`n" ''
+    $other = Read-ValidatorOutput "Validating a.ged:`nLine 1: X`nLine 2: X`n`n" ''
+    $names = Read-ValidatorOutput "Validating a.ged:`nLine 1: `"a`" is not a valid name`nLine 2: `"b`" is not a valid name`nLine 3: `"c`" is not a valid time`n`n" ''
+    $anyName = @{ message = '"..." is not a valid name'; count = 2 }
+    $rules = @(
+        , @('no error, no entry', $valid, $null, @(), $true)
+        , @('two errors, no entry', $two, $null, @(), $false)
+        , @('two errors, an entry for two', $two, $null, @(@{ message = 'x'; count = 2 }), $true)
+        , @('two errors, an entry for one', $two, $null, @(@{ message = 'x'; count = 1 }), $false)
+        , @('two errors, an entry for three', $two, $null, @(@{ message = 'x'; count = 3 }), $false)
+        , @('two errors, an entry in other case', $two, $null, @(@{ message = 'X'; count = 2 }), $false)
+        , @('two errors, an entry for any output', $two, $null, @($whole), $false)
+        , @('no error, an entry', $valid, $null, @(@{ message = 'x'; count = 1 }), $false)
+        , @('two errors, two in the input', $two, $two, @(), $true)
+        , @('one error, two in the input', $one, $two, @(), $true)
+        , @('two errors, one in the input', $two, $one, @(), $false)
+        , @('two errors, one in the input and an entry for one', $two, $one, @(@{ message = 'x'; count = 1 }), $true)
+        , @('two errors, others in the input', $two, $other, @(), $false)
+        , @('hidden values', $names, $null, @($anyName, @{ message = '"c" is not a valid time'; count = 1 }), $true)
+        , @('hidden values, another message', $names, $null, @($anyName), $false)
+        , @('hidden values, one with its own entry', $names, $null, @($anyName, @{ message = '"a" is not a valid name'; count = 1 }, @{ message = '"c" is not a valid time'; count = 1 }), $false)
+    )
+    foreach ($rule in $rules) {
+        $failures = Get-Failures $rule[1] $rule[2] $rule[3]
+        Assert-Case $rule[0] (($failures.Count -eq 0) -eq $rule[4]) $failures
+    }
+    return $script:selfTestWrong
+}
+
+# Returns the number of failures.
+function Invoke-CorpusTest {
+    $manifest = @(Get-Content -LiteralPath (Join-Path $publicDir 'manifest.json') -Raw -Encoding utf8 | ConvertFrom-Json)
+    $entries = @(Get-Content -LiteralPath (Join-Path $publicDir 'expected-failures.json') -Raw -Encoding utf8 | ConvertFrom-Json | Where-Object { $_.check -ceq 'validate' })
+    $smoke = @((Invoke-Checked 'Listing the smoke corpus' 'git' @('-C', $repoRoot, 'ls-files', 'tests/corpus/smoke/*.ged', 'tests/corpus/smoke/*.gdz')) -split "`r?`n" | Where-Object { $_ })
+    if ($manifest.Count -eq 0 -or $smoke.Count -eq 0) { throw 'The manifest or the smoke corpus is empty.' }
+
+    $files = @(
+        foreach ($path in $smoke) { [pscustomobject]@{ Name = $path -creplace '^tests/corpus/', ''; Path = Join-Path $repoRoot $path; Sha256 = $null; IsDownloaded = $false; Entries = @() } }
+        foreach ($item in $manifest) {
+            $isDownloaded = $item.stored -ceq 'downloaded'
+            [pscustomobject]@{
+                Name = $item.path; Path = Join-Path $(if ($isDownloaded) { Join-Path $repoRoot 'tests/corpus/downloaded' } else { $publicDir }) $item.path
+                Sha256 = $item.sha256; IsDownloaded = $isDownloaded; Entries = @($entries | Where-Object { $_.file -ceq $item.path })
+            }
+        }
+    )
+
+    $outputs = Join-Path $script:work 'converted'
+    if (Test-Path -LiteralPath $outputs) { Remove-Item -LiteralPath $outputs -Recurse -Force }
+    New-Item -ItemType Directory -Force -Path $outputs | Out-Null
+
+    $failed = 0
+    $missing = 0
+    $checked = 0
+    foreach ($entry in $entries) {
+        if ($files.Name -cnotcontains $entry.file) {
+            Write-Result $entry.file 'an entry names it' @('expected-failures.json names a file that the manifest does not list')
+            $failed++
+        }
+    }
+    foreach ($file in $files) {
+        if (-not (Test-Path -LiteralPath $file.Path -PathType Leaf)) {
+            if ($file.IsDownloaded) { $missing++ }
+            else {
+                Write-Result $file.Name 'not checked' @('the file is missing')
+                $failed++
+            }
+            continue
+        }
+        $checked++
+        if ($file.Sha256 -and (Get-FileHash -LiteralPath $file.Path -Algorithm SHA256).Hash.ToLowerInvariant() -cne $file.Sha256) {
+            Write-Result $file.Name 'not checked' @('its hash is not the one in the manifest. Run tools/Get-Corpus.ps1.')
+            $failed++
+            continue
+        }
+        try { $outcome = Test-CorpusFile $file.Path (Join-Path $outputs "$checked.ged") $file.Entries }
+        catch { $outcome = [pscustomobject]@{ Summary = 'not checked'; Failures = @($_.Exception.Message) } }
+        Write-Result $file.Name $outcome.Summary $outcome.Failures
+        if (@($outcome.Failures).Count) { $failed++ }
+    }
+
+    Write-Host "GedValidate: $checked file(s) checked, $failed failed, $missing downloaded file(s) missing, $($entries.Count) expected failure(s) listed."
+    if ($missing -and $env:GEDCOM_VECTOR_REQUIRE_CORPUS -eq '1') {
+        Write-Host 'FAIL: GEDCOM_VECTOR_REQUIRE_CORPUS is 1 and files are missing. Run tools/Get-Corpus.ps1.'
+        $failed++
+    }
+    return $failed
+}
+
+$isTemporary = -not $WorkFolder
+if ($isTemporary) { $WorkFolder = Join-Path ([System.IO.Path]::GetTempPath()) ('gedvalidate-' + [guid]::NewGuid().ToString('N')) }
+$script:work = $null
+$failures = 1
+$oldEncoding = [Console]::OutputEncoding
+try {
+    # On Windows a .NET program writes in the code page of its console, which would lose letters of a message.
+    if ($IsWindows) { [Console]::OutputEncoding = $utf8 }
+    $script:work = Initialize-WorkFolder $WorkFolder
+    $source = Get-PinnedClone 'gedcom7' 'ArmidaleSoftware/gedcom7' $validatorCommit
+    $script:registries = Get-PinnedClone 'GEDCOM-registries' 'FamilySearch/GEDCOM-registries' $registriesCommit
+    $script:validator = Build-Validator $source
+    if ($SelfTest) { $failures = Invoke-SelfTest }
+    else {
+        $script:smokeApp = Build-SmokeApp
+        $failures = Invoke-CorpusTest
+    }
+}
+catch { Write-Host "FAIL: $($_.Exception.Message)" }
+finally {
+    if ($IsWindows) { [Console]::OutputEncoding = $oldEncoding }
+    if ($isTemporary -and $script:work) { Remove-Item -LiteralPath $script:work -Recurse -Force }
+}
+if ($failures) { exit 1 }

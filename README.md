@@ -145,6 +145,8 @@ using var gdzOutput = File.Create("exported_tree.gdz");
 GedzipAdapter.CreateGedzip(document, new GedcomExportWriter(), gdzOutput);
 ```
 
+In 7.0 a `FILE` value is a URL, so a converted document has it percent-encoded: `FILE my photos\a.jpg` of a 5.5.1 file is `my%20photos/a.jpg` in `gedcom.ged`. No file on disk has that name, so if you pack media by the `FILE` value of a 7.0 document, decode it first (`Uri.UnescapeDataString`).
+
 Archives written by 1.x, which hold `tree.ged` instead of `gedcom.ged`, still open. 1.x wrote a media record's format and title beside its `FILE` instead of under it; when the record has one file, they are moved to it with a `MisplacedMediaValue` (3016) note, and a format such as `jpg` becomes its 7.0 media type, `image/jpeg`. An archive without a usable `.ged` file throws `InvalidDataException`. `CreateGedzip` returns the same result as a write, with the conversion report. The `gedcom.ged` inside is deterministic; the archive bytes only within one environment.
 
 **Untrusted uploads:** an archive of under 1 MB can unpack to 100 MB of GEDCOM text, within the default `MaxFileSizeBytes`, and need over 3 GB of memory. Set a [lower limit](#configuration-options).

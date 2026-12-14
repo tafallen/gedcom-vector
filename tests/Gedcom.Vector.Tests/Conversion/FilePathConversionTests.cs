@@ -36,9 +36,14 @@ public class FilePathConversionTests
     [InlineData("FILE:/C:/a.jpg", "FILE:///C:/a.jpg")]
     [InlineData(@"\\localhost\share\a.jpg", "file:////localhost/share/a.jpg")]
     [InlineData("file:notes/a.jpg", "file%3Anotes/a.jpg")]
+    [InlineData("file:C:/a.jpg", "file:///C:/a.jpg")]
+    [InlineData(@"FILE:c:\my%20cat 2.jpg", "FILE:///c:/my%20cat%202.jpg")]
+    [InlineData("sftp://h/a b.jpg", "sftp://h/a%20b.jpg")]
+    [InlineData(@"data:text/plain,a\b [c]", "data:text/plain,a%5Cb%20%5Bc%5D")]
     [InlineData("a://b.jpg", "file:///a://b.jpg")]
     [InlineData("1a://b.jpg", "1a%3A//b.jpg")]
     [InlineData("a b://c.jpg", "a%20b%3A//c.jpg")]
+    [InlineData("notes:a.jpg", "notes%3Aa.jpg")]
     public void APathBecomesAUrl(string path, string url)
     {
         var (output, report) = Convert(Head551 + "0 @O1@ OBJE\n1 FILE " + path + "\n2 FORM image/bmp\n0 TRLR\n", GedcomSpecVersion.Gedcom70);
@@ -59,6 +64,10 @@ public class FilePathConversionTests
     [InlineData("https://leave.alone?with=args#and-frags")]
     [InlineData("https://host.example.com/Bront%C3%AB_2.jpg")]
     [InlineData("FTP://host.example.com/a.jpg")]
+    [InlineData("sftp://h/a.jpg")]
+    [InlineData("git+ssh://h/a%20b.jpg")]
+    [InlineData("data:image/png;base64,AAAA")]
+    [InlineData("MailTo:x@example.com")]
     [InlineData("http://[::1]/a.jpg")]
     [InlineData("file:///unix/a%20b.jpg")]
     [InlineData("file://localhost/home/a.jpg")]
@@ -91,6 +100,7 @@ public class FilePathConversionTests
     [Theory]
     [InlineData("file:/home/a.jpg", "/home/a.jpg", "file:///home/a.jpg")]
     [InlineData("file:/C:/my%20cat.jpg", @"C:\my cat.jpg", "file:///C:/my%20cat.jpg")]
+    [InlineData("file:C:/my%20cat.jpg", @"C:\my cat.jpg", "file:///C:/my%20cat.jpg")]
     [InlineData("file://localhost/home/a.jpg", "/home/a.jpg", "file:///home/a.jpg")]
     [InlineData("file://localhost/C:/a.jpg", @"C:\a.jpg", "file:///C:/a.jpg")]
     [InlineData("File://LocalHost/C:/a.jpg", @"C:\a.jpg", "file:///C:/a.jpg")]
@@ -123,6 +133,7 @@ public class FilePathConversionTests
     [InlineData("https%3a//not.a.url/x", "./https://not.a.url/x")]
     [InlineData("C%3A/a.jpg", "./C:/a.jpg")]
     [InlineData("file%3A/home/a.jpg", "./file:/home/a.jpg")]
+    [InlineData("data%3Aa.jpg", "./data:a.jpg")]
     public void AnEscapeBecomesItsCharacterAndComesBack(string url, string path)
     {
         var (output, report) = Convert(Media70(url), GedcomSpecVersion.Gedcom551);
@@ -142,6 +153,8 @@ public class FilePathConversionTests
     [InlineData("media/%E2%82.jpg")]
     [InlineData("media/%C0%AF.jpg")]
     [InlineData("https://host.example.com/a%20b.jpg")]
+    [InlineData("sftp://host.example.com/a%20b.jpg")]
+    [InlineData("data:image/png;base64,AAAA%3D")]
     [InlineData("file:///home/a.jpg#top")]
     [InlineData("file:///home/a%252Fb.jpg")]
     [InlineData("file://localhost")]
@@ -196,13 +209,13 @@ public class FilePathConversionTests
     [
         "media/a.jpg", "media/CharlotteBront%C3%AB.jpg", "media/CharlotteBront%c3%ab.jpg", "media/CharlotteBront\u00EB.jpg",
         "photos/a%2Db.jpg", "photos/a%2db.jpg", "https%3a//not.a.url/even-though-similar", "https%3A/not.a.url/even-though-similar",
-        "C%3A/a.jpg", "c%3a/a%20b.jpg", "file%3A/home/a.jpg", "file%3A//host/a.jpg",
+        "C%3A/a.jpg", "c%3a/a%20b.jpg", "file%3A/home/a.jpg", "file%3A//host/a.jpg", "file%3AC:/a.jpg", "mailto%3Ax", "data%3Ax,y", "sftp%3A//h/a.jpg",
         "a%2Fb.jpg", "a%5Cb.jpg", "a%2fb%5cc.jpg", "%09a%0Ab%7F.jpg", "%C2%85.jpg", "%FF%C3.jpg", "%C3%28.jpg", "%E2%82.jpg",
         "a%2541.jpg", "100%25.jpg", "100%25%25.jpg", "%20a.jpg", "a.jpg%20", "%20", "a%20%20b.jpg", "a%3Fb%23c.jpg", "a%5B1%5D.jpg", "%40I1%40",
         "%E2%82%AC.jpg", "%F0%9F%93%B7.jpg", "./a.jpg", "./https%3A//h/a.jpg", "a%3Ab.jpg", "dir/a:b.jpg",
         "file:///home/a%20b.jpg", "file:///C:/a%20b.jpg", "file:///C%3A/a.jpg", "file:///c:/Bront%C3%AB.jpg", "file://host/share/a%2Fb.jpg",
         "file:///home/a%252Fb.jpg", "file:///a.jpg?x#y", "file://host:80/a%20b.jpg", "file:////host/share/a.jpg",
-        "https://host.example.com/a%20b%2Fc.jpg?q=%41#z",
+        "https://host.example.com/a%20b%2Fc.jpg?q=%41#z", "sftp://h/a%20b.jpg", "git+ssh://h/a.jpg", "mailto:x@example.com", "data:image/png;base64,AAAA",
     ];
 
     [Theory]
@@ -222,9 +235,9 @@ public class FilePathConversionTests
         "a.jpg", @"photos\a.jpg", "photos/a b.jpg", " a.jpg", "a.jpg ", "a%41.jpg", "a%2541.jpg", "100%.jpg", "100%25.jpg", "%", "%%2", "%zz",
         "Bront\u00EB.jpg", "Bront%C3%AB.jpg", "a%2Fb.jpg", "a%5cb.jpg", "a%0Ab.jpg", "a%FFb.jpg", "a%C3(.jpg", "a%252Fb.jpg",
         @"C:\photos\a b.jpg", "C:/photos/a%20b.jpg", @"c:\a%2Fb.jpg", @"\\host\share\a b.jpg", @"\\localhost\share\a.jpg", @"\\?\C:\a.jpg", "//host/share/a.jpg",
-        "/home/a b.jpg", "/home/a%2Fb.jpg", "/", "./a.jpg", "../a.jpg", "./C:/a.jpg", "./https://h/a b.jpg", "https:/one-slash",
+        "/home/a b.jpg", "/home/a%2Fb.jpg", "/", "./a.jpg", "../a.jpg", "./C:/a.jpg", "./https://h/a b.jpg", "./data:x", "https:/one-slash",
         "C:a.jpg", "notes:a.jpg", "file:notes/a.jpg", "a?b#c[d].jpg", "@a@.jpg", "\U0001F4F7.jpg",
-        "https://h/a%20b.jpg?x=1#y",
+        "https://h/a%20b.jpg?x=1#y", "sftp://h/a.jpg", "mailto:x", "data:image/png;base64,AAAA",
     ];
 
     /// <summary>Every <c>FILE</c> of the committed corpus names the same file after a conversion to 5.5.1 and back.</summary>

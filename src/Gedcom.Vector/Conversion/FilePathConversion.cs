@@ -17,9 +17,6 @@ internal static class FilePathConversion
     private const string ThisFolder = "./";
     private const int EscapeLength = 3;
 
-    // The schemes of the URLs that 7.0 supports.
-    private static readonly string[] Schemes = ["http:", "https:", "ftp:", File];
-
     /// <summary>
     /// Returns the 7.0 URL of a 5.5.1 file reference, which is <paramref name="value"/> itself when it is one already. An
     /// address with a scheme stays, with its escapes. A Windows path with a drive, a <c>\\server\share</c> path and a path
@@ -48,7 +45,7 @@ internal static class FilePathConversion
     /// Returns the path of a 7.0 URL that names a local file, for 5.5.1, or <paramref name="value"/> itself for an address
     /// with another scheme. The escapes of a path become the characters they stand for, but for those that no character
     /// can stand for (<see cref="IsKeptEscape"/>). Every form of a <c>file:</c> URL in RFC 8089 counts as the same: in any
-    /// case, with one slash or three, and with the host <c>localhost</c> or none. One that the path
+    /// case, with no slash before a drive, with one or three, and with the host <c>localhost</c> or none. One that the path
     /// would not give back, such as one with a fragment, stays a URL, which <see cref="To70"/> does not change. A relative
     /// path that would look like an address or a path with a drive gets a <c>./</c>.
     /// </summary>
@@ -88,13 +85,20 @@ internal static class FilePathConversion
     {
         if (AddressStart(value) is var start && start > 0)
         {
-            return value[..(start - 2)] + "//" + EscapeAddress(value.AsSpan(start));
+            return value[start - 1] == ':'
+                ? value[..start] + EscapeAddress(value.AsSpan(start), opaque: true)
+                : value[..(start - 2)] + "//" + EscapeAddress(value.AsSpan(start), opaque: false);
         }
 
         var path = value.Replace('\\', '/');
-        if (value.StartsWith(File, StringComparison.OrdinalIgnoreCase) && value.Length > File.Length + 1 && path[File.Length] == '/')
+        if (value.StartsWith(File, StringComparison.OrdinalIgnoreCase))
         {
-            return value[..File.Length] + "//" + EscapeAddress(value.AsSpan(File.Length));
+            if (value.Length > File.Length + 1 && path[File.Length] == '/')
+            {
+                return value[..File.Length] + "//" + EscapeAddress(value.AsSpan(File.Length), opaque: false);
+            }
+
+            return HasDrive(path.AsSpan(File.Length)) ? value[..File.Length] + "///" + EscapeAddress(value.AsSpan(File.Length), opaque: false) : null;
         }
 
         if (HasDrive(path))
@@ -119,7 +123,17 @@ internal static class FilePathConversion
     // What follows "file://" in the plainest form of a file: URL, with no host for the local machine, or null for any other value.
     private static string? FileAddress(string value)
     {
-        if (!value.StartsWith(File, StringComparison.OrdinalIgnoreCase) || value.Length == File.Length || value[File.Length] != '/')
+        if (!value.StartsWith(File, StringComparison.OrdinalIgnoreCase))
+        {
+            return null;
+        }
+
+        if (HasDrive(value.AsSpan(File.Length)))
+        {
+            return "/" + value[File.Length..];
+        }
+
+        if (value.Length == File.Length || value[File.Length] != '/')
         {
             return null;
         }
@@ -133,21 +147,31 @@ internal static class FilePathConversion
         return address.StartsWith(LocalHost + "/", StringComparison.OrdinalIgnoreCase) ? address[LocalHost.Length..] : address;
     }
 
-    // The index after a known scheme and its two slashes, which a careless writer makes backslashes, or 0.
+    // The index after the start of an address, or 0: a scheme (RFC 3986) of two characters or more, as one letter is a
+    // drive, and two slashes, which a careless writer makes backslashes; or "data:" or "mailto:", which take no slashes.
     private static int AddressStart(string value)
     {
-        foreach (var scheme in Schemes)
+        var colon = value.IndexOf(':', StringComparison.Ordinal);
+        if (colon < 2 || !char.IsAsciiLetter(value[0]))
         {
-            if (value.Length > scheme.Length + 2
-                && value.StartsWith(scheme, StringComparison.OrdinalIgnoreCase)
-                && value[scheme.Length] is '/' or '\\'
-                && value[scheme.Length + 1] is '/' or '\\')
+            return 0;
+        }
+
+        var scheme = value.AsSpan(0, colon);
+        foreach (var c in scheme)
+        {
+            if (!char.IsAsciiLetterOrDigit(c) && c is not ('+' or '-' or '.'))
             {
-                return scheme.Length + 2;
+                return 0;
             }
         }
 
-        return 0;
+        if (scheme.Equals("data", StringComparison.OrdinalIgnoreCase) || scheme.Equals("mailto", StringComparison.OrdinalIgnoreCase))
+        {
+            return colon + 1;
+        }
+
+        return value.AsSpan(colon + 1) is ['/' or '\\', '/' or '\\', ..] ? colon + 3 : 0;
     }
 
     private static bool HasDrive(ReadOnlySpan<char> path) =>
@@ -201,11 +225,12 @@ internal static class FilePathConversion
     }
 
     // Escapes what cannot stand in the part of a URL after its scheme: existing escapes, the query and the fragment stay.
-    private static string EscapeAddress(ReadOnlySpan<char> text)
+    // What is opaque has no host and no path, so its backslashes are no slashes.
+    private static string EscapeAddress(ReadOnlySpan<char> text, bool opaque)
     {
         var result = new StringBuilder(text.Length + 8);
-        var inPath = true;
-        var inHost = true;
+        var inPath = !opaque;
+        var inHost = !opaque;
         var inFragment = false;
         for (var i = 0; i < text.Length; i++)
         {

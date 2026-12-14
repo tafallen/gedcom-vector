@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using Gedcom.Vector.Diagnostics;
 using Gedcom.Vector.Model;
 using Gedcom.Vector.Parsing.Mapping;
@@ -7,12 +8,15 @@ namespace Gedcom.Vector.Conversion;
 /// <summary>
 /// The conversion rows of the enumerations and media formats (Ruling 12): <c>NAME.TYPE</c>, <c>PEDI</c>, <c>MEDI</c> and
 /// the 5.5.1 <c>FORM.TYPE</c>, <c>RESN</c>, the event <c>ROLE</c> and the file <c>FORM</c>. A value already in the
-/// target's spelling is not reported; a value that is neither a known word nor, where allowed, free text is left as
-/// written (the mapper raises its own diagnostic).
+/// target's spelling is not reported. Converting to 7.0, text that is no known word becomes the <c>PHRASE</c> of
+/// <c>OTHER</c> where 7.0 has them (of <c>EVEN</c>, any event, for the cited event). Any other value that is no known
+/// word is left as written (the mapper raises its own diagnostic), and so is an extension value (<c>_</c> and capital
+/// letters, digits or <c>_</c>), which 7.0 allows in every enumeration.
 /// </summary>
 internal static class EnumRows
 {
     private const string Other = "OTHER";
+    private const string AnyEvent = "EVEN";
 
     /// <summary>The tag of a restriction that 5.5.1 cannot hold as a <c>RESN</c>.</summary>
     public const string KeptRestriction = "_RESN";
@@ -37,8 +41,7 @@ internal static class EnumRows
             return;
         }
 
-        node.Children.Add(new GedcomStructure { Tag = "PHRASE", Value = node.Value });
-        node.Value = Other;
+        ToPhrase(node, Other);
         scope.Report(GedcomDiagnosticCode.PhraseMerged, ConversionAction.Transformed);
     }
 
@@ -69,26 +72,35 @@ internal static class EnumRows
         }
     }
 
-    /// <summary>5.5.1 <c>PEDI</c> to 7.0: the word in upper case.</summary>
-    public static void PedigreeTo70(ConversionScope scope, GedcomStructure node) => ToUpper(scope, node, EnumSpellingTable.Pedigrees);
+    /// <summary>5.5.1 <c>PEDI</c> to 7.0: the word in upper case, any other text as <c>OTHER</c> with a <c>PHRASE</c>.</summary>
+    public static void PedigreeTo70(ConversionScope scope, GedcomStructure node) => ToWordOrPhrase<Pedigree>(scope, node, Other);
 
     /// <summary>7.0 <c>PEDI</c> to 5.5.1: the word in lower case; <c>OTHER</c> has no 5.5.1 form and is dropped.</summary>
     public static void PedigreeTo551(ConversionScope scope, GedcomStructure node) => ToLowerOrDropOther(scope, node, EnumSpellingTable.Pedigrees);
 
-    /// <summary>5.5.1 <c>MEDI</c> to 7.0: the word in upper case.</summary>
-    public static void MediumTo70(ConversionScope scope, GedcomStructure node) => ToUpper(scope, node, EnumSpellingTable.Media);
+    /// <summary>5.5.1 <c>MEDI</c> to 7.0: the word in upper case, any other text as <c>OTHER</c> with a <c>PHRASE</c>.</summary>
+    public static void MediumTo70(ConversionScope scope, GedcomStructure node) => ToWordOrPhrase<Medium>(scope, node, Other);
+
+    /// <summary>5.5.1 citation <c>EVEN</c> to 7.0: the event's tag in upper case, any other text as <c>EVEN</c> with a <c>PHRASE</c>.</summary>
+    public static void CitedEventTo70(ConversionScope scope, GedcomStructure node) => ToWordOrPhrase<EventAttributeType>(scope, node, AnyEvent);
 
     /// <summary>
-    /// 5.5.1 <c>FORM.TYPE</c> to the 7.0 <c>FORM.MEDI</c>: renamed, the word in upper case. A value of no known word is
-    /// left as written.
+    /// 5.5.1 <c>FORM.TYPE</c> to the 7.0 <c>FORM.MEDI</c>: renamed, the word in upper case, any other text as
+    /// <c>OTHER</c> with a <c>PHRASE</c>.
     /// </summary>
     public static void FormTypeTo70(ConversionScope scope, GedcomStructure node)
     {
         var before = node.Value;
         node.Tag = "MEDI";
-        if (EnumSpellingTable.Find(EnumSpellingTable.Media, before) is { } word)
+        if (Word<Medium>(before) is { } word)
         {
-            node.Value = word.ToUpperInvariant();
+            node.Value = word;
+        }
+        else if (!IsEmptyOrExtension(before))
+        {
+            ToPhrase(node, Other);
+            scope.Report(GedcomDiagnosticCode.PhraseMerged, ConversionAction.Transformed);
+            return;
         }
 
         scope.Report(string.Equals(before, node.Value, StringComparison.Ordinal) ? GedcomDiagnosticCode.TagRenamed : GedcomDiagnosticCode.ValueRewritten, ConversionAction.Transformed);
@@ -197,7 +209,7 @@ internal static class EnumRows
 
     /// <summary>
     /// 5.5.1 citation <c>EVEN.ROLE</c> to 7.0: a known word in upper case, <c>(text)</c> as <c>OTHER</c> with the text as
-    /// its <c>PHRASE</c>.
+    /// its <c>PHRASE</c>, and so any other text.
     /// </summary>
     public static void EventRoleTo70(ConversionScope scope, GedcomStructure node)
     {
@@ -207,11 +219,7 @@ internal static class EnumRows
             return;
         }
 
-        if (EnumSpellingTable.Find(EnumSpellingTable.EventRoles, value) is { } word)
-        {
-            Rewrite(scope, node, word);
-        }
-        else if (value.Length >= 2 && value[0] == '(' && value[^1] == ')')
+        if (value.Length >= 2 && value[0] == '(' && value[^1] == ')')
         {
             var text = value[1..^1].Trim();
             if (EnumSpellingTable.Find(EnumSpellingTable.EventRoles70Only, text) is { } only)
@@ -227,7 +235,10 @@ internal static class EnumRows
             }
 
             scope.Report(GedcomDiagnosticCode.ValueRewritten, ConversionAction.Transformed);
+            return;
         }
+
+        ToWordOrPhrase<AssociationRole>(scope, node, Other);
     }
 
     /// <summary>
@@ -276,12 +287,48 @@ internal static class EnumRows
         }
     }
 
-    private static void ToUpper(ConversionScope scope, GedcomStructure node, string[] words)
+    // The 7.0 word of the value, in any case, or the fallback word with the value as its PHRASE.
+    private static void ToWordOrPhrase<TEnum>(ConversionScope scope, GedcomStructure node, string fallback)
+        where TEnum : struct, Enum
     {
-        if (EnumSpellingTable.Find(words, node.Value) is { } word)
+        if (IsEmptyOrExtension(node.Value))
         {
-            Rewrite(scope, node, word.ToUpperInvariant());
+            return;
         }
+
+        if (Word<TEnum>(node.Value) is { } word)
+        {
+            Rewrite(scope, node, word);
+            return;
+        }
+
+        ToPhrase(node, fallback);
+        scope.Report(GedcomDiagnosticCode.PhraseMerged, ConversionAction.Transformed);
+    }
+
+    private static void ToPhrase(GedcomStructure node, string word)
+    {
+        DateRows.AddPhrase(node, node.Value ?? "");
+        node.Value = word;
+    }
+
+    // The 7.0 spelling of a word of the enumeration, or null.
+    private static string? Word<TEnum>(string? value)
+        where TEnum : struct, Enum
+    {
+        var table = GedcomEnumTables.Get<TEnum>();
+        return value is not null && table.Parse(value) is { } known ? table.Format(known) : null;
+    }
+
+    // Nothing to convert: no value, or an extension value, which 7.0 allows in every enumeration (type-Enum: extTag).
+    private static bool IsEmptyOrExtension([NotNullWhen(false)] string? value)
+    {
+        if (string.IsNullOrEmpty(value))
+        {
+            return true;
+        }
+
+        return value.Length > 1 && value[0] == '_' && value.All(static c => char.IsAsciiLetterUpper(c) || char.IsAsciiDigit(c) || c == '_');
     }
 
     private static void ToLowerOrDropOther(ConversionScope scope, GedcomStructure node, string[] words)

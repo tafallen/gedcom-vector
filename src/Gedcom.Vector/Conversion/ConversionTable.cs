@@ -90,6 +90,7 @@ internal static class ConversionTable
         new("form-551", "FORM", GedcomSpecVersion.Gedcom551, EnumRows.FormTo551),
         new("resn-70", "RESN", GedcomSpecVersion.Gedcom70, EnumRows.RestrictionTo70),
         new("resn-551", "RESN", GedcomSpecVersion.Gedcom551, EnumRows.RestrictionTo551),
+        new("sour-even-70", "SOUR-EVEN", GedcomSpecVersion.Gedcom70, EnumRows.CitedEventTo70),
         new("even-role-70", "ROLE", GedcomSpecVersion.Gedcom70, EnumRows.EventRoleTo70),
         new("date-70", DateRows.DateTypeIds(), GedcomSpecVersion.Gedcom70, DateRows.DateTo70),
         new("date-551", DateRows.DateTypeIds(), GedcomSpecVersion.Gedcom551, DateRows.DateTo551),

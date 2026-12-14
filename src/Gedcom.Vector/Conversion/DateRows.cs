@@ -243,7 +243,7 @@ internal static class DateRows
     private static bool HasPhrase(string typeId, GedcomVersions versions) => MappingRegistry.Covers(typeId, Phrase, versions, out _);
 
     // Adds the phrase, merged into a PHRASE the structure already has, after its other substructures.
-    private static void AddPhrase(GedcomStructure node, string phrase)
+    internal static void AddPhrase(GedcomStructure node, string phrase)
     {
         var existing = node.ChildCount == 0 ? null : node.Children.Find(static c => c.Tag == Phrase);
         if (existing is null)

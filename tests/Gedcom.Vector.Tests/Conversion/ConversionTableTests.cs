@@ -449,6 +449,38 @@ public class ConversionTableTests
             GedcomSpecVersion.Gedcom70,
             Head70 + "1 SUBM @U1@\n" + Submitter + "0 @S1@ SOUR\n1 REPO @R1@\n2 CALN 12\n3 MEDI BOOK\n0 @R1@ REPO\n1 NAME R\n0 TRLR\n",
             [GedcomDiagnosticCode.ValueRewritten]),
+
+        // A word that neither version has is kept as the phrase of OTHER, as a free NAME.TYPE is. An extension value stays.
+        new(
+            "pedi-70",
+            Head551 + "1 SUBM @U1@\n" + Submitter + "0 @I1@ INDI\n1 FAMC @F1@\n2 PEDI Step child\n1 FAMC @F1@\n2 PEDI _STEP\n0 @F1@ FAM\n1 CHIL @I1@\n0 TRLR\n",
+            GedcomSpecVersion.Gedcom70,
+            Head70 + "1 SUBM @U1@\n" + Submitter + "0 @I1@ INDI\n1 FAMC @F1@\n2 PEDI OTHER\n3 PHRASE Step child\n1 FAMC @F1@\n2 PEDI _STEP\n0 @F1@ FAM\n1 CHIL @I1@\n0 TRLR\n",
+            [GedcomDiagnosticCode.PhraseMerged]),
+        new(
+            "medi-70",
+            Head551 + "1 SUBM @U1@\n" + Submitter + "0 @I1@ INDI\n1 OBJE\n2 FILE a.jpg\n3 FORM image/jpeg\n4 MEDI image\n0 TRLR\n",
+            GedcomSpecVersion.Gedcom70,
+            Head70 + "1 SUBM @U1@\n" + Submitter + "0 @I1@ INDI\n1 OBJE @O1@\n0 @O1@ OBJE\n1 FILE a.jpg\n2 FORM image/jpeg\n3 MEDI OTHER\n4 PHRASE image\n0 TRLR\n",
+            [GedcomDiagnosticCode.PhraseMerged, GedcomDiagnosticCode.RecordCreated]),
+        new(
+            "form-type-70",
+            Head551 + "1 SUBM @U1@\n" + Submitter + "0 @O1@ OBJE\n1 FILE a.jpg\n2 FORM image/jpeg\n3 TYPE image\n0 TRLR\n",
+            GedcomSpecVersion.Gedcom70,
+            Head70 + "1 SUBM @U1@\n" + Submitter + "0 @O1@ OBJE\n1 FILE a.jpg\n2 FORM image/jpeg\n3 MEDI OTHER\n4 PHRASE image\n0 TRLR\n",
+            [GedcomDiagnosticCode.PhraseMerged]),
+        new(
+            "even-role-70",
+            Head551 + "1 SUBM @U1@\n" + Submitter + "0 @I1@ INDI\n1 SOUR @S1@\n2 EVEN BIRT\n3 ROLE Witness\n1 SOUR @S1@\n2 EVEN BIRT\n3 ROLE godp\n0 @S1@ SOUR\n0 TRLR\n",
+            GedcomSpecVersion.Gedcom70,
+            Head70 + "1 SUBM @U1@\n" + Submitter + "0 @I1@ INDI\n1 SOUR @S1@\n2 EVEN BIRT\n3 ROLE OTHER\n4 PHRASE Witness\n1 SOUR @S1@\n2 EVEN BIRT\n3 ROLE GODP\n0 @S1@ SOUR\n0 TRLR\n",
+            [GedcomDiagnosticCode.PhraseMerged, GedcomDiagnosticCode.ValueRewritten]),
+        new(
+            "sour-even-70",
+            Head551 + "1 SUBM @U1@\n" + Submitter + "0 @I1@ INDI\n1 SOUR @S1@\n2 EVEN Parish visit\n3 ROLE CHIL\n1 SOUR @S1@\n2 EVEN birt\n0 @S1@ SOUR\n0 TRLR\n",
+            GedcomSpecVersion.Gedcom70,
+            Head70 + "1 SUBM @U1@\n" + Submitter + "0 @I1@ INDI\n1 SOUR @S1@\n2 EVEN EVEN\n3 PHRASE Parish visit\n3 ROLE CHIL\n1 SOUR @S1@\n2 EVEN BIRT\n0 @S1@ SOUR\n0 TRLR\n",
+            [GedcomDiagnosticCode.PhraseMerged, GedcomDiagnosticCode.ValueRewritten]),
         new(
             "medi-551",
             Head70 + "1 SUBM @U1@\n" + Submitter + "0 @O1@ OBJE\n1 FILE a.jpg\n2 FORM image/jpeg\n3 MEDI PHOTO\n0 @O2@ OBJE\n1 FILE b.jpg\n2 FORM image/jpeg\n3 MEDI OTHER\n4 PHRASE Daguerreotype\n0 TRLR\n",

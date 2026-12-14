@@ -185,9 +185,11 @@ public enum GedcomDiagnosticCode
     /// <see cref="Conversion.DowngradeStrategy"/>. 5.5.1 holds one <c>RESN</c> word: the strongest of a 7.0 list stays
     /// (<c>confidential</c>, then <c>privacy</c>, then <c>locked</c>) and the other items are kept beside it as
     /// <c>_RESN</c>, with this code at the <c>RESN</c>. A <c>RESN</c> where 5.5.1 has none is kept whole.
-    /// It holds there likewise for a <c>DATE</c> that must be exact and is only text.
-    /// In a conversion to 7.0 it holds likewise for a structure whose payload neither version allows and that has no
-    /// <c>PHRASE</c> to take it: <c>SEX</c>, <c>QUAY</c>, <c>RESN</c>, <c>STAT</c>, the <c>ADOP</c> of an adoption,
+    /// One of only commas is handled by the strategy.
+    /// It holds there likewise for a <c>DATE</c> that must be exact and that 5.5.1 can hold only as text: <c>sometime</c>,
+    /// or a date it has no form for, such as <c>5 MAR 44 BCE</c>.
+    /// In a conversion to 7.0 it holds likewise for these structures when neither version allows the payload and there is
+    /// no <c>PHRASE</c> to take it: <c>SEX</c>, <c>QUAY</c>, <c>RESN</c>, <c>STAT</c>, the <c>ADOP</c> of an adoption,
     /// the <c>EVEN</c> of a source's <c>DATA</c>, <c>NCHI</c>, <c>NMR</c>, <c>TIME</c> and a
     /// <c>DATE</c> that must be exact and is only text. Of a list, only the items that
     /// 7.0 does not allow are kept so, beside the others.

@@ -122,7 +122,7 @@ public sealed class GedcomStructure
     /// A structure has <see cref="ValueIsPointer"/> set but a value that is not a pointer; a line would need a
     /// level above 999; a <see cref="Tag"/> contains a space or a line break; an <see cref="Xref"/> is empty, does not start with <c>@</c>, or
     /// contains a line break, or a space that would not read back (an xref such as <c>@Note 1@</c>, which GEDCOM 5.5.1
-    /// allows, does at level 0 before a valid tag when it has at most 22 characters, starts with a letter or digit and has
+    /// allows, does at level 0 before a valid tag when it has at most 22 characters, starts with a letter, a digit or <c>_</c> and has
     /// no tag after its first space); or a <see cref="Tag"/> starts with
     /// <c>@</c> on a structure without an <see cref="Xref"/> (it would read back as an xref). The message names the tag
     /// path, never a value.

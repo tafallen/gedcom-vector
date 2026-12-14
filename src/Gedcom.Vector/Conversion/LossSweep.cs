@@ -164,7 +164,7 @@ internal static class LossSweep
     }
 
     // An extension, a placeholder for a malformed line, a structure reported as nested too deep (a row may have moved it
-    // up), a header or trailer, which a file must have, and a tag that an underscore does not make an extension tag.
+    // up), the HEAD or TRLR line itself, which a file must have, and a tag that an underscore does not make an extension tag.
     private static bool StaysAsWritten(ConversionSession session, GedcomStructure node, GedcomVersions versions, bool isRecord) =>
         node.Tag.Length == 0
         || node.Tag[0] == '_'

@@ -44,7 +44,7 @@ internal static class GedcomValueCodec
     /// <summary>
     /// The length of the xref with spaces, such as <c>@Note 1@</c>, that starts <paramref name="text"/> and is followed by
     /// a space or nothing; 0 when there is none. 5.5.1 allows any characters but <c>@</c> between the <c>@</c> signs,
-    /// with a letter or digit first, and 22 characters in all; that limit and the closing <c>@</c> tell such an xref
+    /// with a letter, a digit or <c>_</c> first, and 22 characters in all; that limit and the closing <c>@</c> tell such an xref
     /// from one whose closing <c>@</c> is missing. So does the word after the first space: when it is a standard tag or
     /// an extension tag, as in <c>@I7 NOTE x@</c>, it is the line's tag.
     /// </summary>

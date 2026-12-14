@@ -4,9 +4,11 @@ namespace Gedcom.Vector.Conversion;
 /// <remarks>
 /// These are kept as extensions whatever the strategy, and reported with
 /// <see cref="Diagnostics.GedcomDiagnosticCode.KeptAsExtension"/>: a 7.0 <c>UID</c>, <c>EXID</c> or <c>RESN</c> that
-/// 5.5.1 cannot hold, a structure converted to 7.0 whose payload neither version allows (<c>QUAY 4</c>, <c>SEX male</c>),
-/// and, in both directions, a structure that neither version defines where it stands (<c>BIRT.RIN</c>, or a tag that no
-/// version has). The strategy is for what the source version defines and the target version does not.
+/// 5.5.1 cannot hold (but not a <c>RESN</c> of only commas); in a conversion to 7.0, some structures whose payload
+/// neither version allows (<c>QUAY 4</c>, <c>SEX male</c>; that code lists them); and, in both directions, a
+/// <c>DATE</c> that must be exact and that the target version can hold only as text, and a structure that neither version
+/// defines where it stands (<c>BIRT.RIN</c>, or a tag that no version has). The strategy is for the other structures that the
+/// conversion finds no place for in the target version, among them a <c>LANG</c> with no counterpart there.
 /// </remarks>
 public enum DowngradeStrategy
 {

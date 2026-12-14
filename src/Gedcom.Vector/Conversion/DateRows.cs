@@ -86,8 +86,8 @@ internal static class DateRows
     /// <summary>
     /// A 7.0 date to 5.5.1: its <c>PHRASE</c> merged into <c>INT date (phrase)</c> or <c>(phrase)</c>, or dropped and
     /// reported at the <c>PHRASE</c>; the payload rewritten when 5.5.1 cannot hold it. Where the date must be exact (the
-    /// 7.0 type has no <c>PHRASE</c>), <c>(phrase)</c> is not allowed in 5.5.1 either, so a date with nothing but text is
-    /// kept as <c>_DATE</c>, as <see cref="DateTo70"/> keeps it.
+    /// 7.0 type has no <c>PHRASE</c>), <c>(phrase)</c> is not allowed in 5.5.1 either, so a date with nothing but text,
+    /// or that 5.5.1 has no form for (<c>5 MAR 44 BCE</c>), is kept as <c>_DATE</c>, as <see cref="DateTo70"/> keeps it.
     /// </summary>
     public static void DateTo551(ConversionScope scope, GedcomStructure node)
     {

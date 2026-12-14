@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using Gedcom.Vector.Diagnostics;
 using Gedcom.Vector.Model;
 using Gedcom.Vector.Parsing;
@@ -27,7 +28,10 @@ internal static class LossSweep
         var path = new List<string>(16);
         var ancestors = new List<GedcomStructure>(16);
         List<GedcomStructure>? dropped = null;
-        ConvertSourceExtensions(session, session.Records, "", versions, ancestors, path, null);
+        if (HasSourceExtension(session, CollectionsMarshal.AsSpan(session.Records)))
+        {
+            ConvertSourceExtensions(session, session.Records, "", versions, ancestors, path, null);
+        }
 
         // By index: converting a structure can add a record, which comes before the trailer and so after this one.
         for (var i = 0; i < session.Records.Count; i++)
@@ -71,7 +75,11 @@ internal static class LossSweep
             }
 
             ancestors.Add(node);
-            ConvertSourceExtensions(session, node.Children, rule.TypeId, versions, ancestors, path, recordXref);
+            if (HasSourceExtension(session, node.ChildSpan))
+            {
+                ConvertSourceExtensions(session, node.Children, rule.TypeId, versions, ancestors, path, recordXref);
+            }
+
             List<GedcomStructure>? dropped = null;
             foreach (var child in node.ChildSpan)
             {
@@ -100,6 +108,23 @@ internal static class LossSweep
     private static bool IsTooDeep(string parentTypeId, List<string> path) =>
         path.Count > MapContext.MaxModelledLevel && MappingRegistry.MapsChildrenAsElements(parentTypeId);
 
+    // Whether ConvertSourceExtensions has anything to do. Asked for every structure, so it makes no list of the children.
+    private static bool HasSourceExtension(ConversionSession session, ReadOnlySpan<GedcomStructure> siblings)
+    {
+        if (session.HasSourceExtensions)
+        {
+            foreach (var sibling in siblings)
+            {
+                if (session.IsSourceExtension(sibling))
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
     // Handles the siblings that the source held as extensions, before any of them is swept: what their rows add and remove
     // is then in the list. Level-0 records have a null recordXref here, as each has its own.
     private static void ConvertSourceExtensions(
@@ -111,7 +136,7 @@ internal static class LossSweep
         List<string> path,
         string? recordXref)
     {
-        if (!session.HasSourceExtensions || !siblings.Exists(session.IsSourceExtension) || IsTooDeep(parentTypeId, path))
+        if (IsTooDeep(parentTypeId, path))
         {
             return;
         }

@@ -228,7 +228,7 @@ public static class GedcomVersionConverter
 
         if (converting && ConversionTable.TryGetRow(rule.TypeId, session.Target, beforeChildren: true, out var before))
         {
-            var scope = new ConversionScope(session, node, parent, ancestors, rule.TypeId, parentTypeId, recordXref, ConversionSession.PathOf(path));
+            var scope = session.ScopeOf(node, parent, ancestors, rule.TypeId, parentTypeId, recordXref, path);
             before.Apply(scope, node);
 
             // A structure the row removed, or kept as an extension (its subtree kept as written), is not walked into.
@@ -258,7 +258,7 @@ public static class GedcomVersionConverter
 
         if (converting && ConversionTable.TryGetRow(rule.TypeId, session.Target, beforeChildren: false, out var row))
         {
-            row.Apply(new ConversionScope(session, node, parent, ancestors, rule.TypeId, parentTypeId, recordXref, ConversionSession.PathOf(path)), node);
+            row.Apply(session.ScopeOf(node, parent, ancestors, rule.TypeId, parentTypeId, recordXref, path), node);
         }
 
         path.RemoveAt(path.Count - 1);

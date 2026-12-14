@@ -14,6 +14,7 @@ internal sealed class ConversionSession
 {
     private readonly HashSet<GedcomStructure> _sourceExtensions = new(ReferenceEqualityComparer.Instance);
     private HashSet<GedcomStructure>? _tooDeep;
+    private ConversionScope? _scope;
     private readonly Dictionary<char, int> _nextNumber = [];
 
     // By depth, the ancestor last searched for a RESN and the payload found.
@@ -52,6 +53,25 @@ internal sealed class ConversionSession
 
     /// <summary>Gets or sets the renaming of the xrefs that the target version does not allow, or null when none needs it.</summary>
     public XrefRows? Xrefs { get; set; }
+
+    /// <summary>
+    /// Returns the scope for a row that converts <paramref name="node"/>: one object for the whole conversion, as most rows
+    /// find nothing to do. It is valid until the next call, so a row must not keep it. <paramref name="path"/> is the walk's
+    /// own list of the tags down to the structure; the tag path is made of it only when the row asks.
+    /// </summary>
+    public ConversionScope ScopeOf(
+        GedcomStructure node,
+        GedcomStructure? parent,
+        IReadOnlyList<GedcomStructure> ancestors,
+        string typeId,
+        string parentTypeId,
+        string? recordXref,
+        List<string> path)
+    {
+        _scope ??= new ConversionScope(this, node, parent, ancestors, typeId, parentTypeId, recordXref, "");
+        _scope.Enter(node, parent, ancestors, typeId, parentTypeId, recordXref, path);
+        return _scope;
+    }
 
     /// <summary>Gets the structures <see cref="MarkTooDeep"/> marked, or null when there are none.</summary>
     public IReadOnlySet<GedcomStructure>? TooDeep => _tooDeep;
@@ -333,7 +353,11 @@ internal sealed class ConversionScope
     private readonly ConversionSession _session;
 
     // The tag the structure had in the source, so a report names it whether the row renames before or after reporting.
-    private readonly string _sourceTag;
+    private string _sourceTag;
+
+    // The tag path, or null until it is asked for, and the tags it is made of.
+    private string? _tagPath;
+    private List<string>? _path;
 
     internal ConversionScope(
         ConversionSession session,
@@ -353,32 +377,54 @@ internal sealed class ConversionScope
         TypeId = typeId;
         ParentTypeId = parentTypeId;
         RecordXref = recordXref;
-        TagPath = tagPath;
+        _tagPath = tagPath;
+    }
+
+    /// <summary>Makes this the scope of another structure, for <see cref="ConversionSession.ScopeOf"/>.</summary>
+    internal void Enter(
+        GedcomStructure node,
+        GedcomStructure? parent,
+        IReadOnlyList<GedcomStructure> ancestors,
+        string typeId,
+        string parentTypeId,
+        string? recordXref,
+        List<string> path)
+    {
+        Ancestors = ancestors;
+        _sourceTag = node.Tag;
+        Node = node;
+        Parent = parent;
+        TypeId = typeId;
+        ParentTypeId = parentTypeId;
+        RecordXref = recordXref;
+        _path = path;
+        _tagPath = null;
+        Removed = false;
     }
 
     /// <summary>Gets the structure being converted.</summary>
-    public GedcomStructure Node { get; }
+    public GedcomStructure Node { get; private set; }
 
     /// <summary>Gets the structure's parent, or null for a level-0 record.</summary>
-    public GedcomStructure? Parent { get; }
+    public GedcomStructure? Parent { get; private set; }
 
     /// <summary>
     /// Gets the structure's ancestors, from its level-0 record down to its parent (empty for a level-0 record). The list
     /// is the walk's own and is valid only while the row runs.
     /// </summary>
-    public IReadOnlyList<GedcomStructure> Ancestors { get; }
+    public IReadOnlyList<GedcomStructure> Ancestors { get; private set; }
 
     /// <summary>Gets the structure's type id in the source version, for a row that serves several.</summary>
-    public string TypeId { get; }
+    public string TypeId { get; private set; }
 
     /// <summary>Gets the parent's structure type id in the source version (<c>""</c> for a level-0 record).</summary>
-    public string ParentTypeId { get; }
+    public string ParentTypeId { get; private set; }
 
     /// <summary>Gets the enclosing level-0 record's xref, filtered for diagnostics (null when it has none or it is unsafe).</summary>
-    public string? RecordXref { get; }
+    public string? RecordXref { get; private set; }
 
     /// <summary>Gets the source tag path from the level-0 record to the structure.</summary>
-    public string TagPath { get; }
+    public string TagPath => _tagPath ??= ConversionSession.PathOf(_path!);
 
     /// <summary>Gets the version converted from.</summary>
     public GedcomSpecVersion Source => _session.Source;

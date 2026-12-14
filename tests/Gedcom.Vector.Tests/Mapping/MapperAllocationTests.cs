@@ -106,6 +106,47 @@ public class MapperAllocationTests
         Assert.Equal(0, allocated);
     }
 
+    // A scope and a tag path for each row that has nothing to do were 11% of what a conversion allocates. What is left is
+    // the reference that the walk's copy of the list of children has for each child.
+    [Theory]
+    [InlineData("1 SEX M\n")]
+    [InlineData("1 BIRT\n")]
+    [InlineData("1 BAPL\n")]
+    public void ARowWithNothingToDoAllocatesNothing(string line)
+    {
+        long Allocated(int count)
+        {
+            var session = SessionOf("0 @I1@ INDI\n" + string.Concat(Enumerable.Repeat(line, count)));
+            return AllocationBudgetGroup.MeasureSmallest(() => GedcomVersionConverter.ApplyRows(session));
+        }
+
+        Assert.Equal(1000 * IntPtr.Size, Allocated(1010) - Allocated(10));
+    }
+
+    // Each session is swept once: a list that the sweep makes of a structure's children is there the second time.
+    [Fact]
+    public void TheLossSweepAllocatesNothingForAStructureItKeeps()
+    {
+        static long Allocated(int count)
+        {
+            var sessions = new Queue<ConversionSession>();
+            for (var i = 0; i < 50; i++)
+            {
+                sessions.Enqueue(SessionOf("0 @I1@ INDI\n" + string.Concat(Enumerable.Repeat("1 BIRT\n2 DATE 1 JAN 1900\n", count))));
+            }
+
+            return AllocationBudgetGroup.MeasureSmallest(() => LossSweep.Run(sessions.Dequeue()));
+        }
+
+        Assert.Equal(Allocated(10), Allocated(1010));
+    }
+
+    private static ConversionSession SessionOf(string record)
+    {
+        var report = new ConversionReport(GedcomSpecVersion.Gedcom551, GedcomSpecVersion.Gedcom70);
+        return new ConversionSession([GedcomStructure.ParseGedcomText(record, GedcomSpecVersion.Gedcom551)], report.From, report.To, default, report);
+    }
+
     // The ParserBenchmarks workload: 4,000 INDI with NAME (GIVN, SURN), SEX, BIRT (DATE, PLAC) and one FAMS or FAMC,
     // and 2,000 FAM with HUSB, WIFE, CHIL and MARR (DATE), in a 5.5.1 file.
     private static string BenchmarkShapedFile()

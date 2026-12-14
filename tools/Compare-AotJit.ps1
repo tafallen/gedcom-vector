@@ -10,7 +10,8 @@ builds in its own folder (artifacts/build/aot and artifacts/build/jit), so the t
 and the folders of the normal build are not touched.
 
 Both binaries then run over:
-- every selected file in each corpus directory, for each export target (none, 5.5.1, 7.0);
+- every selected file of the corpus, for each export target (none, 5.5.1, 7.0). Without -Corpus that is the smoke
+  corpus and every committed file of tests/corpus/public/manifest.json;
 - every selected .ged file with --structures (the raw reader) and --model (the typed model and its export);
 - two generated files nested to level 999, the deepest level GEDCOM allows, in each of those modes: a 5.5.1 chain of
   SOUR citations and NOTEs whose source xref a conversion to 7.0 renames, and a 7.0 chain of NOTEs and SOUR citations
@@ -26,12 +27,15 @@ Both binaries then run over:
 For every run the exit code, stdout, stderr and the bytes of the output file (compared by SHA-256) must be identical
 between the two binaries, and the exit code must be the expected one. A --structures run must print RoundTrip=ok
 (every record's text re-parses to the same structure), and so must a --model run (the same-version export, read back
-and exported again, is byte-identical). The output of the ANSEL files must hold the composed text given here: both
-binaries run without culture data, so they would agree on a wrong text too. A run that fails must leave no output file, and no run may print the name
-or the folder of its input, output or configuration file.
+and exported again, is byte-identical). Only a public file with a roundTrip entry in expected-failures.json need not
+print it; its results must still be identical. The output of the ANSEL files must hold the composed text given here:
+both binaries run without culture data, so they would agree on a wrong text too. A run that fails must leave no output
+file, and no run may print the name or the folder of its input, output or configuration file.
 
-One line per comparison is printed (file name, mode, match or DIFF); file contents are never printed. The script
-exits 0 only if everything matches and neither publish logged an IL warning.
+One line per comparison is printed (file name, mode, match or DIFF); file contents are never printed. A public file is
+named by its manifest path, so two files with one name can be told apart. Each output file is named by the number of
+its run, so no run overwrites another's. The script exits 0 only if everything matches and neither publish logged an
+IL warning.
 
 A local Native AOT publish on Windows needs the Visual Studio C++ build tools, and vswhere.exe on PATH (it is in
 "C:\Program Files (x86)\Microsoft Visual Studio\Installer").
@@ -40,10 +44,11 @@ A local Native AOT publish on Windows needs the Visual Studio C++ build tools, a
 Runtime identifier to publish for, for example linux-x64 or win-x64.
 
 .PARAMETER Corpus
-One or more corpus directories. Defaults to tests/corpus/smoke.
+One or more corpus directories, without their subfolders. A file in them is named by its file name only. Defaults to
+tests/corpus/smoke and the committed files of tests/corpus/public.
 
 .PARAMETER Include
-One or more file name patterns selecting files inside each corpus directory. Defaults to *.ged and *.gdz.
+One or more file name patterns selecting files of the corpus. Defaults to *.ged and *.gdz.
 
 .PARAMETER SkipAot
 Local dry run when no native toolchain is installed; CI never passes it. Builds the JIT binary twice, into
@@ -76,7 +81,8 @@ $jitDir = Join-Path $artifacts 'jit'
 $outRoot = Join-Path $artifacts 'out'
 $exeName = if ($IsWindows) { 'Gedcom.Vector.AotSmoke.exe' } else { 'Gedcom.Vector.AotSmoke' }
 
-if (-not $Corpus) { $Corpus = @(Join-Path $repoRoot 'tests/corpus/smoke') }
+$usePublic = -not $Corpus
+if ($usePublic) { $Corpus = @(Join-Path $repoRoot 'tests/corpus/smoke') }
 
 function Fail([string]$message) {
     Write-Host "FAIL: $message"
@@ -164,11 +170,13 @@ function Add-Run {
         # The extension of the output file.
         [string]$OutExtension = '.out',
         # Puts the output file in a folder that does not exist.
-        [switch]$Unwritable
+        [switch]$Unwritable,
+        # Also accepts the exit code of a failed round trip (4), which leaves the output file.
+        [switch]$MayFailRoundTrip
     )
     $runs.Add([pscustomobject]@{
         Name = $Name; Mode = $Mode; Input = $InputPath; Arguments = $Arguments; Expected = $Expected; Lines = $Lines; OutputLines = $OutputLines; ErrorText = $ErrorText
-        OutExtension = $OutExtension; Unwritable = [bool]$Unwritable
+        OutExtension = $OutExtension; Unwritable = [bool]$Unwritable; MayFailRoundTrip = [bool]$MayFailRoundTrip
     })
 }
 
@@ -177,10 +185,15 @@ function Add-TargetRuns([string]$name, [string]$path, [string[]]$outputLines = @
     foreach ($t in '5.5.1', '7.0') { Add-Run $name $t $path @('--target', $t) -OutputLines $outputLines }
 }
 
-function Add-AllRuns([string]$name, [string]$path, [string[]]$outputLines = @()) {
+function Add-AllRuns([string]$name, [string]$path, [string[]]$outputLines = @(), [bool]$mayFailRoundTrip = $false) {
     Add-TargetRuns $name $path $outputLines
-    foreach ($mode in 'structures', 'model') { Add-Run $name $mode $path @("--$mode") -Lines 'RoundTrip=ok' -OutputLines $outputLines }
+    [string[]]$lines = @(if (-not $mayFailRoundTrip) { 'RoundTrip=ok' })
+    foreach ($mode in 'structures', 'model') {
+        Add-Run $name $mode $path @("--$mode") -Lines $lines -OutputLines $outputLines -MayFailRoundTrip:$mayFailRoundTrip
+    }
 }
+
+function Test-Included([string]$name) { [bool]($Include | Where-Object { $name -like $_ } | Select-Object -First 1) }
 
 # The names of the ANSEL smoke file, composed. Escapes keep this file ASCII.
 $anselSample = (Get-Item -LiteralPath (Join-Path $repoRoot 'tests/corpus/smoke/ansel-551.ged')).FullName
@@ -188,14 +201,26 @@ $anselNames = "1 NAME Ren`u{E9}e /Dupont/", "1 NAME Hel`u{FC}e /Dupont/", "1 NAM
 
 foreach ($dir in $Corpus) {
     if (-not (Test-Path -LiteralPath $dir -PathType Container)) { Fail "Corpus directory not found: $dir" }
-    $files = Get-ChildItem -LiteralPath $dir -File | Where-Object {
-        $name = $_.Name
-        $Include | Where-Object { $name -like $_ } | Select-Object -First 1
-    } | Sort-Object Name
+    $files = Get-ChildItem -LiteralPath $dir -File | Where-Object { Test-Included $_.Name } | Sort-Object Name
     foreach ($file in $files) {
         $outputLines = @(if ($file.FullName -eq $anselSample) { $anselNames })
         if ($file.Extension -ieq '.ged') { Add-AllRuns $file.Name $file.FullName $outputLines }
         else { Add-TargetRuns $file.Name $file.FullName }
+    }
+}
+
+# The public files come from the manifest, not from the folder, so a stray file in it is neither read nor named.
+if ($usePublic) {
+    $publicDir = Join-Path $repoRoot 'tests/corpus/public'
+    $roundTripFailures = @(Get-Content -Raw -LiteralPath (Join-Path $publicDir 'expected-failures.json') | ConvertFrom-Json |
+        Where-Object check -CEQ 'roundTrip' | ForEach-Object file)
+    foreach ($entry in Get-Content -Raw -LiteralPath (Join-Path $publicDir 'manifest.json') | ConvertFrom-Json) {
+        if ($entry.stored -cne 'committed' -or -not (Test-Included (Split-Path -Leaf $entry.path))) { continue }
+        $path = Join-Path $publicDir $entry.path
+        if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { Fail "Public corpus file not found: $($entry.path)" }
+        $path = (Get-Item -LiteralPath $path).FullName
+        if ([System.IO.Path]::GetExtension($path) -ieq '.ged') { Add-AllRuns $entry.path $path -mayFailRoundTrip ($roundTripFailures -ccontains $entry.path) }
+        else { Add-TargetRuns $entry.path $path }
     }
 }
 if ($runs.Count -eq 0) { Fail 'No corpus files selected.' }
@@ -297,6 +322,7 @@ foreach ($mode in 'none', 'structures', 'model') {
 
 $diffs = 0
 $index = 0
+$nameWidth = if ($usePublic) { ($runs | ForEach-Object { $_.Name.Length } | Measure-Object -Maximum).Maximum } else { 28 }
 foreach ($run in $runs) {
     $index++
     $results = @{}
@@ -316,7 +342,7 @@ foreach ($run in $runs) {
     $j = $results['jit']
     $problems = [System.Collections.Generic.List[string]]::new()
     if ($a.Exit -ne $j.Exit) { $problems.Add("exit codes differ (aot $($a.Exit), jit $($j.Exit))") }
-    elseif ($a.Exit -ne $run.Expected) { $problems.Add("unexpected exit code $($a.Exit), wanted $($run.Expected)") }
+    elseif ($a.Exit -ne $run.Expected -and -not ($run.MayFailRoundTrip -and $a.Exit -eq 4)) { $problems.Add("unexpected exit code $($a.Exit), wanted $($run.Expected)") }
     if ($a.Stdout -cne $j.Stdout) { $problems.Add('stdout differs') }
     if ($a.Stderr -cne $j.Stderr) { $problems.Add('stderr differs') }
     if ($a.Hash -ne $j.Hash) { $problems.Add('output bytes differ') }
@@ -342,11 +368,11 @@ foreach ($run in $runs) {
     }
 
     if ($problems.Count -eq 0) {
-        Write-Host ("{0,-28} {1,-10} match (exit {2})" -f $run.Name, $run.Mode, $a.Exit)
+        Write-Host ("{0,-$nameWidth} {1,-10} match (exit {2})" -f $run.Name, $run.Mode, $a.Exit)
     }
     else {
         $diffs++
-        Write-Host ("{0,-28} {1,-10} DIFF ({2})" -f $run.Name, $run.Mode, (($problems | Select-Object -Unique) -join '; '))
+        Write-Host ("{0,-$nameWidth} {1,-10} DIFF ({2})" -f $run.Name, $run.Mode, (($problems | Select-Object -Unique) -join '; '))
     }
 }
 

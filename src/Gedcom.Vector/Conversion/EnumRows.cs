@@ -109,6 +109,41 @@ internal static class EnumRows
     /// <summary>7.0 <c>MEDI</c> to 5.5.1: the word in lower case; <c>OTHER</c> has no 5.5.1 form and is dropped.</summary>
     public static void MediumTo551(ConversionScope scope, GedcomStructure node) => ToLowerOrDropOther(scope, node, EnumSpellingTable.Media);
 
+    /// <summary>5.5.1 <c>SEX</c> to 7.0: the letter in upper case.</summary>
+    public static void SexTo70(ConversionScope scope, GedcomStructure node) => ToWord<Sex>(scope, node);
+
+    /// <summary>5.5.1 <c>FAMC.STAT</c> to 7.0: the word in upper case.</summary>
+    public static void LinkStatusTo70(ConversionScope scope, GedcomStructure node) => ToWord<ChildLinkStatus>(scope, node);
+
+    /// <summary>7.0 <c>FAMC.STAT</c> to 5.5.1: the word in lower case.</summary>
+    public static void LinkStatusTo551(ConversionScope scope, GedcomStructure node)
+    {
+        if (Word<ChildLinkStatus>(node.Value) is { } word)
+        {
+            Rewrite(scope, node, word.ToLowerInvariant());
+        }
+    }
+
+    /// <summary>5.5.1 <c>ADOP.FAMC.ADOP</c> to 7.0: the word in upper case.</summary>
+    public static void AdopterTo70(ConversionScope scope, GedcomStructure node) => ToWord<AdoptingParent>(scope, node);
+
+    /// <summary>5.5.1 ordinance <c>STAT</c> to 7.0: the word in upper case, <c>PRE-1970</c> as <c>PRE_1970</c> and <c>DNS/CAN</c> as <c>DNS_CAN</c>.</summary>
+    public static void OrdinanceStatusTo70(ConversionScope scope, GedcomStructure node) => ToWord<OrdinanceStatus>(scope, node);
+
+    /// <summary>7.0 ordinance <c>STAT</c> to 5.5.1: <c>PRE_1970</c> as <c>PRE-1970</c> and <c>DNS_CAN</c> as <c>DNS/CAN</c>.</summary>
+    public static void OrdinanceStatusTo551(ConversionScope scope, GedcomStructure node)
+    {
+        switch (GedcomEnumTables.Get<OrdinanceStatus>().Parse(node.Value ?? ""))
+        {
+            case OrdinanceStatus.Pre1970:
+                Rewrite(scope, node, "PRE-1970");
+                break;
+            case OrdinanceStatus.DnsCan:
+                Rewrite(scope, node, "DNS/CAN");
+                break;
+        }
+    }
+
     /// <summary>
     /// <c>RESN</c> to 7.0: each word in upper case. A list keeps its commas and spacing.
     /// </summary>
@@ -282,6 +317,15 @@ internal static class EnumRows
     public static void FormTo551(ConversionScope scope, GedcomStructure node)
     {
         if (scope.ParentTypeId == "FILE" && MediaTypeTable.To551(node.Value) is { } word)
+        {
+            Rewrite(scope, node, word);
+        }
+    }
+
+    private static void ToWord<TEnum>(ConversionScope scope, GedcomStructure node)
+        where TEnum : struct, Enum
+    {
+        if (Word<TEnum>(node.Value) is { } word)
         {
             Rewrite(scope, node, word);
         }

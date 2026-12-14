@@ -529,6 +529,44 @@ public class ConversionTableTests
             Out551 + "1 SUBM @U1@\n1 CHAR UTF-8\n" + Submitter + "0 @O1@ OBJE\n1 FILE a\n2 FORM png\n1 FILE b\n2 FORM pdf\n0 TRLR\n",
             [GedcomDiagnosticCode.ValueRewritten, GedcomDiagnosticCode.ValueRewritten]),
 
+        // The words the versions spell differently: 5.5.1 PRE-1970 and DNS/CAN, and the status of a family link in lower case.
+        new(
+            "ord-stat-70",
+            Head551 + "1 SUBM @U1@\n" + Submitter + "0 @I1@ INDI\n1 BAPL\n2 STAT PRE-1970\n3 DATE 1 JAN 1960\n1 ENDL\n2 STAT DNS/CAN\n3 DATE 1 JAN 1960\n1 CONL\n2 STAT completed\n3 DATE 1 JAN 1960\n0 TRLR\n",
+            GedcomSpecVersion.Gedcom70,
+            Head70 + "1 SUBM @U1@\n" + Submitter + "0 @I1@ INDI\n1 BAPL\n2 STAT PRE_1970\n3 DATE 1 JAN 1960\n1 ENDL\n2 STAT DNS_CAN\n3 DATE 1 JAN 1960\n1 CONL\n2 STAT COMPLETED\n3 DATE 1 JAN 1960\n0 TRLR\n",
+            [GedcomDiagnosticCode.ValueRewritten, GedcomDiagnosticCode.ValueRewritten, GedcomDiagnosticCode.ValueRewritten]),
+        new(
+            "ord-stat-551",
+            Head70 + "1 SUBM @U1@\n" + Submitter + "0 @I1@ INDI\n1 BAPL\n2 STAT PRE_1970\n3 DATE 1 JAN 1960\n1 ENDL\n2 STAT DNS_CAN\n3 DATE 1 JAN 1960\n1 CONL\n2 STAT COMPLETED\n3 DATE 1 JAN 1960\n0 TRLR\n",
+            GedcomSpecVersion.Gedcom551,
+            Out551 + "1 SUBM @U1@\n1 CHAR UTF-8\n" + Submitter + "0 @I1@ INDI\n1 BAPL\n2 STAT PRE-1970\n3 DATE 1 JAN 1960\n1 ENDL\n2 STAT DNS/CAN\n3 DATE 1 JAN 1960\n1 CONL\n2 STAT COMPLETED\n3 DATE 1 JAN 1960\n0 TRLR\n",
+            [GedcomDiagnosticCode.ValueRewritten, GedcomDiagnosticCode.ValueRewritten]),
+        new(
+            "famc-stat-70",
+            Head551 + "1 SUBM @U1@\n" + Submitter + "0 @I1@ INDI\n1 FAMC @F1@\n2 STAT challenged\n0 @F1@ FAM\n1 CHIL @I1@\n0 TRLR\n",
+            GedcomSpecVersion.Gedcom70,
+            Head70 + "1 SUBM @U1@\n" + Submitter + "0 @I1@ INDI\n1 FAMC @F1@\n2 STAT CHALLENGED\n0 @F1@ FAM\n1 CHIL @I1@\n0 TRLR\n",
+            [GedcomDiagnosticCode.ValueRewritten]),
+        new(
+            "famc-stat-551",
+            Head70 + "1 SUBM @U1@\n" + Submitter + "0 @I1@ INDI\n1 FAMC @F1@\n2 STAT CHALLENGED\n0 @F1@ FAM\n1 CHIL @I1@\n0 TRLR\n",
+            GedcomSpecVersion.Gedcom551,
+            Out551 + "1 SUBM @U1@\n1 CHAR UTF-8\n" + Submitter + "0 @I1@ INDI\n1 FAMC @F1@\n2 STAT challenged\n0 @F1@ FAM\n1 CHIL @I1@\n0 TRLR\n",
+            [GedcomDiagnosticCode.ValueRewritten]),
+        new(
+            "adop-70",
+            Head551 + "1 SUBM @U1@\n" + Submitter + "0 @I1@ INDI\n1 ADOP\n2 FAMC @F1@\n3 ADOP both\n0 @F1@ FAM\n0 TRLR\n",
+            GedcomSpecVersion.Gedcom70,
+            Head70 + "1 SUBM @U1@\n" + Submitter + "0 @I1@ INDI\n1 ADOP\n2 FAMC @F1@\n3 ADOP BOTH\n0 @F1@ FAM\n0 TRLR\n",
+            [GedcomDiagnosticCode.ValueRewritten]),
+        new(
+            "sex-70",
+            Head551 + "1 SUBM @U1@\n" + Submitter + "0 @I1@ INDI\n1 SEX m\n0 TRLR\n",
+            GedcomSpecVersion.Gedcom70,
+            Head70 + "1 SUBM @U1@\n" + Submitter + "0 @I1@ INDI\n1 SEX M\n0 TRLR\n",
+            [GedcomDiagnosticCode.ValueRewritten]),
+
         new(
             "resn-70",
             Head551 + "1 SUBM @U1@\n" + Submitter + "0 @I1@ INDI\n1 RESN confidential\n0 @I2@ INDI\n1 RESN LOCKED\n0 TRLR\n",

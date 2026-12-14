@@ -190,11 +190,12 @@ public class ListOrderTests
     // The hashes of the output in the own and in the other version, from commit 9e28529, before lists had an order. The
     // hashes of cp1252-as-utf8-551, cp437-551 and xrefs-551, added later, are from the branch that added them. The
     // conversions of the 7.0 fixtures changed once since: the RESN of the OBJE record and of FAM.NCHI is kept as _RESN.
+    // Those of all four fixtures changed when FAMC.STAT took the spelling of the target, its only difference.
     [Theory]
-    [InlineData("Gedcom551 0", "88EFD593ED4815EB", "639CC97B8F28E706")]
-    [InlineData("Gedcom551 1", "88EFD593ED4815EB", "639CC97B8F28E706")]
-    [InlineData("Gedcom70 0", "A794F64476223B44", "C8C9EECCEC578FA2")]
-    [InlineData("Gedcom70 1", "F7867EF15B555416", "1D68B3D6A3BA86DD")]
+    [InlineData("Gedcom551 0", "88EFD593ED4815EB", "A2DD5E3444659410")]
+    [InlineData("Gedcom551 1", "88EFD593ED4815EB", "A2DD5E3444659410")]
+    [InlineData("Gedcom70 0", "A794F64476223B44", "0346A09E99CDFF80")]
+    [InlineData("Gedcom70 1", "F7867EF15B555416", "3DCD87C47537724D")]
     [InlineData("ansel-551.ged", "852C58072B9C0434", "6C59BF12523AD5C7")]
     [InlineData("ansi-551.ged", "7207AF87D5F70922", "CEEA29F3EAA66EDC")]
     [InlineData("cp1252-as-utf8-551.ged", "7F67C5271B4A544E", "D5B2616D53287CFC")]

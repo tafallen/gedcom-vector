@@ -332,7 +332,7 @@ public class SpecCoverageTests
         Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures));
     }
 
-    private static bool TakesAPointer(PointerShape shape) => shape is PointerShape.Required or PointerShape.Optional;
+    private static bool TakesAPointer(PointerShape shape) => shape is PointerShape.Required or PointerShape.Optional or PointerShape.PointerOrEmpty;
 
     [Fact]
     public void EmptyPayloadsMatchTheSpec()
@@ -450,7 +450,8 @@ public class SpecCoverageTests
             var expectedShape = PointerShape.None;
             if (target.StartsWith("optional:", StringComparison.Ordinal))
             {
-                expectedShape = PointerShape.Optional;
+                // The table does not say which inline forms take text: the note's and the citation's do.
+                expectedShape = row.Tag is "NOTE" or "SOUR" ? PointerShape.Optional : PointerShape.PointerOrEmpty;
                 target = target["optional:".Length..];
             }
             else if (target.Length > 0)

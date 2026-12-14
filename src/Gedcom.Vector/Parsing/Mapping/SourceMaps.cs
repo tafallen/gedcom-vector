@@ -106,12 +106,12 @@ internal static class SourceMaps
             write: static (source, scope) => scope.Element(source.Text, source.Text?.Text, NoteCitationMediaMaps.SourceTextMap))
         .Add("REPO", "REPO", GedcomVersions.V70, MapRepositoryCitation, pointer: PointerShape.Required, target: RecordKind.Repository,
             write: WriteRepositoryCitationsIn70)
-        .Add("REPO", "REPO", GedcomVersions.V551, MapRepositoryCitation, pointer: PointerShape.Optional, target: RecordKind.Repository,
+        .Add("REPO", "REPO", GedcomVersions.V551, MapRepositoryCitation, pointer: PointerShape.PointerOrEmpty, target: RecordKind.Repository,
             write: WriteRepositoryCitationsIn551)
         .AddMediaLinks()
         .AddRecordRules("record-SOUR");
 
-    // A pointer, or in 5.5.1 no payload at all. A 5.5.1 REPO with text is neither, so it is kept whole (like an OBJE).
+    // A pointer, or in 5.5.1 no payload at all. A REPO with text is neither; its rule's shape keeps it whole (like an OBJE).
     private static void MapRepositoryCitation(SourceRecord source, GedcomStructure child, MapScope scope)
     {
         var citation = new RepositoryCitation();
@@ -119,12 +119,6 @@ internal static class SourceMaps
         {
             citation.RepositoryXref = child.Value;
             scope.Context.Pointer(child, scope);
-        }
-        else if (!string.IsNullOrEmpty(child.Value))
-        {
-            scope.Context.KeepExtension(child, source, scope.Index);
-            scope.Context.Report(GedcomDiagnosticCode.InvalidPayload, child);
-            return;
         }
 
         source.RepositoryCitations.Add(scope.Context.Element(child, scope, citation, RepositoryCitationMap));

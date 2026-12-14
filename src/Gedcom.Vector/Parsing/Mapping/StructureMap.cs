@@ -21,10 +21,16 @@ internal enum PointerShape
     Required,
 
     /// <summary>
-    /// The payload may be a pointer, text or nothing: the 5.5.1 <c>NOTE</c>, <c>SOUR</c>, <c>OBJE</c> and <c>REPO</c>
-    /// that are either a pointer or an inline structure. The map delegate tells the forms apart.
+    /// The payload may be a pointer, text or nothing: the 5.5.1 <c>NOTE</c> and <c>SOUR</c>, which are either a pointer
+    /// or an inline structure. The map delegate tells the forms apart.
     /// </summary>
     Optional,
+
+    /// <summary>
+    /// The payload may be a pointer or nothing, but not text: the 5.5.1 <c>OBJE</c> and <c>REPO</c>, whose inline form has
+    /// no payload.
+    /// </summary>
+    PointerOrEmpty,
 }
 
 /// <summary>Maps one child structure into <paramref name="parent"/>.</summary>
@@ -273,13 +279,14 @@ internal abstract class StructureMap
 
     /// <summary>
     /// Returns whether the payload of <paramref name="child"/> has the wrong shape for <paramref name="shape"/>: a pointer
-    /// where the rule takes none, no pointer where the rule requires one, or any payload where it takes none.
+    /// where the rule takes none, no pointer where the rule requires one, text where it takes a pointer or nothing, or any payload where it takes none.
     /// </summary>
     internal static bool IsWrongShape(PointerShape shape, GedcomStructure child) => shape switch
     {
         PointerShape.None => child.ValueIsPointer,
         PointerShape.Empty => !string.IsNullOrEmpty(child.Value),
         PointerShape.Required => !child.ValueIsPointer,
+        PointerShape.PointerOrEmpty => !child.ValueIsPointer && !string.IsNullOrEmpty(child.Value),
         _ => false,
     };
 }
@@ -325,7 +332,7 @@ internal sealed class StructureMap<T> : StructureMap
     /// <param name="map">The delegate that maps the child; a static lambda.</param>
     /// <param name="single">Whether the child may appear at most once under one parent.</param>
     /// <param name="pointer">The payload shape the rule accepts.</param>
-    /// <param name="target">The record kind a pointer must name; required exactly when <paramref name="pointer"/> is <see cref="PointerShape.Required"/> or <see cref="PointerShape.Optional"/>.</param>
+    /// <param name="target">The record kind a pointer must name; required exactly when <paramref name="pointer"/> is neither <see cref="PointerShape.None"/> nor <see cref="PointerShape.Empty"/>.</param>
     /// <param name="under">The parent type ids the rule applies under, or null for every type id the map serves.</param>
     /// <param name="takesXref">Whether the structure may carry an xref: set for the level-0 record rules only.</param>
     /// <param name="overflowsToList">Whether a repeat of a <paramref name="single"/> rule is still mapped into its list member (see <see cref="ChildRule.OverflowsToList"/>).</param>

@@ -37,7 +37,8 @@ internal sealed class PhraseParts
 /// </summary>
 /// <remarks>
 /// In 5.5.1 each of the three tags is either a pointer or an inline structure under the same type id; the rules for
-/// 5.5.1 are <see cref="PointerShape.Optional"/> and the delegates tell the forms apart by the payload's shape. In 7.0
+/// 5.5.1 are <see cref="PointerShape.Optional"/> (<see cref="PointerShape.PointerOrEmpty"/> for <c>OBJE</c>) and the
+/// delegates tell the forms apart by the payload's shape. In 7.0
 /// <c>NOTE</c> is text only, <c>SNOTE</c> is its pointer form, and <c>SOUR</c> and <c>OBJE</c> are pointers only.
 /// </remarks>
 internal static class NoteCitationMediaMaps
@@ -305,7 +306,7 @@ internal static class NoteCitationMediaMaps
 
         if ((versions & GedcomVersions.V551) != 0)
         {
-            map.Add("OBJE", "OBJE", GedcomVersions.V551, MediaRules<T>.MapLink, pointer: PointerShape.Optional, target: RecordKind.Multimedia, under: under,
+            map.Add("OBJE", "OBJE", GedcomVersions.V551, MediaRules<T>.MapLink, pointer: PointerShape.PointerOrEmpty, target: RecordKind.Multimedia, under: under,
                 write: MediaRules<T>.WriteAny);
         }
 
@@ -358,9 +359,9 @@ internal static class NoteCitationMediaMaps
         return scope.Context.Element(child, scope, citation, CitationMap);
     }
 
-    // Null when the structure is kept whole (a 5.5.1 OBJE with a text payload, which is neither form). The embedded form
-    // (5.5.1 only: no pointer, or a pointer with FILE children) gets its Embedded before the children are read.
-    private static MultimediaLink? MapLink(GedcomStructure child, GedcomElement owner, MapScope scope)
+    // The embedded form (5.5.1 only: no pointer, or a pointer with FILE children) gets its Embedded before the children
+    // are read. An OBJE with text is neither form; its rule's shape keeps it whole.
+    private static MultimediaLink MapLink(GedcomStructure child, MapScope scope)
     {
         var link = new MultimediaLink();
         if (child.ValueIsPointer)
@@ -371,12 +372,6 @@ internal static class NoteCitationMediaMaps
             {
                 link.Embedded = new EmbeddedMultimedia();
             }
-        }
-        else if (!string.IsNullOrEmpty(child.Value))
-        {
-            scope.Context.KeepExtension(child, owner, scope.Index);
-            scope.Context.Report(GedcomDiagnosticCode.InvalidPayload, child);
-            return null;
         }
         else
         {
@@ -586,13 +581,7 @@ internal static class NoteCitationMediaMaps
     private static class MediaRules<T>
         where T : GedcomElement, IMediaOwner
     {
-        internal static readonly ChildMapper<T> MapLink = static (owner, child, scope) =>
-        {
-            if (NoteCitationMediaMaps.MapLink(child, owner, scope) is { } link)
-            {
-                owner.Media.Add(link);
-            }
-        };
+        internal static readonly ChildMapper<T> MapLink = static (owner, child, scope) => owner.Media.Add(NoteCitationMediaMaps.MapLink(child, scope));
 
         // 7.0: pointers only. A link with no xref (a 5.5.1 embedded one) has no 7.0 form, so it is reported (Ruling 5).
         internal static readonly ChildWriter<T> WritePointers = static (owner, scope) =>

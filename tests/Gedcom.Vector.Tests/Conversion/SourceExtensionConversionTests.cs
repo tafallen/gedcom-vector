@@ -51,6 +51,24 @@ public class SourceExtensionConversionTests
         Assert.Empty(report.Diagnostics);
     }
 
+    // In 5.5.1 each is a pointer or has no value, in 7.0 a pointer.
+    [Theory]
+    [MemberData(nameof(Conversions))]
+    public void ARepositoryOrAnObjectWithTextIsKept(GedcomSpecVersion from, DowngradeStrategy strategy)
+    {
+        const string records = "0 @S1@ SOUR\n1 REPO City archive\n2 CALN 5\n3 MEDI Book\n1 OBJE Portrait\n2 FILE my cat.jpg\n3 FORM jpg\n0 @I1@ INDI\n1 OBJE Portrait\n0 TRLR\n";
+
+        var (output, report) = Convert(Head(from) + records, Other(from), strategy);
+
+        var kept = records.Replace("1 REPO", "1 _REPO", StringComparison.Ordinal).Replace("1 OBJE", "1 _OBJE", StringComparison.Ordinal);
+        Assert.EndsWith(kept, output, StringComparison.Ordinal);
+        Assert.Equal(
+            ["@S1@ SOUR.REPO KeptAsExtension KeptAsExtension", "@S1@ SOUR.OBJE KeptAsExtension KeptAsExtension", "@I1@ INDI.OBJE KeptAsExtension KeptAsExtension"],
+            Lines(report));
+        Assert.All(report.Entries, e => Assert.Contains("its value is not allowed there", e.Message, StringComparison.Ordinal));
+        Assert.Empty(report.Diagnostics);
+    }
+
     [Fact]
     public void ATranslationOfAFileIsConvertedLikeTheFile()
     {

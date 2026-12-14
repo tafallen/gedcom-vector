@@ -245,7 +245,7 @@ internal static class NoteSourceMediaRows
         var versions = TargetVersions(scope);
         var parentTypeId = TargetRecordTypeId(scope.ParentTypeId, versions) ?? scope.ParentTypeId;
         return MappingRegistry.Covers(parentTypeId, tag, versions, out var rule)
-            && rule.Pointer is PointerShape.Required or PointerShape.Optional;
+            && rule.Pointer is PointerShape.Required or PointerShape.Optional or PointerShape.PointerOrEmpty;
     }
 
     private static GedcomVersions TargetVersions(ConversionScope scope) =>

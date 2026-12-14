@@ -210,6 +210,8 @@ internal static class GedcomDocumentComparer
         var actualChildren = new List<(int Order, string Label)>();
         GatherChildren(expected, "", expectedChildren);
         GatherChildren(actual, "", actualChildren);
+        NumberRepeats(expectedChildren);
+        NumberRepeats(actualChildren);
         var actualOrders = new Dictionary<string, int>(StringComparer.Ordinal);
         foreach (var (order, label) in actualChildren)
         {
@@ -224,6 +226,21 @@ internal static class GedcomDocumentComparer
             {
                 differences.Add(Join(path, "(child order)") + " " + actualSequence[i] + " is where " + expectedSequence[i] + " was");
                 return;
+            }
+        }
+    }
+
+    // Two records of one tag can have one xref; the second is another child.
+    private static void NumberRepeats(List<(int Order, string Label)> children)
+    {
+        var seen = new Dictionary<string, int>(StringComparer.Ordinal);
+        for (var i = 0; i < children.Count; i++)
+        {
+            var (order, label) = children[i];
+            var count = seen[label] = seen.GetValueOrDefault(label) + 1;
+            if (count > 1)
+            {
+                children[i] = (order, label + "#" + count.ToString(CultureInfo.InvariantCulture));
             }
         }
     }

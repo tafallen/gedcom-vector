@@ -119,6 +119,14 @@ public class RoundTripTests
     }
 
     [Fact]
+    public void ComparerTellsRecordsWithOneXrefApart()
+    {
+        const string text = "0 HEAD\n1 GEDC\n2 VERS 7.0\n0 @S1@ SOUR\n0 @R1@ REPO\n0 @S1@ SOUR\n0 TRLR\n";
+
+        Assert.Empty(GedcomDocumentComparer.Compare(WriterTestHelper.Read(text), WriterTestHelper.Read(text)));
+    }
+
+    [Fact]
     public void ComparerIgnoresSourceLineAndRenumberedSourceOrder()
     {
         // The same children in the same order; a folded NOTE moves the extension's line, and the source orders are

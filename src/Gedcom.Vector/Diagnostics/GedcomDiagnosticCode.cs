@@ -191,7 +191,9 @@ public enum GedcomDiagnosticCode
     /// 7.0 does not allow are kept so, beside the others.
     /// In both directions it holds likewise for a structure that the source version does not define where it stands, or
     /// whose payload is of the wrong kind there (text for a pointer, say), when the target version does not define it
-    /// either: a <c>BIRT.RIN</c>, an <c>ALIA</c> with a name, or a tag that no version has.
+    /// either: a <c>BIRT.RIN</c>, an <c>ALIA</c> with a name, or a tag that no version has. It does not hold for a record
+    /// with a value where neither version gives it one (<c>0 @S1@ SOUR text</c>): the value becomes a <c>NOTE</c> of the
+    /// record (<see cref="ValueRewritten"/>), except on a <c>SUBN</c>, which 7.0 does not have.
     /// </remarks>
     KeptAsExtension = 5002,
 

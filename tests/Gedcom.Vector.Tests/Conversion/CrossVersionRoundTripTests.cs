@@ -517,6 +517,23 @@ public class CrossVersionRoundTripTests
         Assert.Single(UnexplainedDifferences(original, conversions));
     }
 
+    [Theory]
+    [InlineData("0 HEAD\n1 GEDC\n2 VERS 7.0\n1 SUBM @U1@\n0 @U1@ SUBM\n1 NAME N\n")]
+    [InlineData(Head551)]
+    public void ARecordWithAValueComesBackAsTheRecordWithANote(string head)
+    {
+        var original = ConversionTestHelper.Read(head + "0 @S1@ SOUR text\n1 TITL T\n0 INDI @I9@\n0 TRLR\n");
+        Assert.Equal(2, original.ExtensionRecords.Count);
+        var conversions = ConvertThereAndBack(original);
+        Assert.Equal(2, conversions.There.Report.Entries.Count);
+        Assert.Empty(UnexplainedDifferences(original, conversions));
+
+        // The entries explain the notes, and nothing else of the records.
+        conversions.Back.Document.Individuals[0].Notes[0].Text = "@I8@";
+        conversions.Back.Document.Sources[0].Title = "U";
+        Assert.Equal(["Individuals[0].Notes[0].Text", "SOUR @S1@ .Title"], UnexplainedDifferences(original, conversions).Order(StringComparer.Ordinal));
+    }
+
     [Fact]
     public void AnExtensionRecordThatTheOtherVersionDropsNeedsAnEntry()
     {
@@ -578,7 +595,7 @@ public class CrossVersionRoundTripTests
         ArgumentNullException.ThrowIfNull(original);
         ArgumentNullException.ThrowIfNull(conversions);
         var (there, back) = conversions;
-        original = WithTextValues(original);
+        original = WithTextValues(original, there.Report.Entries);
         var upgrade = original.SourceVersion == GedcomSpecVersion.Gedcom551 ? there.Report : back.Report;
         var inlined = InlineCreatedRecords(back.Document, upgrade);
         SplitJoinedTexts(original, back.Document, inlined.Values);
@@ -594,7 +611,7 @@ public class CrossVersionRoundTripTests
         foreach (var entry in there.Report.Entries.Concat(back.Report.Entries))
         {
             schemaReported |= entry.RecordXref is null && entry.TagPath == SchemaPath;
-            if (entry.Code == GedcomDiagnosticCode.XrefRenamed)
+            if (entry.Code == GedcomDiagnosticCode.XrefRenamed || IsRecordValue(entry))
             {
                 continue;
             }
@@ -901,13 +918,24 @@ public class CrossVersionRoundTripTests
     /// holds text shaped like a pointer that 7.0 does not allow, the document read with exactly those values escaped. They
     /// are the values under a tag whose rule takes no pointer, in the document's version or, for a tag only 7.0 has and a
     /// value that is no record's xref, in 7.0. A <c>CONT</c> line after such a value then continues it.
+    /// A record that was an extension record only because it has a value, and that has an entry in <paramref name="there"/>
+    /// saying the value was rewritten, must come back as that record with the value as its last <c>NOTE</c>.
     /// </summary>
-    private static GedcomDocument WithTextValues(GedcomDocument original)
+    private static GedcomDocument WithTextValues(GedcomDocument original, IEnumerable<ConversionEntry> there)
     {
         var records = OwnVersionRecords(original);
         var recordXrefs = records.Select(r => r.Xref).OfType<string>().ToHashSet(StringComparer.Ordinal);
         var versions = original.SourceVersion == GedcomSpecVersion.Gedcom70 ? GedcomVersions.V70 : GedcomVersions.V551;
         var changed = false;
+        foreach (var entry in there.Where(IsRecordValue))
+        {
+            var record = records.First(r => r.Tag == entry.TagPath && DiagnosticArguments.SafeXref(r.Xref) == entry.RecordXref && !string.IsNullOrEmpty(r.Value));
+            XrefRows.JoinContinuations(record);
+            record.Children.Add(new GedcomStructure { Tag = "NOTE", Value = record.Value });
+            (record.Value, record.ValueIsPointer) = (null, false);
+            changed = true;
+        }
+
         var work = new Stack<(GedcomStructure Node, string ParentTypeId)>(records.Select(r => (r, "")));
         while (work.Count > 0)
         {
@@ -942,6 +970,10 @@ public class CrossVersionRoundTripTests
         expected.Header = original.Header;
         return expected;
     }
+
+    // Whether the entry says that the value of a level-0 record became a NOTE, which WithTextValues expects.
+    private static bool IsRecordValue(ConversionEntry entry) =>
+        entry.Code == GedcomDiagnosticCode.ValueRewritten && !entry.TagPath.Contains('.', StringComparison.Ordinal);
 
     // The comparer paths that a rename explains: the xref of a renamed record (or extension record) and each pointer to
     // it, where actual holds the new name in the same place.

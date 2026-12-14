@@ -7,7 +7,7 @@
   {
     "file": "gramps/imp_sample.ged",
     "check": "mapping",
-    "reason": "The file is invalid on purpose, to test an importer. Four level-0 records are no valid 5.5.1 records and are kept as extension records: one with the unknown tag XXX, a SUBM with a pointer as its value (line 1109), a SOUR with text as its value (line 1110) and a TRLR with text after it."
+    "reason": "The file is invalid on purpose, to test an importer. Four level-0 records are no valid 5.5.1 records and are kept as extension records: one with the unknown tag XXX, a SUBM with a pointer as its value (line 1109), a SOUR with text as its value (line 1110) and a TRLR with text after it. A conversion makes the SUBM and the SOUR records of those kinds, with the value as a NOTE."
   },
   {
     "file": "gedcom7code/5/xref-case.ged",

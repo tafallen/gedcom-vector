@@ -83,11 +83,11 @@ public class SourceExtensionConversionTests
     [MemberData(nameof(Conversions))]
     public void ALevelZeroRecordKeepsItsXref(GedcomSpecVersion from, DowngradeStrategy strategy)
     {
-        var (output, report) = Convert(Head(from) + "0 @X1@ XXX text\n1 NAME y\n0 @S1@ SOUR text\n0 @I1@ INDI\n1 _LINK @X1@\n0 TRLR\n", Other(from), strategy);
+        var (output, report) = Convert(Head(from) + "0 @X1@ XXX text\n1 NAME y\n0 @I1@ INDI\n1 _LINK @X1@\n0 TRLR\n", Other(from), strategy);
 
-        Assert.Contains("0 @X1@ _XXX text\n1 NAME y\n0 @S1@ _SOUR text\n", output, StringComparison.Ordinal);
+        Assert.Contains("0 @X1@ _XXX text\n1 NAME y\n", output, StringComparison.Ordinal);
         Assert.Contains("1 _LINK @X1@\n", output, StringComparison.Ordinal);
-        Assert.Equal(["@X1@ XXX KeptAsExtension KeptAsExtension", "@S1@ SOUR KeptAsExtension KeptAsExtension"], Lines(report));
+        Assert.Equal(["@X1@ XXX KeptAsExtension KeptAsExtension"], Lines(report));
     }
 
     [Theory]

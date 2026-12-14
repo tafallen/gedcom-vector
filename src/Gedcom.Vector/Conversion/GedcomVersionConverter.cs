@@ -17,6 +17,8 @@ namespace Gedcom.Vector.Conversion;
 /// a leading underscore, whatever the strategy, and it is reported with
 /// <see cref="GedcomDiagnosticCode.KeptAsExtension"/>; its value and substructures stay as written. A structure whose
 /// tag already starts with an underscore is not changed, and neither is one whose tag would not be a valid extension tag.
+/// A record with a value where the versions give it none, such as <c>0 @S1@ SOUR text</c>, is converted as that record,
+/// with the value as a <c>NOTE</c> (<see cref="GedcomDiagnosticCode.ValueRewritten"/>).
 /// Conversion to 7.0 also renames the xrefs that 7.0 does not allow, such as <c>@i-1@</c>, with every pointer to them
 /// (<see cref="GedcomDiagnosticCode.XrefRenamed"/>); all other xrefs stay the same. Text that only looks like such a
 /// pointer, under a tag that takes none, stays the same text.
@@ -175,6 +177,14 @@ public static class GedcomVersionConverter
         // walked into. The loss sweep, which knows its place in the result, converts it there or makes it an extension.
         // Text that is only shaped like a pointer, and that 7.0 would not read as one, is converted as any other text.
         var covered = MappingRegistry.Covers(parentTypeId, node.Tag, versions, out var rule);
+        if (covered && ancestors.Count == 0 && session.Source != session.Target && RecordTextRule.Applies(rule!, node, ToVersions(session.Target)))
+        {
+            var text = RecordTextRule.Take(node);
+            ConvertStructure(session, node, ancestors, parentTypeId, rule!, versions, path, recordXref);
+            RecordTextRule.AddNote(session, node, text, recordXref);
+            return;
+        }
+
         if (covered && session.Xrefs is { } xrefs && StructureMap.IsWrongShape(rule!.Pointer, node))
         {
             xrefs.TakeAsText(node);

@@ -98,6 +98,12 @@ internal sealed class XrefRows
         }
 
         node.ValueIsPointer = false;
+        JoinContinuations(node);
+    }
+
+    /// <summary>Joins the lines that continue the value of <paramref name="node"/>, which the reader keeps apart from a pointer, to it.</summary>
+    internal static void JoinContinuations(GedcomStructure node)
+    {
         if (node.ChildCount == 0 || !node.Children.Exists(IsContinuation))
         {
             return;

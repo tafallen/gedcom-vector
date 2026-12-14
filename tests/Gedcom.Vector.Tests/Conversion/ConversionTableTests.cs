@@ -456,6 +456,20 @@ public class ConversionTableTests
             Out551 + "1 SUBM @U1@\n1 CHAR UTF-8\n" + Submitter + "0 @O1@ OBJE\n1 FILE a.jpg\n2 FORM jpg\n3 TYPE photo\n0 @O2@ OBJE\n1 FILE b.jpg\n2 FORM jpg\n0 TRLR\n",
             [GedcomDiagnosticCode.ValueRewritten, GedcomDiagnosticCode.ValueRewritten, GedcomDiagnosticCode.ValueNotConvertible, GedcomDiagnosticCode.ValueRewritten]),
 
+        // A 5.5.1 file reference is a path or an address; a 7.0 one is a URL (FilePathConversionTests has the forms).
+        new(
+            "file-70",
+            Head551 + "1 SUBM @U1@\n" + Submitter + "0 @O1@ OBJE\n1 FILE photos\\my cat\n2 FORM image/png\n1 FILE b\n2 FORM image/png\n0 TRLR\n",
+            GedcomSpecVersion.Gedcom70,
+            Head70 + "1 SUBM @U1@\n" + Submitter + "0 @O1@ OBJE\n1 FILE photos/my%20cat\n2 FORM image/png\n1 FILE b\n2 FORM image/png\n0 TRLR\n",
+            [GedcomDiagnosticCode.ValueRewritten]),
+        new(
+            "file-551",
+            Head70 + "1 SUBM @U1@\n" + Submitter + "0 @O1@ OBJE\n1 FILE photos/my%20cat\n2 FORM image/x\n1 FILE b\n2 FORM image/x\n0 TRLR\n",
+            GedcomSpecVersion.Gedcom551,
+            Out551 + "1 SUBM @U1@\n1 CHAR UTF-8\n" + Submitter + "0 @O1@ OBJE\n1 FILE photos/my cat\n2 FORM image/x\n1 FILE b\n2 FORM image/x\n0 TRLR\n",
+            [GedcomDiagnosticCode.ValueRewritten]),
+
         // The 5.5.1 FORM words and the 7.0 media types: a value already in the target's spelling is not reported.
         new(
             "form-70",

@@ -158,6 +158,27 @@ internal static class NoteSourceMediaRows
     }
 
     /// <summary>
+    /// A 5.5.1 file reference to the 7.0 URL of <see cref="FilePathConversion.To70"/>, reported with
+    /// <see cref="GedcomDiagnosticCode.ValueRewritten"/> when that differs.
+    /// </summary>
+    public static void FileTo70(ConversionScope scope, GedcomStructure node) => RewriteFile(scope, node, FilePathConversion.To70(node.Value ?? ""));
+
+    /// <summary>
+    /// The 7.0 URL of a local file to the 5.5.1 path of <see cref="FilePathConversion.To551"/>, reported with
+    /// <see cref="GedcomDiagnosticCode.ValueRewritten"/> when that differs.
+    /// </summary>
+    public static void FileTo551(ConversionScope scope, GedcomStructure node) => RewriteFile(scope, node, FilePathConversion.To551(node.Value ?? ""));
+
+    private static void RewriteFile(ConversionScope scope, GedcomStructure node, string value)
+    {
+        if (!string.Equals(node.Value ?? "", value, StringComparison.Ordinal))
+        {
+            node.Value = value;
+            scope.Report(GedcomDiagnosticCode.ValueRewritten, ConversionAction.Transformed);
+        }
+    }
+
+    /// <summary>
     /// A 7.0 <c>@VOID@</c> pointer to 5.5.1 (Ruling 16): dropped with its substructures and reported with
     /// <see cref="GedcomDiagnosticCode.VoidPointerDropped"/>, whatever the <see cref="DowngradeStrategy"/>. Runs before
     /// the children, so nothing under the pointer is converted or reported.

@@ -243,28 +243,32 @@ public class DateConversionTests
         Assert.Equal(["INDI.CHAN.DATE", "INDI.CHAN.DATE.PHRASE"], report.Entries.Select(e => e.TagPath).ToArray());
     }
 
-    // A 5.5.1 exact date that is only text has no 7.0 form (DateExact has no PHRASE): it passes through as written, the
-    // mapper reports it, and the report says it could not be converted (nothing was dropped).
+    // A 5.5.1 exact date that is only text has no 7.0 form (DateExact has no PHRASE): it is kept as _DATE, whatever the
+    // strategy, as any other value neither version allows. The CHAN, which needs a DATE in 5.5.1 too, gets no other one.
     [Theory]
-    [InlineData("(sometime)")]
-    [InlineData("next Tuesday")]
-    [InlineData("@#DUNKNOWN@ 5 MAR 1900")]
-    public void ATextOnlyExactDatePassesThroughFor70(string date)
+    [InlineData("(sometime)", DowngradeStrategy.ReportAndDrop)]
+    [InlineData("next Tuesday", DowngradeStrategy.ReportAndDrop)]
+    [InlineData("next Tuesday", DowngradeStrategy.ReportAndKeepAsExtension)]
+    [InlineData("@#DUNKNOWN@ 5 MAR 1900", DowngradeStrategy.ReportAndDrop)]
+    public void ATextOnlyExactDateIsKeptAsAnExtensionFor70(string date, DowngradeStrategy strategy)
     {
         var input = Head551.Replace("1 SUBM @U1@\n", "1 SUBM @U1@\n1 DATE " + date + "\n", StringComparison.Ordinal)
-            + Submitter + "0 @I1@ INDI\n1 CHAN\n2 DATE " + date + "\n" + Trailer;
+            + Submitter + "0 @I1@ INDI\n1 CHAN\n2 DATE " + date + "\n3 TIME 10:00\n" + Trailer;
 
-        var (output, result, _) = ConvertAndWrite(input, GedcomSpecVersion.Gedcom70);
+        var (output, result, _) = ConvertAndWrite(input, GedcomSpecVersion.Gedcom70, strategy);
 
         // 7.0 writes a payload's leading @ doubled.
         var written = date.StartsWith('@') ? "@" + date : date;
-        Assert.Contains("\n1 DATE " + written + "\n", output, StringComparison.Ordinal);
-        Assert.Contains("\n1 CHAN\n2 DATE " + written + "\n", output, StringComparison.Ordinal);
+        Assert.Contains("\n1 _DATE " + written + "\n", output, StringComparison.Ordinal);
+        Assert.Contains("\n1 CHAN\n2 _DATE " + written + "\n3 TIME 10:00\n0 TRLR", output, StringComparison.Ordinal);
         Assert.Equal(["HEAD.DATE", "INDI.CHAN.DATE"], result.Report.Entries.Select(e => e.TagPath).ToArray());
-        Assert.All(result.Report.Entries, e => Assert.Equal(GedcomDiagnosticCode.ValueNotConvertible, e.Code));
-        Assert.All(result.Report.Entries, e => Assert.Equal(ConversionAction.Transformed, e.Action));
-        Assert.Contains(result.Report.Diagnostics, d => d.TagPath == "HEAD.DATE");
-        Assert.Contains(result.Report.Diagnostics, d => d.TagPath == "INDI.CHAN.DATE");
+        Assert.All(result.Report.Entries, e => Assert.Equal(GedcomDiagnosticCode.KeptAsExtension, e.Code));
+        Assert.All(result.Report.Entries, e => Assert.Equal(ConversionAction.KeptAsExtension, e.Action));
+        Assert.Empty(result.Report.Diagnostics);
+
+        var (back, backReport) = Convert(output, GedcomSpecVersion.Gedcom551);
+        Assert.Contains("\n1 CHAN\n2 _DATE ", back, StringComparison.Ordinal);
+        Assert.Empty(backReport.Entries);
     }
 
     // Ruling 3: under ReportAndKeepAsExtension a value-level loss keeps the lost structure as _ plus its tag.

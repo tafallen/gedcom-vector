@@ -45,8 +45,8 @@ internal static class DateRows
     /// <summary>
     /// A 5.5.1 date to 7.0. Text moved to a <c>PHRASE</c> is merged into any <c>PHRASE</c> the date already has
     /// (<c>existing; new</c>); other substructures stay in place. Where the 7.0 type has no <c>PHRASE</c> (an exact date),
-    /// a rewritten date keeps its payload and the text is reported dropped, and a date with nothing but text is left as
-    /// written (no form; the mapper reports it).
+    /// a rewritten date keeps its payload and the text is reported dropped, and a date with nothing but text is kept as
+    /// <c>_DATE</c>, since 5.5.1 does not allow it either.
     /// </summary>
     public static void DateTo70(ConversionScope scope, GedcomStructure node)
     {
@@ -59,10 +59,9 @@ internal static class DateRows
         var (value, phrase, _) = DateConversion.ToVersion(date, GedcomSpecVersion.Gedcom70);
         if (phrase is not null && !HasPhrase(scope.TypeId, GedcomVersions.V70))
         {
-            // Nothing but text: no 7.0 form. The value stays as written (the mapper reports it) and the entry says so.
             if (value.Length == 0)
             {
-                scope.Report(GedcomDiagnosticCode.ValueNotConvertible, ConversionAction.Transformed);
+                scope.KeepAsExtension();
                 return;
             }
 

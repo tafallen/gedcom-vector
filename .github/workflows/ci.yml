@@ -39,6 +39,7 @@ jobs:
   aot:
     name: aot (${{ matrix.rid }})
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
@@ -70,10 +71,17 @@ jobs:
 
   # Downloads the public corpus files that are not committed and runs the whole suite with them. A missing or changed
   # file fails this job and names its manifest entry; the jobs above need no network beyond NuGet.
+  # The job reads outside files and builds and runs an outside program, so it gets a token that can only read, and the
+  # checkout leaves none in the repository's git configuration. Its cache and its artifacts do not use that token.
   corpus:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - name: Setup .NET
         uses: actions/setup-dotnet@v4

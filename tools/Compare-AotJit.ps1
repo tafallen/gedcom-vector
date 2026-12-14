@@ -214,8 +214,11 @@ if ($usePublic) {
     $publicDir = Join-Path $repoRoot 'tests/corpus/public'
     $roundTripFailures = @(Get-Content -Raw -LiteralPath (Join-Path $publicDir 'expected-failures.json') | ConvertFrom-Json |
         Where-Object check -CEQ 'roundTrip' | ForEach-Object file)
-    foreach ($entry in Get-Content -Raw -LiteralPath (Join-Path $publicDir 'manifest.json') | ConvertFrom-Json) {
-        if ($entry.stored -cne 'committed' -or -not (Test-Included (Split-Path -Leaf $entry.path))) { continue }
+    $committed = @(Get-Content -Raw -LiteralPath (Join-Path $publicDir 'manifest.json') | ConvertFrom-Json |
+        Where-Object stored -CEQ 'committed')
+    if ($committed.Count -eq 0) { Fail 'The manifest of the public corpus lists no committed file.' }
+    foreach ($entry in $committed) {
+        if (-not (Test-Included (Split-Path -Leaf $entry.path))) { continue }
         $path = Join-Path $publicDir $entry.path
         if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { Fail "Public corpus file not found: $($entry.path)" }
         $path = (Get-Item -LiteralPath $path).FullName

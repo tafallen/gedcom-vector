@@ -64,6 +64,25 @@ public class InvalidValueConversionTests
             report.Entries.Select(e => e.Code));
     }
 
+    // The events a source records: a list as RESN is, with a period and a place, which stay with the known ones.
+    [Theory]
+    [InlineData("2 EVEN birt,Deat\n", "2 EVEN BIRT, DEAT\n", GedcomDiagnosticCode.ValueRewritten)]
+    [InlineData("2 EVEN BIRT, _MINE\n", "2 EVEN BIRT, _MINE\n")]
+    [InlineData("2 EVEN BIRT, baptisms, DEAT\n3 DATE FROM 1900 TO 1950\n3 PLAC Town\n", "2 EVEN BIRT, DEAT\n3 DATE FROM 1900 TO 1950\n3 PLAC Town\n2 _EVEN baptisms\n", GedcomDiagnosticCode.ValueRewritten, GedcomDiagnosticCode.KeptAsExtension)]
+    [InlineData("2 EVEN Parish events\n3 PLAC Town\n", "2 _EVEN Parish events\n3 PLAC Town\n", GedcomDiagnosticCode.KeptAsExtension)]
+    [InlineData("2 EVEN\n3 PLAC Town\n", "2 _EVEN\n3 PLAC Town\n", GedcomDiagnosticCode.KeptAsExtension)]
+    public void TheUnknownEventsOfASourceAreKeptBesideTheKnownOnes(string input, string expected, params GedcomDiagnosticCode[] codes)
+    {
+        foreach (var strategy in new[] { DowngradeStrategy.ReportAndDrop, DowngradeStrategy.ReportAndKeepAsExtension })
+        {
+            var (output, report) = Convert(Head551 + "0 @S1@ SOUR\n1 DATA\n" + input + "0 TRLR\n", GedcomSpecVersion.Gedcom70, strategy);
+
+            Assert.Equal(Head70 + "0 @S1@ SOUR\n1 DATA\n" + expected + "0 TRLR\n", output);
+            Assert.Equal(codes, report.Entries.Select(e => e.Code));
+            Assert.All(report.Entries, e => Assert.Equal("SOUR.DATA.EVEN", e.TagPath));
+        }
+    }
+
     // A record lifted out of a restricted structure takes the words 7.0 has, or the _RESN when there are none, whether the
     // RESN stands before or after it.
     [Theory]

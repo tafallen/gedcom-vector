@@ -187,7 +187,8 @@ public enum GedcomDiagnosticCode
     /// <c>_RESN</c>, with this code at the <c>RESN</c>. A <c>RESN</c> where 5.5.1 has none is kept whole.
     /// In a conversion to 7.0 it holds likewise for a structure whose payload neither version allows and that has no
     /// <c>PHRASE</c> to take it: <c>SEX</c>, <c>QUAY</c>, <c>RESN</c>, <c>STAT</c>, the <c>ADOP</c> of an adoption,
-    /// <c>NCHI</c>, <c>NMR</c> and <c>TIME</c>.
+    /// the <c>EVEN</c> of a source's <c>DATA</c>, <c>NCHI</c>, <c>NMR</c> and <c>TIME</c>. Of a list, only the items that
+    /// 7.0 does not allow are kept so, beside the others.
     /// In both directions it holds likewise for a structure that the source version does not define where it stands, or
     /// whose payload is of the wrong kind there (text for a pointer, say), when the target version does not define it
     /// either: a <c>BIRT.RIN</c>, an <c>ALIA</c> with a name, or a tag that no version has.

@@ -11,8 +11,8 @@ namespace Gedcom.Vector.Conversion;
 /// target's spelling is not reported. Converting to 7.0, text that is no known word becomes the <c>PHRASE</c> of
 /// <c>OTHER</c> where 7.0 has them (of <c>EVEN</c>, any event, for the cited event), and elsewhere the structure is kept
 /// as an extension (<see cref="ConversionScope.KeepAsExtension"/>). An extension value (<c>_</c> and capital letters,
-/// digits or <c>_</c>), which 7.0 allows in every enumeration, stays. Any other value that is no known word, such as an
-/// item of <c>DATA.EVEN</c> or a word converted to 5.5.1, is left as written (the mapper raises its own diagnostic).
+/// digits or <c>_</c>), which 7.0 allows in every enumeration, stays. A value converted to 5.5.1 that is no known word is left as
+/// written (the mapper raises its own diagnostic).
 /// </summary>
 internal static class EnumRows
 {
@@ -176,62 +176,74 @@ internal static class EnumRows
     /// 7.0 are kept as a <c>_RESN</c> sibling (see <see cref="RestrictionParts70"/>), and a <c>RESN</c> of nothing else,
     /// or of nothing at all, becomes the <c>_RESN</c>.
     /// </summary>
-    public static void RestrictionTo70(ConversionScope scope, GedcomStructure node)
-    {
-        var (known, unknown) = RestrictionParts70(node.Value ?? "");
-        if (known is null)
-        {
-            scope.KeepAsExtension();
-            return;
-        }
+    public static void RestrictionTo70(ConversionScope scope, GedcomStructure node) => ListTo70(scope, node, RestrictionParts70(node.Value ?? ""));
 
-        Rewrite(scope, node, known);
-        if (unknown is not null)
-        {
-            scope.InsertAfter(new GedcomStructure { Tag = KeptRestriction, Value = unknown });
-            scope.Report(GedcomDiagnosticCode.KeptAsExtension, ConversionAction.KeptAsExtension);
-        }
-    }
+    /// <summary>
+    /// 5.5.1 <c>SOUR.DATA.EVEN</c>, the list of the events a source records, to 7.0: as <see cref="RestrictionTo70"/>. The
+    /// period and place of the list stay with the known items; the <c>_EVEN</c> sibling has the others only.
+    /// </summary>
+    public static void RecordedEventsTo70(ConversionScope scope, GedcomStructure node) => ListTo70(scope, node, ListParts70(node.Value ?? "", Word<EventAttributeType>));
 
     /// <summary>
     /// Splits a <c>RESN</c> payload into the items 7.0 allows, in 7.0 spelling, and the others as written; either part is
     /// null when it has none. Empty items are left out, unless the payload has no other: then it is the second part whole.
     /// </summary>
-    public static (string? Known, string? Unknown) RestrictionParts70(string value)
+    public static (string? Known, string? Unknown) RestrictionParts70(string value) =>
+        ListParts70(value, static item => EnumSpellingTable.Find(EnumSpellingTable.Restrictions, item)?.ToUpperInvariant());
+
+    private static void ListTo70(ConversionScope scope, GedcomStructure node, (string? Known, string? Unknown) parts)
     {
-        var items = value.Split(',', StringSplitOptions.TrimEntries);
-        if (items.All(IsRestriction70))
+        if (parts.Known is null)
         {
-            return (RestrictionSpelling70(value), null);
+            scope.KeepAsExtension();
+            return;
         }
 
-        var known = items.Where(IsRestriction70).ToList();
-        var unknown = items.Where(static i => i.Length > 0 && !IsRestriction70(i)).ToList();
+        Rewrite(scope, node, parts.Known);
+        if (parts.Unknown is not null)
+        {
+            scope.InsertAfter(new GedcomStructure { Tag = "_" + node.Tag, Value = parts.Unknown });
+            scope.Report(GedcomDiagnosticCode.KeptAsExtension, ConversionAction.KeptAsExtension);
+        }
+    }
+
+    // As RestrictionParts70, for the words that find gives the 7.0 spelling of (null for any other text). A list with
+    // nothing to take out keeps its commas and spacing.
+    private static (string? Known, string? Unknown) ListParts70(string value, Func<string, string?> find)
+    {
+        var items = value.Split(',');
+        var known = new List<string>(items.Length);
+        var unknown = new List<string>();
+        for (var i = 0; i < items.Length; i++)
+        {
+            var item = items[i].Trim();
+            if (item.Length == 0)
+            {
+                continue;
+            }
+
+            if ((IsEmptyOrExtension(item) ? item : find(item)) is { } word)
+            {
+                known.Add(word);
+                items[i] = items[i].Replace(item, word, StringComparison.Ordinal);
+            }
+            else
+            {
+                unknown.Add(item);
+            }
+        }
+
+        if (known.Count == items.Length)
+        {
+            return (string.Join(',', items), null);
+        }
+
         if (known.Count == 0 && unknown.Count == 0)
         {
             return (null, value);
         }
 
-        return (known.Count == 0 ? null : RestrictionSpelling70(string.Join(", ", known)), unknown.Count == 0 ? null : string.Join(", ", unknown));
-    }
-
-    private static bool IsRestriction70(string item) =>
-        item.Length > 0 && (IsEmptyOrExtension(item) || EnumSpellingTable.Find(EnumSpellingTable.Restrictions, item) is not null);
-
-    // A RESN payload in 7.0 spelling: each known word in upper case, commas and spacing kept.
-    private static string RestrictionSpelling70(string value)
-    {
-        var items = value.Split(',');
-        for (var i = 0; i < items.Length; i++)
-        {
-            var trimmed = items[i].Trim();
-            if (EnumSpellingTable.Find(EnumSpellingTable.Restrictions, trimmed) is { } word)
-            {
-                items[i] = items[i].Replace(trimmed, word.ToUpperInvariant(), StringComparison.Ordinal);
-            }
-        }
-
-        return string.Join(',', items);
+        return (known.Count == 0 ? null : string.Join(", ", known), unknown.Count == 0 ? null : string.Join(", ", unknown));
     }
 
     /// <summary>

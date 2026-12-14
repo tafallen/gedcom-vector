@@ -134,7 +134,7 @@ public class XrefConversionTests
     [InlineData("1 NAME @john.smith@\n2 TYPE birth\n", "1 NAME @@john.smith@\n2 TYPE BIRTH\n")]
     [InlineData("1 BIRT\n2 PLAC @leeds@\n", "1 BIRT\n2 PLAC @@leeds@\n")]
     [InlineData("1 RESI\n2 EMAIL @jsmith@\n", "1 RESI\n2 EMAIL @@jsmith@\n")]
-    [InlineData("1 BIRT @no.value@\n", "1 BIRT @@no.value@\n")]
+    [InlineData("1 BIRT @no.value@\n", "1 BIRT\n2 NOTE @@no.value@\n")]
     [InlineData("1 UID @a-b@\n", "1 UID @@a-b@\n")]
     [InlineData("1 OCCU @see.below@\n2 CONT @more.text@\n2 CONC !\n2 TYPE x\n2 CONT\n", "1 OCCU @@see.below@\n2 CONT @@more.text@!\n2 CONT\n2 TYPE x\n")]
     [InlineData("1 NAME @i-1@\n", "1 NAME @@i-1@\n")]

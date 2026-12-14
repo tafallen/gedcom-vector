@@ -153,7 +153,7 @@ internal static class LossSweep
             session.Xrefs?.TakeAsTargetText(node);
         }
 
-        if (covered && !StructureMap.IsWrongShape(rule!.Pointer, node))
+        if (covered && (!StructureMap.IsWrongShape(rule!.Pointer, node) || EventTextRows.IsOrdinanceWithText(rule, node, session.Target)))
         {
             session.UnmarkSourceExtension(node);
             GedcomVersionConverter.ConvertStructure(session, node, ancestors, parentTypeId, rule, GedcomVersionConverter.ToVersions(session.Source), path, recordXref);

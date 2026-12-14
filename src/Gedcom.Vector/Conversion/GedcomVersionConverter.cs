@@ -180,7 +180,7 @@ public static class GedcomVersionConverter
             xrefs.TakeAsText(node);
         }
 
-        if (!covered || StructureMap.IsWrongShape(rule!.Pointer, node))
+        if (!covered || (StructureMap.IsWrongShape(rule!.Pointer, node) && !EventTextRows.IsOrdinanceWithText(rule, node, session.Target)))
         {
             session.MarkSourceExtension(node);
             return;

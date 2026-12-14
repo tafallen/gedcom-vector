@@ -254,7 +254,7 @@ public class CrossVersionRoundTripTests
     public void TextShapedLikeAPointerMustComeBackAsTheSameText()
     {
         var original = ConversionTestHelper.Read(Head551
-            + "0 @I1@ INDI\n1 NAME @john.smith@\n2 GIVN John\n1 OCCU @see.below@\n2 CONT more\n1 BIRT @n.o@\n"
+            + "0 @I1@ INDI\n1 NAME @john.smith@\n2 GIVN John\n1 OCCU @see.below@\n2 CONT more\n1 DSCR @n.o@\n"
             + "0 @I2@ INDI\n1 UID @a-b@\n1 NOTE @Born-in-Leeds@\n0 TRLR\n");
         var conversions = ConvertThereAndBack(original);
         Assert.Single(conversions.There.Report.Entries, e => e.Code == GedcomDiagnosticCode.XrefRenamed);

@@ -589,6 +589,12 @@ public class ConversionTableTests
             Head70 + "1 SUBM @U1@\n" + Submitter + "0 @I1@ INDI\n1 RESN CONFIDENTIAL\n0 @I2@ INDI\n1 RESN LOCKED\n0 TRLR\n",
             [GedcomDiagnosticCode.ValueRewritten]),
         new(
+            "event-text-70",
+            Head551 + "1 SUBM @U1@\n" + Submitter + "0 @I1@ INDI\n1 BIRT at home\n1 CONL text\n1 DEAT Y\n0 TRLR\n",
+            GedcomSpecVersion.Gedcom70,
+            Head70 + "1 SUBM @U1@\n" + Submitter + "0 @I1@ INDI\n1 BIRT\n2 NOTE at home\n1 CONL\n2 NOTE text\n1 DEAT Y\n0 TRLR\n",
+            [GedcomDiagnosticCode.ValueRewritten, GedcomDiagnosticCode.ValueRewritten]),
+        new(
             "resn-551",
             Head70 + "1 SUBM @U1@\n" + Submitter + "0 @I1@ INDI\n1 RESN CONFIDENTIAL\n0 @I2@ INDI\n1 RESN CONFIDENTIAL, LOCKED\n0 TRLR\n",
             GedcomSpecVersion.Gedcom551,

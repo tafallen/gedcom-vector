@@ -327,6 +327,9 @@ internal sealed class ConversionScope
     /// <summary>The note of an entry for a structure kept as an extension because of its payload, not its tag.</summary>
     internal const string ValueNotAllowed = "its value is not allowed there";
 
+    /// <summary>The note of an entry for a structure kept as an extension because its parent has one, and the target version allows one.</summary>
+    internal const string OnlyOneAllowed = "only one is allowed there";
+
     private readonly ConversionSession _session;
 
     // The tag the structure had in the source, so a report names it whether the row renames before or after reporting.
@@ -463,11 +466,12 @@ internal sealed class ConversionScope
     /// <summary>
     /// Keeps the structure as an extension, <c>_</c> plus its tag, because the target version does not allow its payload
     /// and has no other form for it. Unlike <see cref="Lose"/> it does so whatever the <see cref="Strategy"/>: the payload
-    /// is not allowed in the source version either, so the change of version is no reason to drop it.
+    /// is not allowed in the source version either, so the change of version is no reason to drop it. A
+    /// <paramref name="note"/> other than <see cref="ValueNotAllowed"/> gives another such reason.
     /// </summary>
-    public void KeepAsExtension()
+    public void KeepAsExtension(string note = ValueNotAllowed)
     {
-        ReportNoted(GedcomDiagnosticCode.KeptAsExtension, ConversionAction.KeptAsExtension, ValueNotAllowed);
+        ReportNoted(GedcomDiagnosticCode.KeptAsExtension, ConversionAction.KeptAsExtension, note);
         Node.Tag = "_" + Node.Tag;
     }
 

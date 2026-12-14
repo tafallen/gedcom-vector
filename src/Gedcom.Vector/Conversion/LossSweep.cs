@@ -12,7 +12,8 @@ namespace Gedcom.Vector.Conversion;
 /// as <c>_</c> plus its tag with <see cref="GedcomDiagnosticCode.KeptAsExtension"/>. A structure the source version
 /// already held as an extension (<see cref="ConversionSession.IsSourceExtension"/>) is first converted by its rows where
 /// the target version defines it, and is kept as <c>_</c> plus its tag elsewhere, whatever the strategy: the change of
-/// version is no reason to drop it. The subtree of a structure kept or dropped is not walked, and neither is that of an
+/// version is no reason to drop it. It is kept so too when the target allows one and the source's own rules gave the
+/// parent one already. The subtree of a structure kept or dropped is not walked, and neither is that of an
 /// extension (a tag starting with <c>_</c>), of a tagless placeholder, or of a structure below
 /// <see cref="MapContext.MaxModelledLevel"/> that the mapping keeps as an extension (not the parts of a scalar at that
 /// level): each stays as written.
@@ -115,12 +116,22 @@ internal static class LossSweep
             return;
         }
 
+        // The tags of what the source version's rules know there, in the target's form.
+        var known = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var sibling in siblings)
+        {
+            if (!session.IsSourceExtension(sibling))
+            {
+                known.Add(sibling.Tag);
+            }
+        }
+
         var edits = session.PendingEdits;
         foreach (var node in siblings.ToArray())
         {
             if (session.IsSourceExtension(node) && !StaysAsWritten(session, node, versions, isRecord: path.Count == 0))
             {
-                ConvertSourceExtension(session, node, parentTypeId, versions, ancestors, path, path.Count == 0 ? DiagnosticArguments.SafeXref(node.Xref) : recordXref);
+                ConvertSourceExtension(session, node, known.Contains(node.Tag), parentTypeId, versions, ancestors, path, path.Count == 0 ? DiagnosticArguments.SafeXref(node.Xref) : recordXref);
             }
         }
 
@@ -140,6 +151,7 @@ internal static class LossSweep
     private static void ConvertSourceExtension(
         ConversionSession session,
         GedcomStructure node,
+        bool parentHasOne,
         string parentTypeId,
         GedcomVersions versions,
         List<GedcomStructure> ancestors,
@@ -147,13 +159,14 @@ internal static class LossSweep
         string? recordXref)
     {
         var covered = MappingRegistry.Covers(parentTypeId, node.Tag, versions, out var rule);
+        var isExtra = covered && parentHasOne && rule!.Single;
         if (covered && StructureMap.IsWrongShape(rule!.Pointer, node))
         {
             // The target may take text where the source has what is only shaped like a pointer.
             session.Xrefs?.TakeAsTargetText(node);
         }
 
-        if (covered && (!StructureMap.IsWrongShape(rule!.Pointer, node) || EventTextRows.IsOrdinanceWithText(rule, node, session.Target)))
+        if (covered && !isExtra && (!StructureMap.IsWrongShape(rule!.Pointer, node) || EventTextRows.IsOrdinanceWithText(rule, node, session.Target)))
         {
             session.UnmarkSourceExtension(node);
             GedcomVersionConverter.ConvertStructure(session, node, ancestors, parentTypeId, rule, GedcomVersionConverter.ToVersions(session.Source), path, recordXref);
@@ -168,7 +181,7 @@ internal static class LossSweep
             ConversionAction.KeptAsExtension,
             node.Tag,
             [],
-            covered ? ConversionScope.ValueNotAllowed : null);
+            isExtra ? ConversionScope.OnlyOneAllowed : covered ? ConversionScope.ValueNotAllowed : null);
         path.RemoveAt(path.Count - 1);
         node.Tag = "_" + node.Tag;
     }

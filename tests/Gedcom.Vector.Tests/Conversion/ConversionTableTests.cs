@@ -311,7 +311,7 @@ public class ConversionTableTests
             "rela-70",
             Head551 + "1 SUBM @U1@\n" + Submitter + "0 @I1@ INDI\n1 ASSO @I2@\n2 RELA Godfather\n3 _X 1\n0 @I2@ INDI\n0 TRLR\n",
             GedcomSpecVersion.Gedcom70,
-            Head70 + "1 SUBM @U1@\n" + Submitter + "0 @I1@ INDI\n1 ASSO @I2@\n2 ROLE OTHER\n3 PHRASE Godfather\n3 _X 1\n0 @I2@ INDI\n0 TRLR\n",
+            Head70 + "1 SUBM @U1@\n" + Submitter + "0 @I1@ INDI\n1 ASSO @I2@\n2 ROLE OTHER\n3 _X 1\n3 PHRASE Godfather\n0 @I2@ INDI\n0 TRLR\n",
             [GedcomDiagnosticCode.TagRenamed]),
         new(
             "fone-70",

@@ -21,10 +21,9 @@ internal static class AssociationVariantRows
         node.Tag = "ROLE";
         node.Value = Other;
 
-        // The PHRASE comes first; RELA's own substructures follow, for the loss sweep to judge.
         if (!string.IsNullOrEmpty(text))
         {
-            node.Children.Insert(0, new GedcomStructure { Tag = "PHRASE", Value = text });
+            DateRows.AddPhrase(node, text);
         }
 
         scope.Report(GedcomDiagnosticCode.TagRenamed, ConversionAction.Transformed);

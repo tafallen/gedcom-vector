@@ -69,6 +69,64 @@ public class SourceExtensionConversionTests
         Assert.Empty(report.Diagnostics);
     }
 
+    // The other version allows one, and the parent has it already, under the same tag or one that becomes it.
+    [Theory]
+    [InlineData(GedcomSpecVersion.Gedcom551, "1 ASSO @I1@\n2 RELA x\n2 ROLE GODP\n", "1 ASSO @I1@\n2 ROLE OTHER\n3 PHRASE x\n2 _ROLE GODP\n", "INDI.ASSO.ROLE")]
+    [InlineData(GedcomSpecVersion.Gedcom551, "1 ASSO @I1@\n2 ROLE godp\n2 RELA x\n", "1 ASSO @I1@\n2 ROLE OTHER\n3 PHRASE x\n2 _ROLE godp\n", "INDI.ASSO.ROLE")]
+    [InlineData(GedcomSpecVersion.Gedcom551, "1 NAME A\n2 ROMN B\n3 LANG ja\n", "1 NAME A\n2 TRAN B\n3 LANG und-Latn\n3 _LANG ja\n", "INDI.NAME.TRAN.LANG")]
+    [InlineData(GedcomSpecVersion.Gedcom70, "1 ASSO @I1@\n2 ROLE GODP\n2 RELA x\n", "1 ASSO @I1@\n2 RELA GODP\n2 _RELA x\n", "INDI.ASSO.RELA")]
+    [InlineData(GedcomSpecVersion.Gedcom70, "1 NAME A\n2 TRAN B\n3 LANG ja-Latn\n3 TYPE romaji\n", "1 NAME A\n2 ROMN B\n3 TYPE ja-Latn\n3 _TYPE romaji\n", "INDI.NAME.ROMN.TYPE")]
+    public void ASecondOneOfWhatTheParentHasIsKept(GedcomSpecVersion from, string lines, string expected, string tagPath)
+    {
+        foreach (var strategy in new[] { DowngradeStrategy.ReportAndDrop, DowngradeStrategy.ReportAndKeepAsExtension })
+        {
+            var (output, report) = Convert(Head(from) + "0 @I1@ INDI\n" + lines + "0 TRLR\n", Other(from), strategy);
+
+            Assert.EndsWith("0 @I1@ INDI\n" + expected + "0 TRLR\n", output, StringComparison.Ordinal);
+            var entry = Assert.Single(report.Entries, e => e.TagPath == tagPath);
+            Assert.Equal((GedcomDiagnosticCode.KeptAsExtension, ConversionAction.KeptAsExtension), (entry.Code, entry.Action));
+            Assert.Contains("one is allowed there", entry.Message, StringComparison.Ordinal);
+            Assert.DoesNotContain(report.Diagnostics, d => d.Code == GedcomDiagnosticCode.CardinalityExceeded);
+        }
+    }
+
+    [Theory]
+    [InlineData("3 MEDI photo\n3 TYPE audio\n", "3 MEDI PHOTO\n3 _TYPE audio\n")]
+    [InlineData("3 TYPE audio\n3 MEDI photo\n", "3 _TYPE audio\n3 MEDI PHOTO\n")]
+    public void AFormThatHasAMediumKeepsItsType(string lines, string expected)
+    {
+        var (output, report) = Convert(Head551 + "0 @O1@ OBJE\n1 FILE a.jpg\n2 FORM image/jpeg\n" + lines + "0 TRLR\n", GedcomSpecVersion.Gedcom70);
+
+        Assert.EndsWith("\n2 FORM image/jpeg\n" + expected + "0 TRLR\n", output, StringComparison.Ordinal);
+        Assert.Equal(
+            ["@O1@ OBJE.FILE.FORM.MEDI ValueRewritten Transformed", "@O1@ OBJE.FILE.FORM.TYPE KeptAsExtension KeptAsExtension"],
+            Lines(report).Order(StringComparer.Ordinal));
+    }
+
+    [Theory]
+    [InlineData("1 ASSO @I1@\n2 RELA x\n3 PHRASE own\n", "1 ASSO @I1@\n2 ROLE OTHER\n3 PHRASE own; x\n")]
+    [InlineData("1 SOUR @S1@\n2 EVEN BIRT\n3 ROLE (x)\n4 PHRASE own\n", "1 SOUR @S1@\n2 EVEN BIRT\n3 ROLE OTHER\n4 PHRASE own; x\n")]
+    public void APhraseThatIsThereTakesTheText(string lines, string expected)
+    {
+        var (output, report) = Convert(Head551 + "0 @S1@ SOUR\n0 @I1@ INDI\n" + lines + "0 TRLR\n", GedcomSpecVersion.Gedcom70);
+
+        Assert.EndsWith("0 @I1@ INDI\n" + expected + "0 TRLR\n", output, StringComparison.Ordinal);
+        Assert.Single(report.Entries);
+        Assert.Empty(report.Diagnostics);
+    }
+
+    [Fact]
+    public void RepeatsOfTheSourceStay()
+    {
+        // Two of a tag the source version defines, two of one it does not.
+        const string lines = "1 SOUR @S1@\n2 PAGE a\n2 PAGE b\n1 ASSO @I1@\n2 ROLE GODP\n2 ROLE CLERGY\n";
+
+        var (output, report) = Convert(Head551 + "0 @S1@ SOUR\n0 @I1@ INDI\n" + lines + "0 TRLR\n", GedcomSpecVersion.Gedcom70);
+
+        Assert.EndsWith("0 @I1@ INDI\n" + lines + "0 TRLR\n", output, StringComparison.Ordinal);
+        Assert.Empty(report.Entries);
+    }
+
     [Fact]
     public void ATranslationOfAFileIsConvertedLikeTheFile()
     {

@@ -87,10 +87,16 @@ internal static class EnumRows
 
     /// <summary>
     /// 5.5.1 <c>FORM.TYPE</c> to the 7.0 <c>FORM.MEDI</c>: renamed, the word in upper case, any other text as
-    /// <c>OTHER</c> with a <c>PHRASE</c>.
+    /// <c>OTHER</c> with a <c>PHRASE</c>. Beside a <c>MEDI</c>, of which 7.0 allows one, it is kept as <c>_TYPE</c>.
     /// </summary>
     public static void FormTypeTo70(ConversionScope scope, GedcomStructure node)
     {
+        if (scope.HasSibling("MEDI"))
+        {
+            scope.KeepAsExtension(ConversionScope.OnlyOneAllowed);
+            return;
+        }
+
         var before = node.Value;
         node.Tag = "MEDI";
         if (Word<Medium>(before) is { } word)
@@ -339,7 +345,7 @@ internal static class EnumRows
             node.Value = Other;
             if (text.Length > 0)
             {
-                node.Children.Add(new GedcomStructure { Tag = "PHRASE", Value = text });
+                DateRows.AddPhrase(node, text);
             }
 
             scope.Report(GedcomDiagnosticCode.ValueRewritten, ConversionAction.Transformed);

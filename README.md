@@ -28,7 +28,7 @@ This README describes the 2.0 code in this repository, which is **not released y
 
 **Upgrading from 1.x?** The [release notes](docs/release-notes/2.0.0.md#moving-from-1x-to-20) map the 1.x API to its 2.0 replacements, and list what was removed and what behaves differently.
 
-The road to 2.0.0: the corpus and validator work, then a final performance pass.
+The road to 2.0.0: a final performance pass.
 
 ---
 
@@ -103,7 +103,7 @@ foreach (var entry in result.Conversion?.Entries ?? [])
 * A same-version write keeps all the content, but can reorder lines: single values such as `SEX` come before repeatable structures such as `NAME`. Writing the result again gives the same bytes.
 * Each list is written in its own order, so `family.Children.Reverse()` or a new name at `Names[0]` is kept. `SourceOrder` places a list's elements among the other children of their parent: in a list that was not reordered, a new element goes directly before the next element that has a `SourceOrder`, or last. In a reordered list only the order within the list is promised. Events and attributes added in code are written in list order, not grouped by kind. Extensions are still written by their `SourceOrder`.
 * A conversion to 7.0, GEDZIP included, renames xrefs that 7.0 does not allow, such as `@i-1@`: upper case, then `_` for every other character, and `_2`, `_3` and so on for a name already taken. An xref that no record has becomes a generated `@X1@`, `@X2@` and so on. Valid xrefs never change, and neither does text such as `1 NAME @smith@`, under a tag that takes no pointer. Each rename is an `XrefRenamed` (5010) entry in the report, whose message names the new xref, so follow these entries if you track records by xref.
-* A tag the file has where its GEDCOM version does not define it, such as `RIN` under a birth, is converted where the target version defines it. Elsewhere a conversion keeps it, with its value and substructures, as `_RIN`, whatever the `DowngradeStrategy`, with a `KeptAsExtension` (5002) entry. Vendor `_TAG` structures do not change.
+* A tag the file has where its GEDCOM version does not define it, such as `RIN` under a birth, is converted where the target version defines it. Elsewhere a conversion keeps it, with its value and substructures, as `_RIN`, whatever the `DowngradeStrategy`, with a `KeptAsExtension` (5002) entry. The same goes for a value that neither version allows, such as `SEX male` in a conversion to 7.0. Vendor `_TAG` structures do not change.
 * 5.5.1 holds one `RESN` word. A conversion to it keeps the strongest (`confidential`, then `privacy`, then `locked`) and always keeps the others, and a `RESN` where 5.5.1 has none, as `_RESN`, whatever the `DowngradeStrategy`. Software that reads 5.5.1 files may ignore `_RESN`, so check the `KeptAsExtension` (5002) entries before you share such a file.
 * Lines end with CRLF by default. `GedcomWriteOptions` sets the line ending, encoding, 5.5.1 line length and what happens to structures the target version cannot hold.
 * `ParseAsync`, `ParseParallelAsync` and `WriteAsync` are the asynchronous and multi-file forms. `GedcomVersionConverter.Convert` converts a document without writing it.
@@ -363,7 +363,9 @@ Set on `GedcomImportOptions`, in code or in the `GedcomImport` configuration sec
 
 ### Public corpus
 
-`tests/corpus/public` pins public GEDCOM files to upstream commits. The ones whose licence allows it are committed; the other 81 are not, and a machine without them runs the committed files only. To fetch them into the git-ignored `tests/corpus/downloaded`, check each against its SHA-256 and enable the rest of the corpus tests:
+Every reading, round-trip and conversion check runs over 136 public GEDCOM files, with files from 15 genealogy programs among them. An independent validator, GedValidate, judges their 7.0 output. Most of it is valid. Where it is not, the fault is nearly always in the input file, and a conversion keeps it; the [release notes](docs/release-notes/2.0.0.md#corpus-and-validation-plan-7-after-preview1) give the results and the one open point of the library. `pwsh tools/Test-GedValidate.ps1` runs the validator.
+
+`tests/corpus/public` pins the files to upstream commits. The ones whose licence allows it are committed; the others are not, and a machine without them runs the committed files only. To fetch them into the git-ignored `tests/corpus/downloaded`, check each against its SHA-256 and enable the rest of the corpus tests:
 
 ```bash
 pwsh tools/Get-Corpus.ps1
@@ -409,13 +411,13 @@ gedcom-vector/
 │       ├── GedcomTreeContext.cs
 │       └── ...
 ├── tests/
-│   ├── Gedcom.Vector.Tests/       # xUnit tests (about 2,400), spec coverage and round-trip tests
+│   ├── Gedcom.Vector.Tests/       # xUnit tests, with spec coverage, round-trip and corpus tests
 │   ├── Gedcom.Vector.Benchmarks/  # BenchmarkDotNet suite
 │   ├── Gedcom.Vector.AotSmoke/    # Native AOT smoke app, run in CI
 │   ├── corpus/                    # Public test files
 │   └── spec/                      # GEDCOM 5.5.1 and 7.0 specification material
 ├── samples/                   # A console app that builds, writes, reads, queries, converts and edits a tree
-├── tools/                     # Run-Benchmarks.ps1, Compare-AotJit.ps1, Get-Corpus.ps1
+├── tools/                     # Run-Benchmarks.ps1, Compare-AotJit.ps1, Get-Corpus.ps1, Test-GedValidate.ps1
 ├── docs/
 │   ├── architecture.md        # Pipelines, model and design
 │   ├── performance_roadmap.md # Optimisation history and benchmarks

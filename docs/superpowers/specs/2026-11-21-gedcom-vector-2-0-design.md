@@ -283,6 +283,7 @@ Option `DowngradeStrategy`: `ReportAndDrop` (default, clean standard output) or 
 
 - FamilySearch 7.0 test files (24: 22 `.ged`, 2 `.gdz`, from `gedcom.io/testfiles/gedcom70/`). License is unverified (repo is Apache-2.0; the files' page says only "(c) Intellectual Reserve"). Rule: a file is vendored only if its license clearly permits redistribution; otherwise CI downloads it at the pinned SHA-256 and fails if the hash changes.
 - 5.5.1 real-world exports from several programs: candidates are the GEDCOM 5.5 torture-test suite (TGC55), Gramps example files, and ArmidaleSoftware's MIT sample files. Same licensing rule. The plan's first corpus task is a license check with a recorded verdict per file.
+- Plan 7 note: the verdicts are in the licence table of `docs/superpowers/plans/2026-12-13-gv2-plan7-corpus-validation.md`; by its Ruling 1, anonymised real exports are downloaded, not committed.
 
 **Private corpus:** `Methven Ancestry.ged` (Ancestry.com export, 128,475 lines, 4,338 individuals, heavy `_APID`/`_OID` extensions and citations; real PII).
 
@@ -296,6 +297,7 @@ Option `DowngradeStrategy`: `ReportAndDrop` (default, clean standard output) or 
 2. Accounting (GV-03a): every input line is accounted for by exactly one of: a modelled member, an extension structure, or a diagnostic. The mapper records a per-line disposition in a debug-only accounting mode used by this test.
 3. Cross-version: 5.5.1 to 7.0 to 5.5.1 reproduces the original modulo entries listed in the two conversion reports. Records the upgrade created from inline structures (inline SOUR, embedded OBJE) are not re-inlined on downgrade (that would guess intent); the comparer applies a documented normalisation for this test only, treating a record referenced exactly once and marked `Transformed` in the report as equal to its inline form (designer's call).
 4. 7.0 output passes ArmidaleSoftware `GedValidate` (MIT, C#, built from source at a pinned commit in CI, run headless on ubuntu) with zero errors. Warnings the validator raises for content present in the input are compared against the input's own validation and must not increase.
+   Plan 7 note: the validator has no warnings, so by Ruling 4 of that plan a 7.0 input's output may have no error that its input lacks, and a 5.5.1 input's none outside `tests/corpus/public/expected-failures.json`.
 
 **Spec coverage test:** FamilySearch's machine-readable spec (`extracted-files/substructures.tsv`, `enumerations.tsv`, `payloads.tsv` at a pinned commit, Apache-2.0) is vendored under `tests/spec/`; a test asserts that every 7.0 structure type and enumeration value maps to a model member or enum value. There is no machine-readable 5.5.1 spec, so 5.5.1 coverage is a hand-written table test derived from the 5.5.1 specification's grammar, one row per structure.
 

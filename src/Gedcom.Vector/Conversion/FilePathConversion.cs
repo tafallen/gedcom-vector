@@ -9,16 +9,18 @@ namespace Gedcom.Vector.Conversion;
 /// </summary>
 internal static class FilePathConversion
 {
-    private const string FileScheme = "file://";
+    private const string File = "file:";
+    private const string FileScheme = File + "//";
+    private const string LocalHost = "localhost";
 
     // The schemes of the URLs that 7.0 supports.
-    private static readonly string[] Schemes = ["http:", "https:", "ftp:", "file:"];
+    private static readonly string[] Schemes = ["http:", "https:", "ftp:", File];
 
     /// <summary>
     /// Returns the 7.0 URL of a 5.5.1 file reference, which is <paramref name="value"/> itself when it is one already. A
     /// Windows path with a drive, a <c>\\server\share</c> path and a path from the root become <c>file:</c> URLs; any
     /// other path stays relative. A path is taken literally, so its <c>%</c> is escaped too; in a web address or a
-    /// <c>file:</c> URL an existing escape stays.
+    /// <c>file:</c> URL an existing escape stays. A <c>file:</c> URL with one slash, which RFC 8089 allows, gets three.
     /// </summary>
     public static string To70(string value)
     {
@@ -30,6 +32,11 @@ internal static class FilePathConversion
         if (AddressStart(value) is var start && start > 0)
         {
             return value[..(start - 2)] + "//" + EscapeAddress(value.AsSpan(start));
+        }
+
+        if (value.StartsWith(File, StringComparison.OrdinalIgnoreCase) && value.AsSpan(File.Length) is ['/' or '\\', not ('/' or '\\'), ..])
+        {
+            return value[..File.Length] + "//" + EscapeAddress(value.AsSpan(File.Length));
         }
 
         var path = value.Replace('\\', '/');
@@ -48,7 +55,8 @@ internal static class FilePathConversion
 
     /// <summary>
     /// Returns the path of a 7.0 URL that names a local file, for 5.5.1, or <paramref name="value"/> itself for a web
-    /// address and for a URL that the path would not give back (<see cref="To70"/>).
+    /// address and for a URL that the path would not give back (<see cref="To70"/>). Every form of a <c>file:</c> URL in
+    /// RFC 8089 counts as the same: in any case, with one slash or three, and with the host <c>localhost</c> or none.
     /// </summary>
     public static string To551(string value)
     {
@@ -58,9 +66,11 @@ internal static class FilePathConversion
         }
 
         string path;
-        if (value.StartsWith(FileScheme, StringComparison.Ordinal))
+        var url = value;
+        if (FileAddress(value) is { } address)
         {
-            path = Uri.UnescapeDataString(value[FileScheme.Length..]);
+            url = FileScheme + address;
+            path = Uri.UnescapeDataString(address);
             if (path.StartsWith('/'))
             {
                 path = HasDrive(path.AsSpan(1)) ? path[1..].Replace('/', '\\') : path;
@@ -79,7 +89,24 @@ internal static class FilePathConversion
             path = Uri.UnescapeDataString(value);
         }
 
-        return !path.Any(char.IsControl) && string.Equals(To70(path), value, StringComparison.Ordinal) ? path : value;
+        return !path.Any(char.IsControl) && string.Equals(To70(path), url, StringComparison.Ordinal) ? path : value;
+    }
+
+    // What follows "file://" in the plainest form of a file: URL, with no host for the local machine, or null for any other value.
+    private static string? FileAddress(string value)
+    {
+        if (!value.StartsWith(File, StringComparison.OrdinalIgnoreCase) || value.Length == File.Length || value[File.Length] != '/')
+        {
+            return null;
+        }
+
+        if (!value.AsSpan(File.Length).StartsWith("//"))
+        {
+            return value[File.Length..];
+        }
+
+        var address = value[FileScheme.Length..];
+        return address.StartsWith(LocalHost + "/", StringComparison.OrdinalIgnoreCase) ? address[LocalHost.Length..] : address;
     }
 
     // The index after a known scheme and its two slashes, which a careless writer makes backslashes, or 0.
@@ -102,7 +129,8 @@ internal static class FilePathConversion
     private static bool HasDrive(ReadOnlySpan<char> path) =>
         path.Length > 2 && char.IsAsciiLetter(path[0]) && path[1] == ':' && path[2] == '/';
 
-    // Whether the path after "//" starts with a server name that can be the host of a URL.
+    // Whether the path after "//" starts with a server name that can be the host of a URL. As a host, localhost would make
+    // a share of this machine a path from its root.
     private static bool HasServer(string path)
     {
         var end = path.IndexOf('/', 2);
@@ -115,7 +143,7 @@ internal static class FilePathConversion
             }
         }
 
-        return server.Length > 0;
+        return server.Length > 0 && !server.Equals(LocalHost, StringComparison.OrdinalIgnoreCase);
     }
 
     // Escapes what cannot stand in a URL path. A colon in the first segment of a relative path would end a scheme.

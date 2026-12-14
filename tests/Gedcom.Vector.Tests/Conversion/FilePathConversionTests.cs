@@ -29,6 +29,12 @@ public class FilePathConversionTests
     [InlineData("http://host.example.com/a b.jpg?q=x y#z#", "http://host.example.com/a%20b.jpg?q=x%20y#z%23")]
     [InlineData("http://host.example.com/50%.jpg", "http://host.example.com/50%25.jpg")]
     [InlineData(@"file:///C:\my photos\a.jpg", "file:///C:/my%20photos/a.jpg")]
+    [InlineData("file:/home/a.jpg", "file:///home/a.jpg")]
+    [InlineData("file:/home/my%20cat 2.jpg", "file:///home/my%20cat%202.jpg")]
+    [InlineData("file:/C:/a.jpg", "file:///C:/a.jpg")]
+    [InlineData("FILE:/C:/a.jpg", "FILE:///C:/a.jpg")]
+    [InlineData(@"\\localhost\share\a.jpg", "file:////localhost/share/a.jpg")]
+    [InlineData("file:notes/a.jpg", "file%3Anotes/a.jpg")]
     public void APathBecomesAUrl(string path, string url)
     {
         var (output, report) = Convert(Head551 + "0 @O1@ OBJE\n1 FILE " + path + "\n2 FORM image/bmp\n0 TRLR\n", GedcomSpecVersion.Gedcom70);
@@ -51,6 +57,7 @@ public class FilePathConversionTests
     [InlineData("FTP://host.example.com/a.jpg")]
     [InlineData("http://[::1]/a.jpg")]
     [InlineData("file:///unix/a%20b.jpg")]
+    [InlineData("file://localhost/home/a.jpg")]
     public void AUrlOrAPlainPathStaysAsWritten(string value)
     {
         var (output, report) = Convert(Head551 + "0 @O1@ OBJE\n1 FILE " + value + "\n2 FORM image/bmp\n0 TRLR\n", GedcomSpecVersion.Gedcom70);
@@ -76,6 +83,24 @@ public class FilePathConversionTests
         Assert.Contains("\n1 FILE " + url + "\n", back, StringComparison.Ordinal);
     }
 
+    // RFC 8089: one slash is enough when there is no host, and localhost is the local machine.
+    [Theory]
+    [InlineData("file:/home/a.jpg", "/home/a.jpg", "file:///home/a.jpg")]
+    [InlineData("file:/C:/my%20cat.jpg", @"C:\my cat.jpg", "file:///C:/my%20cat.jpg")]
+    [InlineData("file://localhost/home/a.jpg", "/home/a.jpg", "file:///home/a.jpg")]
+    [InlineData("file://localhost/C:/a.jpg", @"C:\a.jpg", "file:///C:/a.jpg")]
+    [InlineData("File://LocalHost/C:/a.jpg", @"C:\a.jpg", "file:///C:/a.jpg")]
+    [InlineData("FILE:///home/a.jpg", "/home/a.jpg", "file:///home/a.jpg")]
+    [InlineData("FILE://Host/share/a.jpg", @"\\Host\share\a.jpg", "file://Host/share/a.jpg")]
+    public void EachFormOfAFileUrlBecomesTheSamePath(string url, string path, string back)
+    {
+        var (output, report) = Convert(Head70 + "0 @O1@ OBJE\n1 FILE " + url + "\n2 FORM image/x\n0 TRLR\n", GedcomSpecVersion.Gedcom551);
+
+        Assert.Contains("\n1 FILE " + path + "\n", output, StringComparison.Ordinal);
+        Assert.Equal(("OBJE.FILE", GedcomDiagnosticCode.ValueRewritten), (Assert.Single(report.Entries).TagPath, report.Entries[0].Code));
+        Assert.Contains("\n1 FILE " + back + "\n", Convert(output, GedcomSpecVersion.Gedcom70).Output, StringComparison.Ordinal);
+    }
+
     // A path that would not come back as the same URL is no better than the URL.
     [Theory]
     [InlineData("media/a.jpg")]
@@ -85,6 +110,10 @@ public class FilePathConversionTests
     [InlineData("media/%FF.jpg")]
     [InlineData("media/%0A.jpg")]
     [InlineData("media/a.jpg#top")]
+    [InlineData("file:/home/a.jpg#top")]
+    [InlineData("file://localhost/home/a%2Fb.jpg")]
+    [InlineData("file://localhost")]
+    [InlineData("file%3A/home/a.jpg")]
     public void AUrlWithoutAnExactPathStaysAsWritten(string url)
     {
         var (output, report) = Convert(Head70 + "0 @O1@ OBJE\n1 FILE " + url + "\n2 FORM image/x\n0 TRLR\n", GedcomSpecVersion.Gedcom551);

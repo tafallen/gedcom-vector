@@ -21,9 +21,10 @@ internal static class FilePathConversion
     /// Returns the 7.0 URL of a 5.5.1 file reference, which is <paramref name="value"/> itself when it is one already. An
     /// address with a scheme stays, with its escapes. A Windows path with a drive, a <c>\\server\share</c> path and a path
     /// from the root become <c>file:</c> URLs; any other path stays relative. A path is taken literally, so its <c>%</c> is
-    /// escaped too, but for the escapes that no character can stand for (<see cref="IsKeptEscape"/>), which
-    /// <see cref="To551"/> leaves in a path. A <c>./</c> that only keeps a relative path from looking like an address or a
-    /// path with a drive goes, since the escaped colon of a URL does the same.
+    /// escaped too, but for the escapes of a separator or a control character (<see cref="IsKeptEscape"/>), which
+    /// <see cref="To551"/> leaves in a path. Two digits after a <c>%</c> that stand for no character, as in
+    /// <c>100%dead.jpg</c>, are part of the name. A <c>./</c> that only keeps a relative path from looking like an
+    /// address or a path with a drive goes, since the escaped colon of a URL does the same.
     /// </summary>
     public static string To70(string value)
     {
@@ -43,9 +44,10 @@ internal static class FilePathConversion
 
     /// <summary>
     /// Returns the path of a 7.0 URL that names a local file, for 5.5.1, or <paramref name="value"/> itself for an address
-    /// with another scheme. The escapes of a path become the characters they stand for, but for those that no character
-    /// can stand for (<see cref="IsKeptEscape"/>). Every form of a <c>file:</c> URL in RFC 8089 counts as the same: in any
-    /// case, with no slash before a drive, with one or three, and with the host <c>localhost</c> or none. One that the path
+    /// with another scheme. The escapes of a path become the characters they stand for, but for those of a separator or a
+    /// control character (<see cref="IsKeptEscape"/>) and of bytes that are no UTF-8, which stand for none. The latter are
+    /// text to <see cref="To70"/>, so a relative path with them comes back with its <c>%</c> escaped. Every form of a
+    /// <c>file:</c> URL in RFC 8089 counts as the same: in any case, with no slash before a drive, with one or three, and with the host <c>localhost</c> or none. One that the path
     /// would not give back, such as one with a fragment, stays a URL, which <see cref="To70"/> does not change. A relative
     /// path that would look like an address or a path with a drive gets a <c>./</c>.
     /// </summary>
@@ -58,7 +60,7 @@ internal static class FilePathConversion
 
         if (FileAddress(value) is { } address)
         {
-            var path = Unescape(address, IsKeptEscape);
+            var path = Unescape(address, StaysIn551);
             if (!path.StartsWith('/'))
             {
                 path = @"\\" + path.Replace('/', '\\');
@@ -76,7 +78,7 @@ internal static class FilePathConversion
             return value;
         }
 
-        var relative = Unescape(value, IsKeptEscape);
+        var relative = Unescape(value, StaysIn551);
         return AbsoluteTo70(value) is null && AbsoluteTo70(relative) is not null ? ThisFolder + relative : relative;
     }
 
@@ -205,10 +207,10 @@ internal static class FilePathConversion
             escapeColons &= c != '/';
             if (c == '%')
             {
-                // All of the character's escapes at once: the rest of them alone would be no UTF-8.
+                // All of the character's escapes at once: one of several stands for nothing.
                 var length = Math.Max(1, ReadEscape(path.AsSpan(i), out var character));
                 var escapes = path.Substring(i, length);
-                result.Append(length > 1 && IsKeptEscape(character) ? escapes : escapes.Replace("%", "%25", StringComparison.Ordinal));
+                result.Append(character is { } known && IsKeptEscape(known) ? escapes : escapes.Replace("%", "%25", StringComparison.Ordinal));
                 i += length - 1;
             }
             else if (IsForbidden(c) || c is '?' or '#' or '[' or ']' || (c == ':' && escapeColons))
@@ -266,14 +268,17 @@ internal static class FilePathConversion
     {
         return string.Equals(Plain(url), Plain(other), StringComparison.Ordinal);
 
-        static string Plain(string url) => Unescape(url, static c => IsKeptEscape(c) || c is { Value: '?' or '#' or '%' }, upperCase: true);
+        static string Plain(string url) => Unescape(url, static c => StaysIn551(c) || c is { Value: '?' or '#' or '%' }, upperCase: true);
     }
 
     /// <summary>
-    /// Returns whether an escape stays one in a path: that of a slash or a backslash, which would divide a name, of a
-    /// control character, which no line can hold, and of bytes that are no UTF-8 (a null <paramref name="character"/>).
+    /// Returns whether an escape stays one in a path, in both directions: that of a slash or a backslash, which would
+    /// divide a name, and of a control character, which no line can hold.
     /// </summary>
-    private static bool IsKeptEscape(Rune? character) => character is not { } known || known.Value is '/' or '\\' || Rune.IsControl(known);
+    private static bool IsKeptEscape(Rune character) => character.Value is '/' or '\\' || Rune.IsControl(character);
+
+    // Whether an escape of a URL stays one in a 5.5.1 path: also that of bytes that are no UTF-8 (null).
+    private static bool StaysIn551(Rune? character) => character is not { } known || IsKeptEscape(known);
 
     // Replaces the escapes by their characters, but for those to keep, which stay as written or get upper-case digits.
     private static string Unescape(string text, Func<Rune?, bool> keep, bool upperCase = false)

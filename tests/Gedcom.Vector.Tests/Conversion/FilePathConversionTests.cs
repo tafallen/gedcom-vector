@@ -127,7 +127,6 @@ public class FilePathConversionTests
     [InlineData("a%2541.jpg", "a%41.jpg")]
     [InlineData("%20a%20", " a ")]
     [InlineData("a%2Fb%20c.jpg", "a%2Fb c.jpg")]
-    [InlineData("%C3%20%FF%2d.jpg", "%C3 %FF-.jpg")]
     [InlineData("file:///home/a%2Fb%20c.jpg", "/home/a%2Fb c.jpg")]
     [InlineData("https%3a/not.a.url/x", "https:/not.a.url/x")]
     [InlineData("https%3a//not.a.url/x", "./https://not.a.url/x")]
@@ -143,20 +142,18 @@ public class FilePathConversionTests
         Assert.Equal(Unescaped(url), Unescaped(FileOf(Convert(output, GedcomSpecVersion.Gedcom70).Output)));
     }
 
-    // An escaped separator, control character or byte that is no UTF-8 has no place in a path as that character.
+    // An escaped separator or control character has no place in a path as that character.
     [Theory]
     [InlineData("media/a.jpg")]
     [InlineData("media/a%2Fb.jpg")]
     [InlineData("media/a%2fb%5c.jpg")]
     [InlineData("media/%0A%7f%C2%85.jpg")]
-    [InlineData("media/%FF.jpg")]
-    [InlineData("media/%E2%82.jpg")]
-    [InlineData("media/%C0%AF.jpg")]
     [InlineData("https://host.example.com/a%20b.jpg")]
     [InlineData("sftp://host.example.com/a%20b.jpg")]
     [InlineData("data:image/png;base64,AAAA%3D")]
     [InlineData("file:///home/a.jpg#top")]
     [InlineData("file:///home/a%252Fb.jpg")]
+    [InlineData("file:///home/%FF.jpg")]
     [InlineData("file://localhost")]
     public void AUrlThatIsItsOwnPathStaysBothWays(string url)
     {
@@ -174,22 +171,42 @@ public class FilePathConversionTests
     [InlineData("a%41.jpg", "a%2541.jpg")]
     [InlineData("Bront%C3%AB.jpg", "Bront%25C3%25AB.jpg")]
     [InlineData("50%2", "50%252")]
-    [InlineData("a%2Fb%5cc%0a%FF%C2%80 d%25", "a%2Fb%5cc%0a%FF%C2%80%20d%2525")]
+    [InlineData("100%dead.jpg", "100%25dead.jpg")]
+    [InlineData("%C3%2F%E2%82%5C", "%25C3%2F%25E2%2582%5C")]
+    [InlineData("a%2Fb%5cc%0a%FF%C2%80 d%25", "a%2Fb%5cc%0a%25FF%C2%80%20d%2525")]
     [InlineData("./a.jpg", "./a.jpg")]
     [InlineData("./C:/a.jpg", "C%3A/a.jpg")]
     [InlineData(@".\C:\a b.jpg", "C%3A/a%20b.jpg")]
     [InlineData(@"C:\a%2Fb%.jpg", "file:///C:/a%2Fb%25.jpg")]
     public void APercentSignInAPathIsEscapedOnce(string path, string url) => Assert.Equal(url, FilePathConversion.To70(path));
 
-    // The only names without a URL of their own hold the text of an escape that stays one, such as "%2F", or a percent sign
-    // and a byte that is no UTF-8, as in "100%dead". The path is the name; the way to 7.0 takes it for the escape.
+    // Bytes that are no UTF-8 stand for no character, so their escapes stay in 5.5.1. There they are the text of a name,
+    // like the "%de" of "100%dead", so they come back with the percent sign escaped, with an entry, and then stay.
     [Theory]
-    [InlineData("a%252Fb.jpg", "a%2Fb.jpg")]
-    [InlineData("100%25dead.jpg", "100%dead.jpg")]
-    public void ANameThatHoldsTheTextOfAKeptEscapeIsReadAsTheEscape(string url, string path)
+    [InlineData("media/%FF.jpg", "media/%FF.jpg", "media/%25FF.jpg")]
+    [InlineData("media/%E2%82.jpg", "media/%E2%82.jpg", "media/%25E2%2582.jpg")]
+    [InlineData("media/%C0%AF.jpg", "media/%C0%AF.jpg", "media/%25C0%25AF.jpg")]
+    [InlineData("%C3%20%FF%2d.jpg", "%C3 %FF-.jpg", "%25C3%20%25FF-.jpg")]
+    public void AnEscapeThatIsNoUtf8ComesBackAsItsText(string url, string path, string back)
     {
-        Assert.Equal(path, FilePathConversion.To551(url));
-        Assert.Equal(path, FilePathConversion.To70(path));
+        var there = Convert(Media70(url), GedcomSpecVersion.Gedcom551).Output;
+        Assert.Equal(path, FileOf(there));
+
+        var (output, report) = Convert(there, GedcomSpecVersion.Gedcom70);
+        Assert.Equal(back, FileOf(output));
+        Assert.Equal(GedcomDiagnosticCode.ValueRewritten, Assert.Single(report.Entries).Code);
+
+        var again = Convert(output, GedcomSpecVersion.Gedcom551).Output;
+        Assert.Equal(path, FileOf(again));
+        Assert.Equal(back, FileOf(Convert(again, GedcomSpecVersion.Gedcom70).Output));
+    }
+
+    // A name that holds the text of a kept escape, such as "%2F", is its own path. The way to 7.0 takes it for the escape.
+    [Fact]
+    public void ANameThatHoldsTheTextOfAKeptEscapeIsReadAsTheEscape()
+    {
+        Assert.Equal("a%2Fb.jpg", FilePathConversion.To551("a%252Fb.jpg"));
+        Assert.Equal("a%2Fb.jpg", FilePathConversion.To70("a%2Fb.jpg"));
     }
 
     [Theory]
@@ -210,7 +227,7 @@ public class FilePathConversionTests
         "media/a.jpg", "media/CharlotteBront%C3%AB.jpg", "media/CharlotteBront%c3%ab.jpg", "media/CharlotteBront\u00EB.jpg",
         "photos/a%2Db.jpg", "photos/a%2db.jpg", "https%3a//not.a.url/even-though-similar", "https%3A/not.a.url/even-though-similar",
         "C%3A/a.jpg", "c%3a/a%20b.jpg", "file%3A/home/a.jpg", "file%3A//host/a.jpg", "file%3AC:/a.jpg", "mailto%3Ax", "data%3Ax,y", "sftp%3A//h/a.jpg",
-        "a%2Fb.jpg", "a%5Cb.jpg", "a%2fb%5cc.jpg", "%09a%0Ab%7F.jpg", "%C2%85.jpg", "%FF%C3.jpg", "%C3%28.jpg", "%E2%82.jpg",
+        "a%2Fb.jpg", "a%5Cb.jpg", "a%2fb%5cc.jpg", "%09a%0Ab%7F.jpg", "%C2%85.jpg", "100%25dead.jpg", "%25FF.jpg",
         "a%2541.jpg", "100%25.jpg", "100%25%25.jpg", "%20a.jpg", "a.jpg%20", "%20", "a%20%20b.jpg", "a%3Fb%23c.jpg", "a%5B1%5D.jpg", "%40I1%40",
         "%E2%82%AC.jpg", "%F0%9F%93%B7.jpg", "./a.jpg", "./https%3A//h/a.jpg", "a%3Ab.jpg", "dir/a:b.jpg",
         "file:///home/a%20b.jpg", "file:///C:/a%20b.jpg", "file:///C%3A/a.jpg", "file:///c:/Bront%C3%AB.jpg", "file://host/share/a%2Fb.jpg",
@@ -233,7 +250,7 @@ public class FilePathConversionTests
     public static TheoryData<string> Paths() =>
     [
         "a.jpg", @"photos\a.jpg", "photos/a b.jpg", " a.jpg", "a.jpg ", "a%41.jpg", "a%2541.jpg", "100%.jpg", "100%25.jpg", "%", "%%2", "%zz",
-        "Bront\u00EB.jpg", "Bront%C3%AB.jpg", "a%2Fb.jpg", "a%5cb.jpg", "a%0Ab.jpg", "a%FFb.jpg", "a%C3(.jpg", "a%252Fb.jpg",
+        "Bront\u00EB.jpg", "Bront%C3%AB.jpg", "a%2Fb.jpg", "a%5cb.jpg", "a%0Ab.jpg", "a%FFb.jpg", "100%dead.jpg", "a%C3(.jpg", "a%252Fb.jpg",
         @"C:\photos\a b.jpg", "C:/photos/a%20b.jpg", @"c:\a%2Fb.jpg", @"\\host\share\a b.jpg", @"\\localhost\share\a.jpg", @"\\?\C:\a.jpg", "//host/share/a.jpg",
         "/home/a b.jpg", "/home/a%2Fb.jpg", "/", "./a.jpg", "../a.jpg", "./C:/a.jpg", "./https://h/a b.jpg", "./data:x", "https:/one-slash",
         "C:a.jpg", "notes:a.jpg", "file:notes/a.jpg", "a?b#c[d].jpg", "@a@.jpg", "\U0001F4F7.jpg",

@@ -61,6 +61,7 @@ internal static class DiagnosticMessages
         GedcomDiagnosticCode.ValueNotConvertible => (GedcomDiagnosticSeverity.Warning, "The payload of " + TagPlaceholder + " has no form in the target GEDCOM version; it was dropped."),
         GedcomDiagnosticCode.VoidPointerDropped => (GedcomDiagnosticSeverity.Warning, "A void pointer in " + TagPlaceholder + " cannot be written in the target GEDCOM version; it was dropped with its substructures."),
         GedcomDiagnosticCode.XrefRenamed => (GedcomDiagnosticSeverity.Info, "A cross-reference identifier in " + TagPlaceholder + " is not allowed in the target GEDCOM version; it was renamed to {0}."),
+        GedcomDiagnosticCode.TypeAdded => (GedcomDiagnosticSeverity.Info, TagPlaceholder + " had no TYPE, which the target GEDCOM version requires; one was added."),
         GedcomDiagnosticCode.DiagnosticsTruncated => (GedcomDiagnosticSeverity.Warning, "The configured maximum number of diagnostics was reached; " + TagPlaceholder + " further Info or Warning diagnostics were suppressed."),
         _ => throw new ArgumentOutOfRangeException(nameof(code), code, "No message template for this diagnostic code."),
     };

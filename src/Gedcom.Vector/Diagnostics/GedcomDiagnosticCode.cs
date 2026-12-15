@@ -247,6 +247,14 @@ public enum GedcomDiagnosticCode
     /// </remarks>
     XrefRenamed = 5010,
 
+    /// <summary>
+    /// A conversion to GEDCOM 7.0 added the <c>TYPE</c> that 7.0 requires, and 5.5.1 does not, under an <c>EVEN</c>, a
+    /// <c>FACT</c> or an <c>IDNO</c> that had none, or had one with no text (Info). An <c>EVEN</c> whose text is one line
+    /// other than <c>Y</c> gives that text to the <c>TYPE</c> and keeps none; otherwise the <c>TYPE</c> is <c>Event</c>,
+    /// <c>Fact</c> or <c>Identifier</c>. A conversion back to 5.5.1 keeps the <c>TYPE</c>.
+    /// </summary>
+    TypeAdded = 5011,
+
     /// <summary>The configured maximum number of diagnostics was reached and further Info and Warning ones were suppressed; Error diagnostics and <see cref="UndecodableText"/> are never suppressed. It is always the last entry, and its message gives the suppressed count (Warning).</summary>
     DiagnosticsTruncated = 9001,
 }

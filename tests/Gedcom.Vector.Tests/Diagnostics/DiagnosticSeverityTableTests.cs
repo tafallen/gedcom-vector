@@ -61,6 +61,7 @@ public class DiagnosticSeverityTableTests
         [GedcomDiagnosticCode.ValueNotConvertible] = GedcomDiagnosticSeverity.Warning,
         [GedcomDiagnosticCode.VoidPointerDropped] = GedcomDiagnosticSeverity.Warning,
         [GedcomDiagnosticCode.XrefRenamed] = GedcomDiagnosticSeverity.Info,
+        [GedcomDiagnosticCode.TypeAdded] = GedcomDiagnosticSeverity.Info,
         [GedcomDiagnosticCode.DiagnosticsTruncated] = GedcomDiagnosticSeverity.Warning,
     };
 

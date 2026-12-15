@@ -104,6 +104,7 @@ internal static class ConversionTable
         new("data-even-70", "DATA-EVEN", GedcomSpecVersion.Gedcom70, EnumRows.RecordedEventsTo70),
         new("even-role-70", "ROLE", GedcomSpecVersion.Gedcom70, EnumRows.EventRoleTo70),
         new("event-text-70", EventTextRows.TypeIds(), GedcomSpecVersion.Gedcom70, EventTextRows.TextToNote),
+        new("type-required-70", RequiredTypeRows.TypeIds(), GedcomSpecVersion.Gedcom70, RequiredTypeRows.AddType),
         new("date-70", DateRows.DateTypeIds(), GedcomSpecVersion.Gedcom70, DateRows.DateTo70),
         new("date-551", DateRows.DateTypeIds(), GedcomSpecVersion.Gedcom551, DateRows.DateTo551),
         new("time-70", DateRows.TimeTypeIds(), GedcomSpecVersion.Gedcom70, DateRows.TimeToTarget),

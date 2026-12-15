@@ -31,13 +31,6 @@
     "reason": "The file is invalid: it has FILE without a file name, which neither version allows, and a conversion does not invent one."
   },
   {
-    "file": "anonymised/brotherskeeper-ansel-w1250.ged",
-    "check": "validate",
-    "message": "EVEN is missing a substructure of type https://gedcom.io/terms/v7/TYPE",
-    "count": 5,
-    "reason": "Open: 7.0 requires TYPE under EVEN, the 5.5.1 registry data does not. The file has none, and a conversion adds none, as what to write and how to report it needs a ruling (roadmap, EVEN without TYPE)."
-  },
-  {
     "file": "anonymised/geneanet-5.5.1-utf8.ged",
     "check": "validate",
     "message": "\"...\" is not a valid name",
@@ -71,13 +64,6 @@
     "message": "STAT is missing a substructure of type https://gedcom.io/terms/v7/DATE-exact",
     "count": 1,
     "reason": "The file is invalid: it has STAT without DATE, which 5.5.1 requires too. A conversion does not invent one."
-  },
-  {
-    "file": "gramps/exp_sample_ged.ged",
-    "check": "validate",
-    "message": "IDNO is missing a substructure of type https://gedcom.io/terms/v7/TYPE",
-    "count": 1,
-    "reason": "Open: 7.0 requires TYPE under IDNO, the 5.5.1 registry data does not. The file has none, and a conversion adds none, as what to write and how to report it needs a ruling (roadmap, EVEN without TYPE)."
   },
   {
     "file": "gramps/exp_sample_ged.ged",

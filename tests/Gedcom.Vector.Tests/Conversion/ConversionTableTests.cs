@@ -601,6 +601,12 @@ public class ConversionTableTests
             Head70 + "1 SUBM @U1@\n" + Submitter + "0 @I1@ INDI\n1 BIRT\n2 NOTE at home\n1 CONL\n2 NOTE text\n1 DEAT Y\n0 TRLR\n",
             [GedcomDiagnosticCode.ValueRewritten, GedcomDiagnosticCode.ValueRewritten]),
         new(
+            "type-required-70",
+            Head551 + "1 SUBM @U1@\n" + Submitter + "0 @I1@ INDI\n1 EVEN Census\n1 IDNO 12345\n0 TRLR\n",
+            GedcomSpecVersion.Gedcom70,
+            Head70 + "1 SUBM @U1@\n" + Submitter + "0 @I1@ INDI\n1 EVEN\n2 TYPE Census\n1 IDNO 12345\n2 TYPE Identifier\n0 TRLR\n",
+            [GedcomDiagnosticCode.TypeAdded, GedcomDiagnosticCode.TypeAdded]),
+        new(
             "resn-551",
             Head70 + "1 SUBM @U1@\n" + Submitter + "0 @I1@ INDI\n1 RESN CONFIDENTIAL\n0 @I2@ INDI\n1 RESN CONFIDENTIAL, LOCKED\n0 TRLR\n",
             GedcomSpecVersion.Gedcom551,

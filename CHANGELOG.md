@@ -1,0 +1,45 @@
+# Changelog
+
+All notable changes to Gedcom.Vector are recorded here. The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/). The [2.0.0 release notes](docs/release-notes/2.0.0.md) have the detail.
+
+## [2.0.0] - unreleased
+
+### Added
+
+- A typed model of GEDCOM 5.5.1 and 7.0 (`Gedcom.Vector.Model`, `GedcomDocument`) that keeps every structure of a file, unmodelled ones as extensions. See [The typed model](docs/release-notes/2.0.0.md#the-typed-model).
+- Dates, times and ages that keep their text and parse it into calendar-aware values, with sort ranges across the Gregorian, Julian, Hebrew and French Republican calendars. See [Dates, times and ages](docs/release-notes/2.0.0.md#dates-times-and-ages).
+- Structured diagnostics with a code, a severity, a line and a tag path, never a value from the file, and `GedcomImportOptions.MaxDiagnostics`. See [Diagnostic codes](docs/release-notes/2.0.0.md#diagnostic-codes).
+- Writing in either version with `GedcomWriteOptions`, and `GedcomVersionConverter`, whose report names every change and loss. See [Writing](docs/release-notes/2.0.0.md#writing) and [Conversion between 5.5.1 and 7.0](docs/release-notes/2.0.0.md#conversion-between-551-and-70).
+- `GedcomStructure`, with an exact text round trip. See [Raw structures](docs/release-notes/2.0.0.md#raw-structures).
+- `ParseAsync`, and `UpdateFamily`, `GetMultimedia` and `Refresh` on the context. See [Context, builder and GEDZIP](docs/release-notes/2.0.0.md#context-builder-and-gedzip).
+- Native AOT and trimming compatibility. See [Behaviour changes in preview.1](docs/release-notes/2.0.0.md#behaviour-changes-in-preview1-plan-1).
+
+### Changed
+
+- Targets .NET 10 only. See [Breaking changes](docs/release-notes/2.0.0.md#breaking-changes).
+- Reading, writing, `GedcomTreeContext`, `GedcomBuilder` and GEDZIP work on `GedcomDocument`; signatures and parameter names changed, and the main classes are sealed. See [Moving from 1.x to 2.0](docs/release-notes/2.0.0.md#moving-from-1x-to-20).
+- What the same calls do: no error for a file that is not GEDCOM, the first of repeated names and events, CRLF line endings, a 7.0 builder by default, `gedcom.ged` in GEDZIP archives. See [Behaviour changes](docs/release-notes/2.0.0.md#behaviour-changes).
+- Parsing and exporting take about three times as long as in 1.x, for the full model; 2.0.0 still parses faster than the other .NET GEDCOM libraries measured. See [Speed in 2.0.0](docs/release-notes/2.0.0.md#speed-in-200).
+
+### Removed
+
+- `GedcomParseResult`, `PersonRecord`, `FamilyRecord`, `EventRecord`, `MediaReferenceRecord`, `UnparsedRecord`, `PersonSex`, `FamTreeEventType`, `PersonBuilder`, `MediaBuilder` and `Utf8GedcomParser`; `GedcomStringPool` is internal. See [Moving from 1.x to 2.0](docs/release-notes/2.0.0.md#moving-from-1x-to-20).
+
+### Fixed
+
+- `AddGedcomImport` without logging ignored the configured options. See [Behaviour changes](docs/release-notes/2.0.0.md#behaviour-changes).
+- A UTF-8 GEDCOM 7.0 file got a false encoding error, and a UTF-8 byte order mark hid the header. See [Behaviour changes in preview.1](docs/release-notes/2.0.0.md#behaviour-changes-in-preview1-plan-1).
+- Encoding detection: short reads, bytes that are not valid UTF-8, UTF-16 without a byte order mark, `CHAR UNICODE`, and all of ANSEL. See [Encoding](docs/release-notes/2.0.0.md#encoding).
+- `MaxFileSizeBytes` applies to the bytes read, also while a `.gdz` archive is unpacked. See [Behaviour changes](docs/release-notes/2.0.0.md#behaviour-changes).
+- A folded 5.5.1 value that starts with `@#` fills its line to the limit. See [Writing](docs/release-notes/2.0.0.md#writing).
+
+## [2.0.0-preview.1] - 2026-12-05
+
+The first preview: the typed model, dates, diagnostics and `GedcomStructure` beside the 1.x API, on .NET 10. See [2.0.0-preview.1](docs/release-notes/2.0.0.md#200-preview1-2026-12-05-commit-1f9a0a9).
+
+## 1.x
+
+The 1.x releases (1.0.0 to 1.3.2) have no entries here; see the git tags `v1.0.0` to `v1.3.2` on [GitHub](https://github.com/tafallen/gedcom-vector/tags).
+
+[2.0.0]: https://github.com/tafallen/gedcom-vector/compare/v2.0.0-preview.1...HEAD
+[2.0.0-preview.1]: https://github.com/tafallen/gedcom-vector/releases/tag/v2.0.0-preview.1

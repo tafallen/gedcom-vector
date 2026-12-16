@@ -281,19 +281,26 @@ Commit `0c4b42b`, measured on 2026-12-16 (the lower mean of two runs; see [the 2
 | Method | Mean | Allocated | What it does |
 | :--- | ---: | ---: | :--- |
 | **MeasureParsingGedcomVector** | **8.64 ms** | **9.25 MB** | `GedcomImportAdapter.Parse`: bytes to the validated typed model (~700K records/sec) |
+| **MeasureReadingStructures** | **4.57 ms** | **5.63 MB** | `GedcomDocumentReader` with `MapModel = false`: bytes to raw `GedcomStructure` records, no typed model |
+| **MeasureReadingDocument** | **8.60 ms** | **9.25 MB** | `GedcomDocumentReader`: bytes to the typed `GedcomDocument` |
 | **MeasureExporting** | **4.32 ms** | **1.45 MB** | `GedcomExportWriter.WriteToString`: typed model to a string (~1.4M records/sec) |
+| **MeasureWritingDocument** | **4.38 ms** | **1.45 MB** | `GedcomDocumentWriter.WriteToString`: typed document to a string, in its own version |
 | **MeasureConvertingDocument** | **24.4 ms** | **17.5 MB** | 5.5.1 document to a new 7.0 document, with the report |
+
+Writing to a string allocates at most 1.5 times the size of its output; a test gates this.
 
 ### 2. Compared with 1.x
 
 Both versions were measured on .NET 10 in one session on 2026-12-16, the 2.0 code at `0c4b42b` and the 1.x code at `3c0ff61`:
 
-| Operation | 1.x code | 2.0.0 |
-| :--- | ---: | ---: |
-| Parse | 2.95 ms, 2.68 MB | 8.64 ms, 9.25 MB |
-| Export to a string | 1.45 ms, 4.79 MB | 4.32 ms, 1.45 MB |
-| Children of one person (`QueryChildrenFluent`) | 22.6 ns | 15.6 ns |
-| Index the tree (`CreateTreeContext`) | 1.21 ms, 1.04 MB | 1.05 ms, 0.71 MB |
+| Operation | 1.x code | 2.0.0 | Change |
+| :--- | ---: | ---: | :--- |
+| Parse | 2.95 ms, 2.68 MB | 8.64 ms, 9.25 MB | 2.9x slower, 3.4x more allocation |
+| Export to a string | 1.45 ms, 4.79 MB | 4.32 ms, 1.45 MB | 3.0x slower, 70% less allocation |
+| Export from the context | 1.48 ms, 4.79 MB | 4.29 ms, 1.45 MB | 2.9x slower, 70% less allocation |
+| Index the tree (`CreateTreeContext`) | 1.21 ms, 1.04 MB | 1.05 ms, 0.71 MB | 13% faster, 32% less allocation |
+| Children of one person (`QueryChildrenFluent`) | 22.6 ns | 15.6 ns | 31% faster |
+| Children by a LINQ scan (`QueryChildrenLinq`) | 7.41 µs | 9.63 µs | 30% slower |
 
 **Parsing and exporting take about three times as long as in 1.x** (2.9x and 3.0x), and the export allocates 70% less. The time buys completeness. 1.x kept a few fields of each individual, family and media record and dropped their other lines, and the header (from the benchmark file, every `GIVN` and `SURN` line). It kept other records, such as sources, only as raw lines, without their `CONC` and `CONT` lines. 2.0 keeps every structure, builds the full typed model, checks every date and pointer, and writes all of it back.
 

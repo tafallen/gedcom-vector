@@ -6,9 +6,12 @@
 .DESCRIPTION
   Results are read from BenchmarkDotNet's JSON exporter output (BenchmarkDotNet.Artifacts/results/*-report*.json),
   never from console text. All times are normalised to nanoseconds for comparison. The gate reference for each
-  benchmark is read from docs/benchmarks/baseline.json (gateReferenceNs). A row more than 10 percent over its
-  gate reference is printed as a warning; it does not change the exit code. The exit code is non-zero only when
-  the run or the parse fails.
+  benchmark is read from docs/benchmarks/baseline.json (gateReferenceNs, schema 2; schema 1 files are still read).
+  The start1x block of a schema 2 file records the 1.3.2 references and is never read by the gate. A gated row more
+  than 10 percent over its gate reference is printed as a warning and makes the exit code 3, after the history rows
+  are written. A row whose gateReferenceNs is null is recorded and never gated. The exit code is 1 when the run or
+  the parse fails, 0 otherwise. The console output of the BenchmarkDotNet run is kept in
+  BenchmarkDotNet.Artifacts/benchmark-console.log.
 
 .PARAMETER Label
   Free text recorded in the history row (for example "Plan 3 checkpoint").
@@ -41,7 +44,8 @@ param(
     [string]$BaselineFile = '',
     [string[]]$Filter = @(),
     [string]$Job = '',
-    [string]$Commit = ''
+    [string]$Commit = '',
+    [switch]$SelfTest
 )
 
 $ErrorActionPreference = 'Stop'
@@ -50,8 +54,10 @@ $baselineFile = if ($BaselineFile) { $BaselineFile } else { Join-Path $repo 'doc
 $historyFile = Join-Path $repo 'docs/benchmarks/history.md'
 $project = Join-Path $repo 'tests/Gedcom.Vector.Benchmarks'
 $gatedFilters = @('*MeasureParsingGedcomVector', '*MeasureExporting*', '*QueryChildren*', '*CreateTreeContext', '*MeasureReadingStructures', '*MeasureReadingDocument')
-# Run and recorded in history.md like the gated ones, but never compared with baseline.json: no time gate, no warning.
-$ungated = @('MeasureWritingDocument', 'MeasureConvertingDocument')
+# The gated set holds the rows with a baseline.json entry; an entry whose gateReferenceNs is null is recorded and never gated.
+$gatedFilters += @('*MeasureWritingDocument', '*MeasureConvertingDocument')
+# Local-only benchmarks (they need GEDCOM_VECTOR_PRIVATE_CORPUS): recorded when run, never gated, never in CI.
+$localOnly = @('MeasureReadingPrivateFile', 'MeasureWritingPrivateFile')
 $competitors = @('MeasureParsingGedcomNetSDK', 'MeasureParsingGeneGenie', 'MeasureParsingFamilyTreeProject')
 $threshold = 10.0
 $inv = [cultureinfo]::InvariantCulture
@@ -61,6 +67,40 @@ function Format-Time([double]$ns) {
     if ($ns -ge 1e6) { return [string]::Format($inv, '{0:N3} ms', $ns / 1e6) }
     if ($ns -ge 1e3) { return [string]::Format($inv, '{0:N3} us', $ns / 1e3) }
     return [string]::Format($inv, '{0:N2} ns', $ns)
+}
+
+if ($SelfTest) {
+    # Runs this script in -ResultsOnly mode over canned reports and checks exit codes and warnings. No benchmark runs.
+    $dir = Join-Path ([IO.Path]::GetTempPath()) ('run-benchmarks-selftest-' + [guid]::NewGuid().ToString('N'))
+    New-Item -ItemType Directory -Path $dir | Out-Null
+    $failures = 0
+    function Assert-Case([string]$name, [string]$baselineJson, [hashtable]$means, [int]$wantExit, [int]$wantWarnings) {
+        $caseDir = Join-Path $dir ($name -replace '\W', '-')
+        New-Item -ItemType Directory -Path $caseDir | Out-Null
+        $bms = @($means.Keys | ForEach-Object { @{ Type = 'T'; Method = $_; Statistics = @{ Mean = $means[$_] }; Memory = @{ BytesAllocatedPerOperation = 1 } } })
+        @{ Benchmarks = $bms } | ConvertTo-Json -Depth 6 | Set-Content (Join-Path $caseDir 'T-report-full.json') -Encoding utf8
+        $baseFile = Join-Path $caseDir 'baseline.json'
+        Set-Content $baseFile $baselineJson -Encoding utf8
+        $out = @(& pwsh -NoProfile -File $PSCommandPath -ResultsOnly $caseDir -NoHistory -BaselineFile $baseFile *>&1 | ForEach-Object { "$_" })
+        $code = $LASTEXITCODE
+        $warned = @($out | Where-Object { $_ -match 'WARNING: ' }).Count
+        if ($code -eq $wantExit -and $warned -eq $wantWarnings) { Write-Host "PASS $name" }
+        else { Write-Host "FAIL ${name}: exit $code (want $wantExit), warnings $warned (want $wantWarnings)"; $out | ForEach-Object { Write-Host "  $_" }; $script:failures++ }
+    }
+    $base2 = '{"schema":2,"benchmarks":{"A":{"meanNs":100,"gateReferenceNs":100,"allocatedBytes":1},"N":{"gateReferenceNs":null}},"start1x":{"commit":"x","benchmarks":{"A":{"gateReferenceNs":1},"B":{"gateReferenceNs":1}}}}'
+    $base1 = '{"benchmarks":{"A":{"meanNs":100,"gateReferenceNs":100,"allocatedBytes":1}}}'
+    try {
+        Assert-Case 'OverElevenPercentFails' $base2 @{ A = 111.0; N = 5.0 } 3 1
+        Assert-Case 'UnderTenPercentPasses' $base2 @{ A = 109.0; N = 5.0 } 0 0
+        Assert-Case 'NullReferenceNeverGated' $base2 @{ A = 100.0; N = 1e12 } 0 0
+        Assert-Case 'Start1xNeverRead' $base2 @{ A = 100.0; N = 5.0; B = 1e9 } 0 1
+        Assert-Case 'Schema1StillRead' $base1 @{ A = 111.0 } 3 1
+        Assert-Case 'LocalOnlyNeverGated' $base2 @{ A = 100.0; N = 5.0; MeasureReadingPrivateFile = 1e12 } 0 0
+    }
+    finally { Remove-Item $dir -Recurse -Force -ErrorAction SilentlyContinue }
+    if ($failures) { Write-Host "$failures self-test case(s) failed."; exit 1 }
+    Write-Host 'All self-test cases passed.'
+    exit 0
 }
 
 # Guards run before anything is measured.
@@ -76,6 +116,19 @@ if ($ResultsOnly -and -not $NoHistory -and -not $Commit) {
 try {
     if (-not (Test-Path $baselineFile)) { throw "Missing gate reference file: $baselineFile" }
     $baseline = Get-Content $baselineFile -Raw | ConvertFrom-Json
+    # Schema 1 files have no schema property. Only .benchmarks is read; start1x (schema 2) is a record, never a gate.
+    if ($baseline.schema -and [int]$baseline.schema -gt 2) { throw "Unsupported baseline schema $($baseline.schema)" }
+
+    # The commit stamp is taken before the run, so the rows this run appends to history.md cannot make it -dirty.
+    if ($Commit) { $commitLabel = $Commit }
+    elseif ($ResultsOnly) { $commitLabel = 'n/a' }   # only reachable with -NoHistory; nothing is written
+    else {
+        $commitLabel = (& git -C $repo rev-parse --short HEAD).Trim()
+        if ($LASTEXITCODE -ne 0 -or -not $commitLabel) { throw 'git rev-parse failed' }
+        $dirty = @(& git -C $repo status --porcelain --untracked-files=no)
+        if ($LASTEXITCODE -ne 0) { throw 'git status failed' }
+        if ($dirty.Count) { $commitLabel += '-dirty' }
+    }
 
     if ($ResultsOnly) {
         $resultsDir = $ResultsOnly
@@ -87,10 +140,14 @@ try {
         $filters = @(if ($Filter.Count) { $Filter } elseif ($All) { '*' } else { $gatedFilters + @($ungated | ForEach-Object { "*$_" }) })
         $extra = @(if ($Job) { '--job'; $Job })
         Write-Host ('Benchmark filters: ' + ($filters -join ' ') + ' | extra: ' + ($extra -join ' '))
+        # The console output is kept beside the results, so a failed run leaves its reason on disk.
+        $artifacts = Join-Path $repo 'BenchmarkDotNet.Artifacts'
+        New-Item -ItemType Directory -Path $artifacts -Force | Out-Null
+        $consoleLog = Join-Path $artifacts 'benchmark-console.log'
         Push-Location $repo
         try {
-            & dotnet run -c Release --project $project -- --filter @filters --exporters json csv github @extra
-            if ($LASTEXITCODE -ne 0) { throw "dotnet run failed with exit code $LASTEXITCODE" }
+            & dotnet run -c Release --project $project -- --filter @filters --exporters json csv github @extra 2>&1 | Tee-Object -FilePath $consoleLog | Out-Host
+            if ($LASTEXITCODE -ne 0) { throw "dotnet run failed with exit code $LASTEXITCODE; console output is in $consoleLog" }
         }
         finally { Pop-Location }
     }
@@ -106,18 +163,10 @@ try {
     }
     $benchmarks = @($byKey.Values)
 
-    if ($Commit) { $commit = $Commit }
-    elseif ($ResultsOnly) { $commit = 'n/a' }   # only reachable with -NoHistory; nothing is written
-    else {
-        $commit = (& git -C $repo rev-parse --short HEAD).Trim()
-        if ($LASTEXITCODE -ne 0 -or -not $commit) { throw 'git rev-parse failed' }
-        $dirty = @(& git -C $repo status --porcelain --untracked-files=no)
-        if ($LASTEXITCODE -ne 0) { throw 'git status failed' }
-        if ($dirty.Count) { $commit += '-dirty' }
-    }
     $date = (Get-Date).ToString('yyyy-MM-dd', $inv)
     $rows = New-Object System.Collections.Generic.List[string]
     $warnings = New-Object System.Collections.Generic.List[string]
+    $overGate = 0
 
     $seen = @{}
     foreach ($b in $benchmarks) {
@@ -128,19 +177,19 @@ try {
         $allocBytes = if ($b.Memory -and $null -ne $b.Memory.BytesAllocatedPerOperation) { [long]$b.Memory.BytesAllocatedPerOperation } else { $null }
         $allocText = if ($null -eq $allocBytes) { 'n/a' } else { [string]::Format($inv, '{0:N0} B', $allocBytes) }
         $ref = $baseline.benchmarks.$name
-        if ($ungated -contains $name) { $pctText = 'n/a (ungated)' }   # recorded, never gated, no baseline entry
+        if ($localOnly -contains $name) { $pctText = 'n/a (local only)' }   # recorded, never gated, no baseline entry
         elseif ($ref -and $null -eq $ref.gateReferenceNs) { $pctText = 'n/a' }   # recorded, never gated
         elseif ($ref) {
             $pct = ($mean - [double]$ref.gateReferenceNs) / [double]$ref.gateReferenceNs * 100.0
             $pctText = [string]::Format($inv, '{0:+0.0;-0.0;0.0}%', $pct)
-            if ($pct -gt $threshold) { $warnings.Add("$name is $pctText versus its gate reference ($(Format-Time $mean) against $(Format-Time $ref.gateReferenceNs))") }
+            if ($pct -gt $threshold) { $overGate++; $warnings.Add("$name is $pctText versus its gate reference ($(Format-Time $mean) against $(Format-Time $ref.gateReferenceNs))") }
         }
         elseif ($competitors -contains $name) { $pctText = 'n/a (context only)' }
         else {
             $pctText = 'no gate reference'
             $warnings.Add("$name has no entry in baseline.json (no gate reference)")
         }
-        $rows.Add("| $date | $commit | $Label | $name | $(Format-Time $mean) | $allocText | $pctText |")
+        $rows.Add("| $date | $commitLabel | $Label | $name | $(Format-Time $mean) | $allocText | $pctText |")
     }
 
     foreach ($gated in $baseline.benchmarks.PSObject.Properties.Name) {
@@ -149,7 +198,7 @@ try {
 
     $rows | ForEach-Object { Write-Host $_ }
     $warnings | ForEach-Object { Write-Warning $_ }
-    if (-not $warnings.Count) { Write-Host "No row is over +$threshold% versus its gate reference." }
+    if (-not $overGate) { Write-Host "No gated row is over +$threshold% versus its gate reference." }
 
     if (-not $NoHistory) {
         if (-not (Test-Path $historyFile)) {
@@ -158,6 +207,10 @@ try {
         }
         Add-Content -Path $historyFile -Value $rows -Encoding utf8
         Write-Host "Appended $($rows.Count) rows to $historyFile"
+    }
+    if ($overGate) {
+        [Console]::Error.WriteLine("$overGate gated row(s) over +$threshold% versus the gate reference.")
+        exit 3
     }
     exit 0
 }

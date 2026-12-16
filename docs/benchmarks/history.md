@@ -1,6 +1,6 @@
 # Benchmark history
 
-One row per benchmark per checkpoint, appended by `tools/Run-Benchmarks.ps1`. The last column is the change in mean versus the gate reference in `baseline.json` (the Task 5 baseline, except the two export rows, which use the lower of the baseline and the .NET 8 start point). Rows above +10% are recorded, not blocking. Competitor rows are context only.
+One row per benchmark per checkpoint, appended by `tools/Run-Benchmarks.ps1`. The last column is the change in mean versus the gate reference in `baseline.json` (the Task 5 baseline, except the two export rows, which use the lower of the baseline and the .NET 8 start point). Since Plan 8, a gated row above +10% fails the script (exit code 3); the row is still recorded. Competitor rows are context only.
 
 | Date | Commit | Label | Benchmark | Mean | Allocated | vs gate |
 |---|---|---|---|---|---|---|

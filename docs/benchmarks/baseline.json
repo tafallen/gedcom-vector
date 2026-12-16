@@ -1,6 +1,7 @@
 {
-  "description": "Gate references for tools/Run-Benchmarks.ps1. gateReferenceNs is the Task 5 baseline mean, except the two export rows, which use the lower of the baseline and the .NET 8 start point (1,540,517.67 ns and 1,466,806.93 ns).",
-  "commit": "08070d2",
+  "schema": 2,
+  "description": "Gate references for tools/Run-Benchmarks.ps1 (schema 2). benchmarks holds the current gate references: until Task 5 of Plan 8 records the 2.0 values they are the 1.3.2 values, and a null gateReferenceNs means recorded and never gated (MeasureReadingDocument, MeasureWritingDocument and MeasureConvertingDocument get their 2.0 references in Task 5). start1x keeps the 1.3.2 references for the record; the script never gates on it. In start1x, gateReferenceNs is the Task 5 baseline mean, except the two export rows, which use the lower of the baseline and the .NET 8 start point (1,540,517.67 ns and 1,466,806.93 ns).",
+  "commit": null,
   "benchmarks": {
     "MeasureParsingGedcomVector": {
       "meanNs": 3253818.6,
@@ -39,6 +40,59 @@
     },
     "MeasureReadingDocument": {
       "gateReferenceNs": null
+    },
+    "MeasureWritingDocument": {
+      "meanNs": null,
+      "gateReferenceNs": null,
+      "allocatedBytes": null
+    },
+    "MeasureConvertingDocument": {
+      "meanNs": null,
+      "gateReferenceNs": null,
+      "allocatedBytes": null
+    }
+  },
+  "start1x": {
+    "commit": "08070d2",
+    "benchmarks": {
+      "MeasureParsingGedcomVector": {
+        "meanNs": 3253818.6,
+        "gateReferenceNs": 3253818.6,
+        "allocatedBytes": 2681454
+      },
+      "MeasureExporting": {
+        "meanNs": 2077126.44,
+        "gateReferenceNs": 1540517.67,
+        "allocatedBytes": 4792572
+      },
+      "MeasureExportingContext": {
+        "meanNs": 2197419.2,
+        "gateReferenceNs": 1466806.93,
+        "allocatedBytes": 4792544
+      },
+      "QueryChildrenLinq": {
+        "meanNs": 7469.43,
+        "gateReferenceNs": 7469.43,
+        "allocatedBytes": 600
+      },
+      "QueryChildrenFluent": {
+        "meanNs": 22.63,
+        "gateReferenceNs": 22.63,
+        "allocatedBytes": 64
+      },
+      "CreateTreeContext": {
+        "meanNs": 958610.45,
+        "gateReferenceNs": 958610.45,
+        "allocatedBytes": 1039830
+      },
+      "MeasureReadingStructures": {
+        "meanNs": 6611154.41,
+        "gateReferenceNs": 6611154.41,
+        "allocatedBytes": 8374390
+      },
+      "MeasureReadingDocument": {
+        "gateReferenceNs": null
+      }
     }
   }
 }

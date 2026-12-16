@@ -4,7 +4,7 @@
 
 This document presents an architectural critique and performance roadmap detailing potential future efficiency improvements for `Gedcom.Vector`.
 
-> **Status at 2.0.0-preview.1 (2026-12-05).** This analysis was written against 1.2.1 and covers the 1.x pipeline, which 2.0.0 replaces. Current figures and the 2.0 opportunities are in the [performance roadmap](performance_roadmap.md).
+> **Status at 2.0.0 (2026-12-16).** This analysis was written against 1.2.1 and covers the 1.x pipeline, which 2.0.0 replaced. The table was last updated at 2.0.0-preview.1 (2026-12-05). Current figures and the 2.0 opportunities are in the [performance roadmap](performance_roadmap.md).
 >
 > | Item | Status |
 > | :--- | :--- |

@@ -303,6 +303,8 @@ Option `DowngradeStrategy`: `ReportAndDrop` (default, clean standard output) or 
 
 ## 8. Performance (GV-07)
 
+> **User decision of 2026-12-15 (Plan 8).** The 10% target against the 1.3.2 baseline was out of reach without making the typed model optional. Plan 8 made the known speed-ups and set the measured 2.0.0 figures as the new gate: `tools/Run-Benchmarks.ps1` exits with code 3 when a gated benchmark is more than 10% over its 2.0.0 reference. The cost against 1.x is stated in the release notes. The writer allocation budget below is unchanged. The text below is the original target.
+
 - Baseline: the existing `ParserBenchmarks` run on the 1.3.2 code **after** its Phase 1 retarget to .NET 10, on the same machine, saved under `docs/benchmarks/`. This isolates the model change from the runtime change.
 - The benchmark workload stays unchanged. Target: every existing Gedcom.Vector benchmark's mean within 10% of baseline (the competitor-library benchmarks in `ParserBenchmarks` are reported for context and not gated).
 - Export exception (user decision 2026-11-22, see `docs/benchmarks/2026-11-22-export-gc-investigation.md`): `MeasureExporting` and `MeasureExportingContext` are gated against the lower of the .NET 8 start point (1.54 ms and 1.47 ms) and the .NET 10 baseline. The 1.3.2 writer allocates about 3.9 times its output, mostly on the large object heap, which costs one Gen2 collection per call; on .NET 10 those background collections make the export about 40% slower and very noisy, so the .NET 10 baseline would hide a defect in our code.

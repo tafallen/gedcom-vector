@@ -4,7 +4,7 @@
 
 This document provides a comprehensive technical audit of the `Gedcom.Vector` codebase, categorizing identified technical debt, performance edge cases, architectural trade-offs, and recommended future refactoring strategies.
 
-> **Status after Plan 6 of 2.0 (2026-12-07).** The audit below covers the 1.x API.
+> **Status at 2.0.0 (2026-12-16).** The audit below covers the 1.x API, which 2.0.0 removed. The table has not changed since Plan 6 of 2.0 (2026-12-07).
 >
 > | ID | Status |
 > | :--- | :--- |

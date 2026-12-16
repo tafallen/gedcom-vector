@@ -29,7 +29,7 @@ The runtime change exposed the defect; the defect is ours. Real callers keep mor
 
 - The 1.3.2 writer is not patched; Plan 6 removes it.
 - The 2.0 writer (Plan 5) pre-sizes its lookups from record counts, writes to pooled buffers rather than a growing `MemoryStream`, and carries a deterministic allocation-budget test: `Write` to a string allocates at most 1.5 times the returned string's size. The test is written against the 1.3.2 writer first and fails there.
-- GV-07 gates the two export benchmarks against the lower of the .NET 8 start point and the .NET 10 baseline (design section 8), so the .NET 10 baseline cannot hide this.
+- GV-07 gates the two export benchmarks against the lower of the .NET 8 start point and the .NET 10 baseline (design section 8), so the .NET 10 baseline cannot hide this. (Superseded in Plan 8: the gate now uses the 2.0.0 figures, and this rule is kept only in the `start1x` record of `baseline.json`.)
 - Baselines and checkpoints record allocated bytes alongside the mean.
 
 ## Reproducing

@@ -176,8 +176,14 @@ public sealed class GedcomStructure
     /// form alone, since the text has no other records to look in; <see cref="ToGedcomText"/> writes text of that form as
     /// <c>@@some words@</c>. A read of a whole file flags it only when a record of the file has that xref.
     /// </remarks>
-    public static GedcomStructure ParseGedcomText(string text, GedcomSpecVersion version)
+    public static GedcomStructure ParseGedcomText(string text, GedcomSpecVersion version) =>
+        ParseGedcomText(text, version, out _, out _);
+
+    // The parse; linesRead and diagnostics are for tests. A second level-0 line ends the read at once.
+    internal static GedcomStructure ParseGedcomText(string text, GedcomSpecVersion version, out int linesRead, out DiagnosticBag diagnostics)
     {
+        linesRead = 0;
+        diagnostics = null!;
         ArgumentNullException.ThrowIfNull(text);
         GedcomSpecVersionCheck.ThrowIfUndefined(version, nameof(version));
         if (string.IsNullOrWhiteSpace(text))
@@ -191,11 +197,27 @@ public sealed class GedcomStructure
         // kept as a structure instead of folding into one) that are stripped again afterwards.
         using var source = new StringReader(baseLevel == 0 ? text : BuildAncestorLines(baseLevel) + text);
         using var lines = new GedcomLineReader(source);
-        var diagnostics = new DiagnosticBag(int.MaxValue);
+
+        // Capped like a file read; the diagnostics that reject the text are kept past the cap, so a flood of notes
+        // cannot hide one.
+        diagnostics = new DiagnosticBag(new GedcomReadOptions().MaxDiagnostics)
+        {
+            AlwaysKeep =
+            [
+                GedcomDiagnosticCode.LineWithoutLevel,
+                GedcomDiagnosticCode.LineWithoutLevelUnplaced,
+                GedcomDiagnosticCode.LevelSkipped,
+                GedcomDiagnosticCode.LineTooLong,
+            ],
+        };
         var reader = new GedcomStructureReader(lines, new GedcomStringPool(), diagnostics, null) { PointersByForm = true };
         reader.UseVersion(version);
         var first = reader.ReadRecord();
-        var second = first is null ? null : reader.ReadRecord();
+
+        // When the first record is returned because a level-0 line started another, that line is already read: the
+        // text holds a second structure and the rest of it is not read.
+        var second = first is not null && reader.HasOpenRecord;
+        linesRead = Math.Max(reader.LineNumber - baseLevel, 0);
 
         foreach (var diagnostic in diagnostics.Items)
         {
@@ -217,7 +239,7 @@ public sealed class GedcomStructure
         }
 
         var root = first;
-        var single = second is null;
+        var single = !second;
         for (var i = 0; i < baseLevel && single; i++)
         {
             single = root.ChildCount == 1;
@@ -229,7 +251,9 @@ public sealed class GedcomStructure
 
         if (!single)
         {
-            throw new FormatException("The text holds more than one top-level structure.");
+            throw new FormatException(second
+                ? string.Create(CultureInfo.InvariantCulture, $"The text holds more than one top-level structure; a second one starts at line {linesRead}.")
+                : "The text holds more than one top-level structure.");
         }
 
         // The structure reader has already unescaped every line; the escaping rule is the same for both versions.

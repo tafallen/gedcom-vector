@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using Gedcom.Vector.Diagnostics;
 using Gedcom.Vector.Model;
 using Gedcom.Vector.Parsing;
 using Xunit;
@@ -625,5 +626,65 @@ public class GedcomStructureTextTests
     public void ParseRejectsNull()
     {
         Assert.Throws<ArgumentNullException>(() => GedcomStructure.ParseGedcomText(null!));
+    }
+
+    [Fact]
+    public void ParseGedcomTextRejectsASecondRecordAtItsFirstLine()
+    {
+        var text = new StringBuilder("0 A\n0 B\n");
+        for (var i = 0; i < 10_000; i++)
+        {
+            text.Append("1 NOTE x\n");
+        }
+
+        var exception = Assert.Throws<FormatException>(() =>
+            GedcomStructure.ParseGedcomText(text.ToString(), GedcomSpecVersion.Gedcom70, out _, out _));
+
+        Assert.Contains("line 2", exception.Message, StringComparison.Ordinal);
+        Assert.Equal(2, ReadLines(text.ToString()));
+    }
+
+    [Fact]
+    public void ParseGedcomTextCapsItsDiagnostics()
+    {
+        var text = new StringBuilder("0 A\n");
+        for (var i = 0; i < 20_000; i++)
+        {
+            text.Append("1  NOTE x\n");
+        }
+
+        GedcomStructure.ParseGedcomText(text.ToString(), GedcomSpecVersion.Gedcom70, out _, out var diagnostics);
+
+        Assert.True(diagnostics.SuppressedCount >= 10_000);
+        Assert.True(diagnostics.Items.Count <= new GedcomReadOptions().MaxDiagnostics + 1);
+    }
+
+    [Fact]
+    public void ParseGedcomTextStillRejectsALevelSkipAfterAFloodOfNotes()
+    {
+        var text = new StringBuilder("0 A\n");
+        for (var i = 0; i < 20_000; i++)
+        {
+            text.Append("1  NOTE x\n");
+        }
+
+        text.Append("3 SKIP y\n");
+
+        Assert.Throws<FormatException>(() => GedcomStructure.ParseGedcomText(text.ToString(), GedcomSpecVersion.Gedcom70));
+    }
+
+    private static int ReadLines(string text)
+    {
+        var lines = 0;
+        try
+        {
+            GedcomStructure.ParseGedcomText(text, GedcomSpecVersion.Gedcom70, out lines, out _);
+        }
+        catch (FormatException)
+        {
+            // The count is read from what the parse had read when it threw.
+        }
+
+        return lines;
     }
 }

@@ -30,6 +30,9 @@ internal sealed class DiagnosticBag
         _leftOut = leftOut;
     }
 
+    /// <summary>Gets codes that are kept past the cap, as an Error is; a caller that acts on a code lists it here.</summary>
+    internal GedcomDiagnosticCode[] AlwaysKeep { get; init; } = [];
+
     /// <summary>
     /// Gets the diagnostics in the order raised, ending with the truncation entry (with the count so far) when any were
     /// suppressed. Reading it more than once, or adding after reading it, never duplicates the entry.
@@ -77,8 +80,8 @@ internal sealed class DiagnosticBag
 
     private bool IsLeftOut(GedcomDiagnosticCode code) => Array.IndexOf(_leftOut, code) >= 0;
 
-    private static bool IsAlwaysKept(GedcomDiagnosticCode code, GedcomDiagnosticSeverity severity) =>
-        severity == GedcomDiagnosticSeverity.Error || code == GedcomDiagnosticCode.UndecodableText;
+    private bool IsAlwaysKept(GedcomDiagnosticCode code, GedcomDiagnosticSeverity severity) =>
+        severity == GedcomDiagnosticSeverity.Error || code == GedcomDiagnosticCode.UndecodableText || Array.IndexOf(AlwaysKeep, code) >= 0;
 
     /// <summary>
     /// Adds a diagnostic. Returns it when stored; when suppressed or left out, returns a truncation marker (the entry

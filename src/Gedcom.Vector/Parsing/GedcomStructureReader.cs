@@ -53,6 +53,15 @@ internal sealed class GedcomStructureReader
     private List<(GedcomStructure Structure, int Offset)> _kept = [];
     private List<(GedcomStructure Structure, int Offset)> _completedKept = [];
 
+    /// <summary>Gets the number of the last line read (a test counter, and the line a rejection names).</summary>
+    internal int LineNumber => _lineNumber;
+
+    /// <summary>
+    /// Gets a value indicating whether a record is open: after <see cref="ReadRecord"/> returned a record, that the
+    /// line starting the next one was already read.
+    /// </summary>
+    internal bool HasOpenRecord => _open.Count > 0;
+
     /// <summary>Gets how many diagnostic tag paths were built (a test counter).</summary>
     internal int PathsBuilt { get; private set; }
 

@@ -5,7 +5,7 @@ A fast, lossless, Native AOT ready .NET 10 C# library for parsing, building, mut
 Gedcom.Vector keeps every structure of a file, maps it into a full typed model of both specifications, and tells you exactly what it found wrong. [Benchmark it](#-performance--benchmarks) on your own files and see for yourself!
 
 [![CI](https://github.com/tafallen/gedcom-vector/actions/workflows/ci.yml/badge.svg)](https://github.com/tafallen/gedcom-vector/actions/workflows/ci.yml)
-[![NuGet](https://img.shields.io/nuget/vpre/Gedcom.Vector.svg)](https://www.nuget.org/packages/Gedcom.Vector)
+[![NuGet](https://img.shields.io/nuget/v/Gedcom.Vector.svg)](https://www.nuget.org/packages/Gedcom.Vector)
 [![License: PolyForm Noncommercial](https://img.shields.io/badge/License-PolyForm%20Noncommercial-blue.svg)](LICENSE)
 ![Target: .NET 10.0](https://img.shields.io/badge/.NET-10.0-purple.svg)
 ![Native AOT: compatible](https://img.shields.io/badge/Native%20AOT-compatible-success.svg)
@@ -14,21 +14,19 @@ Gedcom.Vector keeps every structure of a file, maps it into a full typed model o
 
 ## 🧪 2.0 Status
 
-This README describes the 2.0 code in this repository, which is **not released yet**. Its only API is the `GedcomDocument` API; the 1.x types are gone. NuGet has the stable **`1.3.2`** and the first preview, **`2.0.0-preview.1`**. Both still have the 1.x reading, writing, context, builder and GEDZIP API, so most samples below need the code in this repository.
+**2.0.0 is the current release.** Its only API is the `GedcomDocument` API; the 1.x types are gone. The last 1.x release, **`1.3.2`**, is still on NuGet for .NET 8, and so is the preview **`2.0.0-preview.1`**, which still had the 1.x reading, writing, context, builder and GEDZIP API.
 
-| | 1.3.2 (stable) | 2.0.0-preview.1 | 2.0 (this repository) |
+| | 1.3.2 | 2.0.0-preview.1 | 2.0.0 |
 | :--- | :--- | :--- | :--- |
 | **Runtime** | .NET 8 | .NET 10, Native AOT and trimming compatible | .NET 10, Native AOT and trimming compatible |
 | **Import, export, `GedcomTreeContext`, `GedcomBuilder`, GEDZIP** | 1.x records (`GedcomParseResult`) | 1.x records (`GedcomParseResult`) | ✅ `GedcomDocument` |
 | **Typed model** (`Gedcom.Vector.Model`: `Individual`, `Family`, sources, repositories, notes, media, submitters, LDS ordinances, 7.0 `NO`, ...) | ❌ | Build in code only | ✅ read, edit and write |
 | **5.5.1 ↔ 7.0 conversion** with a report of every change and loss | ❌ | ❌ | ✅ |
 | **Dates** (four calendars, Julian Day sort ranges), times and ages | ❌ | ✅ | ✅ |
-| **Diagnostics** (line, record and tag path, never the value) | ❌ | Types only (38 codes) | ✅ 55 codes |
+| **Diagnostics** (line, record and tag path, never the value) | ❌ | Types only (38 codes) | ✅ 56 codes |
 | **Raw structures** (`GedcomStructure` with an exact text round trip) | ❌ | ✅ | ✅ |
 
-**Upgrading from 1.x?** The [release notes](docs/release-notes/2.0.0.md#moving-from-1x-to-20) map the 1.x API to its 2.0 replacements, and list what was removed and what behaves differently.
-
-The road to 2.0.0: a final performance pass.
+**Upgrading from 1.x?** The [release notes](docs/release-notes/2.0.0.md#moving-from-1x-to-20) map the 1.x API to its 2.0 replacements, and list what was removed and what behaves differently. The [changelog](CHANGELOG.md) sums them up.
 
 ---
 
@@ -49,16 +47,12 @@ The road to 2.0.0: a final performance pass.
 ### 1. Installation
 
 ```bash
-# Stable (1.3.2, .NET 8, 1.x API)
-dotnet add package Gedcom.Vector
-
-# Preview (2.0.0-preview.1, .NET 10, 1.x API plus the typed model)
-dotnet add package Gedcom.Vector --prerelease
+dotnet add package Gedcom.Vector --version 2.0.0
 ```
 
-To use the API below before the next preview, reference `src/Gedcom.Vector/Gedcom.Vector.csproj` from a clone of this repository.
+2.0.0 needs .NET 10. For .NET 8 and the 1.x API, use `1.3.2`.
 
-The package depends only on the `Microsoft.Extensions.*` abstractions (configuration, dependency injection, logging and options); there are no third-party dependencies.
+The package depends only on the `Microsoft.Extensions.*` abstractions (configuration, dependency injection, logging and options).
 
 ---
 
@@ -303,7 +297,7 @@ Both versions were measured on .NET 10 in one session on 2026-12-16, the 2.0 cod
 
 **Parsing and exporting take about three times as long as in 1.x** (2.9x and 3.0x), and the export allocates 70% less. The time buys completeness. 1.x kept a few fields of each individual, family and media record and dropped their other lines, and the header (from the benchmark file, every `GIVN` and `SURN` line). It kept other records, such as sources, only as raw lines, without their `CONC` and `CONT` lines. 2.0 keeps every structure, builds the full typed model, checks every date and pointer, and writes all of it back.
 
-The final performance pass before 2.0.0 (Plan 8 of the [roadmap](docs/superpowers/plans/2026-11-21-gv2-roadmap.md)) took the typed read from 10.18 to 8.74 ms and from 12.43 to 8.82 MB (-14%, in its same-session A/B) with its last change, and made these changes: the Hebrew new year is computed once per conversion (-17% on a run of Hebrew dates), a reader diagnostic builds its tag path only when it is kept (-31% time and -52% allocation on a file full of diagnostics), and the reader reuses its raw nodes once a record is mapped (-14% time, -29% allocation). Two write-speed changes were measured and dropped. The gate for later releases is in [`docs/benchmarks/baseline.json`](docs/benchmarks/baseline.json): `tools/Run-Benchmarks.ps1` exits with code 3 when a gated row is more than 10% above it.
+The final performance pass before 2.0.0 (Plan 8 of the [roadmap](docs/superpowers/plans/2026-11-21-gv2-roadmap.md)) made these changes: the Hebrew new year is computed once per conversion (-17% on a run of Hebrew dates), a reader diagnostic builds its tag path only when it is kept (-31% time and -52% allocation on a file full of diagnostics), and the reader reuses its raw nodes once a record is mapped, which took the typed read from 10.18 to 8.74 ms (-14%) and from 12.43 to 8.82 MB (-29%) in its same-session A/B. Two write-speed changes were measured and dropped. The gate for later releases is in [`docs/benchmarks/baseline.json`](docs/benchmarks/baseline.json): `tools/Run-Benchmarks.ps1` exits with code 3 when a gated row is more than 10% above it.
 
 In the same session, three other .NET libraries read the same file into their own models:
 
@@ -374,7 +368,7 @@ Set on `GedcomImportOptions`, in code or in the `GedcomImport` configuration sec
 
 ### Public corpus
 
-The reading, round-trip and conversion checks run over 136 public GEDCOM files, with files from 15 genealogy programs among them. Only the two line-accounting checks leave out the two GEDZIP archives. An independent validator, GedValidate, judges their 7.0 output. Most of it is valid. Where it is not, the fault is nearly always in the input file, and a conversion keeps it; the [release notes](docs/release-notes/2.0.0.md#corpus-and-validation-plan-7-after-preview1) give the results and the one open point of the library. `pwsh tools/Test-GedValidate.ps1` runs the validator.
+The reading, round-trip and conversion checks run over 136 public GEDCOM files, with files from 15 genealogy programs among them. Only the two line-accounting checks leave out the two GEDZIP archives. An independent validator, GedValidate, judges their 7.0 output. Most of it is valid. Where it is not, the fault is nearly always in the input file, and a conversion keeps it; the [release notes](docs/release-notes/2.0.0.md#corpus-and-validation-plan-7-after-preview1) give the results. `pwsh tools/Test-GedValidate.ps1` runs the validator.
 
 `tests/corpus/public` pins the files to upstream commits. The ones whose licence allows it are committed; the others are not, and a machine without them runs the committed files only. To fetch them into the git-ignored `tests/corpus/downloaded`, check each against its SHA-256 and enable the rest of the corpus tests:
 

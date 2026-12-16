@@ -8,7 +8,7 @@ This document describes the design principles, the reading and writing pipelines
 
 `Gedcom.Vector` turns GEDCOM 5.5.1 and 7.0 streams into a typed, mutable `GedcomDocument`, and back. It is lossless: every structure of the input is kept, either in a typed model member or verbatim as an extension, and written back. Two limits apply: a line over 1,048,576 characters is cut and reported, and a write can reorder lines (see [the writer](#4-the-export-pipeline)).
 
-It has no third-party dependencies; it uses only the `Microsoft.Extensions.*` abstractions for configuration, dependency injection, logging and options. It targets .NET 10 and is Native AOT and trimming compatible.
+It depends only on the `Microsoft.Extensions.*` abstractions for configuration, dependency injection, logging and options. It targets .NET 10 and is Native AOT and trimming compatible.
 
 ```mermaid
 graph TD

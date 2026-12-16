@@ -303,7 +303,7 @@ Both versions were measured on .NET 10 in one session on 2026-12-16, the 2.0 cod
 
 **Parsing and exporting take about three times as long as in 1.x** (2.9x and 3.0x), and the export allocates 70% less. The time buys completeness. 1.x kept a few fields of each individual, family and media record and dropped their other lines, and the header (from the benchmark file, every `GIVN` and `SURN` line). It kept other records, such as sources, only as raw lines, without their `CONC` and `CONT` lines. 2.0 keeps every structure, builds the full typed model, checks every date and pointer, and writes all of it back.
 
-The final performance pass before 2.0.0 (Plan 8 of the [roadmap](docs/superpowers/plans/2026-11-21-gv2-roadmap.md)) took the typed read from 10.0 to 8.6 ms and from 13.0 to 9.25 MB: the Hebrew new year is computed once per conversion (-17% on a run of Hebrew dates), a reader diagnostic builds its tag path only when it is kept (-31% time and -52% allocation on a file full of diagnostics), and the reader reuses its raw nodes once a record is mapped (-14% time, -29% allocation). Two write-speed changes were measured and dropped. The gate for later releases is in [`docs/benchmarks/baseline.json`](docs/benchmarks/baseline.json): `tools/Run-Benchmarks.ps1` exits with code 3 when a gated row is more than 10% above it.
+The final performance pass before 2.0.0 (Plan 8 of the [roadmap](docs/superpowers/plans/2026-11-21-gv2-roadmap.md)) took the typed read from 10.18 to 8.74 ms and from 12.43 to 8.82 MB (-14%, in its same-session A/B) with its last change, and made these changes: the Hebrew new year is computed once per conversion (-17% on a run of Hebrew dates), a reader diagnostic builds its tag path only when it is kept (-31% time and -52% allocation on a file full of diagnostics), and the reader reuses its raw nodes once a record is mapped (-14% time, -29% allocation). Two write-speed changes were measured and dropped. The gate for later releases is in [`docs/benchmarks/baseline.json`](docs/benchmarks/baseline.json): `tools/Run-Benchmarks.ps1` exits with code 3 when a gated row is more than 10% above it.
 
 In the same session, three other .NET libraries read the same file into their own models:
 
@@ -311,7 +311,7 @@ In the same session, three other .NET libraries read the same file into their ow
 | :--- | ---: | ---: | :--- |
 | **Gedcom.Vector 2.0.0** (full typed model) | **8.64 ms** | **9.25 MB** | |
 | Gedcom.Vector 1.x | 2.95 ms | 2.68 MB | 2.9x slower |
-| GeneGenie | 24.9 ms | 2.82 MB | 2.9x faster (allocates 3.3x less) |
+| GeneGenie | 24.9 ms | 2.82 MB | 2.9x faster (allocates 3.3x more) |
 | FamilyTreeProject | 166 ms | 97.0 MB | 19x faster |
 | GedcomNetSDK | 2.07 s | 2.59 GB | 240x faster |
 

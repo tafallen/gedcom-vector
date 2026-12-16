@@ -15,7 +15,7 @@ This document outlines the completed performance optimizations, the measured ben
 5. **Allocation pass**: record index and pointer queue hold values, not nodes; pointer values share the record xref strings; tags pooled apart; children stored as exact arrays; 64-byte nodes. `[COMPLETED, review fixes, 2026-12-05]`
 6. **Compact context index**: `GedcomTreeContext` queries in **23 ns**, over **500x faster** than a LINQ scan, with 30% less allocation than in 1.x. `[COMPLETED, Plan 6]`
 7. **Raw node recycling**: the reader reuses the raw tree's nodes once a record is mapped, except those a model object keeps. The typed read took 14% less time and 29% less allocation. `[COMPLETED, Plan 8]`
-8. **Parse and export time**: about three times that of 1.x (2.9x for a parse, 3.0x for an export on 2026-12-16) since Plan 6 moved the public API to this pipeline. Plan 8 took what it could (the typed read is 14% faster than at its start) and the rest is the cost of the full model, so 2.0.0 ships with it. `[CLOSED, Plan 8]`
+8. **Parse and export time**: about three times that of 1.x (2.9x for a parse, 3.0x for an export on 2026-12-16) since Plan 6 moved the public API to this pipeline. Plan 8 took what it could (the raw node pool made the typed read 14% faster, 10.18 to 8.74 ms, in its same-session A/B) and the rest is the cost of the full model, so 2.0.0 ships with it. `[CLOSED, Plan 8]`
 9. **Release gate**: `benchmarks/baseline.json` holds the 2.0.0 figures, and `Run-Benchmarks.ps1` exits with code 3 when a gated row is more than 10% above them. `[COMPLETED, Plan 8]`
 
 The 1.x pipeline (`GedcomParseResult`, `StreamingGedcomParser`, the direct UTF-8 writer) was removed in Plan 6.
@@ -57,7 +57,7 @@ Other .NET libraries reading the same file, in the same session:
 | :--- | ---: | ---: | :--- |
 | **Gedcom.Vector 2.0.0** (full typed model) | **8.64 ms** | **9.25 MB** | |
 | Gedcom.Vector 1.x | 2.95 ms | 2.68 MB | 2.9x slower |
-| GeneGenie | 24.9 ms | 2.82 MB | 2.9x faster (allocates 3.3x less) |
+| GeneGenie | 24.9 ms | 2.82 MB | 2.9x faster (allocates 3.3x more) |
 | FamilyTreeProject | 166 ms | 97.0 MB | 19x faster |
 | GedcomNetSDK | 2.07 s | 2.59 GB | 240x faster |
 
@@ -73,7 +73,7 @@ Other .NET libraries reading the same file, in the same session:
 - **Tried and dropped, no speed gain.** Two write-speed changes from an EventPipe profile (a sorted order of positions instead of moving the 64-byte queue items: 2.0% slower on `MeasureWritingDocument`; reserving a record list's room at once: 0.1% faster, `MeasureConvertingDocument` 2.8% slower). The write stays at 4.4 ms.
 - **Not needed.** Lazy tag paths for queued pointers: the mapper already skips the path when the diagnostic bag is full and interns each path once.
 
-Between the start of Plan 8 (`09132a5`, same day, earlier session) and its end, the typed read went from 10.02 ms and 13.03 MB to 8.60 ms and 9.25 MB, and the parse from 10.74 to 8.64 ms. Plan 8 did not close the gap to 1.x: parse and export are still about three times the 1.x time, for the reason above.
+Plan 8 did not close the gap to 1.x: parse and export are still about three times the 1.x time, for the reason above.
 
 The sections below are the earlier checkpoints, kept for the record; their figures come from other sessions and are not comparable with the table above.
 

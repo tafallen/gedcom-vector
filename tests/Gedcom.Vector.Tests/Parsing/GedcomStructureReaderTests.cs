@@ -65,6 +65,27 @@ public class GedcomStructureReaderTests
     }
 
     [Fact]
+    public void NoPathIsBuiltForASuppressedDiagnostic()
+    {
+        var text = new StringBuilder("0 @I1@ INDI\n");
+        for (var i = 0; i < 50; i++)
+        {
+            text.Append("1  NOTE x\n");
+        }
+
+        using var stream = new MemoryStream(Encoding.UTF8.GetBytes(text.ToString()));
+        using var lines = new GedcomLineReader(stream, Utf8);
+        var diagnostics = new DiagnosticBag(1);
+        var reader = new GedcomStructureReader(lines, new GedcomStringPool(), diagnostics, new LineAccounting());
+        while (reader.ReadRecord() is not null)
+        {
+        }
+
+        Assert.True(diagnostics.SuppressedCount >= 49);
+        Assert.Equal(1, reader.PathsBuilt);
+    }
+
+    [Fact]
     public void PointerValuesShareTheRecordXrefStringAndOtherValuesAreCopied()
     {
         var result = Read("0 @I1@ INDI\n1 SEX M\n0 @I2@ INDI\n1 SEX M\n1 ALIA @I1@\n");

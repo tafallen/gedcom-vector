@@ -53,6 +53,9 @@ internal sealed class GedcomStructureReader
     private List<(GedcomStructure Structure, int Offset)> _kept = [];
     private List<(GedcomStructure Structure, int Offset)> _completedKept = [];
 
+    /// <summary>Gets how many diagnostic tag paths were built (a test counter).</summary>
+    internal int PathsBuilt { get; private set; }
+
     /// <summary>Gets a value indicating whether the lines are ANSEL read as Latin-1, so undefined bytes in values are counted.</summary>
     public bool IsAnsel { get; init; }
 
@@ -181,13 +184,14 @@ internal sealed class GedcomStructureReader
     // blank lines before it becomes line breaks in the value it is appended to.
     private void ProcessBlank(bool truncated)
     {
+        string? path = null;
         if (truncated)
         {
-            Add(GedcomDiagnosticCode.LineTooLong, BuildPath(_open.Count, null), null);
+            Add(GedcomDiagnosticCode.LineTooLong, _open.Count, null, null, ref path);
         }
 
         _blankRun++;
-        _blankDiagnostic ??= Add(GedcomDiagnosticCode.BlankLinesIgnored, BuildPath(_open.Count, null), null);
+        _blankDiagnostic ??= Add(GedcomDiagnosticCode.BlankLinesIgnored, _open.Count, null, null, ref path);
         Account(LineDispositionKind.Diagnostic, null, _blankDiagnostic);
     }
 
@@ -199,10 +203,11 @@ internal sealed class GedcomStructureReader
     {
         CountUndefinedAnsel(text, _lineNumber);
         var receiver = Math.Min(_receiverLevel, MaxLevel - 1);
-        var path = BuildPath(receiver + 1, null);
+        var count = receiver + 1;
+        string? path = null;
         if (truncated)
         {
-            Add(GedcomDiagnosticCode.LineTooLong, path, null);
+            Add(GedcomDiagnosticCode.LineTooLong, count, null, null, ref path);
         }
 
         if (_receiverLevel < 0)
@@ -212,7 +217,7 @@ internal sealed class GedcomStructureReader
             RotateKept();
             Push(placeholder);
             _receiverLevel = 0;
-            Add(GedcomDiagnosticCode.LineWithoutLevelUnplaced, path, null);
+            Add(GedcomDiagnosticCode.LineWithoutLevelUnplaced, count, null, null, ref path);
             Account(LineDispositionKind.Structure, placeholder, null);
             return;
         }
@@ -223,7 +228,7 @@ internal sealed class GedcomStructureReader
         }
 
         Append(receiver, newline: true, text);
-        Add(GedcomDiagnosticCode.LineWithoutLevel, path, null);
+        Add(GedcomDiagnosticCode.LineWithoutLevel, count, null, null, ref path);
         Account(LineDispositionKind.Folded, _open[receiver], null);
     }
 
@@ -300,14 +305,15 @@ internal sealed class GedcomStructureReader
         var xrefOnSubstructure = level > 0 && !line.Xref.IsEmpty;
         if (tagless || truncated || NeedsLeadingWhitespace(line) || line.ExtraDelimiter || skipped || line.XrefMalformed || line.TagInvalid || xrefOnSubstructure || isContinuation)
         {
-            var path = BuildPath(_open.Count, null);
-            AddLineFlags(line, truncated, path, structure.Tag);
-            if (skipped) Add(GedcomDiagnosticCode.LevelSkipped, path, structure.Tag);
-            if (tagless) Add(GedcomDiagnosticCode.MissingTag, path, null);
-            if (line.XrefMalformed) Add(GedcomDiagnosticCode.MalformedXref, path, structure.Tag);
-            if (line.TagInvalid) Add(GedcomDiagnosticCode.InvalidTag, path, structure.Tag);
-            if (xrefOnSubstructure) Add(GedcomDiagnosticCode.XrefOnSubstructure, path, structure.Tag);
-            if (isContinuation) Add(GedcomDiagnosticCode.ContinuationMisplaced, path, structure.Tag);
+            var count = _open.Count;
+            string? path = null;
+            AddLineFlags(line, truncated, count, null, structure.Tag, ref path);
+            if (skipped) Add(GedcomDiagnosticCode.LevelSkipped, count, null, structure.Tag, ref path);
+            if (tagless) Add(GedcomDiagnosticCode.MissingTag, count, null, null, ref path);
+            if (line.XrefMalformed) Add(GedcomDiagnosticCode.MalformedXref, count, null, structure.Tag, ref path);
+            if (line.TagInvalid) Add(GedcomDiagnosticCode.InvalidTag, count, null, structure.Tag, ref path);
+            if (xrefOnSubstructure) Add(GedcomDiagnosticCode.XrefOnSubstructure, count, null, structure.Tag, ref path);
+            if (isContinuation) Add(GedcomDiagnosticCode.ContinuationMisplaced, count, null, structure.Tag, ref path);
         }
 
         Account(LineDispositionKind.Structure, structure, null);
@@ -339,10 +345,10 @@ internal sealed class GedcomStructureReader
         if (truncated || NeedsLeadingWhitespace(line) || line.ExtraDelimiter || skipped || afterChildren)
         {
             var tag = isCont ? "CONT" : "CONC";
-            var path = BuildPath(level, tag);
-            AddLineFlags(line, truncated, path, tag);
-            if (skipped) Add(GedcomDiagnosticCode.LevelSkipped, path, tag);
-            if (afterChildren) Add(GedcomDiagnosticCode.ContinuationAfterChildren, path, tag);
+            string? path = null;
+            AddLineFlags(line, truncated, level, tag, tag, ref path);
+            if (skipped) Add(GedcomDiagnosticCode.LevelSkipped, level, tag, tag, ref path);
+            if (afterChildren) Add(GedcomDiagnosticCode.ContinuationAfterChildren, level, tag, tag, ref path);
         }
 
         Account(LineDispositionKind.Folded, target, null);
@@ -362,27 +368,36 @@ internal sealed class GedcomStructureReader
 
     // Diagnostics any non-blank line can raise: a cut over-long line, the once-per-file leading whitespace note and
     // the once-per-line note that extra spaces were read as one delimiter.
-    private void AddLineFlags(GedcomLine line, bool truncated, string? path, string? tag)
+    private void AddLineFlags(GedcomLine line, bool truncated, int count, string? extraTag, string? tag, ref string? path)
     {
         if (truncated)
         {
-            Add(GedcomDiagnosticCode.LineTooLong, path, tag);
+            Add(GedcomDiagnosticCode.LineTooLong, count, extraTag, tag, ref path);
         }
 
         if (NeedsLeadingWhitespace(line))
         {
             _leadingWhitespaceReported = true;
-            Add(GedcomDiagnosticCode.LeadingWhitespace, path, tag);
+            Add(GedcomDiagnosticCode.LeadingWhitespace, count, extraTag, tag, ref path);
         }
 
         if (line.ExtraDelimiter)
         {
-            Add(GedcomDiagnosticCode.ExtraDelimiter, path, tag);
+            Add(GedcomDiagnosticCode.ExtraDelimiter, count, extraTag, tag, ref path);
         }
     }
 
-    private GedcomDiagnostic Add(GedcomDiagnosticCode code, string? path, string? tag) =>
-        _diagnostics.Add(code, _lineNumber, _recordXref, path, DiagnosticArguments.SafeTag(tag));
+    // The path of _open[0..count-1] plus extraTag is built only when the diagnostic would be stored, and at most once
+    // per line (path carries it from one diagnostic of the line to the next).
+    private GedcomDiagnostic Add(GedcomDiagnosticCode code, int count, string? extraTag, string? tag, ref string? path)
+    {
+        if (path is null && !_diagnostics.IsFullFor(code))
+        {
+            path = BuildPath(count, extraTag);
+        }
+
+        return _diagnostics.Add(code, _lineNumber, _recordXref, path, DiagnosticArguments.SafeTag(tag));
+    }
 
     private void Account(LineDispositionKind kind, GedcomStructure? structure, GedcomDiagnostic? diagnostic) =>
         _accounting?.Record(_lineNumber, new LineDisposition(kind, structure, diagnostic));
@@ -390,6 +405,7 @@ internal sealed class GedcomStructureReader
     // Dot-separated tags of _open[0..count-1], then extraTag; unsafe tags become "?". Null when there is nothing.
     private string? BuildPath(int count, string? extraTag)
     {
+        PathsBuilt++;
         if (count == 0 && extraTag is null)
         {
             return null;

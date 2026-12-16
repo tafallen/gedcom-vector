@@ -91,3 +91,12 @@ Done in Plan 6b: the writer sorts each level by `long` keys and moves each 64-by
 Not needed (Plan 8): tag paths built per queued pointer. `MapContext` already skips the path when the diagnostic bag is full and interns each path once, so a queued pointer costs one dictionary lookup; building the path lazily from the parent chain would add per-structure work. Deferred: `MapContext.cs` line 420 checks `IsFull` rather than `IsFullFor`, so an always-kept Error raised for a queued pointer after the bag fills gets a null path.
 
 Tried and dropped (measured, no gain): pooling every short value in the reader (raw read 13% to 24% slower); a `Dictionary` span lookup in `GedcomStringPool`; caching each map's rule candidates by tag reference (no change in CPU time, more allocation).
+
+Tried and dropped in Plan 8 (2026-12-16, two interleaved runs each side, lower means):
+
+| Change | MeasureWritingDocument before / after | Other gated rows | Allocation |
+| :--- | ---: | :--- | ---: |
+| Write each level in a sorted order of positions instead of moving the 64-byte queue items | 4.311 ms / 4.397 ms (2.0% slower) | MeasureExporting 4.365 / 4.235 ms, MeasureExportingContext 4.562 / 4.539 ms, MeasureConvertingDocument 24.068 / 23.889 ms | 1.39 MB both |
+| Reserve a record list's room in the queue at once, and clear only the used part of a returned queue array | 4.408 ms / 4.403 ms (0.1% faster) | MeasureExporting 4.303 / 4.338 ms, MeasureExportingContext 4.538 / 4.573 ms, MeasureConvertingDocument 23.514 / 24.175 ms (2.8% slower) | 1.39 MB both |
+
+An EventPipe profile of `MeasureWritingDocument` put most samples in `WriteQueue.Sort` moving items, but the first row shows the moves cost nothing measurable: EventPipe samples a thread only where it can be stopped, and a bulk copy with write barriers is such a place.

@@ -341,6 +341,16 @@ or directly:
 dotnet run -c Release --project tests/Gedcom.Vector.Benchmarks -- --filter *
 ```
 
+To time each stage of a read and a write (ungated rows), and to see garbage collection pause time and promoted bytes per operation:
+
+```powershell
+./tools/Run-Benchmarks.ps1 -Stages -NoHistory
+```
+
+```powershell
+dotnet run -c Release --project tests/Gedcom.Vector.Benchmarks -- --gc-report
+```
+
 ---
 
 ## 🛠️ Technical Reference

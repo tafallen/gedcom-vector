@@ -283,3 +283,15 @@ One row per benchmark per checkpoint, appended by `tools/Run-Benchmarks.ps1`. Th
 | 2026-12-16 | 3c0ff61 | Plan 8 end, same session: 1.x code on .NET 10 (lower mean of two runs; the reading, writing and converting rows ran 2.0 code of 2026-12-06) | MeasureReadingDocument | 13.694 ms | 13,033,595 B | n/a (session reference) |
 | 2026-12-16 | 3c0ff61 | Plan 8 end, same session: 1.x code on .NET 10 (lower mean of two runs; the reading, writing and converting rows ran 2.0 code of 2026-12-06) | MeasureWritingDocument | 4.421 ms | 1,452,704 B | n/a (session reference) |
 | 2026-12-16 | 3c0ff61 | Plan 8 end, same session: 1.x code on .NET 10 (lower mean of two runs; the reading, writing and converting rows ran 2.0 code of 2026-12-06) | MeasureConvertingDocument | 24.324 ms | 18,639,396 B | n/a (session reference) |
+| 2026-12-16 | 946866d | Plan 8 2.0 gate check | MeasureParsingGedcomVector | 8.709 ms | 9,245,179 B | +0.8% |
+| 2026-12-16 | 946866d | Plan 8 2.0 gate check | MeasureExporting | 4.356 ms | 1,452,854 B | +0.9% |
+| 2026-12-16 | 946866d | Plan 8 2.0 gate check | MeasureExportingContext | 4.373 ms | 1,452,709 B | +1.9% |
+| 2026-12-16 | 946866d | Plan 8 2.0 gate check | QueryChildrenLinq | 9.618 us | 600 B | -0.1% |
+| 2026-12-16 | 946866d | Plan 8 2.0 gate check | QueryChildrenFluent | 16.79 ns | 64 B | +7.6% |
+| 2026-12-16 | 946866d | Plan 8 2.0 gate check | CreateTreeContext | 1.055 ms | 707,263 B | +0.3% |
+| 2026-12-16 | 946866d | Plan 8 2.0 gate check | MeasureReadingStructures | 4.600 ms | 5,634,468 B | +0.6% |
+| 2026-12-16 | 946866d | Plan 8 2.0 gate check | MeasureReadingDocument | 8.550 ms | 9,245,115 B | -0.5% |
+| 2026-12-16 | 946866d | Plan 8 2.0 gate check | ParseHebrewDates | 153.858 us | 192,000 B | n/a |
+| 2026-12-16 | 946866d | Plan 8 2.0 gate check | ReadInfoDiagnostics | 714.428 us | 1,307,174 B | n/a |
+| 2026-12-16 | 946866d | Plan 8 2.0 gate check | MeasureWritingDocument | 4.385 ms | 1,452,847 B | +0.1% |
+| 2026-12-16 | 946866d | Plan 8 2.0 gate check | MeasureConvertingDocument | 24.658 ms | 17,455,992 B | +0.9% |

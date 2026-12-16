@@ -8,6 +8,7 @@ using Gedcom.Vector;
 using Gedcom.Vector.Dates;
 using Gedcom.Vector.Model;
 using Gedcom.Vector.Parsing;
+using Gedcom.Vector.Writing;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 
@@ -158,6 +159,15 @@ public class ParserBenchmarks
         using var stream = new MemoryStream(_gedcomBytes);
         // The same workload as MeasureReadingStructures with the model mapper on.
         return GedcomDocumentReader.Read(stream, new GedcomReadOptions { MapModel = true }).Document;
+    }
+
+    [Benchmark]
+    public string MeasureRoundTrip()
+    {
+        using var stream = new MemoryStream(_gedcomBytes);
+        // Design idea 3's workload (2.1 Plan 1): an unchanged document read and written back in its own version.
+        var document = GedcomDocumentReader.Read(stream, new GedcomReadOptions()).Document;
+        return GedcomDocumentWriter.WriteToString(document, null, out _);
     }
 
     // Ungated micro benchmark: 1,000 distinct Hebrew dates, each parsed (which checks the day) and given its day range.

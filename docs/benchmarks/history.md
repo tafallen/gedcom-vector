@@ -1,6 +1,6 @@
 # Benchmark history
 
-One row per benchmark per checkpoint, appended by `tools/Run-Benchmarks.ps1`. The last column is the change in mean versus the gate reference in `baseline.json`. Rows up to the Plan 8 start compare with the 1.3.2 references (the Plan 1 Task 5 baseline, except the two export rows, which use the lower of the baseline and the .NET 8 start point); those references are kept as `start1x`. From the two Plan 8 end rows of 2026-12-16 on, the references are the 2.0.0 gate: the lower mean of two same-session runs at `0c4b42b`. Since Plan 8, a gated row above +10% fails the script (exit code 3); the row is still recorded. Competitor rows are context only.
+One row per benchmark per checkpoint, appended by `tools/Run-Benchmarks.ps1`. The last column is the change in mean versus the gate reference in `baseline.json`. Rows up to the Plan 8 start compare with the 1.3.2 references (the Plan 1 Task 5 baseline, except the two export rows, which use the lower of the baseline and the .NET 8 start point); those references are kept as `start1x`. From the two Plan 8 end rows of 2026-12-16 on, the references are the 2.0.0 gate: the lower mean of two same-session runs at `0c4b42b`. Since Plan 8, a gated row above +10% fails the script (exit code 3); the row is still recorded. Competitor rows are context only. From 2.1 Plan 1 on, a column gives the garbage collections per 1,000 operations by generation (gen0/gen1/gen2); older rows have seven cells.
 
 | Date | Commit | Label | Benchmark | Mean | Allocated | vs gate |
 |---|---|---|---|---|---|---|

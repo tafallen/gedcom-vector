@@ -252,6 +252,37 @@ public class GedcomLineWriterTests
     }
 
     [Fact]
+    public void ALineOfExactlyTheLimitWithAnEscapeIsNotReported()
+    {
+        // "0 NOTE " is 7 characters, so the value ends at column 255. A 5.5.1 "@#" escape is written unescaped.
+        var value = "@#DJULIAN@ " + new string('x', 255 - 7 - 11);
+        var observer = new Observer();
+
+        var text = Write(Note(value), GedcomSpecVersion.Gedcom551, 255, observer: observer);
+
+        Assert.Equal(0, observer.LengthExceeded);
+        Assert.Equal(255, Assert.Single(text.Split('\n', StringSplitOptions.RemoveEmptyEntries)).Length);
+        AssertReadsBack(text, GedcomSpecVersion.Gedcom551, value);
+    }
+
+    [Fact]
+    public void AFoldedLineWithAnEscapeIsFilledToTheLimit()
+    {
+        // The value goes on past column 255. Its first piece needs no "@" (a 5.5.1 "@#" escape is written unescaped), so
+        // no character is held back for one: the first line ends at column 255.
+        var value = "@#DJULIAN@ " + new string('x', 300);
+        var observer = new Observer();
+
+        var text = Write(Note(value), GedcomSpecVersion.Gedcom551, 255, observer: observer);
+
+        var lines = text.Split('\n', StringSplitOptions.RemoveEmptyEntries);
+        Assert.Equal(0, observer.LengthExceeded);
+        Assert.Equal(255, lines[0].Length);
+        Assert.All(lines, line => Assert.True(line.Length <= 255));
+        AssertReadsBack(text, GedcomSpecVersion.Gedcom551, value);
+    }
+
+    [Fact]
     public void FoldedLongContSegmentsRoundTrip()
     {
         var value = "first\n" + Words(120) + "\nlast";

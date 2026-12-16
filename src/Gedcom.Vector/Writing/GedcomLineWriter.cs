@@ -338,11 +338,16 @@ internal sealed class GedcomLineWriter : IDisposable
                 var wholeEscape = GedcomValueCodec.NeedsEscape(text, isPointer, _version);
                 if (text.Length + (wholeEscape ? 1 : 0) > _maxLineLength - used)
                 {
-                    // The escape depends on the piece actually taken (a cut inside "@@#" changes it), so a text that
-                    // starts with "@" reserves a character for it.
-                    var budget = _maxLineLength - used - (text[0] == '@' ? 1 : 0);
-                    var at = FindFold(text, budget);
-                    if (at < 0 || at > budget)
+                    // The escape depends on the piece actually taken (a cut inside "@@#" changes it), so a character is
+                    // held back for it only when the piece needs one: a 5.5.1 "@#" piece is written unescaped.
+                    var room = _maxLineLength - used;
+                    var at = FindFold(text, room);
+                    if (at > 0 && GedcomValueCodec.NeedsEscape(text[..at], isPointer, _version))
+                    {
+                        at = FindFold(text, room - 1);
+                    }
+
+                    if (at < 0 || at + (GedcomValueCodec.NeedsEscape(text[..at], isPointer, _version) ? 1 : 0) > room)
                     {
                         _observer?.LineLengthExceeded(_structure);
                     }

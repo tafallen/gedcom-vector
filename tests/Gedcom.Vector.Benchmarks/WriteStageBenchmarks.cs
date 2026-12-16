@@ -12,13 +12,16 @@ namespace Gedcom.Vector.Benchmarks;
 /// <summary>
 /// The stages of a same-version write of <see cref="BenchmarkData"/>, ungated (2.1 Plan 1). <see cref="WriteStageFill"/>
 /// fills the write's line buffers and stops; <c>MeasureWritingDocument</c> (in <see cref="WriterBenchmarks"/>) minus it
-/// is the cost of making the string, and <see cref="WriteStageToStream"/> minus it is the cost of encoding to UTF-8
-/// bytes. Planning and formatting are interleaved in the fill, record by record, and are not split. A class of its own,
+/// is the cost of making the string, and <see cref="WriteStageToStream"/> (the same fill, then the filled buffers
+/// encoded to UTF-8) minus it is the cost of encoding. A real 5.5.1 write to a stream encodes each chunk as it fills
+/// instead (Write's streaming path), which these rows do not split. Planning and formatting are interleaved in the fill,
+/// record by record, and are not split. A class of its own,
 /// as <see cref="WriterBenchmarks"/>, so the document it holds does not enlarge the heap of other rows.
 /// </summary>
 [MemoryDiagnoser]
 public class WriteStageBenchmarks : IDisposable
 {
+    private static readonly UTF8Encoding Utf8 = new(encoderShouldEmitUTF8Identifier: false);
     private readonly GedcomWriteOptions _options = new();
     private readonly MemoryStream _stream = new();
     private GedcomDocument _document = null!;
@@ -64,7 +67,16 @@ public class WriteStageBenchmarks : IDisposable
     public long WriteStageToStream()
     {
         _stream.SetLength(0);
-        GedcomDocumentWriter.Write(_document, _stream);
+        var version = _document.SourceVersion;
+        var headerFirst = version == GedcomSpecVersion.Gedcom551;
+        using var context = new WriteContext(version, _options);
+        GedcomDocumentWriter.Fill(_document, context, headerFirst);
+        if (!headerFirst)
+        {
+            context.Head.WriteTo(_stream, Utf8);
+        }
+
+        context.Body.WriteTo(_stream, Utf8);
         return _stream.Length;
     }
 

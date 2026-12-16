@@ -68,14 +68,19 @@ public class ReadStageBenchmarks
         using var stream = new MemoryStream(_bytes);
         var encoding = GedcomEncodingDetector.Detect(stream);
         using var lines = new GedcomLineReader(stream, encoding, GedcomLineReader.DefaultBufferSize, GedcomLineReader.DefaultMaxLineLength);
-        var reader = new GedcomStructureReader(lines, new GedcomStringPool(GedcomDocumentReader.XrefPoolCapacity(stream)), new DiagnosticBag(10_000), null);
+        // The node pool as in a real read, so this row is the prefix of ReadStageMapped: each record's raw tree is taken
+        // back once it is done with, and the next record reuses its nodes.
+        var pool = new RawNodePool();
+        var reader = new GedcomStructureReader(lines, new GedcomStringPool(GedcomDocumentReader.XrefPoolCapacity(stream)), new DiagnosticBag(10_000), null) { NodePool = pool };
         var count = 0;
-        for (; reader.ReadRecord() is not null; count++)
+        for (; reader.ReadRecord() is { } record; count++)
         {
             if (count == 0)
             {
                 reader.UseVersion(GedcomSpecVersion.Gedcom551);
             }
+
+            pool.ReturnTree(record);
         }
 
         return count;

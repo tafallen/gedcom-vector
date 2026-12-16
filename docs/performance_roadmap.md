@@ -136,11 +136,11 @@ A CPU profile of `MeasureReadingDocument` and a stopwatch harness on 2026-12-05 
 Since 2.1 Plan 1 (GitHub issue #16), each stage of a read and a write has an ungated row, run with `./tools/Run-Benchmarks.ps1 -Stages`:
 
 * **Reads:** `ReadStageLines`, `ReadStageStructures`, `ReadStageMapped` and `ReadStageResolved` each go one step further, so lines, raw structures, mapping and pointer resolution are differences between rows. `ParseDistinctDates` gives the uncached cost of date parsing, which the benchmark file's two distinct dates hide.
-* **Writes:** `WriteStageFill` fills the line buffers; `MeasureWritingDocument` minus it is the cost of making the string, and `WriteStageToStream` minus it is the cost of encoding to UTF-8.
+* **Writes:** `WriteStageFill` fills the line buffers; `MeasureWritingDocument` minus it is the cost of making the string, and `WriteStageToStream` (the same fill, then the buffers encoded) minus it is the cost of encoding to UTF-8.
 * **Round trip:** `MeasureRoundTrip` (read and write back unchanged) is gated, the workload of design idea 3.
 * **Garbage collection:** the history has a column of collections per 1,000 operations by generation, and `dotnet run -c Release --project tests/Gedcom.Vector.Benchmarks -- --gc-report` gives pause time and bytes promoted per operation, which BenchmarkDotNet has no column for.
 
-The first figures are in [`docs/benchmarks/2026-12-16-stage-baseline.md`](benchmarks/2026-12-16-stage-baseline.md): of an 8.6 ms typed read, 0.5 ms is lines, 3.1 ms raw structures, 4.3 ms mapping and 0.7 ms pointer resolution, and about 30% of it is garbage collection pause, with about 5 MB promoted per read.
+The first figures are in [`docs/benchmarks/2026-12-16-stage-baseline.md`](benchmarks/2026-12-16-stage-baseline.md): of an 8.8 ms typed read, 0.5 ms is lines, 2.9 ms raw structures, 4.6 ms mapping (7.6 MB of the 9.2 MB allocated) and 0.7 ms pointer resolution, and about 30% of it is garbage collection pause.
 
 ## Remaining Opportunities
 

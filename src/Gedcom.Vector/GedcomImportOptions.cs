@@ -29,5 +29,10 @@ public class GedcomImportOptions
     /// When anything is suppressed, the last diagnostic is a <see cref="Diagnostics.GedcomDiagnosticCode.DiagnosticsTruncated"/>
     /// entry whose message gives the suppressed count.
     /// </summary>
+    /// <remarks>
+    /// The cap keeps diagnostics in the order they are raised, so it drops the last ones. Diagnostics found after the
+    /// lines are read, such as a duplicate xref, are raised after the diagnostics of the lines and are the first to be
+    /// dropped; raise the cap to see them on a file that has many.
+    /// </remarks>
     public int MaxDiagnostics { get; set; } = 10_000;
 }

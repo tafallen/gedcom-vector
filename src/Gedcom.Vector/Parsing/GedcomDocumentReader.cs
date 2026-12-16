@@ -39,7 +39,7 @@ internal static class GedcomDocumentReader
     private const int BytesPerPooledXref = 96;
     private const int MaxInitialXrefPool = 131_101;
 
-    private static int XrefPoolCapacity(Stream stream)
+    internal static int XrefPoolCapacity(Stream stream)
     {
         var remaining = Math.Max(0, stream.Length - stream.Position);
         return (int)Math.Clamp(remaining / BytesPerPooledXref, 256, MaxInitialXrefPool);

@@ -29,7 +29,7 @@ public class ParserBenchmarks
     [GlobalSetup]
     public void Setup()
     {
-        _gedcomBytes = CreateGedcom();
+        _gedcomBytes = BenchmarkData.CreateGedcom();
         _importAdapter = new GedcomImportAdapter(
             NullLogger<GedcomImportAdapter>.Instance,
             Options.Create(new GedcomImportOptions { MaxFileSizeBytes = 10_000_000 })
@@ -60,58 +60,8 @@ public class ParserBenchmarks
 
     private static GedcomDocument ReadDocument()
     {
-        using var stream = new MemoryStream(CreateGedcom());
+        using var stream = new MemoryStream(BenchmarkData.CreateGedcom());
         return GedcomDocumentReader.Read(stream, new GedcomReadOptions { MapModel = true }).Document;
-    }
-
-    private static byte[] CreateGedcom()
-    {
-        var sb = new StringBuilder();
-        sb.AppendLine("0 HEAD");
-        sb.AppendLine("1 SOUR FAMTree");
-        sb.AppendLine("1 GEDC");
-        sb.AppendLine("2 VERS 5.5.1");
-        sb.AppendLine("2 FORM LINEAGE-LINKED");
-        sb.AppendLine("1 CHAR UTF-8");
-
-        // Generate 4000 individuals
-        for (int i = 1; i <= 4000; i++)
-        {
-            sb.AppendLine(CultureInfo.InvariantCulture, $"0 @I{i}@ INDI");
-            sb.AppendLine(CultureInfo.InvariantCulture, $"1 NAME John{i} /Doe/");
-            sb.AppendLine("2 GIVN John");
-            sb.AppendLine("2 SURN Doe");
-            sb.AppendLine("1 SEX M");
-            sb.AppendLine("1 BIRT");
-            sb.AppendLine("2 DATE 1 JAN 1900");
-            sb.AppendLine("2 PLAC New York, USA");
-            
-            // Individuals 1 to 2000 are spouses in families 1 to 1000
-            if (i <= 2000)
-            {
-                sb.AppendLine(CultureInfo.InvariantCulture, $"1 FAMS @F{(i + 1) / 2}@");
-            }
-            // Individuals 2001 to 4000 are children in families 1 to 2000
-            else
-            {
-                sb.AppendLine(CultureInfo.InvariantCulture, $"1 FAMC @F{i - 2000}@");
-            }
-        }
-
-        // Generate 2000 families
-        for (int i = 1; i <= 2000; i++)
-        {
-            sb.AppendLine(CultureInfo.InvariantCulture, $"0 @F{i}@ FAM");
-            sb.AppendLine(CultureInfo.InvariantCulture, $"1 HUSB @I{i * 2 - 1}@");
-            sb.AppendLine(CultureInfo.InvariantCulture, $"1 WIFE @I{i * 2}@");
-            sb.AppendLine(CultureInfo.InvariantCulture, $"1 CHIL @I{i + 2000}@");
-            sb.AppendLine("1 MARR");
-            sb.AppendLine("2 DATE 1 JUN 1925");
-        }
-
-        sb.AppendLine("0 TRLR");
-
-        return Encoding.UTF8.GetBytes(sb.ToString());
     }
 
     [Benchmark(Baseline = true)]

@@ -2,7 +2,7 @@
 
 All notable changes to Gedcom.Vector are recorded here. The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/). The [2.0.0 release notes](docs/release-notes/2.0.0.md) have the detail.
 
-## [2.0.0] - unreleased
+## [2.0.0] - 2026-12-16
 
 Changes since 1.3.2.
 
@@ -43,5 +43,5 @@ The first preview: the typed model, dates, diagnostics and `GedcomStructure` bes
 
 The 1.x releases (1.0.0 to 1.3.2) have no entries here; see the git tags `v1.0.0` to `v1.3.2` on [GitHub](https://github.com/tafallen/gedcom-vector/tags).
 
-[2.0.0]: https://github.com/tafallen/gedcom-vector/compare/v2.0.0-preview.1...HEAD
+[2.0.0]: https://github.com/tafallen/gedcom-vector/compare/v2.0.0-preview.1...v2.0.0
 [2.0.0-preview.1]: https://github.com/tafallen/gedcom-vector/releases/tag/v2.0.0-preview.1

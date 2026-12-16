@@ -2,8 +2,8 @@
 
 One row per benchmark per checkpoint, appended by `tools/Run-Benchmarks.ps1`. The last column is the change in mean versus the gate reference in `baseline.json`. Rows up to the Plan 8 start compare with the 1.3.2 references (the Plan 1 Task 5 baseline, except the two export rows, which use the lower of the baseline and the .NET 8 start point); those references are kept as `start1x`. From the two Plan 8 end rows of 2026-12-16 on, the references are the 2.0.0 gate: the lower mean of two same-session runs at `0c4b42b`. Since Plan 8, a gated row above +10% fails the script (exit code 3); the row is still recorded. Competitor rows are context only. From 2.1 Plan 1 on, a column gives the garbage collections per 1,000 operations by generation (gen0/gen1/gen2); older rows have seven cells.
 
-| Date | Commit | Label | Benchmark | Mean | Allocated | vs gate |
-|---|---|---|---|---|---|---|
+| Date | Commit | Label | Benchmark | Mean | Allocated | GCs/1k ops (0/1/2) | vs gate |
+|---|---|---|---|---|---|---|---|
 | 2026-11-21 | 2da3f41 | start: 1.3.2 on .NET 8 | MeasureParsingGedcomVector | 3.05 ms | n/a | n/a |
 | 2026-11-21 | 2da3f41 | start: 1.3.2 on .NET 8 | MeasureExporting | 1.54 ms | 4.57 MiB | n/a |
 | 2026-11-21 | 2da3f41 | start: 1.3.2 on .NET 8 | MeasureExportingContext | 1.47 ms | 4.57 MiB | n/a |
@@ -307,3 +307,14 @@ One row per benchmark per checkpoint, appended by `tools/Run-Benchmarks.ps1`. Th
 | 2026-12-16 | 93dabd4 | Plan 8 release check | ReadInfoDiagnostics | 721.984 us | 1,307,174 B | n/a |
 | 2026-12-16 | 93dabd4 | Plan 8 release check | MeasureWritingDocument | 4.293 ms | 1,452,848 B | -2.0% |
 | 2026-12-16 | 93dabd4 | Plan 8 release check | MeasureConvertingDocument | 24.543 ms | 17,455,986 B | +0.4% |
+| 2026-12-16 | 676bee5 | 2.1 Plan 1 (round-trip gate set) | MeasureParsingGedcomVector | 8.806 ms | 9,245,179 B | 1078.13/1015.63/312.5 | +2.0% |
+| 2026-12-16 | 676bee5 | 2.1 Plan 1 (round-trip gate set) | MeasureExporting | 4.541 ms | 1,452,848 B | 140.63/140.63/140.63 | +5.1% |
+| 2026-12-16 | 676bee5 | 2.1 Plan 1 (round-trip gate set) | MeasureExportingContext | 4.349 ms | 1,452,616 B | 125/125/125 | +1.4% |
+| 2026-12-16 | 676bee5 | 2.1 Plan 1 (round-trip gate set) | QueryChildrenLinq | 9.669 us | 600 B | 0.06/0/0 | +0.4% |
+| 2026-12-16 | 676bee5 | 2.1 Plan 1 (round-trip gate set) | QueryChildrenFluent | 15.54 ns | 64 B | 0.01/0/0 | -0.4% |
+| 2026-12-16 | 676bee5 | 2.1 Plan 1 (round-trip gate set) | CreateTreeContext | 1.053 ms | 707,263 B | 95.7/93.75/23.44 | +0.1% |
+| 2026-12-16 | 676bee5 | 2.1 Plan 1 (round-trip gate set) | MeasureReadingStructures | 4.537 ms | 5,634,468 B | 656.25/601.56/203.13 | -0.8% |
+| 2026-12-16 | 676bee5 | 2.1 Plan 1 (round-trip gate set) | MeasureReadingDocument | 8.637 ms | 9,245,115 B | 1078.13/1015.63/312.5 | +0.5% |
+| 2026-12-16 | 676bee5 | 2.1 Plan 1 (round-trip gate set) | MeasureRoundTrip | 13.585 ms | 10,698,504 B | 1531.25/1468.75/468.75 | -3.3% |
+| 2026-12-16 | 676bee5 | 2.1 Plan 1 (round-trip gate set) | MeasureWritingDocument | 4.329 ms | 1,452,801 B | 140.63/140.63/140.63 | -1.2% |
+| 2026-12-16 | 676bee5 | 2.1 Plan 1 (round-trip gate set) | MeasureConvertingDocument | 24.174 ms | 17,455,994 B | 2156.25/1656.25/375 | -1.1% |

@@ -69,6 +69,12 @@ function Format-Time([double]$ns) {
     return [string]::Format($inv, '{0:N2} ns', $ns)
 }
 
+function Get-BenchmarkFilters([string[]]$Explicit, [bool]$IncludeAll) {
+    if ($Explicit.Count) { return @($Explicit) }
+    if ($IncludeAll) { return @('*') }
+    return @($gatedFilters)
+}
+
 if ($SelfTest) {
     # Runs this script in -ResultsOnly mode over canned reports and checks exit codes and warnings. No benchmark runs.
     $dir = Join-Path ([IO.Path]::GetTempPath()) ('run-benchmarks-selftest-' + [guid]::NewGuid().ToString('N'))
@@ -89,7 +95,14 @@ if ($SelfTest) {
     }
     $base2 = '{"schema":2,"benchmarks":{"A":{"meanNs":100,"gateReferenceNs":100,"allocatedBytes":1},"N":{"gateReferenceNs":null}},"start1x":{"commit":"x","benchmarks":{"A":{"gateReferenceNs":1},"B":{"gateReferenceNs":1}}}}'
     $base1 = '{"benchmarks":{"A":{"meanNs":100,"gateReferenceNs":100,"allocatedBytes":1}}}'
+    function Assert-Filters([string]$name, [bool]$ok) {
+        if ($ok) { Write-Host "PASS $name" } else { Write-Host "FAIL $name"; $script:failures++ }
+    }
     try {
+        $def = @(Get-BenchmarkFilters @() $false)
+        Assert-Filters 'DefaultFiltersAreGatedOnly' ((($def -join '|') -eq ($gatedFilters -join '|')) -and ($def -notcontains '*') -and -not ($def -match 'PrivateFile'))
+        Assert-Filters 'AllFilterIsStar' ((@(Get-BenchmarkFilters @() $true) -join '|') -eq '*')
+        Assert-Filters 'ExplicitFilterWins' ((@(Get-BenchmarkFilters @('*X') $true) -join '|') -eq '*X')
         Assert-Case 'OverElevenPercentFails' $base2 @{ A = 111.0; N = 5.0 } 3 1
         Assert-Case 'UnderTenPercentPasses' $base2 @{ A = 109.0; N = 5.0 } 0 0
         Assert-Case 'NullReferenceNeverGated' $base2 @{ A = 100.0; N = 1e12 } 0 0
@@ -137,7 +150,7 @@ try {
     else {
         $resultsDir = Join-Path $repo 'BenchmarkDotNet.Artifacts/results'
         if (Test-Path $resultsDir) { Remove-Item (Join-Path $resultsDir '*') -Force }
-        $filters = @(if ($Filter.Count) { $Filter } elseif ($All) { '*' } else { $gatedFilters + @($ungated | ForEach-Object { "*$_" }) })
+        $filters = @(Get-BenchmarkFilters $Filter ([bool]$All))
         $extra = @(if ($Job) { '--job'; $Job })
         Write-Host ('Benchmark filters: ' + ($filters -join ' ') + ' | extra: ' + ($extra -join ' '))
         # The console output is kept beside the results, so a failed run leaves its reason on disk.

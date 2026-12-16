@@ -254,7 +254,7 @@ internal static class GedcomDocumentWriter
 
     // Writes the header, the records and the trailer: the header first into the body, or last into its own buffer after
     // a dry run that collects the extension URIs for SCHMA.
-    private static void Fill(GedcomDocument document, WriteContext context, bool headerFirst)
+    internal static void Fill(GedcomDocument document, WriteContext context, bool headerFirst)
     {
         var header = document.Header;
         var (keptHeader, keptTrailer) = FindKeptHeaderAndTrailer(document, context);

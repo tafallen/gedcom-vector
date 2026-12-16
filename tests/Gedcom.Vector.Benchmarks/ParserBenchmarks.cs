@@ -23,6 +23,7 @@ public class ParserBenchmarks
     private Individual _targetIndividual = null!;
     private GedcomTreeContext _context = null!;
     private string[] _hebrewDates = null!;
+    private byte[] _infoDiagnosticBytes = null!;
 
     // Each setup keeps only what its rows use: a tree held in memory changes the garbage collections of every row.
     [GlobalSetup]
@@ -237,5 +238,26 @@ public class ParserBenchmarks
         }
 
         return total;
+    }
+
+    // Ungated micro benchmark: a file with 10,000 Info diagnostics (extra delimiters), most of them past the cap.
+    [GlobalSetup(Target = nameof(ReadInfoDiagnostics))]
+    public void SetupInfoDiagnostics()
+    {
+        var sb = new StringBuilder("0 HEAD\n1 GEDC\n2 VERS 5.5.1\n0 @I1@ INDI\n1 NAME A /B/\n");
+        for (var i = 0; i < 10_000; i++)
+        {
+            sb.Append("1  NOTE x\n");
+        }
+
+        sb.Append("0 TRLR\n");
+        _infoDiagnosticBytes = Encoding.UTF8.GetBytes(sb.ToString());
+    }
+
+    [Benchmark]
+    public GedcomDocument ReadInfoDiagnostics()
+    {
+        using var stream = new MemoryStream(_infoDiagnosticBytes);
+        return GedcomDocumentReader.Read(stream, new GedcomReadOptions { MapModel = false }).Document;
     }
 }

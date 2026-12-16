@@ -37,17 +37,25 @@ public class PrivateFileBenchmarks
         return first.Length == 0 ? null : first[0];
     }
 
-    [GlobalSetup]
-    public void Setup()
+    /// <summary>Reads the first file the variable names. A missing file throws without naming it.</summary>
+    /// <exception cref="InvalidOperationException">The variable is not set.</exception>
+    /// <exception cref="FileNotFoundException">The file does not exist.</exception>
+    internal static byte[] ReadBytes()
     {
-        // Reached only when IsConfigured. A missing file throws without naming it.
         var path = FirstPath() ?? throw new InvalidOperationException(VariableName + " is not set.");
         if (!File.Exists(path))
         {
             throw new FileNotFoundException("The first file named by " + VariableName + " does not exist.");
         }
 
-        _bytes = File.ReadAllBytes(path);
+        return File.ReadAllBytes(path);
+    }
+
+    [GlobalSetup]
+    public void Setup()
+    {
+        // Reached only when IsConfigured.
+        _bytes = ReadBytes();
         using var stream = new MemoryStream(_bytes);
         _document = GedcomDocumentReader.Read(stream, new GedcomReadOptions { MapModel = true }).Document;
     }

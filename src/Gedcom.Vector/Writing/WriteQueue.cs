@@ -1,5 +1,6 @@
 using System.Buffers;
 using System.Diagnostics;
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using Gedcom.Vector.Model;
 
@@ -9,12 +10,14 @@ namespace Gedcom.Vector.Writing;
 /// The children queued at one level of a write, in an array rented from the shared pool. The level-0 queue holds every
 /// record of the document, so a list grown per write would allocate several times the size of the queue on each write,
 /// much of it on the large object heap; a rented array is reused from one write to the next. Dispose returns it,
-/// cleared, since the items reference the model.
+/// cleared, since the items reference the model. An array over 1 MiB is left to the collector instead: the pool would
+/// keep it, and every smaller array the queue grew through, after one huge write.
 /// </summary>
 internal sealed class WriteQueue : IDisposable
 {
     private const int InitialCapacity = 16;
     private const int MaxStackKeys = 32;
+    private const int MaxPooledBytes = 1024 * 1024;
 
     private WriteItem[] _items = [];
 
@@ -24,6 +27,11 @@ internal sealed class WriteQueue : IDisposable
     // The list entered last and its id: a list written by many rules (the events, one per kind) is checked only once.
     private object? _lastList;
     private ushort _lastListId;
+
+    private static int _largeArraysNotReturned;
+
+    /// <summary>Gets how many arrays over 1 MiB were left to the collector rather than returned to the pool (a test check).</summary>
+    internal static int LargeArraysNotReturned => Volatile.Read(ref _largeArraysNotReturned);
 
     /// <summary>Gets the number of items queued.</summary>
     public int Count { get; private set; }
@@ -156,7 +164,7 @@ internal sealed class WriteQueue : IDisposable
 
         if (rented is not null)
         {
-            ArrayPool<long>.Shared.Return(rented);
+            ReturnToPool(rented, clearArray: false);
         }
     }
 
@@ -179,7 +187,7 @@ internal sealed class WriteQueue : IDisposable
         _editedLists = null;
         if (items.Length > 0)
         {
-            ArrayPool<WriteItem>.Shared.Return(items, clearArray: true);
+            ReturnToPool(items, clearArray: true);
         }
     }
 
@@ -289,7 +297,7 @@ internal sealed class WriteQueue : IDisposable
             }
         }
 
-        ArrayPool<int>.Shared.Return(rented);
+        ReturnToPool(rented, clearArray: false);
     }
 
     private static void TakeNextOrders(Span<WriteItem> items, ReadOnlySpan<int> slots)
@@ -322,8 +330,21 @@ internal sealed class WriteQueue : IDisposable
         _items = grown;
         if (old.Length > 0)
         {
-            ArrayPool<WriteItem>.Shared.Return(old, clearArray: true);
+            ReturnToPool(old, clearArray: true);
         }
+    }
+
+    // Returns an array of at most 1 MiB to the shared pool; a larger one is left to the collector, which takes the model
+    // references with it, so it is not cleared.
+    private static void ReturnToPool<T>(T[] array, bool clearArray)
+    {
+        if ((long)array.Length * Unsafe.SizeOf<T>() > MaxPooledBytes)
+        {
+            Interlocked.Increment(ref _largeArraysNotReturned);
+            return;
+        }
+
+        ArrayPool<T>.Shared.Return(array, clearArray);
     }
 
     // A list and the part of the slots that holds its elements; Start moves forward as its places are filled.

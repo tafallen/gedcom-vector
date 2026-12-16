@@ -1,4 +1,7 @@
+using System.Buffers;
+using System.Globalization;
 using System.Runtime.CompilerServices;
+using System.Text;
 using Gedcom.Vector.Model;
 using Gedcom.Vector.Parsing.Mapping;
 using Gedcom.Vector.Writing;
@@ -182,5 +185,111 @@ public class WriteQueueTests
         queue.Dispose();
 
         Assert.Equal(0, queue.Count);
+    }
+}
+
+/// <summary>
+/// What a write leaves in the shared pools. These tests count this thread's allocations and look into a shared pool,
+/// so they run with no other test running.
+/// </summary>
+[Collection(AllocationBudgetGroup.Name)]
+public class WriteQueuePoolTests
+{
+    // The largest array the pool keeps, in bytes.
+    private const int MaxPooledBytes = 1024 * 1024;
+
+    [Fact]
+    public void AHugeWriteLeavesNoLargeArrayInThePool()
+    {
+        const int Individuals = 200_000;
+        var document = new GedcomDocument { SourceVersion = GedcomSpecVersion.Gedcom551 };
+        for (var i = 1; i <= Individuals; i++)
+        {
+            document.Individuals.Add(new Individual { Xref = "@I" + i + "@" });
+        }
+
+        var notReturned = WriteQueue.LargeArraysNotReturned;
+        GedcomDocumentWriter.Write(document, Stream.Null);
+
+        Assert.True(WriteQueue.LargeArraysNotReturned > notReturned);
+
+        // The level-0 queue grew through every array length from the initial 16 to the one that holds every record. Each
+        // length over 1 MiB must be absent from the pool: renting it allocates a new array.
+        var itemSize = Unsafe.SizeOf<WriteItem>();
+        for (var length = 16; length < Individuals * 2; length *= 2)
+        {
+            if ((long)length * itemSize <= MaxPooledBytes)
+            {
+                continue;
+            }
+
+            var before = GC.GetAllocatedBytesForCurrentThread();
+            var rented = ArrayPool<WriteItem>.Shared.Rent(length);
+            var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+            Assert.True(allocated >= (long)rented.Length * itemSize, $"An array of {length:N0} items was in the pool.");
+        }
+    }
+
+    [Fact]
+    public void AWriteThatThrowsReturnsItsArrays()
+    {
+        var text = new StringBuilder("0 HEAD\n1 GEDC\n2 VERS 5.5.1\n2 FORM LINEAGE-LINKED\n1 CHAR UTF-8\n");
+        for (var i = 1; i <= 2000; i++)
+        {
+            text.Append(CultureInfo.InvariantCulture, $"0 @I{i}@ INDI\n1 NAME John{i} /Doe/\n1 SEX M\n1 BIRT\n2 DATE 1 JAN 1900\n1 FAMS @F{i}@\n");
+        }
+
+        var document = WriterTestHelper.Read(text.Append("0 TRLR\n").ToString());
+        GedcomDocumentWriter.Write(document, Stream.Null);
+
+        var before = GC.GetAllocatedBytesForCurrentThread();
+        GedcomDocumentWriter.Write(document, Stream.Null);
+        var first = GC.GetAllocatedBytesForCurrentThread() - before;
+
+        Assert.Throws<IOException>(() => GedcomDocumentWriter.Write(document, new ThrowingStream(3)));
+
+        before = GC.GetAllocatedBytesForCurrentThread();
+        GedcomDocumentWriter.Write(document, Stream.Null);
+        var next = GC.GetAllocatedBytesForCurrentThread() - before;
+
+        Assert.True(next <= first + (first / 100), $"The write after a throw allocated {next:N0} bytes; the one before it {first:N0}.");
+    }
+
+    // A stream that throws on its nth write.
+    private sealed class ThrowingStream(int failingWrite) : Stream
+    {
+        private int _writes;
+
+        public override bool CanRead => false;
+
+        public override bool CanSeek => false;
+
+        public override bool CanWrite => true;
+
+        public override long Length => throw new NotSupportedException();
+
+        public override long Position
+        {
+            get => throw new NotSupportedException();
+            set => throw new NotSupportedException();
+        }
+
+        public override void Write(byte[] buffer, int offset, int count)
+        {
+            if (++_writes == failingWrite)
+            {
+                throw new IOException("The disk is full.");
+            }
+        }
+
+        public override void Flush()
+        {
+        }
+
+        public override int Read(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+
+        public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
+
+        public override void SetLength(long value) => throw new NotSupportedException();
     }
 }

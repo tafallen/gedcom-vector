@@ -240,7 +240,7 @@ public class ParserBenchmarks
         return total;
     }
 
-    // Ungated micro benchmark: a file with 10,000 Info diagnostics (extra delimiters), most of them past the cap.
+    // Ungated micro benchmark: a file with 10,000 Info diagnostics (extra delimiters), all but 100 of them past the cap.
     [GlobalSetup(Target = nameof(ReadInfoDiagnostics))]
     public void SetupInfoDiagnostics()
     {
@@ -258,6 +258,6 @@ public class ParserBenchmarks
     public GedcomDocument ReadInfoDiagnostics()
     {
         using var stream = new MemoryStream(_infoDiagnosticBytes);
-        return GedcomDocumentReader.Read(stream, new GedcomReadOptions { MapModel = false }).Document;
+        return GedcomDocumentReader.Read(stream, new GedcomReadOptions { MapModel = false, MaxDiagnostics = 100 }).Document;
     }
 }

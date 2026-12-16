@@ -235,3 +235,23 @@ One row per benchmark per checkpoint, appended by `tools/Run-Benchmarks.ps1`. Th
 | 2026-12-07 | 673ef08 | Plan 6 Task 9 | MeasureReadingDocument | 14.612 ms | 13,033,753 B | n/a |
 | 2026-12-07 | 673ef08 | Plan 6 Task 9 | MeasureWritingDocument | 6.681 ms | 1,452,700 B | n/a (ungated) |
 | 2026-12-07 | 673ef08 | Plan 6 Task 9 | MeasureConvertingDocument | 32.987 ms | 18,639,650 B | n/a (ungated) |
+| 2026-12-16 | 09132a5 | Plan 8 start | MeasureParsingGedcomVector | 10.743 ms | 13,033,720 B | +230.2% |
+| 2026-12-16 | 09132a5 | Plan 8 start | MeasureExporting | 4.345 ms | 1,452,757 B | +182.0% |
+| 2026-12-16 | 09132a5 | Plan 8 start | MeasureExportingContext | 4.578 ms | 1,452,593 B | +212.1% |
+| 2026-12-16 | 09132a5 | Plan 8 start | QueryChildrenLinq | 9.545 us | 600 B | +27.8% |
+| 2026-12-16 | 09132a5 | Plan 8 start | QueryChildrenFluent | 15.62 ns | 64 B | -31.0% |
+| 2026-12-16 | 09132a5 | Plan 8 start | CreateTreeContext | 1.063 ms | 707,263 B | +10.9% |
+| 2026-12-16 | 09132a5 | Plan 8 start | MeasureReadingStructures | 4.572 ms | 5,634,484 B | -30.8% |
+| 2026-12-16 | 09132a5 | Plan 8 start | MeasureReadingDocument | 10.023 ms | 13,033,696 B | n/a |
+| 2026-12-16 | 09132a5 | Plan 8 start | MeasureWritingDocument | 4.444 ms | 1,452,864 B | n/a |
+| 2026-12-16 | 09132a5 | Plan 8 start | MeasureConvertingDocument | 24.007 ms | 17,455,966 B | n/a |
+| 2026-12-16 | 3c0ff61 | Plan 8 start (1.x code on .NET 10) | MeasureParsingGedcomVector | 3.085 ms | 2,681,591 B | -5.2% |
+| 2026-12-16 | 3c0ff61 | Plan 8 start (1.x code on .NET 10) | MeasureExporting | 1.490 ms | 4,793,031 B | -3.3% |
+| 2026-12-16 | 3c0ff61 | Plan 8 start (1.x code on .NET 10) | MeasureExportingContext | 1.483 ms | 4,793,032 B | +1.1% |
+| 2026-12-16 | 3c0ff61 | Plan 8 start (1.x code on .NET 10) | QueryChildrenLinq | 7.449 us | 600 B | -0.3% |
+| 2026-12-16 | 3c0ff61 | Plan 8 start (1.x code on .NET 10) | QueryChildrenFluent | 22.93 ns | 64 B | +1.3% |
+| 2026-12-16 | 3c0ff61 | Plan 8 start (1.x code on .NET 10) | CreateTreeContext | 1.217 ms | 1,039,895 B | +26.9% |
+| 2026-12-16 | 3c0ff61 | Plan 8 start (1.x code on .NET 10) | MeasureReadingStructures | 5.125 ms | 5,634,518 B | -22.5% |
+| 2026-12-16 | 3c0ff61 | Plan 8 start (1.x code on .NET 10) | MeasureReadingDocument | 13.467 ms | 13,033,595 B | n/a |
+| 2026-12-16 | 3c0ff61 | Plan 8 start (1.x code on .NET 10) | MeasureWritingDocument | 4.467 ms | 1,452,696 B | n/a (ungated) |
+| 2026-12-16 | 3c0ff61 | Plan 8 start (1.x code on .NET 10) | MeasureConvertingDocument | 24.188 ms | 18,639,357 B | n/a (ungated) |

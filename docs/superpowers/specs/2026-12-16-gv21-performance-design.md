@@ -1,6 +1,6 @@
 # Gedcom.Vector 2.1: Speed and Efficiency Design
 
-Status: draft for review (2026-12-16). Follows the 2.0 design (`2026-11-21-gedcom-vector-2-0-design.md`, section 8) and the Plan 8 results in `docs/performance_roadmap.md`.
+Status: approved with the user's decisions of 2026-12-16 (section 9). Follows the 2.0 design (`2026-11-21-gedcom-vector-2-0-design.md`, section 8) and the Plan 8 results in `docs/performance_roadmap.md`.
 
 ## 1. Intent
 
@@ -22,19 +22,18 @@ So a typed read is about 4.6 ms of line reading and raw tree building plus 4.0 m
 ## 2. Goals, non-goals, anti-goals
 
 **Goals**
-- A typed read that does not need every check is at least 30% faster than 2.0.0 (target: 6 ms or less on the benchmark file).
+- The default typed read is at least 30% faster than 2.0.0 (target: 6 ms or less on the benchmark file).
 - A round trip of an unchanged document (read, then write in the same version) approaches the 1.x export time.
 - Lower allocation per typed read, measured in bytes and in objects promoted.
 - Every change is measured stage by stage, so a gain or a loss is attributed to the stage that caused it.
 
 **Non-goals**
 - Matching the 1.x parse time with the full model and every check on. 1.x read a fraction of the file.
-- Changing the default behaviour of 2.0.0 calls. New speed comes from new options or from internal changes with identical output.
 - Multi-targeting or older runtimes.
 
 **Anti-goals (a failure even if faster)**
 - Any loss of data: lossless round trip stays a hard requirement.
-- A diagnostic that 2.0.0 reports by default and 2.1 silently drops by default.
+- A diagnostic that 2.0.0 reports and 2.1 never reports. A diagnostic may move from the read to the first access of the structure it concerns, but it is always reported, and a call (for example `EnsureMapped` or `Validate`) gives every diagnostic of the document at once.
 - A diagnostic or exception that carries a value from the file.
 - Thread-unsafe reads of a document that 2.0.0 allowed to be shared.
 - New package dependencies, reflection, or anything that breaks Native AOT and trimming.
@@ -42,26 +41,27 @@ So a typed read is about 4.6 ms of line reading and raw tree building plus 4.0 m
 ## 3. Constraints
 
 - `net10.0`, `TreatWarningsAsErrors`, PublicAPI analyzers; every new public member is listed and reviewed.
-- Output is byte-identical to 2.0.0 for the same input and options, unless an option asks otherwise.
+- Written output is byte-identical to 2.0.0 for the same document and write options.
+- Defaults may change in 2.1 (user decision, section 9). Each changed default is listed in the 2.1 release notes with the option that restores the 2.0.0 behaviour.
 - The Plan 8 keep rule: a change stays only if a same-session A/B (two runs each side, lower means) shows at least 2% off its target or 3% off its allocation, and no gated row more than 2% slower. The 2.0.0 gate in `docs/benchmarks/baseline.json` stays; a kept change lowers its reference.
 - The private file is measured locally only and never named in the repo.
 
 ## 4. Approaches considered
 
-**A. Options that skip work (behaviour changes, opt in).** Read-time checks off or deferred (idea 2), typed records mapped on first use (idea 1). Largest gains, but each adds an option and a second code path whose results must match the first.
+**A. Deferring or skipping work (behaviour changes).** Read-time checks off or deferred (idea 2), typed records mapped on first use (idea 1). Largest gains, but each adds an option and a second code path whose results must match the first.
 
 **B. Internal changes with identical output.** Byte-level reading (4), flat raw tree (5), shared values (6), parallel mapping (7), byte-level writing (8), pre-sizing (9). Safe for callers, each a few percent, cumulative.
 
 **C. Writer pass-through for unchanged records (idea 3).** A new mechanism (change tracking) whose gain is large for read-edit-write workloads and nil for build-from-scratch workloads.
 
-**Chosen:** measurement first, then A's cheapest option (deferred checks) together with B's largest internal change (byte-level reading), then the larger A and C items each with its own design pass. B's remaining items follow when the stage benchmarks show their stage is the cost.
+**Chosen:** measurement first, then deferred checks (A) together with byte-level reading (B), then mapping on first use (A) and pass-through writes (C), each with its own design pass. By the user's decisions, the A items become the defaults in 2.1, each with an option that restores the 2.0.0 behaviour. B's remaining items follow when the stage benchmarks show their stage is the cost.
 
 ## 5. The ideas
 
 Each has a GitHub issue. Expected gains are estimates from the 2.0.0 figures and Plan 4 and Plan 8 measurements, not measurements.
 
-1. **Typed records mapped on first use** ([#6](https://github.com/tafallen/gedcom-vector/issues/6)). Keep each record's raw tree after the read and map it when the caller first touches it. A read costs about what `MapModel = false` costs (4.6 ms); callers that use only some record types never pay for the rest. Needs: thread-safe one-time mapping per record, a defined point at which mapping diagnostics appear, the raw trees kept alive (the Plan 8 node pool cannot recycle them), and pointer resolution that maps on demand. Opt in.
-2. **Read-time checks optional or deferred** ([#17](https://github.com/tafallen/gedcom-vector/issues/17)). The mapper parses and checks every date, time, age and pointer so it can report diagnostics; in Plan 4 forcing those parses took `MeasureReadingDocument` from 19.6 to 24.4 ms (+25%). An option (for example `GedcomReadOptions.Checks` with `Full` as default, and `None` or `OnAccess`) skips or defers them. Expected 1 to 2 ms. A skipped check is never reported, so the default stays `Full`.
+1. **Typed records mapped on first use** ([#6](https://github.com/tafallen/gedcom-vector/issues/6)). Keep each record's raw tree after the read and map it when the caller first touches it. A read costs about what `MapModel = false` costs (4.6 ms); callers that use only some record types never pay for the rest. Needs: thread-safe one-time mapping per record, a defined point at which mapping diagnostics appear, the raw trees kept alive (the Plan 8 node pool cannot recycle them), and pointer resolution that maps on demand. The default in 2.1 (section 9), with an option for an eager read as in 2.0.0.
+2. **Read-time checks optional or deferred** ([#17](https://github.com/tafallen/gedcom-vector/issues/17)). The mapper parses and checks every date, time, age and pointer so it can report diagnostics; in Plan 4 forcing those parses took `MeasureReadingDocument` from 19.6 to 24.4 ms (+25%). An option (for example `GedcomReadOptions.Checks`: `OnAccess`, `Full` or `None`) defers or skips them. Expected 1 to 2 ms. The 2.1 default is `OnAccess`: each check runs, and its diagnostic is reported, when the value is first used or when the caller asks for every diagnostic. `Full` restores the 2.0.0 behaviour; `None` never reports them and is never the default.
 3. **Unchanged records written from their original lines** ([#18](https://github.com/tafallen/gedcom-vector/issues/18)). If a record has not been edited since the read and the target version is the source version, the writer copies its original lines. Needs change tracking on every model object, including list edits, and a rule for records whose referenced xrefs changed. Expected: an unchanged round trip near the 1.x export time.
 4. **Byte-level UTF-8 reading** ([#19](https://github.com/tafallen/gedcom-vector/issues/19)). Find line ends, levels, xrefs and tags in UTF-8 bytes (`SearchValues<byte>`, `IndexOfAny`), and decode only values to strings. Other encodings keep the character path. Expected: a share of the 4.6 ms line and structure stage and of its string allocation.
 5. **The raw tree in flat arrays** ([#20](https://github.com/tafallen/gedcom-vector/issues/20)). Hold the raw tree in parallel arrays (level, tag, value, parent, first child) and create `GedcomStructure` objects only for the structures the model keeps (extensions, extension records). Extends the Plan 8 node pool; removes most raw-tree objects rather than recycling them.
@@ -92,7 +92,7 @@ Each has a GitHub issue. Expected gains are estimates from the 2.0.0 figures and
 - Which stage boundaries the benchmarks use, provided each idea maps to one stage.
 - Whether ideas 8 and 9 ship inside #7 and #8 or as their own changes.
 
-## 9. Open questions for the user
+## 9. Decisions (user, 2026-12-16)
 
-- Should idea 1 (mapping on first use) ever become the default, given that it moves mapping diagnostics from the read to first access?
-- Is a 2.1 that changes no default behaviour, only adds options, the right release shape, or should a faster default wait for 3.0?
+1. **Mapping on first use may become the default.** Mapping diagnostics then appear on first access of a record, or all at once when the caller asks for them, instead of during the read.
+2. **Faster defaults ship in 2.1, not 3.0.** 2.1 may change defaults where the speed gain is measured. Each changed default is named in the release notes with the option that restores the 2.0.0 behaviour. The public API keeps its 2.0.0 signatures; only behaviour behind them changes.

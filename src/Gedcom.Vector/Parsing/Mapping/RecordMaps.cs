@@ -236,6 +236,7 @@ internal static class RecordMaps
         {
             scope.Context.Accounting?.Record(trailer, MappingDisposition.Extension);
             scope.Context.IndexRecord(trailer, RecordKind.Extension);
+            scope.Context.Keep(trailer);
             document.ExtensionRecords.Add(new ExtensionRecord { Structure = trailer, SourceOrder = scope.Index });
             scope.Context.Report(GedcomDiagnosticCode.UnexpectedSubstructure, trailer);
         }

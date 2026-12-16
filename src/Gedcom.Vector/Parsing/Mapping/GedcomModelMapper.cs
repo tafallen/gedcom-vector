@@ -48,6 +48,7 @@ internal sealed class GedcomModelMapper
         _context.Accounting?.AddRecord(record);
         _context.Accounting?.Record(record, MappingDisposition.Extension);
         _context.IndexRecord(record, RecordKind.Extension);
+        _context.Keep(record);
         _document.ExtensionRecords.Add(new ExtensionRecord { Structure = record, SourceOrder = index });
     }
 
@@ -67,6 +68,7 @@ internal sealed class GedcomModelMapper
     private void KeepUnruledRecord(GedcomDocument document, GedcomExtension extension)
     {
         _context.IndexRecord(extension.Structure, RecordKind.Extension);
+        _context.Keep(extension.Structure);
         document.ExtensionRecords.Add(new ExtensionRecord { Structure = extension.Structure, SourceOrder = extension.SourceOrder });
     }
 

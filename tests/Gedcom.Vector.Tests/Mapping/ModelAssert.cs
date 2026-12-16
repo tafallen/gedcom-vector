@@ -170,6 +170,14 @@ internal static class ModelAssert
         }
     }
 
+    /// <summary>Returns every raw structure the model of <paramref name="document"/> holds: its extensions and extension records.</summary>
+    public static HashSet<GedcomStructure> HeldStructures(GedcomDocument document)
+    {
+        var held = new HashSet<GedcomStructure>(ReferenceEqualityComparer.Instance);
+        Walk(document, held, new HashSet<object>(ReferenceEqualityComparer.Instance));
+        return held;
+    }
+
     private static void Walk(object node, HashSet<GedcomStructure> held, HashSet<object> seen)
     {
         if (!seen.Add(node))

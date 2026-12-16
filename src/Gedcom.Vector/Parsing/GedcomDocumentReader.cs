@@ -50,8 +50,12 @@ internal static class GedcomDocumentReader
     /// <paramref name="collector"/> when given, and otherwise to the document, up to
     /// <see cref="GedcomReadOptions.MaxDiagnostics"/>.
     /// </summary>
+    /// <param name="stream">The stream.</param>
+    /// <param name="options">The options, or null for the defaults.</param>
+    /// <param name="collector">Where the diagnostics go, or null for the document.</param>
+    /// <param name="kept">Called with each raw structure the model keeps, as it is kept (a test hook); only a read with a node pool calls it.</param>
     /// <exception cref="ArgumentException">The stream is not seekable.</exception>
-    public static GedcomReadResult Read(Stream stream, GedcomReadOptions? options = null, DiagnosticBag? collector = null)
+    public static GedcomReadResult Read(Stream stream, GedcomReadOptions? options = null, DiagnosticBag? collector = null, Action<GedcomStructure>? kept = null)
     {
         ArgumentNullException.ThrowIfNull(stream);
         if (!stream.CanSeek)
@@ -63,12 +67,12 @@ internal static class GedcomDocumentReader
         var encoding = GedcomEncodingDetector.Detect(stream);
         var diagnostics = collector ?? new DiagnosticBag(options.MaxDiagnostics);
         var before = diagnostics.Save();
-        var result = ReadOnce(stream, options, encoding, diagnostics, spacedXrefs: null, out var found);
+        var result = ReadOnce(stream, options, encoding, diagnostics, spacedXrefs: null, kept, out var found);
         if (found is not null)
         {
             diagnostics.Restore(before);
             stream.Position = 0;
-            result = ReadOnce(stream, options, encoding, diagnostics, found, out _);
+            result = ReadOnce(stream, options, encoding, diagnostics, found, kept, out _);
         }
 
         if (collector is null)
@@ -87,6 +91,7 @@ internal static class GedcomDocumentReader
         GedcomEncodingResult encoding,
         DiagnosticBag diagnostics,
         HashSet<string>? spacedXrefs,
+        Action<GedcomStructure>? kept,
         out HashSet<string>? found)
     {
         var accounting = options.RecordLineAccounting ? new LineAccounting() : null;
@@ -94,7 +99,11 @@ internal static class GedcomDocumentReader
         var document = new GedcomDocument();
         var work = new List<GedcomStructure>();
         var version = GedcomSpecVersion.Gedcom551;
-        var context = options.MapModel ? new MapContext(version, diagnostics, modelAccounting) : null;
+
+        // Each record's raw tree is taken back once it is mapped, except what the model keeps. Not when every record is
+        // kept raw, nor with accounting, which holds every structure.
+        var nodePool = options.MapModel && !options.RecordLineAccounting ? new RawNodePool { Kept = kept } : null;
+        var context = options.MapModel ? new MapContext(version, diagnostics, modelAccounting) { NodePool = nodePool } : null;
         var mapper = context is null ? null : new GedcomModelMapper(document, context);
         Dictionary<string, string>? schema = null;
         var trailerSeen = false;
@@ -110,6 +119,7 @@ internal static class GedcomDocumentReader
                 IsAnsel = encoding.IsAnsel,
                 SpacedXrefs = spacedXrefs,
                 PointersByForm = options.PointersByForm,
+                NodePool = nodePool,
             };
             for (; reader.ReadRecord() is { } record; index++)
             {
@@ -166,6 +176,8 @@ internal static class GedcomDocumentReader
                 {
                     mapper.MapRecord(record, index);
                 }
+
+                nodePool?.ReturnTree(record);
             }
 
             found = spacedXrefs is null && !options.PointersByForm && version == GedcomSpecVersion.Gedcom551 ? reader.FoundSpacedXrefs : null;

@@ -830,6 +830,7 @@ internal sealed class StructureMap<T> : StructureMap
     private static void Keep(T target, GedcomStructure child, int index, MapContext context, Action<T, GedcomExtension> keepExtension)
     {
         context.Accounting?.Record(child, MappingDisposition.Extension);
+        context.Keep(child);
         keepExtension(target, new GedcomExtension { Structure = child, SourceOrder = index });
     }
 

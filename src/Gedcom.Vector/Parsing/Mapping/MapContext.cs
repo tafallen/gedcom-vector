@@ -122,6 +122,15 @@ internal sealed class MapContext
     /// <summary>Gets the model accounting, or null when it is off.</summary>
     public MappingAccounting? Accounting { get; }
 
+    /// <summary>
+    /// Gets the pool the read's raw structures come from, or null when there is none. Every raw structure the model keeps
+    /// goes through <see cref="Keep"/>, so the pool never takes it back.
+    /// </summary>
+    internal RawNodePool? NodePool { get; init; }
+
+    /// <summary>Marks <paramref name="structure"/>, which the model now holds, as kept by the node pool, if there is one.</summary>
+    internal void Keep(GedcomStructure structure) => NodePool?.Keep(structure);
+
     /// <summary>Gets the xref of the record being mapped, filtered for diagnostics.</summary>
     public string? RecordXref { get; private set; }
 
@@ -340,6 +349,7 @@ internal sealed class MapContext
     public void KeepExtension(GedcomStructure child, GedcomElement parent, int index)
     {
         Accounting?.Record(child, MappingDisposition.Extension);
+        Keep(child);
         parent.Extensions.Add(new GedcomExtension { Structure = child, SourceOrder = index });
     }
 

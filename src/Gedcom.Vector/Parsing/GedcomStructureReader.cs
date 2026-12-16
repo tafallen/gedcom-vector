@@ -53,6 +53,10 @@ internal sealed class GedcomStructureReader
     private List<(GedcomStructure Structure, int Offset)> _kept = [];
     private List<(GedcomStructure Structure, int Offset)> _completedKept = [];
 
+    // Set by UseVersion, after which the two lists above are never read again, so nothing more is added to them: a
+    // structure in them would outlive its record, which a node pool takes back once the record is mapped.
+    private bool _versionSet;
+
     /// <summary>Gets the number of the last line read (a test counter, and the line a rejection names).</summary>
     internal int LineNumber => _lineNumber;
 
@@ -84,6 +88,12 @@ internal sealed class GedcomStructureReader
     /// </summary>
     public bool PointersByForm { get; init; }
 
+    /// <summary>
+    /// Gets the pool the structures and their children arrays are rented from, or null to allocate each one. The caller
+    /// returns each record's tree to it once done with the record.
+    /// </summary>
+    public RawNodePool? NodePool { get; init; }
+
     /// <summary>Gets the xrefs with spaces of the level-0 records read so far, or null when there are none.</summary>
     public HashSet<string>? FoundSpacedXrefs { get; private set; }
 
@@ -111,6 +121,7 @@ internal sealed class GedcomStructureReader
     public void UseVersion(GedcomSpecVersion version)
     {
         Version = version;
+        _versionSet = true;
         if (version == GedcomSpecVersion.Gedcom70)
         {
             StripKept(_completedKept);
@@ -221,7 +232,9 @@ internal sealed class GedcomStructureReader
 
         if (_receiverLevel < 0)
         {
-            var placeholder = new GedcomStructure { Tag = "", Value = text.ToString(), SourceLine = _lineNumber };
+            var placeholder = NewStructure();
+            placeholder.Value = text.ToString();
+            placeholder.SourceLine = _lineNumber;
             _recordXref = null;
             RotateKept();
             Push(placeholder);
@@ -276,14 +289,12 @@ internal sealed class GedcomStructureReader
 
         // A pointer is an xref, so it is pooled with the record xrefs it names. Other values are copied: pooling short
         // ones as well saved about 0.35 MB of model on the benchmark shape but made the raw read about 13% slower.
-        var structure = new GedcomStructure
-        {
-            Tag = _tags.GetOrAdd(tagSpan),
-            Xref = line.Xref.IsEmpty ? null : _pool.GetOrAdd(line.Xref),
-            Value = !line.HasValue ? null : isPointer ? _pool.GetOrAdd(line.Value) : (tagless ? line.Value : GedcomValueCodec.DecodeSegment(line.Value, Version)).ToString(),
-            ValueIsPointer = isPointer,
-            SourceLine = _lineNumber,
-        };
+        var structure = NewStructure();
+        structure.Tag = _tags.GetOrAdd(tagSpan);
+        structure.Xref = line.Xref.IsEmpty ? null : _pool.GetOrAdd(line.Xref);
+        structure.Value = !line.HasValue ? null : isPointer ? _pool.GetOrAdd(line.Value) : (tagless ? line.Value : GedcomValueCodec.DecodeSegment(line.Value, Version)).ToString();
+        structure.ValueIsPointer = isPointer;
+        structure.SourceLine = _lineNumber;
 
         if (level > 0)
         {
@@ -328,6 +339,8 @@ internal sealed class GedcomStructureReader
         Account(LineDispositionKind.Structure, structure, null);
     }
 
+    private GedcomStructure NewStructure() => NodePool is { } pool ? pool.Rent() : new GedcomStructure();
+
     private bool IsPointerWithSpaces(ReadOnlySpan<char> value) =>
         (_spacedXrefs is { } xrefs && xrefs.Contains(value)) || (PointersByForm && GedcomValueCodec.IsPointer(value, Version));
 
@@ -363,9 +376,10 @@ internal sealed class GedcomStructureReader
         Account(LineDispositionKind.Folded, target, null);
     }
 
-    // True when a raw line value kept its leading "@@" because 5.5.1 does not decode "@@#".
+    // True when a raw line value kept its leading "@@" because 5.5.1 does not decode "@@#", while UseVersion may still
+    // need to undo that.
     private bool KeptByExemption(ReadOnlySpan<char> raw) =>
-        Version == GedcomSpecVersion.Gedcom551 && raw.StartsWith("@@#", StringComparison.Ordinal);
+        !_versionSet && Version == GedcomSpecVersion.Gedcom551 && raw.StartsWith("@@#", StringComparison.Ordinal);
 
     private void RotateKept()
     {
@@ -501,7 +515,18 @@ internal sealed class GedcomStructureReader
 
             if (_childBuffers[i] is { Count: > 0 } children)
             {
-                _open[i].SetChildren([.. children]);
+                GedcomStructure[] array;
+                if (NodePool is { } pool)
+                {
+                    array = pool.RentArray(children.Count);
+                    children.CopyTo(array);
+                }
+                else
+                {
+                    array = [.. children];
+                }
+
+                _open[i].SetChildren(array);
                 children.Clear();
             }
         }

@@ -88,6 +88,31 @@ public sealed class GedcomStructure
         _children = children;
     }
 
+    /// <summary>
+    /// Gets or sets a value indicating whether a <see cref="RawNodePool"/> must never take this structure or its
+    /// substructures back: the model holds it (see <see cref="RawNodePool.Keep"/>).
+    /// </summary>
+    internal bool IsKept { get; set; }
+
+    /// <summary>
+    /// Clears every member, so a <see cref="RawNodePool"/> can hand the structure out again, and returns the exact-size
+    /// children array the reader set, if any (a list made by <see cref="Children"/> is dropped).
+    /// </summary>
+    internal GedcomStructure[]? Reset()
+    {
+        var array = _children as GedcomStructure[];
+        _children = null;
+        Tag = "";
+        Xref = null;
+        Value = null;
+        ValueIsPointer = false;
+        ExtensionUri = null;
+        _sourceLine = 0;
+        _hasSourceLine = false;
+        IsKept = false;
+        return array;
+    }
+
     private const int MaxBaseLevel = 99;
     private const int MaxLevel = 999;
 

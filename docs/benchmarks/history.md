@@ -295,3 +295,15 @@ One row per benchmark per checkpoint, appended by `tools/Run-Benchmarks.ps1`. Th
 | 2026-12-16 | 946866d | Plan 8 2.0 gate check | ReadInfoDiagnostics | 714.428 us | 1,307,174 B | n/a |
 | 2026-12-16 | 946866d | Plan 8 2.0 gate check | MeasureWritingDocument | 4.385 ms | 1,452,847 B | +0.1% |
 | 2026-12-16 | 946866d | Plan 8 2.0 gate check | MeasureConvertingDocument | 24.658 ms | 17,455,992 B | +0.9% |
+| 2026-12-16 | 93dabd4 | Plan 8 release check | MeasureParsingGedcomVector | 8.704 ms | 9,245,179 B | +0.8% |
+| 2026-12-16 | 93dabd4 | Plan 8 release check | MeasureExporting | 4.575 ms | 1,452,829 B | +5.9% |
+| 2026-12-16 | 93dabd4 | Plan 8 release check | MeasureExportingContext | 4.408 ms | 1,452,658 B | +2.7% |
+| 2026-12-16 | 93dabd4 | Plan 8 release check | QueryChildrenLinq | 9.714 us | 600 B | +0.8% |
+| 2026-12-16 | 93dabd4 | Plan 8 release check | QueryChildrenFluent | 15.77 ns | 64 B | +1.1% |
+| 2026-12-16 | 93dabd4 | Plan 8 release check | CreateTreeContext | 1.058 ms | 707,263 B | +0.6% |
+| 2026-12-16 | 93dabd4 | Plan 8 release check | MeasureReadingStructures | 4.611 ms | 5,634,468 B | +0.9% |
+| 2026-12-16 | 93dabd4 | Plan 8 release check | MeasureReadingDocument | 8.697 ms | 9,245,115 B | +1.2% |
+| 2026-12-16 | 93dabd4 | Plan 8 release check | ParseHebrewDates | 167.246 us | 192,000 B | n/a |
+| 2026-12-16 | 93dabd4 | Plan 8 release check | ReadInfoDiagnostics | 721.984 us | 1,307,174 B | n/a |
+| 2026-12-16 | 93dabd4 | Plan 8 release check | MeasureWritingDocument | 4.293 ms | 1,452,848 B | -2.0% |
+| 2026-12-16 | 93dabd4 | Plan 8 release check | MeasureConvertingDocument | 24.543 ms | 17,455,986 B | +0.4% |

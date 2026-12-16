@@ -1,238 +1,1184 @@
 #nullable enable
-const Gedcom.Vector.GedcomImportOptions.SectionName = "GedcomImport" -> string!
 Gedcom.Vector.Builder.FamilyBuilder
-Gedcom.Vector.Builder.FamilyBuilder.AddFamily(string! xrefId, string? husbandXref = null, string? wifeXref = null) -> Gedcom.Vector.Builder.FamilyBuilder!
-Gedcom.Vector.Builder.FamilyBuilder.AddMedia(string! xrefId, string? title = null, string? filePath = null, string? format = null) -> Gedcom.Vector.Builder.MediaBuilder!
-Gedcom.Vector.Builder.FamilyBuilder.AddPerson(string! xrefId, string? firstName = null, string? lastName = null, Gedcom.Vector.PersonSex sex = Gedcom.Vector.PersonSex.Unknown) -> Gedcom.Vector.Builder.PersonBuilder!
-Gedcom.Vector.Builder.FamilyBuilder.Build() -> Gedcom.Vector.GedcomParseResult!
-Gedcom.Vector.Builder.FamilyBuilder.WithChild(string! childXref) -> Gedcom.Vector.Builder.FamilyBuilder!
+Gedcom.Vector.Builder.FamilyBuilder.AddFamily(string! xref, string? husbandXref = null, string? wifeXref = null) -> Gedcom.Vector.Builder.FamilyBuilder!
+Gedcom.Vector.Builder.FamilyBuilder.AddIndividual(string! xref, string? givenName = null, string? surname = null, Gedcom.Vector.Model.Sex? sex = null) -> Gedcom.Vector.Builder.IndividualBuilder!
+Gedcom.Vector.Builder.FamilyBuilder.AddMultimedia(string! xref, string? title = null, string? filePath = null, string? format = null) -> Gedcom.Vector.Builder.MultimediaBuilder!
+Gedcom.Vector.Builder.FamilyBuilder.Build() -> Gedcom.Vector.Model.GedcomDocument!
+Gedcom.Vector.Builder.FamilyBuilder.WithChild(string? childXref) -> Gedcom.Vector.Builder.FamilyBuilder!
 Gedcom.Vector.Builder.FamilyBuilder.WithChildren(params string![]! childXrefs) -> Gedcom.Vector.Builder.FamilyBuilder!
 Gedcom.Vector.Builder.FamilyBuilder.WithMarriage(string? date, string? place = null) -> Gedcom.Vector.Builder.FamilyBuilder!
 Gedcom.Vector.Builder.GedcomBuilder
-Gedcom.Vector.Builder.GedcomBuilder.AddFamily(string! xrefId, string? husbandXref = null, string? wifeXref = null) -> Gedcom.Vector.Builder.FamilyBuilder!
-Gedcom.Vector.Builder.GedcomBuilder.AddMedia(string! xrefId, string? title = null, string? filePath = null, string? format = null) -> Gedcom.Vector.Builder.MediaBuilder!
-Gedcom.Vector.Builder.GedcomBuilder.AddPerson(string! xrefId, string? firstName = null, string? lastName = null, Gedcom.Vector.PersonSex sex = Gedcom.Vector.PersonSex.Unknown) -> Gedcom.Vector.Builder.PersonBuilder!
-Gedcom.Vector.Builder.GedcomBuilder.Build() -> Gedcom.Vector.GedcomParseResult!
-Gedcom.Vector.Builder.GedcomBuilder.GedcomBuilder() -> void
-Gedcom.Vector.Builder.MediaBuilder
-Gedcom.Vector.Builder.MediaBuilder.AddFamily(string! xrefId, string? husbandXref = null, string? wifeXref = null) -> Gedcom.Vector.Builder.FamilyBuilder!
-Gedcom.Vector.Builder.MediaBuilder.AddMedia(string! xrefId, string? title = null, string? filePath = null, string? format = null) -> Gedcom.Vector.Builder.MediaBuilder!
-Gedcom.Vector.Builder.MediaBuilder.AddPerson(string! xrefId, string? firstName = null, string? lastName = null, Gedcom.Vector.PersonSex sex = Gedcom.Vector.PersonSex.Unknown) -> Gedcom.Vector.Builder.PersonBuilder!
-Gedcom.Vector.Builder.MediaBuilder.Build() -> Gedcom.Vector.GedcomParseResult!
-Gedcom.Vector.Builder.MediaBuilder.LinkTo(string! entityXref) -> Gedcom.Vector.Builder.MediaBuilder!
-Gedcom.Vector.Builder.MediaBuilder.WithFilePath(string! filePath) -> Gedcom.Vector.Builder.MediaBuilder!
-Gedcom.Vector.Builder.MediaBuilder.WithFormat(string! format) -> Gedcom.Vector.Builder.MediaBuilder!
-Gedcom.Vector.Builder.MediaBuilder.WithTitle(string! title) -> Gedcom.Vector.Builder.MediaBuilder!
-Gedcom.Vector.Builder.PersonBuilder
-Gedcom.Vector.Builder.PersonBuilder.AddFamily(string! xrefId, string? husbandXref = null, string? wifeXref = null) -> Gedcom.Vector.Builder.FamilyBuilder!
-Gedcom.Vector.Builder.PersonBuilder.AddMedia(string! xrefId, string? title = null, string? filePath = null, string? format = null) -> Gedcom.Vector.Builder.MediaBuilder!
-Gedcom.Vector.Builder.PersonBuilder.AddPerson(string! xrefId, string? firstName = null, string? lastName = null, Gedcom.Vector.PersonSex sex = Gedcom.Vector.PersonSex.Unknown) -> Gedcom.Vector.Builder.PersonBuilder!
-Gedcom.Vector.Builder.PersonBuilder.Build() -> Gedcom.Vector.GedcomParseResult!
-Gedcom.Vector.Builder.PersonBuilder.WithBirth(string? date, string? place = null) -> Gedcom.Vector.Builder.PersonBuilder!
-Gedcom.Vector.Builder.PersonBuilder.WithDeath(string? date, string? place = null) -> Gedcom.Vector.Builder.PersonBuilder!
-Gedcom.Vector.Builder.PersonBuilder.WithEvent(Gedcom.Vector.FamTreeEventType eventType, string? date, string? place = null) -> Gedcom.Vector.Builder.PersonBuilder!
-Gedcom.Vector.Builder.PersonBuilder.WithSex(Gedcom.Vector.PersonSex sex) -> Gedcom.Vector.Builder.PersonBuilder!
-Gedcom.Vector.EventRecord
-Gedcom.Vector.EventRecord.Date.get -> string?
-Gedcom.Vector.EventRecord.Date.init -> void
-Gedcom.Vector.EventRecord.Deconstruct(out string! PersonXrefId, out Gedcom.Vector.FamTreeEventType EventType, out string? Date, out string? Place) -> void
-Gedcom.Vector.EventRecord.EventRecord(Gedcom.Vector.EventRecord! original) -> void
-Gedcom.Vector.EventRecord.EventRecord(string! PersonXrefId, Gedcom.Vector.FamTreeEventType EventType, string? Date, string? Place) -> void
-Gedcom.Vector.EventRecord.EventType.get -> Gedcom.Vector.FamTreeEventType
-Gedcom.Vector.EventRecord.EventType.init -> void
-Gedcom.Vector.EventRecord.PersonXrefId.get -> string!
-Gedcom.Vector.EventRecord.PersonXrefId.init -> void
-Gedcom.Vector.EventRecord.Place.get -> string?
-Gedcom.Vector.EventRecord.Place.init -> void
-Gedcom.Vector.FamilyRecord
-Gedcom.Vector.FamilyRecord.ChildXrefs.get -> System.Collections.Generic.IReadOnlyList<string!>!
-Gedcom.Vector.FamilyRecord.ChildXrefs.init -> void
-Gedcom.Vector.FamilyRecord.Deconstruct(out string! XrefId, out string? HusbandXref, out string? WifeXref, out System.Collections.Generic.IReadOnlyList<string!>! ChildXrefs, out string? MarriageDate, out string? MarriagePlace) -> void
-Gedcom.Vector.FamilyRecord.FamilyRecord(Gedcom.Vector.FamilyRecord! original) -> void
-Gedcom.Vector.FamilyRecord.FamilyRecord(string! XrefId, string? HusbandXref, string? WifeXref, System.Collections.Generic.IReadOnlyList<string!>! ChildXrefs, string? MarriageDate, string? MarriagePlace) -> void
-Gedcom.Vector.FamilyRecord.HusbandXref.get -> string?
-Gedcom.Vector.FamilyRecord.HusbandXref.init -> void
-Gedcom.Vector.FamilyRecord.MarriageDate.get -> string?
-Gedcom.Vector.FamilyRecord.MarriageDate.init -> void
-Gedcom.Vector.FamilyRecord.MarriagePlace.get -> string?
-Gedcom.Vector.FamilyRecord.MarriagePlace.init -> void
-Gedcom.Vector.FamilyRecord.WifeXref.get -> string?
-Gedcom.Vector.FamilyRecord.WifeXref.init -> void
-Gedcom.Vector.FamilyRecord.XrefId.get -> string!
-Gedcom.Vector.FamilyRecord.XrefId.init -> void
-Gedcom.Vector.FamTreeEventType
-Gedcom.Vector.FamTreeEventType.Baptism = 8 -> Gedcom.Vector.FamTreeEventType
-Gedcom.Vector.FamTreeEventType.Birth = 0 -> Gedcom.Vector.FamTreeEventType
-Gedcom.Vector.FamTreeEventType.Burial = 7 -> Gedcom.Vector.FamTreeEventType
-Gedcom.Vector.FamTreeEventType.Census = 2 -> Gedcom.Vector.FamTreeEventType
-Gedcom.Vector.FamTreeEventType.Christening = 6 -> Gedcom.Vector.FamTreeEventType
-Gedcom.Vector.FamTreeEventType.Death = 1 -> Gedcom.Vector.FamTreeEventType
-Gedcom.Vector.FamTreeEventType.Emigration = 4 -> Gedcom.Vector.FamTreeEventType
-Gedcom.Vector.FamTreeEventType.Immigration = 3 -> Gedcom.Vector.FamTreeEventType
-Gedcom.Vector.FamTreeEventType.Residence = 5 -> Gedcom.Vector.FamTreeEventType
+Gedcom.Vector.Builder.GedcomBuilder.AddFamily(string! xref, string? husbandXref = null, string? wifeXref = null) -> Gedcom.Vector.Builder.FamilyBuilder!
+Gedcom.Vector.Builder.GedcomBuilder.AddIndividual(string! xref, string? givenName = null, string? surname = null, Gedcom.Vector.Model.Sex? sex = null) -> Gedcom.Vector.Builder.IndividualBuilder!
+Gedcom.Vector.Builder.GedcomBuilder.AddMultimedia(string! xref, string? title = null, string? filePath = null, string? format = null) -> Gedcom.Vector.Builder.MultimediaBuilder!
+Gedcom.Vector.Builder.GedcomBuilder.Build() -> Gedcom.Vector.Model.GedcomDocument!
+Gedcom.Vector.Builder.GedcomBuilder.GedcomBuilder(Gedcom.Vector.GedcomSpecVersion version = Gedcom.Vector.GedcomSpecVersion.Gedcom70) -> void
+Gedcom.Vector.Builder.IndividualBuilder
+Gedcom.Vector.Builder.IndividualBuilder.AddFamily(string! xref, string? husbandXref = null, string? wifeXref = null) -> Gedcom.Vector.Builder.FamilyBuilder!
+Gedcom.Vector.Builder.IndividualBuilder.AddIndividual(string! xref, string? givenName = null, string? surname = null, Gedcom.Vector.Model.Sex? sex = null) -> Gedcom.Vector.Builder.IndividualBuilder!
+Gedcom.Vector.Builder.IndividualBuilder.AddMultimedia(string! xref, string? title = null, string? filePath = null, string? format = null) -> Gedcom.Vector.Builder.MultimediaBuilder!
+Gedcom.Vector.Builder.IndividualBuilder.Build() -> Gedcom.Vector.Model.GedcomDocument!
+Gedcom.Vector.Builder.IndividualBuilder.WithBirth(string? date, string? place = null) -> Gedcom.Vector.Builder.IndividualBuilder!
+Gedcom.Vector.Builder.IndividualBuilder.WithDeath(string? date, string? place = null) -> Gedcom.Vector.Builder.IndividualBuilder!
+Gedcom.Vector.Builder.IndividualBuilder.WithEvent(Gedcom.Vector.Model.IndividualEventKind kind, string? date, string? place = null) -> Gedcom.Vector.Builder.IndividualBuilder!
+Gedcom.Vector.Builder.IndividualBuilder.WithSex(Gedcom.Vector.Model.Sex sex) -> Gedcom.Vector.Builder.IndividualBuilder!
+Gedcom.Vector.Builder.MultimediaBuilder
+Gedcom.Vector.Builder.MultimediaBuilder.AddFamily(string! xref, string? husbandXref = null, string? wifeXref = null) -> Gedcom.Vector.Builder.FamilyBuilder!
+Gedcom.Vector.Builder.MultimediaBuilder.AddIndividual(string! xref, string? givenName = null, string? surname = null, Gedcom.Vector.Model.Sex? sex = null) -> Gedcom.Vector.Builder.IndividualBuilder!
+Gedcom.Vector.Builder.MultimediaBuilder.AddMultimedia(string! xref, string? title = null, string? filePath = null, string? format = null) -> Gedcom.Vector.Builder.MultimediaBuilder!
+Gedcom.Vector.Builder.MultimediaBuilder.Build() -> Gedcom.Vector.Model.GedcomDocument!
+Gedcom.Vector.Builder.MultimediaBuilder.LinkTo(string? xref) -> Gedcom.Vector.Builder.MultimediaBuilder!
+Gedcom.Vector.Builder.MultimediaBuilder.WithFilePath(string! filePath) -> Gedcom.Vector.Builder.MultimediaBuilder!
+Gedcom.Vector.Builder.MultimediaBuilder.WithFormat(string! format) -> Gedcom.Vector.Builder.MultimediaBuilder!
+Gedcom.Vector.Builder.MultimediaBuilder.WithTitle(string! title) -> Gedcom.Vector.Builder.MultimediaBuilder!
+Gedcom.Vector.Conversion.ConversionAction
+Gedcom.Vector.Conversion.ConversionAction.Dropped = 1 -> Gedcom.Vector.Conversion.ConversionAction
+Gedcom.Vector.Conversion.ConversionAction.KeptAsExtension = 2 -> Gedcom.Vector.Conversion.ConversionAction
+Gedcom.Vector.Conversion.ConversionAction.Transformed = 0 -> Gedcom.Vector.Conversion.ConversionAction
+Gedcom.Vector.Conversion.ConversionEntry
+Gedcom.Vector.Conversion.ConversionEntry.Action.get -> Gedcom.Vector.Conversion.ConversionAction
+Gedcom.Vector.Conversion.ConversionEntry.Code.get -> Gedcom.Vector.Diagnostics.GedcomDiagnosticCode
+Gedcom.Vector.Conversion.ConversionEntry.Message.get -> string!
+Gedcom.Vector.Conversion.ConversionEntry.RecordXref.get -> string?
+Gedcom.Vector.Conversion.ConversionEntry.TagPath.get -> string!
+Gedcom.Vector.Conversion.ConversionReport
+Gedcom.Vector.Conversion.ConversionReport.Diagnostics.get -> System.Collections.Generic.IReadOnlyList<Gedcom.Vector.Diagnostics.GedcomDiagnostic!>!
+Gedcom.Vector.Conversion.ConversionReport.Entries.get -> System.Collections.Generic.IReadOnlyList<Gedcom.Vector.Conversion.ConversionEntry!>!
+Gedcom.Vector.Conversion.ConversionReport.From.get -> Gedcom.Vector.GedcomSpecVersion
+Gedcom.Vector.Conversion.ConversionReport.To.get -> Gedcom.Vector.GedcomSpecVersion
+Gedcom.Vector.Conversion.ConversionResult
+Gedcom.Vector.Conversion.ConversionResult.Document.get -> Gedcom.Vector.Model.GedcomDocument!
+Gedcom.Vector.Conversion.ConversionResult.Report.get -> Gedcom.Vector.Conversion.ConversionReport!
+Gedcom.Vector.Conversion.DowngradeStrategy
+Gedcom.Vector.Conversion.DowngradeStrategy.ReportAndDrop = 0 -> Gedcom.Vector.Conversion.DowngradeStrategy
+Gedcom.Vector.Conversion.DowngradeStrategy.ReportAndKeepAsExtension = 1 -> Gedcom.Vector.Conversion.DowngradeStrategy
+Gedcom.Vector.Conversion.GedcomVersionConverter
+Gedcom.Vector.Diagnostics.GedcomDiagnostic
+Gedcom.Vector.Diagnostics.GedcomDiagnostic.Code.get -> Gedcom.Vector.Diagnostics.GedcomDiagnosticCode
+Gedcom.Vector.Diagnostics.GedcomDiagnostic.GedcomDiagnostic(Gedcom.Vector.Diagnostics.GedcomDiagnosticCode code, Gedcom.Vector.Diagnostics.GedcomDiagnosticSeverity severity, string! message, int? line = null, string? recordXref = null, string? tagPath = null) -> void
+Gedcom.Vector.Diagnostics.GedcomDiagnostic.Line.get -> int?
+Gedcom.Vector.Diagnostics.GedcomDiagnostic.Message.get -> string!
+Gedcom.Vector.Diagnostics.GedcomDiagnostic.RecordXref.get -> string?
+Gedcom.Vector.Diagnostics.GedcomDiagnostic.Severity.get -> Gedcom.Vector.Diagnostics.GedcomDiagnosticSeverity
+Gedcom.Vector.Diagnostics.GedcomDiagnostic.TagPath.get -> string?
+Gedcom.Vector.Diagnostics.GedcomDiagnosticCode
+Gedcom.Vector.Diagnostics.GedcomDiagnosticCode.BlankLinesIgnored = 1001 -> Gedcom.Vector.Diagnostics.GedcomDiagnosticCode
+Gedcom.Vector.Diagnostics.GedcomDiagnosticCode.CardinalityExceeded = 3002 -> Gedcom.Vector.Diagnostics.GedcomDiagnosticCode
+Gedcom.Vector.Diagnostics.GedcomDiagnosticCode.ContentNotWritable = 4005 -> Gedcom.Vector.Diagnostics.GedcomDiagnosticCode
+Gedcom.Vector.Diagnostics.GedcomDiagnosticCode.ContinuationAfterChildren = 1011 -> Gedcom.Vector.Diagnostics.GedcomDiagnosticCode
+Gedcom.Vector.Diagnostics.GedcomDiagnosticCode.ContinuationMisplaced = 1010 -> Gedcom.Vector.Diagnostics.GedcomDiagnosticCode
+Gedcom.Vector.Diagnostics.GedcomDiagnosticCode.DanglingPointer = 3006 -> Gedcom.Vector.Diagnostics.GedcomDiagnosticCode
+Gedcom.Vector.Diagnostics.GedcomDiagnosticCode.DateNotSortable = 3015 -> Gedcom.Vector.Diagnostics.GedcomDiagnosticCode
+Gedcom.Vector.Diagnostics.GedcomDiagnosticCode.DiagnosticsTruncated = 9001 -> Gedcom.Vector.Diagnostics.GedcomDiagnosticCode
+Gedcom.Vector.Diagnostics.GedcomDiagnosticCode.DuplicateXref = 3008 -> Gedcom.Vector.Diagnostics.GedcomDiagnosticCode
+Gedcom.Vector.Diagnostics.GedcomDiagnosticCode.ExtraDelimiter = 1013 -> Gedcom.Vector.Diagnostics.GedcomDiagnosticCode
+Gedcom.Vector.Diagnostics.GedcomDiagnosticCode.FileTooLarge = 2006 -> Gedcom.Vector.Diagnostics.GedcomDiagnosticCode
+Gedcom.Vector.Diagnostics.GedcomDiagnosticCode.HeaderValueRewritten = 4001 -> Gedcom.Vector.Diagnostics.GedcomDiagnosticCode
+Gedcom.Vector.Diagnostics.GedcomDiagnosticCode.IdentifierConverted = 5004 -> Gedcom.Vector.Diagnostics.GedcomDiagnosticCode
+Gedcom.Vector.Diagnostics.GedcomDiagnosticCode.InvalidPayload = 3005 -> Gedcom.Vector.Diagnostics.GedcomDiagnosticCode
+Gedcom.Vector.Diagnostics.GedcomDiagnosticCode.InvalidTag = 1006 -> Gedcom.Vector.Diagnostics.GedcomDiagnosticCode
+Gedcom.Vector.Diagnostics.GedcomDiagnosticCode.InvalidXref = 4007 -> Gedcom.Vector.Diagnostics.GedcomDiagnosticCode
+Gedcom.Vector.Diagnostics.GedcomDiagnosticCode.KeptAsExtension = 5002 -> Gedcom.Vector.Diagnostics.GedcomDiagnosticCode
+Gedcom.Vector.Diagnostics.GedcomDiagnosticCode.LeadingWhitespace = 1002 -> Gedcom.Vector.Diagnostics.GedcomDiagnosticCode
+Gedcom.Vector.Diagnostics.GedcomDiagnosticCode.LevelSkipped = 1009 -> Gedcom.Vector.Diagnostics.GedcomDiagnosticCode
+Gedcom.Vector.Diagnostics.GedcomDiagnosticCode.LineLengthExceeded = 4004 -> Gedcom.Vector.Diagnostics.GedcomDiagnosticCode
+Gedcom.Vector.Diagnostics.GedcomDiagnosticCode.LineTooLong = 1012 -> Gedcom.Vector.Diagnostics.GedcomDiagnosticCode
+Gedcom.Vector.Diagnostics.GedcomDiagnosticCode.LineWithoutLevel = 1003 -> Gedcom.Vector.Diagnostics.GedcomDiagnosticCode
+Gedcom.Vector.Diagnostics.GedcomDiagnosticCode.LineWithoutLevelUnplaced = 1004 -> Gedcom.Vector.Diagnostics.GedcomDiagnosticCode
+Gedcom.Vector.Diagnostics.GedcomDiagnosticCode.MalformedXref = 1007 -> Gedcom.Vector.Diagnostics.GedcomDiagnosticCode
+Gedcom.Vector.Diagnostics.GedcomDiagnosticCode.MisplacedMediaValue = 3016 -> Gedcom.Vector.Diagnostics.GedcomDiagnosticCode
+Gedcom.Vector.Diagnostics.GedcomDiagnosticCode.MissingHeader = 2001 -> Gedcom.Vector.Diagnostics.GedcomDiagnosticCode
+Gedcom.Vector.Diagnostics.GedcomDiagnosticCode.MissingRecordXref = 3009 -> Gedcom.Vector.Diagnostics.GedcomDiagnosticCode
+Gedcom.Vector.Diagnostics.GedcomDiagnosticCode.MissingTag = 1005 -> Gedcom.Vector.Diagnostics.GedcomDiagnosticCode
+Gedcom.Vector.Diagnostics.GedcomDiagnosticCode.MissingTrailer = 2004 -> Gedcom.Vector.Diagnostics.GedcomDiagnosticCode
+Gedcom.Vector.Diagnostics.GedcomDiagnosticCode.NestingTooDeep = 3017 -> Gedcom.Vector.Diagnostics.GedcomDiagnosticCode
+Gedcom.Vector.Diagnostics.GedcomDiagnosticCode.NonUtf8Encoding = 2003 -> Gedcom.Vector.Diagnostics.GedcomDiagnosticCode
+Gedcom.Vector.Diagnostics.GedcomDiagnosticCode.NotInTargetVersion = 5001 -> Gedcom.Vector.Diagnostics.GedcomDiagnosticCode
+Gedcom.Vector.Diagnostics.GedcomDiagnosticCode.NotWrittenInVersion = 4002 -> Gedcom.Vector.Diagnostics.GedcomDiagnosticCode
+Gedcom.Vector.Diagnostics.GedcomDiagnosticCode.PhraseMerged = 5006 -> Gedcom.Vector.Diagnostics.GedcomDiagnosticCode
+Gedcom.Vector.Diagnostics.GedcomDiagnosticCode.PointerFlagOnText = 4003 -> Gedcom.Vector.Diagnostics.GedcomDiagnosticCode
+Gedcom.Vector.Diagnostics.GedcomDiagnosticCode.PointerTargetMismatch = 3007 -> Gedcom.Vector.Diagnostics.GedcomDiagnosticCode
+Gedcom.Vector.Diagnostics.GedcomDiagnosticCode.RecordAfterTrailer = 2005 -> Gedcom.Vector.Diagnostics.GedcomDiagnosticCode
+Gedcom.Vector.Diagnostics.GedcomDiagnosticCode.RecordCreated = 5003 -> Gedcom.Vector.Diagnostics.GedcomDiagnosticCode
+Gedcom.Vector.Diagnostics.GedcomDiagnosticCode.RepeatedBeyondCardinality = 3010 -> Gedcom.Vector.Diagnostics.GedcomDiagnosticCode
+Gedcom.Vector.Diagnostics.GedcomDiagnosticCode.RepeatedHeaderOrTrailer = 4006 -> Gedcom.Vector.Diagnostics.GedcomDiagnosticCode
+Gedcom.Vector.Diagnostics.GedcomDiagnosticCode.TagRenamed = 5007 -> Gedcom.Vector.Diagnostics.GedcomDiagnosticCode
+Gedcom.Vector.Diagnostics.GedcomDiagnosticCode.TypeAdded = 5011 -> Gedcom.Vector.Diagnostics.GedcomDiagnosticCode
+Gedcom.Vector.Diagnostics.GedcomDiagnosticCode.UndecodableText = 2007 -> Gedcom.Vector.Diagnostics.GedcomDiagnosticCode
+Gedcom.Vector.Diagnostics.GedcomDiagnosticCode.UnexpectedSubstructure = 3003 -> Gedcom.Vector.Diagnostics.GedcomDiagnosticCode
+Gedcom.Vector.Diagnostics.GedcomDiagnosticCode.UnknownEnumValue = 3004 -> Gedcom.Vector.Diagnostics.GedcomDiagnosticCode
+Gedcom.Vector.Diagnostics.GedcomDiagnosticCode.UnknownVersion = 2002 -> Gedcom.Vector.Diagnostics.GedcomDiagnosticCode
+Gedcom.Vector.Diagnostics.GedcomDiagnosticCode.UnmodelledStandardTag = 3001 -> Gedcom.Vector.Diagnostics.GedcomDiagnosticCode
+Gedcom.Vector.Diagnostics.GedcomDiagnosticCode.UnparsedAge = 3013 -> Gedcom.Vector.Diagnostics.GedcomDiagnosticCode
+Gedcom.Vector.Diagnostics.GedcomDiagnosticCode.UnparsedDate = 3011 -> Gedcom.Vector.Diagnostics.GedcomDiagnosticCode
+Gedcom.Vector.Diagnostics.GedcomDiagnosticCode.UnparsedTime = 3012 -> Gedcom.Vector.Diagnostics.GedcomDiagnosticCode
+Gedcom.Vector.Diagnostics.GedcomDiagnosticCode.ValueNotConvertible = 5008 -> Gedcom.Vector.Diagnostics.GedcomDiagnosticCode
+Gedcom.Vector.Diagnostics.GedcomDiagnosticCode.ValueNotValidHere = 3014 -> Gedcom.Vector.Diagnostics.GedcomDiagnosticCode
+Gedcom.Vector.Diagnostics.GedcomDiagnosticCode.ValueRewritten = 5005 -> Gedcom.Vector.Diagnostics.GedcomDiagnosticCode
+Gedcom.Vector.Diagnostics.GedcomDiagnosticCode.VoidPointerDropped = 5009 -> Gedcom.Vector.Diagnostics.GedcomDiagnosticCode
+Gedcom.Vector.Diagnostics.GedcomDiagnosticCode.XrefOnSubstructure = 1008 -> Gedcom.Vector.Diagnostics.GedcomDiagnosticCode
+Gedcom.Vector.Diagnostics.GedcomDiagnosticCode.XrefRenamed = 5010 -> Gedcom.Vector.Diagnostics.GedcomDiagnosticCode
+Gedcom.Vector.Diagnostics.GedcomDiagnosticSeverity
+Gedcom.Vector.Diagnostics.GedcomDiagnosticSeverity.Error = 2 -> Gedcom.Vector.Diagnostics.GedcomDiagnosticSeverity
+Gedcom.Vector.Diagnostics.GedcomDiagnosticSeverity.Info = 0 -> Gedcom.Vector.Diagnostics.GedcomDiagnosticSeverity
+Gedcom.Vector.Diagnostics.GedcomDiagnosticSeverity.Warning = 1 -> Gedcom.Vector.Diagnostics.GedcomDiagnosticSeverity
 Gedcom.Vector.GedcomExportWriter
 Gedcom.Vector.GedcomExportWriter.GedcomExportWriter() -> void
-Gedcom.Vector.GedcomExportWriter.Write(Gedcom.Vector.GedcomParseResult! parseResult) -> string!
-Gedcom.Vector.GedcomExportWriter.Write(Gedcom.Vector.GedcomParseResult! parseResult, System.IO.Stream! output) -> void
-Gedcom.Vector.GedcomExportWriter.Write(Gedcom.Vector.GedcomTreeContext! context) -> string!
-Gedcom.Vector.GedcomExportWriter.Write(Gedcom.Vector.GedcomTreeContext! context, System.IO.Stream! output) -> void
-Gedcom.Vector.GedcomExportWriter.WriteAsync(Gedcom.Vector.GedcomParseResult! parseResult, System.IO.Stream! output, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
-Gedcom.Vector.GedcomExportWriter.WriteAsync(Gedcom.Vector.GedcomTreeContext! context, System.IO.Stream! output, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+Gedcom.Vector.GedcomExportWriter.GedcomExportWriter(Microsoft.Extensions.Logging.ILogger<Gedcom.Vector.GedcomExportWriter!>! logger) -> void
+Gedcom.Vector.GedcomExportWriter.Write(Gedcom.Vector.Model.GedcomDocument! document, System.IO.Stream! output, Gedcom.Vector.Writing.GedcomWriteOptions? options = null) -> Gedcom.Vector.Writing.GedcomWriteResult!
+Gedcom.Vector.GedcomExportWriter.WriteAsync(Gedcom.Vector.Model.GedcomDocument! document, System.IO.Stream! output, Gedcom.Vector.Writing.GedcomWriteOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Gedcom.Vector.Writing.GedcomWriteResult!>!
+Gedcom.Vector.GedcomExportWriter.WriteToString(Gedcom.Vector.Model.GedcomDocument! document) -> string!
+Gedcom.Vector.GedcomExportWriter.WriteToString(Gedcom.Vector.Model.GedcomDocument! document, Gedcom.Vector.Writing.GedcomWriteOptions? options) -> string!
+Gedcom.Vector.GedcomExportWriter.WriteToString(Gedcom.Vector.Model.GedcomDocument! document, Gedcom.Vector.Writing.GedcomWriteOptions? options, out Gedcom.Vector.Writing.GedcomWriteResult! result) -> string!
 Gedcom.Vector.GedcomImportAdapter
 Gedcom.Vector.GedcomImportAdapter.GedcomImportAdapter() -> void
 Gedcom.Vector.GedcomImportAdapter.GedcomImportAdapter(Microsoft.Extensions.Logging.ILogger<Gedcom.Vector.GedcomImportAdapter!>! logger, Microsoft.Extensions.Options.IOptions<Gedcom.Vector.GedcomImportOptions!>! options) -> void
-Gedcom.Vector.GedcomImportAdapter.Parse(System.IO.Stream! gedcomFile) -> Gedcom.Vector.GedcomParseResult!
-Gedcom.Vector.GedcomImportAdapter.ParseParallelAsync(System.Collections.Generic.IEnumerable<System.IO.Stream!>! gedcomFiles, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Gedcom.Vector.GedcomParseResult![]!>!
+Gedcom.Vector.GedcomImportAdapter.Parse(System.IO.Stream! gedcomFile) -> Gedcom.Vector.Model.GedcomDocument!
+Gedcom.Vector.GedcomImportAdapter.ParseAsync(System.IO.Stream! gedcomFile, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Gedcom.Vector.Model.GedcomDocument!>!
+Gedcom.Vector.GedcomImportAdapter.ParseParallelAsync(System.Collections.Generic.IEnumerable<System.IO.Stream!>! gedcomFiles, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Gedcom.Vector.Model.GedcomDocument![]!>!
 Gedcom.Vector.GedcomImportOptions
 Gedcom.Vector.GedcomImportOptions.GedcomImportOptions() -> void
+Gedcom.Vector.GedcomImportOptions.MaxDiagnostics.get -> int
+Gedcom.Vector.GedcomImportOptions.MaxDiagnostics.set -> void
 Gedcom.Vector.GedcomImportOptions.MaxFileSizeBytes.get -> long
 Gedcom.Vector.GedcomImportOptions.MaxFileSizeBytes.set -> void
-Gedcom.Vector.GedcomParseResult
-Gedcom.Vector.GedcomParseResult.Errors.get -> System.Collections.Generic.List<string!>!
-Gedcom.Vector.GedcomParseResult.Events.get -> System.Collections.Generic.List<Gedcom.Vector.EventRecord!>!
-Gedcom.Vector.GedcomParseResult.Families.get -> System.Collections.Generic.List<Gedcom.Vector.FamilyRecord!>!
-Gedcom.Vector.GedcomParseResult.GedcomParseResult() -> void
-Gedcom.Vector.GedcomParseResult.Media.get -> System.Collections.Generic.List<Gedcom.Vector.MediaReferenceRecord!>!
-Gedcom.Vector.GedcomParseResult.Persons.get -> System.Collections.Generic.List<Gedcom.Vector.PersonRecord!>!
-Gedcom.Vector.GedcomParseResult.SpecVersion.get -> Gedcom.Vector.GedcomSpecVersion
-Gedcom.Vector.GedcomParseResult.SpecVersion.set -> void
-Gedcom.Vector.GedcomParseResult.UnparsedRecords.get -> System.Collections.Generic.List<Gedcom.Vector.UnparsedRecord!>!
 Gedcom.Vector.GedcomServiceCollectionExtensions
 Gedcom.Vector.GedcomSpecVersion
 Gedcom.Vector.GedcomSpecVersion.Gedcom551 = 0 -> Gedcom.Vector.GedcomSpecVersion
 Gedcom.Vector.GedcomSpecVersion.Gedcom70 = 1 -> Gedcom.Vector.GedcomSpecVersion
 Gedcom.Vector.GedcomTreeContext
-Gedcom.Vector.GedcomTreeContext.AddFamily(Gedcom.Vector.FamilyRecord! family) -> void
-Gedcom.Vector.GedcomTreeContext.AddPerson(Gedcom.Vector.PersonRecord! person) -> void
-Gedcom.Vector.GedcomTreeContext.BackingResult.get -> Gedcom.Vector.GedcomParseResult!
-Gedcom.Vector.GedcomTreeContext.ChildrenOf(Gedcom.Vector.PersonRecord! person) -> System.Collections.Generic.IEnumerable<Gedcom.Vector.PersonRecord!>!
-Gedcom.Vector.GedcomTreeContext.DeleteFamily(string! xref) -> void
-Gedcom.Vector.GedcomTreeContext.DeletePerson(string! xref) -> void
-Gedcom.Vector.GedcomTreeContext.GedcomTreeContext(Gedcom.Vector.GedcomParseResult! result) -> void
-Gedcom.Vector.GedcomTreeContext.GetFamily(string! xref) -> Gedcom.Vector.FamilyRecord?
-Gedcom.Vector.GedcomTreeContext.GetPerson(string! xref) -> Gedcom.Vector.PersonRecord?
-Gedcom.Vector.GedcomTreeContext.MediaFor(string! entityXref) -> System.Collections.Generic.IEnumerable<Gedcom.Vector.MediaReferenceRecord!>!
-Gedcom.Vector.GedcomTreeContext.ParentsOf(Gedcom.Vector.PersonRecord! person) -> System.Collections.Generic.IEnumerable<Gedcom.Vector.PersonRecord!>!
-Gedcom.Vector.GedcomTreeContext.SpousesOf(Gedcom.Vector.PersonRecord! person) -> System.Collections.Generic.IEnumerable<Gedcom.Vector.PersonRecord!>!
-Gedcom.Vector.GedcomTreeContext.UpdatePerson(Gedcom.Vector.PersonRecord! person) -> void
+Gedcom.Vector.GedcomTreeContext.AddFamily(Gedcom.Vector.Model.Family! family) -> void
+Gedcom.Vector.GedcomTreeContext.AddIndividual(Gedcom.Vector.Model.Individual! individual) -> void
+Gedcom.Vector.GedcomTreeContext.ChildrenOf(Gedcom.Vector.Model.Individual! individual) -> System.Collections.Generic.IReadOnlyList<Gedcom.Vector.Model.Individual!>!
+Gedcom.Vector.GedcomTreeContext.DeleteFamily(string! xref) -> bool
+Gedcom.Vector.GedcomTreeContext.DeleteIndividual(string! xref) -> bool
+Gedcom.Vector.GedcomTreeContext.Document.get -> Gedcom.Vector.Model.GedcomDocument!
+Gedcom.Vector.GedcomTreeContext.GedcomTreeContext(Gedcom.Vector.Model.GedcomDocument! document) -> void
+Gedcom.Vector.GedcomTreeContext.GetFamily(string! xref) -> Gedcom.Vector.Model.Family?
+Gedcom.Vector.GedcomTreeContext.GetIndividual(string! xref) -> Gedcom.Vector.Model.Individual?
+Gedcom.Vector.GedcomTreeContext.GetMultimedia(string! xref) -> Gedcom.Vector.Model.MultimediaRecord?
+Gedcom.Vector.GedcomTreeContext.MediaFor(string! xref) -> System.Collections.Generic.IReadOnlyList<Gedcom.Vector.Model.MultimediaRecord!>!
+Gedcom.Vector.GedcomTreeContext.ParentsOf(Gedcom.Vector.Model.Individual! individual) -> System.Collections.Generic.IReadOnlyList<Gedcom.Vector.Model.Individual!>!
+Gedcom.Vector.GedcomTreeContext.Refresh() -> void
+Gedcom.Vector.GedcomTreeContext.SpousesOf(Gedcom.Vector.Model.Individual! individual) -> System.Collections.Generic.IReadOnlyList<Gedcom.Vector.Model.Individual!>!
+Gedcom.Vector.GedcomTreeContext.UpdateFamily(Gedcom.Vector.Model.Family! family) -> void
+Gedcom.Vector.GedcomTreeContext.UpdateIndividual(Gedcom.Vector.Model.Individual! individual) -> void
 Gedcom.Vector.GedcomTreeContextExtensions
 Gedcom.Vector.Gedzip.GedzipAdapter
 Gedcom.Vector.IGedcomExportWriter
-Gedcom.Vector.IGedcomExportWriter.Write(Gedcom.Vector.GedcomParseResult! parseResult) -> string!
-Gedcom.Vector.IGedcomExportWriter.Write(Gedcom.Vector.GedcomParseResult! parseResult, System.IO.Stream! output) -> void
-Gedcom.Vector.IGedcomExportWriter.Write(Gedcom.Vector.GedcomTreeContext! context) -> string!
-Gedcom.Vector.IGedcomExportWriter.Write(Gedcom.Vector.GedcomTreeContext! context, System.IO.Stream! output) -> void
-Gedcom.Vector.IGedcomExportWriter.WriteAsync(Gedcom.Vector.GedcomParseResult! parseResult, System.IO.Stream! output, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
-Gedcom.Vector.IGedcomExportWriter.WriteAsync(Gedcom.Vector.GedcomTreeContext! context, System.IO.Stream! output, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+Gedcom.Vector.IGedcomExportWriter.Write(Gedcom.Vector.Model.GedcomDocument! document, System.IO.Stream! output, Gedcom.Vector.Writing.GedcomWriteOptions? options = null) -> Gedcom.Vector.Writing.GedcomWriteResult!
+Gedcom.Vector.IGedcomExportWriter.WriteAsync(Gedcom.Vector.Model.GedcomDocument! document, System.IO.Stream! output, Gedcom.Vector.Writing.GedcomWriteOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Gedcom.Vector.Writing.GedcomWriteResult!>!
+Gedcom.Vector.IGedcomExportWriter.WriteToString(Gedcom.Vector.Model.GedcomDocument! document) -> string!
+Gedcom.Vector.IGedcomExportWriter.WriteToString(Gedcom.Vector.Model.GedcomDocument! document, Gedcom.Vector.Writing.GedcomWriteOptions? options) -> string!
+Gedcom.Vector.IGedcomExportWriter.WriteToString(Gedcom.Vector.Model.GedcomDocument! document, Gedcom.Vector.Writing.GedcomWriteOptions? options, out Gedcom.Vector.Writing.GedcomWriteResult! result) -> string!
 Gedcom.Vector.IGedcomImportAdapter
-Gedcom.Vector.IGedcomImportAdapter.Parse(System.IO.Stream! gedcomFile) -> Gedcom.Vector.GedcomParseResult!
-Gedcom.Vector.IGedcomImportAdapter.ParseParallelAsync(System.Collections.Generic.IEnumerable<System.IO.Stream!>! gedcomFiles, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Gedcom.Vector.GedcomParseResult![]!>!
-Gedcom.Vector.MediaReferenceRecord
-Gedcom.Vector.MediaReferenceRecord.Deconstruct(out string! XrefId, out string? Title, out string? FilePath, out string? Format, out string? MimeType, out System.Collections.Generic.IReadOnlyList<string!>! LinkedXrefIds) -> void
-Gedcom.Vector.MediaReferenceRecord.FilePath.get -> string?
-Gedcom.Vector.MediaReferenceRecord.FilePath.init -> void
-Gedcom.Vector.MediaReferenceRecord.Format.get -> string?
-Gedcom.Vector.MediaReferenceRecord.Format.init -> void
-Gedcom.Vector.MediaReferenceRecord.LinkedXrefIds.get -> System.Collections.Generic.IReadOnlyList<string!>!
-Gedcom.Vector.MediaReferenceRecord.LinkedXrefIds.init -> void
-Gedcom.Vector.MediaReferenceRecord.MediaReferenceRecord(Gedcom.Vector.MediaReferenceRecord! original) -> void
-Gedcom.Vector.MediaReferenceRecord.MediaReferenceRecord(string! XrefId, string? Title, string? FilePath, string? Format, string? MimeType, System.Collections.Generic.IReadOnlyList<string!>! LinkedXrefIds) -> void
-Gedcom.Vector.MediaReferenceRecord.MimeType.get -> string?
-Gedcom.Vector.MediaReferenceRecord.MimeType.init -> void
-Gedcom.Vector.MediaReferenceRecord.Title.get -> string?
-Gedcom.Vector.MediaReferenceRecord.Title.init -> void
-Gedcom.Vector.MediaReferenceRecord.XrefId.get -> string!
-Gedcom.Vector.MediaReferenceRecord.XrefId.init -> void
-Gedcom.Vector.Parsing.GedcomStringPool
-Gedcom.Vector.Parsing.GedcomStringPool.Clear() -> void
-Gedcom.Vector.Parsing.GedcomStringPool.Count.get -> int
-Gedcom.Vector.Parsing.GedcomStringPool.GedcomStringPool(int capacity = 256) -> void
-Gedcom.Vector.Parsing.GedcomStringPool.GetOrAdd(string? s) -> string?
-Gedcom.Vector.Parsing.GedcomStringPool.GetOrAdd(System.ReadOnlySpan<char> span) -> string!
-Gedcom.Vector.Parsing.Utf8GedcomParser
-Gedcom.Vector.PersonRecord
-Gedcom.Vector.PersonRecord.BirthDate.get -> string?
-Gedcom.Vector.PersonRecord.BirthDate.init -> void
-Gedcom.Vector.PersonRecord.BirthPlace.get -> string?
-Gedcom.Vector.PersonRecord.BirthPlace.init -> void
-Gedcom.Vector.PersonRecord.DeathDate.get -> string?
-Gedcom.Vector.PersonRecord.DeathDate.init -> void
-Gedcom.Vector.PersonRecord.DeathPlace.get -> string?
-Gedcom.Vector.PersonRecord.DeathPlace.init -> void
-Gedcom.Vector.PersonRecord.Deconstruct(out string! XrefId, out string? FirstName, out string? LastName, out Gedcom.Vector.PersonSex Sex, out string? BirthDate, out string? BirthPlace, out string? DeathDate, out string? DeathPlace) -> void
-Gedcom.Vector.PersonRecord.FirstName.get -> string?
-Gedcom.Vector.PersonRecord.FirstName.init -> void
-Gedcom.Vector.PersonRecord.LastName.get -> string?
-Gedcom.Vector.PersonRecord.LastName.init -> void
-Gedcom.Vector.PersonRecord.PersonRecord(Gedcom.Vector.PersonRecord! original) -> void
-Gedcom.Vector.PersonRecord.PersonRecord(string! XrefId, string? FirstName, string? LastName, Gedcom.Vector.PersonSex Sex, string? BirthDate, string? BirthPlace, string? DeathDate, string? DeathPlace) -> void
-Gedcom.Vector.PersonRecord.Sex.get -> Gedcom.Vector.PersonSex
-Gedcom.Vector.PersonRecord.Sex.init -> void
-Gedcom.Vector.PersonRecord.XrefId.get -> string!
-Gedcom.Vector.PersonRecord.XrefId.init -> void
-Gedcom.Vector.PersonSex
-Gedcom.Vector.PersonSex.Female = 2 -> Gedcom.Vector.PersonSex
-Gedcom.Vector.PersonSex.Male = 1 -> Gedcom.Vector.PersonSex
-Gedcom.Vector.PersonSex.Unknown = 0 -> Gedcom.Vector.PersonSex
-Gedcom.Vector.UnparsedRecord
-Gedcom.Vector.UnparsedRecord.Deconstruct(out string? XrefId, out string! Tag, out string? Value, out System.Collections.Generic.IReadOnlyList<string!>? RawLines) -> void
-Gedcom.Vector.UnparsedRecord.RawLines.get -> System.Collections.Generic.IReadOnlyList<string!>?
-Gedcom.Vector.UnparsedRecord.RawLines.init -> void
-Gedcom.Vector.UnparsedRecord.Tag.get -> string!
-Gedcom.Vector.UnparsedRecord.Tag.init -> void
-Gedcom.Vector.UnparsedRecord.UnparsedRecord(Gedcom.Vector.UnparsedRecord! original) -> void
-Gedcom.Vector.UnparsedRecord.UnparsedRecord(string? XrefId, string! Tag, string? Value, System.Collections.Generic.IReadOnlyList<string!>? RawLines = null) -> void
-Gedcom.Vector.UnparsedRecord.Value.get -> string?
-Gedcom.Vector.UnparsedRecord.Value.init -> void
-Gedcom.Vector.UnparsedRecord.XrefId.get -> string?
-Gedcom.Vector.UnparsedRecord.XrefId.init -> void
-override Gedcom.Vector.EventRecord.Equals(object? obj) -> bool
-override Gedcom.Vector.EventRecord.GetHashCode() -> int
-override Gedcom.Vector.EventRecord.ToString() -> string!
-override Gedcom.Vector.FamilyRecord.Equals(object? obj) -> bool
-override Gedcom.Vector.FamilyRecord.GetHashCode() -> int
-override Gedcom.Vector.FamilyRecord.ToString() -> string!
-override Gedcom.Vector.MediaReferenceRecord.Equals(object? obj) -> bool
-override Gedcom.Vector.MediaReferenceRecord.GetHashCode() -> int
-override Gedcom.Vector.MediaReferenceRecord.ToString() -> string!
-override Gedcom.Vector.PersonRecord.Equals(object? obj) -> bool
-override Gedcom.Vector.PersonRecord.GetHashCode() -> int
-override Gedcom.Vector.PersonRecord.ToString() -> string!
-override Gedcom.Vector.UnparsedRecord.Equals(object? obj) -> bool
-override Gedcom.Vector.UnparsedRecord.GetHashCode() -> int
-override Gedcom.Vector.UnparsedRecord.ToString() -> string!
-static Gedcom.Vector.EventRecord.operator !=(Gedcom.Vector.EventRecord? left, Gedcom.Vector.EventRecord? right) -> bool
-static Gedcom.Vector.EventRecord.operator ==(Gedcom.Vector.EventRecord? left, Gedcom.Vector.EventRecord? right) -> bool
-static Gedcom.Vector.FamilyRecord.operator !=(Gedcom.Vector.FamilyRecord? left, Gedcom.Vector.FamilyRecord? right) -> bool
-static Gedcom.Vector.FamilyRecord.operator ==(Gedcom.Vector.FamilyRecord? left, Gedcom.Vector.FamilyRecord? right) -> bool
+Gedcom.Vector.IGedcomImportAdapter.Parse(System.IO.Stream! gedcomFile) -> Gedcom.Vector.Model.GedcomDocument!
+Gedcom.Vector.IGedcomImportAdapter.ParseAsync(System.IO.Stream! gedcomFile, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Gedcom.Vector.Model.GedcomDocument!>!
+Gedcom.Vector.IGedcomImportAdapter.ParseParallelAsync(System.Collections.Generic.IEnumerable<System.IO.Stream!>! gedcomFiles, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Gedcom.Vector.Model.GedcomDocument![]!>!
+Gedcom.Vector.Model.Address
+Gedcom.Vector.Model.Address.Address() -> void
+Gedcom.Vector.Model.Address.City.get -> string?
+Gedcom.Vector.Model.Address.City.set -> void
+Gedcom.Vector.Model.Address.Country.get -> string?
+Gedcom.Vector.Model.Address.Country.set -> void
+Gedcom.Vector.Model.Address.Line1.get -> string?
+Gedcom.Vector.Model.Address.Line1.set -> void
+Gedcom.Vector.Model.Address.Line2.get -> string?
+Gedcom.Vector.Model.Address.Line2.set -> void
+Gedcom.Vector.Model.Address.Line3.get -> string?
+Gedcom.Vector.Model.Address.Line3.set -> void
+Gedcom.Vector.Model.Address.PostalCode.get -> string?
+Gedcom.Vector.Model.Address.PostalCode.set -> void
+Gedcom.Vector.Model.Address.State.get -> string?
+Gedcom.Vector.Model.Address.State.set -> void
+Gedcom.Vector.Model.Address.Text.get -> string?
+Gedcom.Vector.Model.Address.Text.set -> void
+Gedcom.Vector.Model.AdoptingParent
+Gedcom.Vector.Model.AdoptingParent.Both = 2 -> Gedcom.Vector.Model.AdoptingParent
+Gedcom.Vector.Model.AdoptingParent.Husband = 0 -> Gedcom.Vector.Model.AdoptingParent
+Gedcom.Vector.Model.AdoptingParent.Wife = 1 -> Gedcom.Vector.Model.AdoptingParent
+Gedcom.Vector.Model.AgeBound
+Gedcom.Vector.Model.AgeBound.GreaterThan = 2 -> Gedcom.Vector.Model.AgeBound
+Gedcom.Vector.Model.AgeBound.LessThan = 1 -> Gedcom.Vector.Model.AgeBound
+Gedcom.Vector.Model.AgeBound.None = 0 -> Gedcom.Vector.Model.AgeBound
+Gedcom.Vector.Model.Association
+Gedcom.Vector.Model.Association.Association() -> void
+Gedcom.Vector.Model.Association.Citations.get -> System.Collections.Generic.List<Gedcom.Vector.Model.SourceCitation!>!
+Gedcom.Vector.Model.Association.IndividualPhrase.get -> string?
+Gedcom.Vector.Model.Association.IndividualPhrase.set -> void
+Gedcom.Vector.Model.Association.IndividualXref.get -> string?
+Gedcom.Vector.Model.Association.IndividualXref.set -> void
+Gedcom.Vector.Model.Association.Notes.get -> System.Collections.Generic.List<Gedcom.Vector.Model.NoteStructure!>!
+Gedcom.Vector.Model.Association.Relationship.get -> string?
+Gedcom.Vector.Model.Association.Relationship.set -> void
+Gedcom.Vector.Model.Association.Role.get -> Gedcom.Vector.Model.GedcomEnumValue<Gedcom.Vector.Model.AssociationRole>?
+Gedcom.Vector.Model.Association.Role.set -> void
+Gedcom.Vector.Model.Association.RolePhrase.get -> string?
+Gedcom.Vector.Model.Association.RolePhrase.set -> void
+Gedcom.Vector.Model.AssociationRole
+Gedcom.Vector.Model.AssociationRole.Child = 0 -> Gedcom.Vector.Model.AssociationRole
+Gedcom.Vector.Model.AssociationRole.Clergy = 1 -> Gedcom.Vector.Model.AssociationRole
+Gedcom.Vector.Model.AssociationRole.Father = 2 -> Gedcom.Vector.Model.AssociationRole
+Gedcom.Vector.Model.AssociationRole.Friend = 3 -> Gedcom.Vector.Model.AssociationRole
+Gedcom.Vector.Model.AssociationRole.Godparent = 4 -> Gedcom.Vector.Model.AssociationRole
+Gedcom.Vector.Model.AssociationRole.Husband = 5 -> Gedcom.Vector.Model.AssociationRole
+Gedcom.Vector.Model.AssociationRole.Mother = 6 -> Gedcom.Vector.Model.AssociationRole
+Gedcom.Vector.Model.AssociationRole.Multiple = 7 -> Gedcom.Vector.Model.AssociationRole
+Gedcom.Vector.Model.AssociationRole.Neighbor = 8 -> Gedcom.Vector.Model.AssociationRole
+Gedcom.Vector.Model.AssociationRole.Officiator = 9 -> Gedcom.Vector.Model.AssociationRole
+Gedcom.Vector.Model.AssociationRole.Other = 14 -> Gedcom.Vector.Model.AssociationRole
+Gedcom.Vector.Model.AssociationRole.Parent = 10 -> Gedcom.Vector.Model.AssociationRole
+Gedcom.Vector.Model.AssociationRole.Spouse = 11 -> Gedcom.Vector.Model.AssociationRole
+Gedcom.Vector.Model.AssociationRole.Wife = 12 -> Gedcom.Vector.Model.AssociationRole
+Gedcom.Vector.Model.AssociationRole.Witness = 13 -> Gedcom.Vector.Model.AssociationRole
+Gedcom.Vector.Model.CallNumber
+Gedcom.Vector.Model.CallNumber.CallNumber() -> void
+Gedcom.Vector.Model.CallNumber.Medium.get -> Gedcom.Vector.Model.GedcomEnumValue<Gedcom.Vector.Model.Medium>?
+Gedcom.Vector.Model.CallNumber.Medium.set -> void
+Gedcom.Vector.Model.CallNumber.MediumPhrase.get -> string?
+Gedcom.Vector.Model.CallNumber.MediumPhrase.set -> void
+Gedcom.Vector.Model.CallNumber.Value.get -> string?
+Gedcom.Vector.Model.CallNumber.Value.set -> void
+Gedcom.Vector.Model.ChangeDate
+Gedcom.Vector.Model.ChangeDate.ChangeDate() -> void
+Gedcom.Vector.Model.ChangeDate.Date.get -> Gedcom.Vector.Model.GedcomDate?
+Gedcom.Vector.Model.ChangeDate.Date.set -> void
+Gedcom.Vector.Model.ChangeDate.Notes.get -> System.Collections.Generic.List<Gedcom.Vector.Model.NoteStructure!>!
+Gedcom.Vector.Model.ChildFamilyLink
+Gedcom.Vector.Model.ChildFamilyLink.ChildFamilyLink() -> void
+Gedcom.Vector.Model.ChildFamilyLink.FamilyXref.get -> string?
+Gedcom.Vector.Model.ChildFamilyLink.FamilyXref.set -> void
+Gedcom.Vector.Model.ChildFamilyLink.Notes.get -> System.Collections.Generic.List<Gedcom.Vector.Model.NoteStructure!>!
+Gedcom.Vector.Model.ChildFamilyLink.Pedigree.get -> Gedcom.Vector.Model.GedcomEnumValue<Gedcom.Vector.Model.Pedigree>?
+Gedcom.Vector.Model.ChildFamilyLink.Pedigree.set -> void
+Gedcom.Vector.Model.ChildFamilyLink.PedigreePhrase.get -> string?
+Gedcom.Vector.Model.ChildFamilyLink.PedigreePhrase.set -> void
+Gedcom.Vector.Model.ChildFamilyLink.Status.get -> Gedcom.Vector.Model.GedcomEnumValue<Gedcom.Vector.Model.ChildLinkStatus>?
+Gedcom.Vector.Model.ChildFamilyLink.Status.set -> void
+Gedcom.Vector.Model.ChildFamilyLink.StatusPhrase.get -> string?
+Gedcom.Vector.Model.ChildFamilyLink.StatusPhrase.set -> void
+Gedcom.Vector.Model.ChildLinkStatus
+Gedcom.Vector.Model.ChildLinkStatus.Challenged = 0 -> Gedcom.Vector.Model.ChildLinkStatus
+Gedcom.Vector.Model.ChildLinkStatus.Disproven = 1 -> Gedcom.Vector.Model.ChildLinkStatus
+Gedcom.Vector.Model.ChildLinkStatus.Proven = 2 -> Gedcom.Vector.Model.ChildLinkStatus
+Gedcom.Vector.Model.CitationData
+Gedcom.Vector.Model.CitationData.CitationData() -> void
+Gedcom.Vector.Model.CitationData.Date.get -> Gedcom.Vector.Model.GedcomDate?
+Gedcom.Vector.Model.CitationData.Date.set -> void
+Gedcom.Vector.Model.CitationData.Texts.get -> System.Collections.Generic.List<Gedcom.Vector.Model.SourceText!>!
+Gedcom.Vector.Model.CitedEvent
+Gedcom.Vector.Model.CitedEvent.CitedEvent() -> void
+Gedcom.Vector.Model.CitedEvent.Role.get -> Gedcom.Vector.Model.GedcomEnumValue<Gedcom.Vector.Model.AssociationRole>?
+Gedcom.Vector.Model.CitedEvent.Role.set -> void
+Gedcom.Vector.Model.CitedEvent.RolePhrase.get -> string?
+Gedcom.Vector.Model.CitedEvent.RolePhrase.set -> void
+Gedcom.Vector.Model.CitedEvent.Type.get -> Gedcom.Vector.Model.GedcomEnumValue<Gedcom.Vector.Model.EventAttributeType>?
+Gedcom.Vector.Model.CitedEvent.Type.set -> void
+Gedcom.Vector.Model.CitedEvent.TypePhrase.get -> string?
+Gedcom.Vector.Model.CitedEvent.TypePhrase.set -> void
+Gedcom.Vector.Model.Contact
+Gedcom.Vector.Model.Contact.Contact() -> void
+Gedcom.Vector.Model.Contact.Emails.get -> System.Collections.Generic.List<string!>!
+Gedcom.Vector.Model.Contact.Faxes.get -> System.Collections.Generic.List<string!>!
+Gedcom.Vector.Model.Contact.Phones.get -> System.Collections.Generic.List<string!>!
+Gedcom.Vector.Model.Contact.WebPages.get -> System.Collections.Generic.List<string!>!
+Gedcom.Vector.Model.Corporation
+Gedcom.Vector.Model.Corporation.Address.get -> Gedcom.Vector.Model.Address?
+Gedcom.Vector.Model.Corporation.Address.set -> void
+Gedcom.Vector.Model.Corporation.Contact.get -> Gedcom.Vector.Model.Contact?
+Gedcom.Vector.Model.Corporation.Contact.set -> void
+Gedcom.Vector.Model.Corporation.Corporation() -> void
+Gedcom.Vector.Model.Corporation.Name.get -> string?
+Gedcom.Vector.Model.Corporation.Name.set -> void
+Gedcom.Vector.Model.CreationDate
+Gedcom.Vector.Model.CreationDate.CreationDate() -> void
+Gedcom.Vector.Model.CreationDate.Date.get -> Gedcom.Vector.Model.GedcomDate?
+Gedcom.Vector.Model.CreationDate.Date.set -> void
+Gedcom.Vector.Model.Crop
+Gedcom.Vector.Model.Crop.Crop() -> void
+Gedcom.Vector.Model.Crop.Height.get -> int?
+Gedcom.Vector.Model.Crop.Height.set -> void
+Gedcom.Vector.Model.Crop.Left.get -> int?
+Gedcom.Vector.Model.Crop.Left.set -> void
+Gedcom.Vector.Model.Crop.Top.get -> int?
+Gedcom.Vector.Model.Crop.Top.set -> void
+Gedcom.Vector.Model.Crop.Width.get -> int?
+Gedcom.Vector.Model.Crop.Width.set -> void
+Gedcom.Vector.Model.DataQuality
+Gedcom.Vector.Model.DataQuality.Direct = 3 -> Gedcom.Vector.Model.DataQuality
+Gedcom.Vector.Model.DataQuality.Questionable = 1 -> Gedcom.Vector.Model.DataQuality
+Gedcom.Vector.Model.DataQuality.Secondary = 2 -> Gedcom.Vector.Model.DataQuality
+Gedcom.Vector.Model.DataQuality.Unreliable = 0 -> Gedcom.Vector.Model.DataQuality
+Gedcom.Vector.Model.DateSortRange
+Gedcom.Vector.Model.DateSortRange.DateSortRange() -> void
+Gedcom.Vector.Model.DateSortRange.DateSortRange(long EarliestJdn, long LatestJdn) -> void
+Gedcom.Vector.Model.DateSortRange.Deconstruct(out long EarliestJdn, out long LatestJdn) -> void
+Gedcom.Vector.Model.DateSortRange.EarliestJdn.get -> long
+Gedcom.Vector.Model.DateSortRange.EarliestJdn.init -> void
+Gedcom.Vector.Model.DateSortRange.Equals(Gedcom.Vector.Model.DateSortRange other) -> bool
+Gedcom.Vector.Model.DateSortRange.LatestJdn.get -> long
+Gedcom.Vector.Model.DateSortRange.LatestJdn.init -> void
+Gedcom.Vector.Model.DateValue
+Gedcom.Vector.Model.DateValue.Calendar.get -> Gedcom.Vector.Model.GedcomEnumValue<Gedcom.Vector.Model.GedcomCalendar>
+Gedcom.Vector.Model.DateValue.Calendar.init -> void
+Gedcom.Vector.Model.DateValue.DateValue() -> void
+Gedcom.Vector.Model.DateValue.DateValue(Gedcom.Vector.Model.GedcomEnumValue<Gedcom.Vector.Model.GedcomCalendar> Calendar, int Year, int? Month, int? Day, bool IsBce, int? DualYear) -> void
+Gedcom.Vector.Model.DateValue.Day.get -> int?
+Gedcom.Vector.Model.DateValue.Day.init -> void
+Gedcom.Vector.Model.DateValue.Deconstruct(out Gedcom.Vector.Model.GedcomEnumValue<Gedcom.Vector.Model.GedcomCalendar> Calendar, out int Year, out int? Month, out int? Day, out bool IsBce, out int? DualYear) -> void
+Gedcom.Vector.Model.DateValue.DualYear.get -> int?
+Gedcom.Vector.Model.DateValue.DualYear.init -> void
+Gedcom.Vector.Model.DateValue.Equals(Gedcom.Vector.Model.DateValue other) -> bool
+Gedcom.Vector.Model.DateValue.IsBce.get -> bool
+Gedcom.Vector.Model.DateValue.IsBce.init -> void
+Gedcom.Vector.Model.DateValue.Month.get -> int?
+Gedcom.Vector.Model.DateValue.Month.init -> void
+Gedcom.Vector.Model.DateValue.Year.get -> int
+Gedcom.Vector.Model.DateValue.Year.init -> void
+Gedcom.Vector.Model.EmbeddedMultimedia
+Gedcom.Vector.Model.EmbeddedMultimedia.EmbeddedMultimedia() -> void
+Gedcom.Vector.Model.EmbeddedMultimedia.Files.get -> System.Collections.Generic.List<Gedcom.Vector.Model.MultimediaFile!>!
+Gedcom.Vector.Model.EmbeddedMultimedia.Title.get -> string?
+Gedcom.Vector.Model.EmbeddedMultimedia.Title.set -> void
+Gedcom.Vector.Model.EventAttributeType
+Gedcom.Vector.Model.EventAttributeType.Adoption = 0 -> Gedcom.Vector.Model.EventAttributeType
+Gedcom.Vector.Model.EventAttributeType.AdultChristening = 11 -> Gedcom.Vector.Model.EventAttributeType
+Gedcom.Vector.Model.EventAttributeType.Annulment = 1 -> Gedcom.Vector.Model.EventAttributeType
+Gedcom.Vector.Model.EventAttributeType.Baptism = 2 -> Gedcom.Vector.Model.EventAttributeType
+Gedcom.Vector.Model.EventAttributeType.BarMitzvah = 3 -> Gedcom.Vector.Model.EventAttributeType
+Gedcom.Vector.Model.EventAttributeType.BasMitzvah = 4 -> Gedcom.Vector.Model.EventAttributeType
+Gedcom.Vector.Model.EventAttributeType.Birth = 5 -> Gedcom.Vector.Model.EventAttributeType
+Gedcom.Vector.Model.EventAttributeType.Blessing = 6 -> Gedcom.Vector.Model.EventAttributeType
+Gedcom.Vector.Model.EventAttributeType.Burial = 7 -> Gedcom.Vector.Model.EventAttributeType
+Gedcom.Vector.Model.EventAttributeType.Caste = 8 -> Gedcom.Vector.Model.EventAttributeType
+Gedcom.Vector.Model.EventAttributeType.Census = 9 -> Gedcom.Vector.Model.EventAttributeType
+Gedcom.Vector.Model.EventAttributeType.ChildCount = 34 -> Gedcom.Vector.Model.EventAttributeType
+Gedcom.Vector.Model.EventAttributeType.Christening = 10 -> Gedcom.Vector.Model.EventAttributeType
+Gedcom.Vector.Model.EventAttributeType.Confirmation = 12 -> Gedcom.Vector.Model.EventAttributeType
+Gedcom.Vector.Model.EventAttributeType.Cremation = 13 -> Gedcom.Vector.Model.EventAttributeType
+Gedcom.Vector.Model.EventAttributeType.Death = 14 -> Gedcom.Vector.Model.EventAttributeType
+Gedcom.Vector.Model.EventAttributeType.Divorce = 15 -> Gedcom.Vector.Model.EventAttributeType
+Gedcom.Vector.Model.EventAttributeType.DivorceFiled = 16 -> Gedcom.Vector.Model.EventAttributeType
+Gedcom.Vector.Model.EventAttributeType.Education = 18 -> Gedcom.Vector.Model.EventAttributeType
+Gedcom.Vector.Model.EventAttributeType.Emigration = 19 -> Gedcom.Vector.Model.EventAttributeType
+Gedcom.Vector.Model.EventAttributeType.Engagement = 20 -> Gedcom.Vector.Model.EventAttributeType
+Gedcom.Vector.Model.EventAttributeType.Event = 21 -> Gedcom.Vector.Model.EventAttributeType
+Gedcom.Vector.Model.EventAttributeType.Fact = 22 -> Gedcom.Vector.Model.EventAttributeType
+Gedcom.Vector.Model.EventAttributeType.FirstCommunion = 23 -> Gedcom.Vector.Model.EventAttributeType
+Gedcom.Vector.Model.EventAttributeType.Graduation = 24 -> Gedcom.Vector.Model.EventAttributeType
+Gedcom.Vector.Model.EventAttributeType.IdNumber = 25 -> Gedcom.Vector.Model.EventAttributeType
+Gedcom.Vector.Model.EventAttributeType.Immigration = 26 -> Gedcom.Vector.Model.EventAttributeType
+Gedcom.Vector.Model.EventAttributeType.Marriage = 30 -> Gedcom.Vector.Model.EventAttributeType
+Gedcom.Vector.Model.EventAttributeType.MarriageBanns = 27 -> Gedcom.Vector.Model.EventAttributeType
+Gedcom.Vector.Model.EventAttributeType.MarriageContract = 28 -> Gedcom.Vector.Model.EventAttributeType
+Gedcom.Vector.Model.EventAttributeType.MarriageCount = 35 -> Gedcom.Vector.Model.EventAttributeType
+Gedcom.Vector.Model.EventAttributeType.MarriageLicense = 29 -> Gedcom.Vector.Model.EventAttributeType
+Gedcom.Vector.Model.EventAttributeType.MarriageSettlement = 31 -> Gedcom.Vector.Model.EventAttributeType
+Gedcom.Vector.Model.EventAttributeType.Nationality = 32 -> Gedcom.Vector.Model.EventAttributeType
+Gedcom.Vector.Model.EventAttributeType.Naturalization = 33 -> Gedcom.Vector.Model.EventAttributeType
+Gedcom.Vector.Model.EventAttributeType.Occupation = 36 -> Gedcom.Vector.Model.EventAttributeType
+Gedcom.Vector.Model.EventAttributeType.Ordination = 37 -> Gedcom.Vector.Model.EventAttributeType
+Gedcom.Vector.Model.EventAttributeType.PhysicalDescription = 17 -> Gedcom.Vector.Model.EventAttributeType
+Gedcom.Vector.Model.EventAttributeType.Probate = 38 -> Gedcom.Vector.Model.EventAttributeType
+Gedcom.Vector.Model.EventAttributeType.Property = 39 -> Gedcom.Vector.Model.EventAttributeType
+Gedcom.Vector.Model.EventAttributeType.Religion = 40 -> Gedcom.Vector.Model.EventAttributeType
+Gedcom.Vector.Model.EventAttributeType.Residence = 41 -> Gedcom.Vector.Model.EventAttributeType
+Gedcom.Vector.Model.EventAttributeType.Retirement = 42 -> Gedcom.Vector.Model.EventAttributeType
+Gedcom.Vector.Model.EventAttributeType.SocialSecurityNumber = 43 -> Gedcom.Vector.Model.EventAttributeType
+Gedcom.Vector.Model.EventAttributeType.Title = 44 -> Gedcom.Vector.Model.EventAttributeType
+Gedcom.Vector.Model.EventAttributeType.Will = 45 -> Gedcom.Vector.Model.EventAttributeType
+Gedcom.Vector.Model.EventDetail
+Gedcom.Vector.Model.EventDetail.Address.get -> Gedcom.Vector.Model.Address?
+Gedcom.Vector.Model.EventDetail.Address.set -> void
+Gedcom.Vector.Model.EventDetail.Agency.get -> string?
+Gedcom.Vector.Model.EventDetail.Agency.set -> void
+Gedcom.Vector.Model.EventDetail.Associations.get -> System.Collections.Generic.List<Gedcom.Vector.Model.Association!>!
+Gedcom.Vector.Model.EventDetail.Cause.get -> string?
+Gedcom.Vector.Model.EventDetail.Cause.set -> void
+Gedcom.Vector.Model.EventDetail.Citations.get -> System.Collections.Generic.List<Gedcom.Vector.Model.SourceCitation!>!
+Gedcom.Vector.Model.EventDetail.Contact.get -> Gedcom.Vector.Model.Contact?
+Gedcom.Vector.Model.EventDetail.Contact.set -> void
+Gedcom.Vector.Model.EventDetail.Date.get -> Gedcom.Vector.Model.GedcomDate?
+Gedcom.Vector.Model.EventDetail.Date.set -> void
+Gedcom.Vector.Model.EventDetail.EventDetail() -> void
+Gedcom.Vector.Model.EventDetail.Media.get -> System.Collections.Generic.List<Gedcom.Vector.Model.MultimediaLink!>!
+Gedcom.Vector.Model.EventDetail.Notes.get -> System.Collections.Generic.List<Gedcom.Vector.Model.NoteStructure!>!
+Gedcom.Vector.Model.EventDetail.Place.get -> Gedcom.Vector.Model.Place?
+Gedcom.Vector.Model.EventDetail.Place.set -> void
+Gedcom.Vector.Model.EventDetail.ReligiousAffiliation.get -> string?
+Gedcom.Vector.Model.EventDetail.ReligiousAffiliation.set -> void
+Gedcom.Vector.Model.EventDetail.Restriction.get -> Gedcom.Vector.Model.GedcomEnumValue<Gedcom.Vector.Model.Restriction>?
+Gedcom.Vector.Model.EventDetail.Restriction.set -> void
+Gedcom.Vector.Model.EventDetail.SortDate.get -> Gedcom.Vector.Model.GedcomDate?
+Gedcom.Vector.Model.EventDetail.SortDate.set -> void
+Gedcom.Vector.Model.EventDetail.Type.get -> string?
+Gedcom.Vector.Model.EventDetail.Type.set -> void
+Gedcom.Vector.Model.EventDetail.Uids.get -> System.Collections.Generic.List<string!>!
+Gedcom.Vector.Model.ExtensionRecord
+Gedcom.Vector.Model.ExtensionRecord.ExtensionRecord() -> void
+Gedcom.Vector.Model.ExtensionRecord.Structure.get -> Gedcom.Vector.Model.GedcomStructure!
+Gedcom.Vector.Model.ExtensionRecord.Structure.set -> void
+Gedcom.Vector.Model.Family
+Gedcom.Vector.Model.Family.Associations.get -> System.Collections.Generic.List<Gedcom.Vector.Model.Association!>!
+Gedcom.Vector.Model.Family.Attributes.get -> System.Collections.Generic.List<Gedcom.Vector.Model.FamilyAttributeStructure!>!
+Gedcom.Vector.Model.Family.Children.get -> System.Collections.Generic.List<Gedcom.Vector.Model.IndividualReference!>!
+Gedcom.Vector.Model.Family.Citations.get -> System.Collections.Generic.List<Gedcom.Vector.Model.SourceCitation!>!
+Gedcom.Vector.Model.Family.Events.get -> System.Collections.Generic.List<Gedcom.Vector.Model.FamilyEvent!>!
+Gedcom.Vector.Model.Family.Family() -> void
+Gedcom.Vector.Model.Family.Husband.get -> Gedcom.Vector.Model.IndividualReference?
+Gedcom.Vector.Model.Family.Husband.set -> void
+Gedcom.Vector.Model.Family.LdsSpouseSealings.get -> System.Collections.Generic.List<Gedcom.Vector.Model.LdsOrdinance!>!
+Gedcom.Vector.Model.Family.Media.get -> System.Collections.Generic.List<Gedcom.Vector.Model.MultimediaLink!>!
+Gedcom.Vector.Model.Family.NonEvents.get -> System.Collections.Generic.List<Gedcom.Vector.Model.NonEvent!>!
+Gedcom.Vector.Model.Family.Restriction.get -> Gedcom.Vector.Model.GedcomEnumValue<Gedcom.Vector.Model.Restriction>?
+Gedcom.Vector.Model.Family.Restriction.set -> void
+Gedcom.Vector.Model.Family.SubmitterXrefs.get -> System.Collections.Generic.List<string!>!
+Gedcom.Vector.Model.Family.Wife.get -> Gedcom.Vector.Model.IndividualReference?
+Gedcom.Vector.Model.Family.Wife.set -> void
+Gedcom.Vector.Model.FamilyAttributeKind
+Gedcom.Vector.Model.FamilyAttributeKind.ChildCount = 0 -> Gedcom.Vector.Model.FamilyAttributeKind
+Gedcom.Vector.Model.FamilyAttributeKind.Fact = 2 -> Gedcom.Vector.Model.FamilyAttributeKind
+Gedcom.Vector.Model.FamilyAttributeKind.Residence = 1 -> Gedcom.Vector.Model.FamilyAttributeKind
+Gedcom.Vector.Model.FamilyAttributeStructure
+Gedcom.Vector.Model.FamilyAttributeStructure.Detail.get -> Gedcom.Vector.Model.EventDetail!
+Gedcom.Vector.Model.FamilyAttributeStructure.Detail.set -> void
+Gedcom.Vector.Model.FamilyAttributeStructure.FamilyAttributeStructure() -> void
+Gedcom.Vector.Model.FamilyAttributeStructure.HusbandAge.get -> Gedcom.Vector.Model.GedcomAge?
+Gedcom.Vector.Model.FamilyAttributeStructure.HusbandAge.set -> void
+Gedcom.Vector.Model.FamilyAttributeStructure.Kind.get -> Gedcom.Vector.Model.FamilyAttributeKind
+Gedcom.Vector.Model.FamilyAttributeStructure.Kind.set -> void
+Gedcom.Vector.Model.FamilyAttributeStructure.Value.get -> string?
+Gedcom.Vector.Model.FamilyAttributeStructure.Value.set -> void
+Gedcom.Vector.Model.FamilyAttributeStructure.WifeAge.get -> Gedcom.Vector.Model.GedcomAge?
+Gedcom.Vector.Model.FamilyAttributeStructure.WifeAge.set -> void
+Gedcom.Vector.Model.FamilyEvent
+Gedcom.Vector.Model.FamilyEvent.Detail.get -> Gedcom.Vector.Model.EventDetail!
+Gedcom.Vector.Model.FamilyEvent.Detail.set -> void
+Gedcom.Vector.Model.FamilyEvent.FamilyEvent() -> void
+Gedcom.Vector.Model.FamilyEvent.HusbandAge.get -> Gedcom.Vector.Model.GedcomAge?
+Gedcom.Vector.Model.FamilyEvent.HusbandAge.set -> void
+Gedcom.Vector.Model.FamilyEvent.Kind.get -> Gedcom.Vector.Model.FamilyEventKind
+Gedcom.Vector.Model.FamilyEvent.Kind.set -> void
+Gedcom.Vector.Model.FamilyEvent.Occurred.get -> bool
+Gedcom.Vector.Model.FamilyEvent.Occurred.set -> void
+Gedcom.Vector.Model.FamilyEvent.Value.get -> string?
+Gedcom.Vector.Model.FamilyEvent.Value.set -> void
+Gedcom.Vector.Model.FamilyEvent.WifeAge.get -> Gedcom.Vector.Model.GedcomAge?
+Gedcom.Vector.Model.FamilyEvent.WifeAge.set -> void
+Gedcom.Vector.Model.FamilyEventKind
+Gedcom.Vector.Model.FamilyEventKind.Annulment = 0 -> Gedcom.Vector.Model.FamilyEventKind
+Gedcom.Vector.Model.FamilyEventKind.Census = 1 -> Gedcom.Vector.Model.FamilyEventKind
+Gedcom.Vector.Model.FamilyEventKind.Divorce = 2 -> Gedcom.Vector.Model.FamilyEventKind
+Gedcom.Vector.Model.FamilyEventKind.DivorceFiled = 3 -> Gedcom.Vector.Model.FamilyEventKind
+Gedcom.Vector.Model.FamilyEventKind.Engagement = 4 -> Gedcom.Vector.Model.FamilyEventKind
+Gedcom.Vector.Model.FamilyEventKind.Event = 10 -> Gedcom.Vector.Model.FamilyEventKind
+Gedcom.Vector.Model.FamilyEventKind.Marriage = 8 -> Gedcom.Vector.Model.FamilyEventKind
+Gedcom.Vector.Model.FamilyEventKind.MarriageBanns = 5 -> Gedcom.Vector.Model.FamilyEventKind
+Gedcom.Vector.Model.FamilyEventKind.MarriageContract = 6 -> Gedcom.Vector.Model.FamilyEventKind
+Gedcom.Vector.Model.FamilyEventKind.MarriageLicense = 7 -> Gedcom.Vector.Model.FamilyEventKind
+Gedcom.Vector.Model.FamilyEventKind.MarriageSettlement = 9 -> Gedcom.Vector.Model.FamilyEventKind
+Gedcom.Vector.Model.GedcomAge
+Gedcom.Vector.Model.GedcomAge.<Clone>$() -> Gedcom.Vector.Model.GedcomAge!
+Gedcom.Vector.Model.GedcomAge.Bound.get -> Gedcom.Vector.Model.AgeBound
+Gedcom.Vector.Model.GedcomAge.Days.get -> int?
+Gedcom.Vector.Model.GedcomAge.Deconstruct(out string! Raw) -> void
+Gedcom.Vector.Model.GedcomAge.Equals(Gedcom.Vector.Model.GedcomAge? other) -> bool
+Gedcom.Vector.Model.GedcomAge.GedcomAge(string! Raw) -> void
+Gedcom.Vector.Model.GedcomAge.IsValidIn(Gedcom.Vector.GedcomSpecVersion version) -> bool
+Gedcom.Vector.Model.GedcomAge.Kind.get -> Gedcom.Vector.Model.GedcomAgeKind
+Gedcom.Vector.Model.GedcomAge.Months.get -> int?
+Gedcom.Vector.Model.GedcomAge.Phrase.get -> string?
+Gedcom.Vector.Model.GedcomAge.Phrase.init -> void
+Gedcom.Vector.Model.GedcomAge.Raw.get -> string!
+Gedcom.Vector.Model.GedcomAge.Weeks.get -> int?
+Gedcom.Vector.Model.GedcomAge.Years.get -> int?
+Gedcom.Vector.Model.GedcomAgeKind
+Gedcom.Vector.Model.GedcomAgeKind.Child = 2 -> Gedcom.Vector.Model.GedcomAgeKind
+Gedcom.Vector.Model.GedcomAgeKind.Duration = 1 -> Gedcom.Vector.Model.GedcomAgeKind
+Gedcom.Vector.Model.GedcomAgeKind.Empty = 0 -> Gedcom.Vector.Model.GedcomAgeKind
+Gedcom.Vector.Model.GedcomAgeKind.Infant = 3 -> Gedcom.Vector.Model.GedcomAgeKind
+Gedcom.Vector.Model.GedcomAgeKind.Stillborn = 4 -> Gedcom.Vector.Model.GedcomAgeKind
+Gedcom.Vector.Model.GedcomAgeKind.Unparsed = 5 -> Gedcom.Vector.Model.GedcomAgeKind
+Gedcom.Vector.Model.GedcomCalendar
+Gedcom.Vector.Model.GedcomCalendar.FrenchRepublican = 3 -> Gedcom.Vector.Model.GedcomCalendar
+Gedcom.Vector.Model.GedcomCalendar.Gregorian = 0 -> Gedcom.Vector.Model.GedcomCalendar
+Gedcom.Vector.Model.GedcomCalendar.Hebrew = 2 -> Gedcom.Vector.Model.GedcomCalendar
+Gedcom.Vector.Model.GedcomCalendar.Julian = 1 -> Gedcom.Vector.Model.GedcomCalendar
+Gedcom.Vector.Model.GedcomDate
+Gedcom.Vector.Model.GedcomDate.<Clone>$() -> Gedcom.Vector.Model.GedcomDate!
+Gedcom.Vector.Model.GedcomDate.Deconstruct(out string! Raw) -> void
+Gedcom.Vector.Model.GedcomDate.End.get -> Gedcom.Vector.Model.DateValue?
+Gedcom.Vector.Model.GedcomDate.Equals(Gedcom.Vector.Model.GedcomDate? other) -> bool
+Gedcom.Vector.Model.GedcomDate.GedcomDate(string! Raw) -> void
+Gedcom.Vector.Model.GedcomDate.IsSortable.get -> bool
+Gedcom.Vector.Model.GedcomDate.IsValidIn(Gedcom.Vector.GedcomSpecVersion version) -> bool
+Gedcom.Vector.Model.GedcomDate.Kind.get -> Gedcom.Vector.Model.GedcomDateKind
+Gedcom.Vector.Model.GedcomDate.Phrase.get -> string?
+Gedcom.Vector.Model.GedcomDate.Phrase.init -> void
+Gedcom.Vector.Model.GedcomDate.Raw.get -> string!
+Gedcom.Vector.Model.GedcomDate.SortRange.get -> Gedcom.Vector.Model.DateSortRange?
+Gedcom.Vector.Model.GedcomDate.Start.get -> Gedcom.Vector.Model.DateValue?
+Gedcom.Vector.Model.GedcomDate.TextPhrase.get -> string?
+Gedcom.Vector.Model.GedcomDate.Time.get -> Gedcom.Vector.Model.GedcomTime?
+Gedcom.Vector.Model.GedcomDate.Time.init -> void
+Gedcom.Vector.Model.GedcomDateKind
+Gedcom.Vector.Model.GedcomDateKind.About = 2 -> Gedcom.Vector.Model.GedcomDateKind
+Gedcom.Vector.Model.GedcomDateKind.After = 6 -> Gedcom.Vector.Model.GedcomDateKind
+Gedcom.Vector.Model.GedcomDateKind.Before = 5 -> Gedcom.Vector.Model.GedcomDateKind
+Gedcom.Vector.Model.GedcomDateKind.Between = 7 -> Gedcom.Vector.Model.GedcomDateKind
+Gedcom.Vector.Model.GedcomDateKind.Calculated = 3 -> Gedcom.Vector.Model.GedcomDateKind
+Gedcom.Vector.Model.GedcomDateKind.Empty = 0 -> Gedcom.Vector.Model.GedcomDateKind
+Gedcom.Vector.Model.GedcomDateKind.Estimated = 4 -> Gedcom.Vector.Model.GedcomDateKind
+Gedcom.Vector.Model.GedcomDateKind.Exact = 1 -> Gedcom.Vector.Model.GedcomDateKind
+Gedcom.Vector.Model.GedcomDateKind.From = 8 -> Gedcom.Vector.Model.GedcomDateKind
+Gedcom.Vector.Model.GedcomDateKind.FromTo = 10 -> Gedcom.Vector.Model.GedcomDateKind
+Gedcom.Vector.Model.GedcomDateKind.Interpreted = 11 -> Gedcom.Vector.Model.GedcomDateKind
+Gedcom.Vector.Model.GedcomDateKind.PhraseOnly = 12 -> Gedcom.Vector.Model.GedcomDateKind
+Gedcom.Vector.Model.GedcomDateKind.To = 9 -> Gedcom.Vector.Model.GedcomDateKind
+Gedcom.Vector.Model.GedcomDateKind.Unparsed = 13 -> Gedcom.Vector.Model.GedcomDateKind
+Gedcom.Vector.Model.GedcomDocument
+Gedcom.Vector.Model.GedcomDocument.Diagnostics.get -> System.Collections.Generic.List<Gedcom.Vector.Diagnostics.GedcomDiagnostic!>!
+Gedcom.Vector.Model.GedcomDocument.ExtensionRecords.get -> System.Collections.Generic.List<Gedcom.Vector.Model.ExtensionRecord!>!
+Gedcom.Vector.Model.GedcomDocument.Families.get -> System.Collections.Generic.List<Gedcom.Vector.Model.Family!>!
+Gedcom.Vector.Model.GedcomDocument.GedcomDocument() -> void
+Gedcom.Vector.Model.GedcomDocument.Header.get -> Gedcom.Vector.Model.Header!
+Gedcom.Vector.Model.GedcomDocument.Header.set -> void
+Gedcom.Vector.Model.GedcomDocument.Individuals.get -> System.Collections.Generic.List<Gedcom.Vector.Model.Individual!>!
+Gedcom.Vector.Model.GedcomDocument.Multimedia.get -> System.Collections.Generic.List<Gedcom.Vector.Model.MultimediaRecord!>!
+Gedcom.Vector.Model.GedcomDocument.Repositories.get -> System.Collections.Generic.List<Gedcom.Vector.Model.RepositoryRecord!>!
+Gedcom.Vector.Model.GedcomDocument.SharedNotes.get -> System.Collections.Generic.List<Gedcom.Vector.Model.SharedNoteRecord!>!
+Gedcom.Vector.Model.GedcomDocument.SourceVersion.get -> Gedcom.Vector.GedcomSpecVersion
+Gedcom.Vector.Model.GedcomDocument.SourceVersion.set -> void
+Gedcom.Vector.Model.GedcomDocument.Sources.get -> System.Collections.Generic.List<Gedcom.Vector.Model.SourceRecord!>!
+Gedcom.Vector.Model.GedcomDocument.Submission.get -> Gedcom.Vector.Model.SubmissionRecord?
+Gedcom.Vector.Model.GedcomDocument.Submission.set -> void
+Gedcom.Vector.Model.GedcomDocument.Submitters.get -> System.Collections.Generic.List<Gedcom.Vector.Model.SubmitterRecord!>!
+Gedcom.Vector.Model.GedcomElement
+Gedcom.Vector.Model.GedcomElement.Extensions.get -> System.Collections.Generic.List<Gedcom.Vector.Model.GedcomExtension!>!
+Gedcom.Vector.Model.GedcomElement.GedcomElement() -> void
+Gedcom.Vector.Model.GedcomElement.SourceOrder.get -> int?
+Gedcom.Vector.Model.GedcomElement.SourceOrder.set -> void
+Gedcom.Vector.Model.GedcomEnumValue
+Gedcom.Vector.Model.GedcomEnumValue<TEnum>
+Gedcom.Vector.Model.GedcomEnumValue<TEnum>.Deconstruct(out TEnum? Known, out string! Raw) -> void
+Gedcom.Vector.Model.GedcomEnumValue<TEnum>.Equals(Gedcom.Vector.Model.GedcomEnumValue<TEnum> other) -> bool
+Gedcom.Vector.Model.GedcomEnumValue<TEnum>.GedcomEnumValue() -> void
+Gedcom.Vector.Model.GedcomEnumValue<TEnum>.GedcomEnumValue(TEnum? Known, string! Raw) -> void
+Gedcom.Vector.Model.GedcomEnumValue<TEnum>.IsKnown.get -> bool
+Gedcom.Vector.Model.GedcomEnumValue<TEnum>.Known.get -> TEnum?
+Gedcom.Vector.Model.GedcomEnumValue<TEnum>.Known.init -> void
+Gedcom.Vector.Model.GedcomEnumValue<TEnum>.Raw.get -> string!
+Gedcom.Vector.Model.GedcomEnumValue<TEnum>.Raw.init -> void
+Gedcom.Vector.Model.GedcomExtension
+Gedcom.Vector.Model.GedcomExtension.GedcomExtension() -> void
+Gedcom.Vector.Model.GedcomExtension.SourceOrder.get -> int?
+Gedcom.Vector.Model.GedcomExtension.SourceOrder.set -> void
+Gedcom.Vector.Model.GedcomExtension.Structure.get -> Gedcom.Vector.Model.GedcomStructure!
+Gedcom.Vector.Model.GedcomExtension.Structure.set -> void
+Gedcom.Vector.Model.GedcomForm
+Gedcom.Vector.Model.GedcomForm.GedcomForm() -> void
+Gedcom.Vector.Model.GedcomForm.Name.get -> string?
+Gedcom.Vector.Model.GedcomForm.Name.set -> void
+Gedcom.Vector.Model.GedcomFormat
+Gedcom.Vector.Model.GedcomFormat.Form.get -> Gedcom.Vector.Model.GedcomForm?
+Gedcom.Vector.Model.GedcomFormat.Form.set -> void
+Gedcom.Vector.Model.GedcomFormat.GedcomFormat() -> void
+Gedcom.Vector.Model.GedcomFormat.Version.get -> string?
+Gedcom.Vector.Model.GedcomFormat.Version.set -> void
+Gedcom.Vector.Model.GedcomRecord
+Gedcom.Vector.Model.GedcomRecord.Change.get -> Gedcom.Vector.Model.ChangeDate?
+Gedcom.Vector.Model.GedcomRecord.Change.set -> void
+Gedcom.Vector.Model.GedcomRecord.Creation.get -> Gedcom.Vector.Model.CreationDate?
+Gedcom.Vector.Model.GedcomRecord.Creation.set -> void
+Gedcom.Vector.Model.GedcomRecord.GedcomRecord() -> void
+Gedcom.Vector.Model.GedcomRecord.Identifiers.get -> System.Collections.Generic.List<Gedcom.Vector.Model.Identifier!>!
+Gedcom.Vector.Model.GedcomRecord.Notes.get -> System.Collections.Generic.List<Gedcom.Vector.Model.NoteStructure!>!
+Gedcom.Vector.Model.GedcomRecord.Xref.get -> string!
+Gedcom.Vector.Model.GedcomRecord.Xref.set -> void
+Gedcom.Vector.Model.GedcomStructure
+Gedcom.Vector.Model.GedcomStructure.Children.get -> System.Collections.Generic.List<Gedcom.Vector.Model.GedcomStructure!>!
+Gedcom.Vector.Model.GedcomStructure.ExtensionUri.get -> string?
+Gedcom.Vector.Model.GedcomStructure.ExtensionUri.set -> void
+Gedcom.Vector.Model.GedcomStructure.GedcomStructure() -> void
+Gedcom.Vector.Model.GedcomStructure.SourceLine.get -> int?
+Gedcom.Vector.Model.GedcomStructure.SourceLine.set -> void
+Gedcom.Vector.Model.GedcomStructure.Tag.get -> string!
+Gedcom.Vector.Model.GedcomStructure.Tag.set -> void
+Gedcom.Vector.Model.GedcomStructure.ToGedcomText(Gedcom.Vector.GedcomSpecVersion version, int baseLevel = 0) -> string!
+Gedcom.Vector.Model.GedcomStructure.Value.get -> string?
+Gedcom.Vector.Model.GedcomStructure.Value.set -> void
+Gedcom.Vector.Model.GedcomStructure.ValueIsPointer.get -> bool
+Gedcom.Vector.Model.GedcomStructure.ValueIsPointer.set -> void
+Gedcom.Vector.Model.GedcomStructure.Xref.get -> string?
+Gedcom.Vector.Model.GedcomStructure.Xref.set -> void
+Gedcom.Vector.Model.GedcomTime
+Gedcom.Vector.Model.GedcomTime.<Clone>$() -> Gedcom.Vector.Model.GedcomTime!
+Gedcom.Vector.Model.GedcomTime.Deconstruct(out string! Raw) -> void
+Gedcom.Vector.Model.GedcomTime.Equals(Gedcom.Vector.Model.GedcomTime? other) -> bool
+Gedcom.Vector.Model.GedcomTime.Fraction.get -> string?
+Gedcom.Vector.Model.GedcomTime.GedcomTime(string! Raw) -> void
+Gedcom.Vector.Model.GedcomTime.Hour.get -> int?
+Gedcom.Vector.Model.GedcomTime.IsParsed.get -> bool
+Gedcom.Vector.Model.GedcomTime.IsUtc.get -> bool
+Gedcom.Vector.Model.GedcomTime.IsValidIn(Gedcom.Vector.GedcomSpecVersion version) -> bool
+Gedcom.Vector.Model.GedcomTime.Minute.get -> int?
+Gedcom.Vector.Model.GedcomTime.Raw.get -> string!
+Gedcom.Vector.Model.GedcomTime.Second.get -> int?
+Gedcom.Vector.Model.Header
+Gedcom.Vector.Model.Header.CharacterSet.get -> string?
+Gedcom.Vector.Model.Header.CharacterSet.set -> void
+Gedcom.Vector.Model.Header.CharacterSetVersion.get -> string?
+Gedcom.Vector.Model.Header.CharacterSetVersion.set -> void
+Gedcom.Vector.Model.Header.Copyright.get -> string?
+Gedcom.Vector.Model.Header.Copyright.set -> void
+Gedcom.Vector.Model.Header.Destination.get -> string?
+Gedcom.Vector.Model.Header.Destination.set -> void
+Gedcom.Vector.Model.Header.FileName.get -> string?
+Gedcom.Vector.Model.Header.FileName.set -> void
+Gedcom.Vector.Model.Header.Format.get -> Gedcom.Vector.Model.GedcomFormat?
+Gedcom.Vector.Model.Header.Format.set -> void
+Gedcom.Vector.Model.Header.Header() -> void
+Gedcom.Vector.Model.Header.Language.get -> string?
+Gedcom.Vector.Model.Header.Language.set -> void
+Gedcom.Vector.Model.Header.Note.get -> Gedcom.Vector.Model.NoteStructure?
+Gedcom.Vector.Model.Header.Note.set -> void
+Gedcom.Vector.Model.Header.PlaceForm.get -> string?
+Gedcom.Vector.Model.Header.PlaceForm.set -> void
+Gedcom.Vector.Model.Header.Schema.get -> System.Collections.Generic.List<Gedcom.Vector.Model.SchemaTag!>!
+Gedcom.Vector.Model.Header.SourceSystem.get -> Gedcom.Vector.Model.HeaderSource?
+Gedcom.Vector.Model.Header.SourceSystem.set -> void
+Gedcom.Vector.Model.Header.SubmissionXref.get -> string?
+Gedcom.Vector.Model.Header.SubmissionXref.set -> void
+Gedcom.Vector.Model.Header.SubmitterXref.get -> string?
+Gedcom.Vector.Model.Header.SubmitterXref.set -> void
+Gedcom.Vector.Model.Header.TransmissionDate.get -> Gedcom.Vector.Model.GedcomDate?
+Gedcom.Vector.Model.Header.TransmissionDate.set -> void
+Gedcom.Vector.Model.HeaderSource
+Gedcom.Vector.Model.HeaderSource.Corporation.get -> Gedcom.Vector.Model.Corporation?
+Gedcom.Vector.Model.HeaderSource.Corporation.set -> void
+Gedcom.Vector.Model.HeaderSource.Data.get -> Gedcom.Vector.Model.HeaderSourceData?
+Gedcom.Vector.Model.HeaderSource.Data.set -> void
+Gedcom.Vector.Model.HeaderSource.HeaderSource() -> void
+Gedcom.Vector.Model.HeaderSource.Id.get -> string?
+Gedcom.Vector.Model.HeaderSource.Id.set -> void
+Gedcom.Vector.Model.HeaderSource.Name.get -> string?
+Gedcom.Vector.Model.HeaderSource.Name.set -> void
+Gedcom.Vector.Model.HeaderSource.Version.get -> string?
+Gedcom.Vector.Model.HeaderSource.Version.set -> void
+Gedcom.Vector.Model.HeaderSourceData
+Gedcom.Vector.Model.HeaderSourceData.Copyright.get -> string?
+Gedcom.Vector.Model.HeaderSourceData.Copyright.set -> void
+Gedcom.Vector.Model.HeaderSourceData.Date.get -> Gedcom.Vector.Model.GedcomDate?
+Gedcom.Vector.Model.HeaderSourceData.Date.set -> void
+Gedcom.Vector.Model.HeaderSourceData.HeaderSourceData() -> void
+Gedcom.Vector.Model.HeaderSourceData.Name.get -> string?
+Gedcom.Vector.Model.HeaderSourceData.Name.set -> void
+Gedcom.Vector.Model.Identifier
+Gedcom.Vector.Model.Identifier.Identifier() -> void
+Gedcom.Vector.Model.Identifier.Kind.get -> Gedcom.Vector.Model.IdentifierKind
+Gedcom.Vector.Model.Identifier.Kind.set -> void
+Gedcom.Vector.Model.Identifier.Type.get -> string?
+Gedcom.Vector.Model.Identifier.Type.set -> void
+Gedcom.Vector.Model.Identifier.Value.get -> string?
+Gedcom.Vector.Model.Identifier.Value.set -> void
+Gedcom.Vector.Model.IdentifierKind
+Gedcom.Vector.Model.IdentifierKind.Afn = 4 -> Gedcom.Vector.Model.IdentifierKind
+Gedcom.Vector.Model.IdentifierKind.Exid = 2 -> Gedcom.Vector.Model.IdentifierKind
+Gedcom.Vector.Model.IdentifierKind.Refn = 0 -> Gedcom.Vector.Model.IdentifierKind
+Gedcom.Vector.Model.IdentifierKind.Rfn = 5 -> Gedcom.Vector.Model.IdentifierKind
+Gedcom.Vector.Model.IdentifierKind.Rin = 3 -> Gedcom.Vector.Model.IdentifierKind
+Gedcom.Vector.Model.IdentifierKind.Uid = 1 -> Gedcom.Vector.Model.IdentifierKind
+Gedcom.Vector.Model.Individual
+Gedcom.Vector.Model.Individual.Aliases.get -> System.Collections.Generic.List<Gedcom.Vector.Model.IndividualReference!>!
+Gedcom.Vector.Model.Individual.AncestorInterestXrefs.get -> System.Collections.Generic.List<string!>!
+Gedcom.Vector.Model.Individual.Associations.get -> System.Collections.Generic.List<Gedcom.Vector.Model.Association!>!
+Gedcom.Vector.Model.Individual.Attributes.get -> System.Collections.Generic.List<Gedcom.Vector.Model.IndividualAttributeStructure!>!
+Gedcom.Vector.Model.Individual.ChildOfFamilies.get -> System.Collections.Generic.List<Gedcom.Vector.Model.ChildFamilyLink!>!
+Gedcom.Vector.Model.Individual.Citations.get -> System.Collections.Generic.List<Gedcom.Vector.Model.SourceCitation!>!
+Gedcom.Vector.Model.Individual.DescendantInterestXrefs.get -> System.Collections.Generic.List<string!>!
+Gedcom.Vector.Model.Individual.Events.get -> System.Collections.Generic.List<Gedcom.Vector.Model.IndividualEvent!>!
+Gedcom.Vector.Model.Individual.Individual() -> void
+Gedcom.Vector.Model.Individual.LdsOrdinances.get -> System.Collections.Generic.List<Gedcom.Vector.Model.LdsOrdinance!>!
+Gedcom.Vector.Model.Individual.Media.get -> System.Collections.Generic.List<Gedcom.Vector.Model.MultimediaLink!>!
+Gedcom.Vector.Model.Individual.Names.get -> System.Collections.Generic.List<Gedcom.Vector.Model.PersonalName!>!
+Gedcom.Vector.Model.Individual.NonEvents.get -> System.Collections.Generic.List<Gedcom.Vector.Model.NonEvent!>!
+Gedcom.Vector.Model.Individual.Restriction.get -> Gedcom.Vector.Model.GedcomEnumValue<Gedcom.Vector.Model.Restriction>?
+Gedcom.Vector.Model.Individual.Restriction.set -> void
+Gedcom.Vector.Model.Individual.Sex.get -> Gedcom.Vector.Model.GedcomEnumValue<Gedcom.Vector.Model.Sex>?
+Gedcom.Vector.Model.Individual.Sex.set -> void
+Gedcom.Vector.Model.Individual.SpouseOfFamilies.get -> System.Collections.Generic.List<Gedcom.Vector.Model.SpouseFamilyLink!>!
+Gedcom.Vector.Model.Individual.SubmitterXrefs.get -> System.Collections.Generic.List<string!>!
+Gedcom.Vector.Model.IndividualAttributeKind
+Gedcom.Vector.Model.IndividualAttributeKind.Caste = 0 -> Gedcom.Vector.Model.IndividualAttributeKind
+Gedcom.Vector.Model.IndividualAttributeKind.ChildCount = 5 -> Gedcom.Vector.Model.IndividualAttributeKind
+Gedcom.Vector.Model.IndividualAttributeKind.Education = 2 -> Gedcom.Vector.Model.IndividualAttributeKind
+Gedcom.Vector.Model.IndividualAttributeKind.Fact = 13 -> Gedcom.Vector.Model.IndividualAttributeKind
+Gedcom.Vector.Model.IndividualAttributeKind.IdNumber = 3 -> Gedcom.Vector.Model.IndividualAttributeKind
+Gedcom.Vector.Model.IndividualAttributeKind.MarriageCount = 6 -> Gedcom.Vector.Model.IndividualAttributeKind
+Gedcom.Vector.Model.IndividualAttributeKind.Nationality = 4 -> Gedcom.Vector.Model.IndividualAttributeKind
+Gedcom.Vector.Model.IndividualAttributeKind.Occupation = 7 -> Gedcom.Vector.Model.IndividualAttributeKind
+Gedcom.Vector.Model.IndividualAttributeKind.PhysicalDescription = 1 -> Gedcom.Vector.Model.IndividualAttributeKind
+Gedcom.Vector.Model.IndividualAttributeKind.Property = 8 -> Gedcom.Vector.Model.IndividualAttributeKind
+Gedcom.Vector.Model.IndividualAttributeKind.Religion = 9 -> Gedcom.Vector.Model.IndividualAttributeKind
+Gedcom.Vector.Model.IndividualAttributeKind.Residence = 10 -> Gedcom.Vector.Model.IndividualAttributeKind
+Gedcom.Vector.Model.IndividualAttributeKind.SocialSecurityNumber = 11 -> Gedcom.Vector.Model.IndividualAttributeKind
+Gedcom.Vector.Model.IndividualAttributeKind.Title = 12 -> Gedcom.Vector.Model.IndividualAttributeKind
+Gedcom.Vector.Model.IndividualAttributeStructure
+Gedcom.Vector.Model.IndividualAttributeStructure.Age.get -> Gedcom.Vector.Model.GedcomAge?
+Gedcom.Vector.Model.IndividualAttributeStructure.Age.set -> void
+Gedcom.Vector.Model.IndividualAttributeStructure.Detail.get -> Gedcom.Vector.Model.EventDetail!
+Gedcom.Vector.Model.IndividualAttributeStructure.Detail.set -> void
+Gedcom.Vector.Model.IndividualAttributeStructure.IndividualAttributeStructure() -> void
+Gedcom.Vector.Model.IndividualAttributeStructure.Kind.get -> Gedcom.Vector.Model.IndividualAttributeKind
+Gedcom.Vector.Model.IndividualAttributeStructure.Kind.set -> void
+Gedcom.Vector.Model.IndividualAttributeStructure.Value.get -> string?
+Gedcom.Vector.Model.IndividualAttributeStructure.Value.set -> void
+Gedcom.Vector.Model.IndividualEvent
+Gedcom.Vector.Model.IndividualEvent.AdoptedBy.get -> Gedcom.Vector.Model.GedcomEnumValue<Gedcom.Vector.Model.AdoptingParent>?
+Gedcom.Vector.Model.IndividualEvent.AdoptedBy.set -> void
+Gedcom.Vector.Model.IndividualEvent.AdoptedByPhrase.get -> string?
+Gedcom.Vector.Model.IndividualEvent.AdoptedByPhrase.set -> void
+Gedcom.Vector.Model.IndividualEvent.Age.get -> Gedcom.Vector.Model.GedcomAge?
+Gedcom.Vector.Model.IndividualEvent.Age.set -> void
+Gedcom.Vector.Model.IndividualEvent.Detail.get -> Gedcom.Vector.Model.EventDetail!
+Gedcom.Vector.Model.IndividualEvent.Detail.set -> void
+Gedcom.Vector.Model.IndividualEvent.FamilyXref.get -> string?
+Gedcom.Vector.Model.IndividualEvent.FamilyXref.set -> void
+Gedcom.Vector.Model.IndividualEvent.IndividualEvent() -> void
+Gedcom.Vector.Model.IndividualEvent.Kind.get -> Gedcom.Vector.Model.IndividualEventKind
+Gedcom.Vector.Model.IndividualEvent.Kind.set -> void
+Gedcom.Vector.Model.IndividualEvent.Occurred.get -> bool
+Gedcom.Vector.Model.IndividualEvent.Occurred.set -> void
+Gedcom.Vector.Model.IndividualEvent.Value.get -> string?
+Gedcom.Vector.Model.IndividualEvent.Value.set -> void
+Gedcom.Vector.Model.IndividualEventKind
+Gedcom.Vector.Model.IndividualEventKind.Adoption = 0 -> Gedcom.Vector.Model.IndividualEventKind
+Gedcom.Vector.Model.IndividualEventKind.AdultChristening = 9 -> Gedcom.Vector.Model.IndividualEventKind
+Gedcom.Vector.Model.IndividualEventKind.Baptism = 1 -> Gedcom.Vector.Model.IndividualEventKind
+Gedcom.Vector.Model.IndividualEventKind.BarMitzvah = 2 -> Gedcom.Vector.Model.IndividualEventKind
+Gedcom.Vector.Model.IndividualEventKind.BasMitzvah = 3 -> Gedcom.Vector.Model.IndividualEventKind
+Gedcom.Vector.Model.IndividualEventKind.Birth = 4 -> Gedcom.Vector.Model.IndividualEventKind
+Gedcom.Vector.Model.IndividualEventKind.Blessing = 5 -> Gedcom.Vector.Model.IndividualEventKind
+Gedcom.Vector.Model.IndividualEventKind.Burial = 6 -> Gedcom.Vector.Model.IndividualEventKind
+Gedcom.Vector.Model.IndividualEventKind.Census = 7 -> Gedcom.Vector.Model.IndividualEventKind
+Gedcom.Vector.Model.IndividualEventKind.Christening = 8 -> Gedcom.Vector.Model.IndividualEventKind
+Gedcom.Vector.Model.IndividualEventKind.Confirmation = 10 -> Gedcom.Vector.Model.IndividualEventKind
+Gedcom.Vector.Model.IndividualEventKind.Cremation = 11 -> Gedcom.Vector.Model.IndividualEventKind
+Gedcom.Vector.Model.IndividualEventKind.Death = 12 -> Gedcom.Vector.Model.IndividualEventKind
+Gedcom.Vector.Model.IndividualEventKind.Emigration = 13 -> Gedcom.Vector.Model.IndividualEventKind
+Gedcom.Vector.Model.IndividualEventKind.Event = 22 -> Gedcom.Vector.Model.IndividualEventKind
+Gedcom.Vector.Model.IndividualEventKind.FirstCommunion = 14 -> Gedcom.Vector.Model.IndividualEventKind
+Gedcom.Vector.Model.IndividualEventKind.Graduation = 15 -> Gedcom.Vector.Model.IndividualEventKind
+Gedcom.Vector.Model.IndividualEventKind.Immigration = 16 -> Gedcom.Vector.Model.IndividualEventKind
+Gedcom.Vector.Model.IndividualEventKind.Naturalization = 17 -> Gedcom.Vector.Model.IndividualEventKind
+Gedcom.Vector.Model.IndividualEventKind.Ordination = 18 -> Gedcom.Vector.Model.IndividualEventKind
+Gedcom.Vector.Model.IndividualEventKind.Probate = 19 -> Gedcom.Vector.Model.IndividualEventKind
+Gedcom.Vector.Model.IndividualEventKind.Retirement = 20 -> Gedcom.Vector.Model.IndividualEventKind
+Gedcom.Vector.Model.IndividualEventKind.Will = 21 -> Gedcom.Vector.Model.IndividualEventKind
+Gedcom.Vector.Model.IndividualReference
+Gedcom.Vector.Model.IndividualReference.IndividualReference() -> void
+Gedcom.Vector.Model.IndividualReference.Phrase.get -> string?
+Gedcom.Vector.Model.IndividualReference.Phrase.set -> void
+Gedcom.Vector.Model.IndividualReference.Xref.get -> string?
+Gedcom.Vector.Model.IndividualReference.Xref.set -> void
+Gedcom.Vector.Model.LdsOrdinance
+Gedcom.Vector.Model.LdsOrdinance.Citations.get -> System.Collections.Generic.List<Gedcom.Vector.Model.SourceCitation!>!
+Gedcom.Vector.Model.LdsOrdinance.Date.get -> Gedcom.Vector.Model.GedcomDate?
+Gedcom.Vector.Model.LdsOrdinance.Date.set -> void
+Gedcom.Vector.Model.LdsOrdinance.FamilyXref.get -> string?
+Gedcom.Vector.Model.LdsOrdinance.FamilyXref.set -> void
+Gedcom.Vector.Model.LdsOrdinance.Kind.get -> Gedcom.Vector.Model.LdsOrdinanceKind
+Gedcom.Vector.Model.LdsOrdinance.Kind.set -> void
+Gedcom.Vector.Model.LdsOrdinance.LdsOrdinance() -> void
+Gedcom.Vector.Model.LdsOrdinance.Notes.get -> System.Collections.Generic.List<Gedcom.Vector.Model.NoteStructure!>!
+Gedcom.Vector.Model.LdsOrdinance.Place.get -> Gedcom.Vector.Model.Place?
+Gedcom.Vector.Model.LdsOrdinance.Place.set -> void
+Gedcom.Vector.Model.LdsOrdinance.Status.get -> Gedcom.Vector.Model.GedcomEnumValue<Gedcom.Vector.Model.OrdinanceStatus>?
+Gedcom.Vector.Model.LdsOrdinance.Status.set -> void
+Gedcom.Vector.Model.LdsOrdinance.StatusDate.get -> Gedcom.Vector.Model.GedcomDate?
+Gedcom.Vector.Model.LdsOrdinance.StatusDate.set -> void
+Gedcom.Vector.Model.LdsOrdinance.Temple.get -> string?
+Gedcom.Vector.Model.LdsOrdinance.Temple.set -> void
+Gedcom.Vector.Model.LdsOrdinanceKind
+Gedcom.Vector.Model.LdsOrdinanceKind.Bapl = 0 -> Gedcom.Vector.Model.LdsOrdinanceKind
+Gedcom.Vector.Model.LdsOrdinanceKind.Conl = 1 -> Gedcom.Vector.Model.LdsOrdinanceKind
+Gedcom.Vector.Model.LdsOrdinanceKind.Endl = 2 -> Gedcom.Vector.Model.LdsOrdinanceKind
+Gedcom.Vector.Model.LdsOrdinanceKind.Inil = 3 -> Gedcom.Vector.Model.LdsOrdinanceKind
+Gedcom.Vector.Model.LdsOrdinanceKind.Slgc = 4 -> Gedcom.Vector.Model.LdsOrdinanceKind
+Gedcom.Vector.Model.LdsOrdinanceKind.Slgs = 5 -> Gedcom.Vector.Model.LdsOrdinanceKind
+Gedcom.Vector.Model.Medium
+Gedcom.Vector.Model.Medium.Audio = 0 -> Gedcom.Vector.Model.Medium
+Gedcom.Vector.Model.Medium.Book = 1 -> Gedcom.Vector.Model.Medium
+Gedcom.Vector.Model.Medium.Card = 2 -> Gedcom.Vector.Model.Medium
+Gedcom.Vector.Model.Medium.Electronic = 3 -> Gedcom.Vector.Model.Medium
+Gedcom.Vector.Model.Medium.Fiche = 4 -> Gedcom.Vector.Model.Medium
+Gedcom.Vector.Model.Medium.Film = 5 -> Gedcom.Vector.Model.Medium
+Gedcom.Vector.Model.Medium.Magazine = 6 -> Gedcom.Vector.Model.Medium
+Gedcom.Vector.Model.Medium.Manuscript = 7 -> Gedcom.Vector.Model.Medium
+Gedcom.Vector.Model.Medium.Map = 8 -> Gedcom.Vector.Model.Medium
+Gedcom.Vector.Model.Medium.Newspaper = 9 -> Gedcom.Vector.Model.Medium
+Gedcom.Vector.Model.Medium.Other = 13 -> Gedcom.Vector.Model.Medium
+Gedcom.Vector.Model.Medium.Photo = 10 -> Gedcom.Vector.Model.Medium
+Gedcom.Vector.Model.Medium.Tombstone = 11 -> Gedcom.Vector.Model.Medium
+Gedcom.Vector.Model.Medium.Video = 12 -> Gedcom.Vector.Model.Medium
+Gedcom.Vector.Model.MultimediaFile
+Gedcom.Vector.Model.MultimediaFile.Format.get -> string?
+Gedcom.Vector.Model.MultimediaFile.Format.set -> void
+Gedcom.Vector.Model.MultimediaFile.Medium.get -> Gedcom.Vector.Model.GedcomEnumValue<Gedcom.Vector.Model.Medium>?
+Gedcom.Vector.Model.MultimediaFile.Medium.set -> void
+Gedcom.Vector.Model.MultimediaFile.MediumPhrase.get -> string?
+Gedcom.Vector.Model.MultimediaFile.MediumPhrase.set -> void
+Gedcom.Vector.Model.MultimediaFile.MultimediaFile() -> void
+Gedcom.Vector.Model.MultimediaFile.Path.get -> string?
+Gedcom.Vector.Model.MultimediaFile.Path.set -> void
+Gedcom.Vector.Model.MultimediaFile.Title.get -> string?
+Gedcom.Vector.Model.MultimediaFile.Title.set -> void
+Gedcom.Vector.Model.MultimediaFile.Translations.get -> System.Collections.Generic.List<Gedcom.Vector.Model.MultimediaFileTranslation!>!
+Gedcom.Vector.Model.MultimediaFileTranslation
+Gedcom.Vector.Model.MultimediaFileTranslation.Format.get -> string?
+Gedcom.Vector.Model.MultimediaFileTranslation.Format.set -> void
+Gedcom.Vector.Model.MultimediaFileTranslation.MultimediaFileTranslation() -> void
+Gedcom.Vector.Model.MultimediaFileTranslation.Path.get -> string?
+Gedcom.Vector.Model.MultimediaFileTranslation.Path.set -> void
+Gedcom.Vector.Model.MultimediaLink
+Gedcom.Vector.Model.MultimediaLink.Crop.get -> Gedcom.Vector.Model.Crop?
+Gedcom.Vector.Model.MultimediaLink.Crop.set -> void
+Gedcom.Vector.Model.MultimediaLink.Embedded.get -> Gedcom.Vector.Model.EmbeddedMultimedia?
+Gedcom.Vector.Model.MultimediaLink.Embedded.set -> void
+Gedcom.Vector.Model.MultimediaLink.MultimediaLink() -> void
+Gedcom.Vector.Model.MultimediaLink.MultimediaXref.get -> string?
+Gedcom.Vector.Model.MultimediaLink.MultimediaXref.set -> void
+Gedcom.Vector.Model.MultimediaLink.Title.get -> string?
+Gedcom.Vector.Model.MultimediaLink.Title.set -> void
+Gedcom.Vector.Model.MultimediaRecord
+Gedcom.Vector.Model.MultimediaRecord.Citations.get -> System.Collections.Generic.List<Gedcom.Vector.Model.SourceCitation!>!
+Gedcom.Vector.Model.MultimediaRecord.Files.get -> System.Collections.Generic.List<Gedcom.Vector.Model.MultimediaFile!>!
+Gedcom.Vector.Model.MultimediaRecord.MultimediaRecord() -> void
+Gedcom.Vector.Model.MultimediaRecord.Restriction.get -> Gedcom.Vector.Model.GedcomEnumValue<Gedcom.Vector.Model.Restriction>?
+Gedcom.Vector.Model.MultimediaRecord.Restriction.set -> void
+Gedcom.Vector.Model.NamePieces
+Gedcom.Vector.Model.NamePieces.Givens.get -> System.Collections.Generic.List<string!>!
+Gedcom.Vector.Model.NamePieces.NamePieces() -> void
+Gedcom.Vector.Model.NamePieces.Nicknames.get -> System.Collections.Generic.List<string!>!
+Gedcom.Vector.Model.NamePieces.Prefixes.get -> System.Collections.Generic.List<string!>!
+Gedcom.Vector.Model.NamePieces.Suffixes.get -> System.Collections.Generic.List<string!>!
+Gedcom.Vector.Model.NamePieces.SurnamePrefixes.get -> System.Collections.Generic.List<string!>!
+Gedcom.Vector.Model.NamePieces.Surnames.get -> System.Collections.Generic.List<string!>!
+Gedcom.Vector.Model.NameType
+Gedcom.Vector.Model.NameType.Aka = 0 -> Gedcom.Vector.Model.NameType
+Gedcom.Vector.Model.NameType.Birth = 1 -> Gedcom.Vector.Model.NameType
+Gedcom.Vector.Model.NameType.Immigrant = 2 -> Gedcom.Vector.Model.NameType
+Gedcom.Vector.Model.NameType.Maiden = 3 -> Gedcom.Vector.Model.NameType
+Gedcom.Vector.Model.NameType.Married = 4 -> Gedcom.Vector.Model.NameType
+Gedcom.Vector.Model.NameType.Other = 6 -> Gedcom.Vector.Model.NameType
+Gedcom.Vector.Model.NameType.Professional = 5 -> Gedcom.Vector.Model.NameType
+Gedcom.Vector.Model.NameVariant
+Gedcom.Vector.Model.NameVariant.Citations.get -> System.Collections.Generic.List<Gedcom.Vector.Model.SourceCitation!>!
+Gedcom.Vector.Model.NameVariant.Kind.get -> Gedcom.Vector.Model.NameVariantKind
+Gedcom.Vector.Model.NameVariant.Kind.set -> void
+Gedcom.Vector.Model.NameVariant.Language.get -> string?
+Gedcom.Vector.Model.NameVariant.Language.set -> void
+Gedcom.Vector.Model.NameVariant.Method.get -> string?
+Gedcom.Vector.Model.NameVariant.Method.set -> void
+Gedcom.Vector.Model.NameVariant.NameVariant() -> void
+Gedcom.Vector.Model.NameVariant.Notes.get -> System.Collections.Generic.List<Gedcom.Vector.Model.NoteStructure!>!
+Gedcom.Vector.Model.NameVariant.Pieces.get -> Gedcom.Vector.Model.NamePieces!
+Gedcom.Vector.Model.NameVariant.Pieces.set -> void
+Gedcom.Vector.Model.NameVariant.Value.get -> string?
+Gedcom.Vector.Model.NameVariant.Value.set -> void
+Gedcom.Vector.Model.NameVariantKind
+Gedcom.Vector.Model.NameVariantKind.Phonetic = 0 -> Gedcom.Vector.Model.NameVariantKind
+Gedcom.Vector.Model.NameVariantKind.Romanised = 1 -> Gedcom.Vector.Model.NameVariantKind
+Gedcom.Vector.Model.NameVariantKind.Translation = 2 -> Gedcom.Vector.Model.NameVariantKind
+Gedcom.Vector.Model.NonEvent
+Gedcom.Vector.Model.NonEvent.Citations.get -> System.Collections.Generic.List<Gedcom.Vector.Model.SourceCitation!>!
+Gedcom.Vector.Model.NonEvent.Date.get -> Gedcom.Vector.Model.GedcomDate?
+Gedcom.Vector.Model.NonEvent.Date.set -> void
+Gedcom.Vector.Model.NonEvent.Kind.get -> Gedcom.Vector.Model.GedcomEnumValue<Gedcom.Vector.Model.EventAttributeType>
+Gedcom.Vector.Model.NonEvent.Kind.set -> void
+Gedcom.Vector.Model.NonEvent.NonEvent() -> void
+Gedcom.Vector.Model.NonEvent.Notes.get -> System.Collections.Generic.List<Gedcom.Vector.Model.NoteStructure!>!
+Gedcom.Vector.Model.NoteStructure
+Gedcom.Vector.Model.NoteStructure.Citations.get -> System.Collections.Generic.List<Gedcom.Vector.Model.SourceCitation!>!
+Gedcom.Vector.Model.NoteStructure.IsShared.get -> bool
+Gedcom.Vector.Model.NoteStructure.Language.get -> string?
+Gedcom.Vector.Model.NoteStructure.Language.set -> void
+Gedcom.Vector.Model.NoteStructure.MimeType.get -> string?
+Gedcom.Vector.Model.NoteStructure.MimeType.set -> void
+Gedcom.Vector.Model.NoteStructure.NoteStructure() -> void
+Gedcom.Vector.Model.NoteStructure.SharedNoteXref.get -> string?
+Gedcom.Vector.Model.NoteStructure.SharedNoteXref.set -> void
+Gedcom.Vector.Model.NoteStructure.Text.get -> string?
+Gedcom.Vector.Model.NoteStructure.Text.set -> void
+Gedcom.Vector.Model.NoteStructure.Translations.get -> System.Collections.Generic.List<Gedcom.Vector.Model.NoteTranslation!>!
+Gedcom.Vector.Model.NoteTranslation
+Gedcom.Vector.Model.NoteTranslation.Language.get -> string?
+Gedcom.Vector.Model.NoteTranslation.Language.set -> void
+Gedcom.Vector.Model.NoteTranslation.MimeType.get -> string?
+Gedcom.Vector.Model.NoteTranslation.MimeType.set -> void
+Gedcom.Vector.Model.NoteTranslation.NoteTranslation() -> void
+Gedcom.Vector.Model.NoteTranslation.Text.get -> string?
+Gedcom.Vector.Model.NoteTranslation.Text.set -> void
+Gedcom.Vector.Model.OrdinanceStatus
+Gedcom.Vector.Model.OrdinanceStatus.Bic = 0 -> Gedcom.Vector.Model.OrdinanceStatus
+Gedcom.Vector.Model.OrdinanceStatus.Canceled = 1 -> Gedcom.Vector.Model.OrdinanceStatus
+Gedcom.Vector.Model.OrdinanceStatus.Child = 2 -> Gedcom.Vector.Model.OrdinanceStatus
+Gedcom.Vector.Model.OrdinanceStatus.Cleared = 3 -> Gedcom.Vector.Model.OrdinanceStatus
+Gedcom.Vector.Model.OrdinanceStatus.Completed = 4 -> Gedcom.Vector.Model.OrdinanceStatus
+Gedcom.Vector.Model.OrdinanceStatus.Dns = 5 -> Gedcom.Vector.Model.OrdinanceStatus
+Gedcom.Vector.Model.OrdinanceStatus.DnsCan = 6 -> Gedcom.Vector.Model.OrdinanceStatus
+Gedcom.Vector.Model.OrdinanceStatus.Excluded = 7 -> Gedcom.Vector.Model.OrdinanceStatus
+Gedcom.Vector.Model.OrdinanceStatus.Infant = 8 -> Gedcom.Vector.Model.OrdinanceStatus
+Gedcom.Vector.Model.OrdinanceStatus.Pre1970 = 9 -> Gedcom.Vector.Model.OrdinanceStatus
+Gedcom.Vector.Model.OrdinanceStatus.Qualified = 10 -> Gedcom.Vector.Model.OrdinanceStatus
+Gedcom.Vector.Model.OrdinanceStatus.Stillborn = 11 -> Gedcom.Vector.Model.OrdinanceStatus
+Gedcom.Vector.Model.OrdinanceStatus.Submitted = 12 -> Gedcom.Vector.Model.OrdinanceStatus
+Gedcom.Vector.Model.OrdinanceStatus.Uncleared = 13 -> Gedcom.Vector.Model.OrdinanceStatus
+Gedcom.Vector.Model.Pedigree
+Gedcom.Vector.Model.Pedigree.Adopted = 0 -> Gedcom.Vector.Model.Pedigree
+Gedcom.Vector.Model.Pedigree.Birth = 1 -> Gedcom.Vector.Model.Pedigree
+Gedcom.Vector.Model.Pedigree.Foster = 2 -> Gedcom.Vector.Model.Pedigree
+Gedcom.Vector.Model.Pedigree.Other = 4 -> Gedcom.Vector.Model.Pedigree
+Gedcom.Vector.Model.Pedigree.Sealing = 3 -> Gedcom.Vector.Model.Pedigree
+Gedcom.Vector.Model.PersonalName
+Gedcom.Vector.Model.PersonalName.Citations.get -> System.Collections.Generic.List<Gedcom.Vector.Model.SourceCitation!>!
+Gedcom.Vector.Model.PersonalName.GivenName.get -> string?
+Gedcom.Vector.Model.PersonalName.Notes.get -> System.Collections.Generic.List<Gedcom.Vector.Model.NoteStructure!>!
+Gedcom.Vector.Model.PersonalName.PersonalName() -> void
+Gedcom.Vector.Model.PersonalName.Pieces.get -> Gedcom.Vector.Model.NamePieces!
+Gedcom.Vector.Model.PersonalName.Pieces.set -> void
+Gedcom.Vector.Model.PersonalName.Surname.get -> string?
+Gedcom.Vector.Model.PersonalName.Translations.get -> System.Collections.Generic.List<Gedcom.Vector.Model.NameVariant!>!
+Gedcom.Vector.Model.PersonalName.Type.get -> Gedcom.Vector.Model.GedcomEnumValue<Gedcom.Vector.Model.NameType>?
+Gedcom.Vector.Model.PersonalName.Type.set -> void
+Gedcom.Vector.Model.PersonalName.TypePhrase.get -> string?
+Gedcom.Vector.Model.PersonalName.TypePhrase.set -> void
+Gedcom.Vector.Model.PersonalName.Value.get -> string?
+Gedcom.Vector.Model.PersonalName.Value.set -> void
+Gedcom.Vector.Model.Place
+Gedcom.Vector.Model.Place.Coordinates.get -> Gedcom.Vector.Model.PlaceCoordinates?
+Gedcom.Vector.Model.Place.Coordinates.set -> void
+Gedcom.Vector.Model.Place.ExternalIds.get -> System.Collections.Generic.List<Gedcom.Vector.Model.Identifier!>!
+Gedcom.Vector.Model.Place.Form.get -> string?
+Gedcom.Vector.Model.Place.Form.set -> void
+Gedcom.Vector.Model.Place.Jurisdictions.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Gedcom.Vector.Model.Place.Language.get -> string?
+Gedcom.Vector.Model.Place.Language.set -> void
+Gedcom.Vector.Model.Place.Name.get -> string?
+Gedcom.Vector.Model.Place.Name.set -> void
+Gedcom.Vector.Model.Place.Notes.get -> System.Collections.Generic.List<Gedcom.Vector.Model.NoteStructure!>!
+Gedcom.Vector.Model.Place.Place() -> void
+Gedcom.Vector.Model.Place.Translations.get -> System.Collections.Generic.List<Gedcom.Vector.Model.PlaceVariant!>!
+Gedcom.Vector.Model.PlaceCoordinates
+Gedcom.Vector.Model.PlaceCoordinates.Latitude.get -> string?
+Gedcom.Vector.Model.PlaceCoordinates.Latitude.set -> void
+Gedcom.Vector.Model.PlaceCoordinates.LatitudeDegrees.get -> double?
+Gedcom.Vector.Model.PlaceCoordinates.Longitude.get -> string?
+Gedcom.Vector.Model.PlaceCoordinates.Longitude.set -> void
+Gedcom.Vector.Model.PlaceCoordinates.LongitudeDegrees.get -> double?
+Gedcom.Vector.Model.PlaceCoordinates.PlaceCoordinates() -> void
+Gedcom.Vector.Model.PlaceVariant
+Gedcom.Vector.Model.PlaceVariant.Kind.get -> Gedcom.Vector.Model.NameVariantKind
+Gedcom.Vector.Model.PlaceVariant.Kind.set -> void
+Gedcom.Vector.Model.PlaceVariant.Language.get -> string?
+Gedcom.Vector.Model.PlaceVariant.Language.set -> void
+Gedcom.Vector.Model.PlaceVariant.Method.get -> string?
+Gedcom.Vector.Model.PlaceVariant.Method.set -> void
+Gedcom.Vector.Model.PlaceVariant.Name.get -> string?
+Gedcom.Vector.Model.PlaceVariant.Name.set -> void
+Gedcom.Vector.Model.PlaceVariant.PlaceVariant() -> void
+Gedcom.Vector.Model.RepositoryCitation
+Gedcom.Vector.Model.RepositoryCitation.CallNumbers.get -> System.Collections.Generic.List<Gedcom.Vector.Model.CallNumber!>!
+Gedcom.Vector.Model.RepositoryCitation.Notes.get -> System.Collections.Generic.List<Gedcom.Vector.Model.NoteStructure!>!
+Gedcom.Vector.Model.RepositoryCitation.RepositoryCitation() -> void
+Gedcom.Vector.Model.RepositoryCitation.RepositoryXref.get -> string?
+Gedcom.Vector.Model.RepositoryCitation.RepositoryXref.set -> void
+Gedcom.Vector.Model.RepositoryRecord
+Gedcom.Vector.Model.RepositoryRecord.Address.get -> Gedcom.Vector.Model.Address?
+Gedcom.Vector.Model.RepositoryRecord.Address.set -> void
+Gedcom.Vector.Model.RepositoryRecord.Contact.get -> Gedcom.Vector.Model.Contact?
+Gedcom.Vector.Model.RepositoryRecord.Contact.set -> void
+Gedcom.Vector.Model.RepositoryRecord.Name.get -> string?
+Gedcom.Vector.Model.RepositoryRecord.Name.set -> void
+Gedcom.Vector.Model.RepositoryRecord.RepositoryRecord() -> void
+Gedcom.Vector.Model.Restriction
+Gedcom.Vector.Model.Restriction.Confidential = 1 -> Gedcom.Vector.Model.Restriction
+Gedcom.Vector.Model.Restriction.Locked = 2 -> Gedcom.Vector.Model.Restriction
+Gedcom.Vector.Model.Restriction.None = 0 -> Gedcom.Vector.Model.Restriction
+Gedcom.Vector.Model.Restriction.Privacy = 4 -> Gedcom.Vector.Model.Restriction
+Gedcom.Vector.Model.SchemaTag
+Gedcom.Vector.Model.SchemaTag.<Clone>$() -> Gedcom.Vector.Model.SchemaTag!
+Gedcom.Vector.Model.SchemaTag.Deconstruct(out string! Tag, out string! Uri) -> void
+Gedcom.Vector.Model.SchemaTag.Equals(Gedcom.Vector.Model.SchemaTag? other) -> bool
+Gedcom.Vector.Model.SchemaTag.SchemaTag(string! Tag, string! Uri) -> void
+Gedcom.Vector.Model.SchemaTag.Tag.get -> string!
+Gedcom.Vector.Model.SchemaTag.Tag.init -> void
+Gedcom.Vector.Model.SchemaTag.Uri.get -> string!
+Gedcom.Vector.Model.SchemaTag.Uri.init -> void
+Gedcom.Vector.Model.Sex
+Gedcom.Vector.Model.Sex.Female = 1 -> Gedcom.Vector.Model.Sex
+Gedcom.Vector.Model.Sex.Male = 0 -> Gedcom.Vector.Model.Sex
+Gedcom.Vector.Model.Sex.Other = 2 -> Gedcom.Vector.Model.Sex
+Gedcom.Vector.Model.Sex.Unknown = 3 -> Gedcom.Vector.Model.Sex
+Gedcom.Vector.Model.SharedNoteRecord
+Gedcom.Vector.Model.SharedNoteRecord.Citations.get -> System.Collections.Generic.List<Gedcom.Vector.Model.SourceCitation!>!
+Gedcom.Vector.Model.SharedNoteRecord.Language.get -> string?
+Gedcom.Vector.Model.SharedNoteRecord.Language.set -> void
+Gedcom.Vector.Model.SharedNoteRecord.MimeType.get -> string?
+Gedcom.Vector.Model.SharedNoteRecord.MimeType.set -> void
+Gedcom.Vector.Model.SharedNoteRecord.SharedNoteRecord() -> void
+Gedcom.Vector.Model.SharedNoteRecord.Text.get -> string?
+Gedcom.Vector.Model.SharedNoteRecord.Text.set -> void
+Gedcom.Vector.Model.SharedNoteRecord.Translations.get -> System.Collections.Generic.List<Gedcom.Vector.Model.NoteTranslation!>!
+Gedcom.Vector.Model.SourceCitation
+Gedcom.Vector.Model.SourceCitation.Data.get -> Gedcom.Vector.Model.CitationData?
+Gedcom.Vector.Model.SourceCitation.Data.set -> void
+Gedcom.Vector.Model.SourceCitation.EventCited.get -> Gedcom.Vector.Model.CitedEvent?
+Gedcom.Vector.Model.SourceCitation.EventCited.set -> void
+Gedcom.Vector.Model.SourceCitation.InlineDescription.get -> string?
+Gedcom.Vector.Model.SourceCitation.InlineDescription.set -> void
+Gedcom.Vector.Model.SourceCitation.InlineTexts.get -> System.Collections.Generic.List<Gedcom.Vector.Model.SourceText!>!
+Gedcom.Vector.Model.SourceCitation.Media.get -> System.Collections.Generic.List<Gedcom.Vector.Model.MultimediaLink!>!
+Gedcom.Vector.Model.SourceCitation.Notes.get -> System.Collections.Generic.List<Gedcom.Vector.Model.NoteStructure!>!
+Gedcom.Vector.Model.SourceCitation.Page.get -> string?
+Gedcom.Vector.Model.SourceCitation.Page.set -> void
+Gedcom.Vector.Model.SourceCitation.Quality.get -> Gedcom.Vector.Model.GedcomEnumValue<Gedcom.Vector.Model.DataQuality>?
+Gedcom.Vector.Model.SourceCitation.Quality.set -> void
+Gedcom.Vector.Model.SourceCitation.SourceCitation() -> void
+Gedcom.Vector.Model.SourceCitation.SourceXref.get -> string?
+Gedcom.Vector.Model.SourceCitation.SourceXref.set -> void
+Gedcom.Vector.Model.SourceData
+Gedcom.Vector.Model.SourceData.Agency.get -> string?
+Gedcom.Vector.Model.SourceData.Agency.set -> void
+Gedcom.Vector.Model.SourceData.Events.get -> System.Collections.Generic.List<Gedcom.Vector.Model.SourceDataEvent!>!
+Gedcom.Vector.Model.SourceData.Notes.get -> System.Collections.Generic.List<Gedcom.Vector.Model.NoteStructure!>!
+Gedcom.Vector.Model.SourceData.SourceData() -> void
+Gedcom.Vector.Model.SourceDataEvent
+Gedcom.Vector.Model.SourceDataEvent.Date.get -> Gedcom.Vector.Model.GedcomDate?
+Gedcom.Vector.Model.SourceDataEvent.Date.set -> void
+Gedcom.Vector.Model.SourceDataEvent.Place.get -> Gedcom.Vector.Model.Place?
+Gedcom.Vector.Model.SourceDataEvent.Place.set -> void
+Gedcom.Vector.Model.SourceDataEvent.SourceDataEvent() -> void
+Gedcom.Vector.Model.SourceDataEvent.Types.get -> System.Collections.Generic.List<Gedcom.Vector.Model.GedcomEnumValue<Gedcom.Vector.Model.EventAttributeType>>!
+Gedcom.Vector.Model.SourceRecord
+Gedcom.Vector.Model.SourceRecord.Abbreviation.get -> string?
+Gedcom.Vector.Model.SourceRecord.Abbreviation.set -> void
+Gedcom.Vector.Model.SourceRecord.Author.get -> string?
+Gedcom.Vector.Model.SourceRecord.Author.set -> void
+Gedcom.Vector.Model.SourceRecord.Data.get -> Gedcom.Vector.Model.SourceData?
+Gedcom.Vector.Model.SourceRecord.Data.set -> void
+Gedcom.Vector.Model.SourceRecord.Media.get -> System.Collections.Generic.List<Gedcom.Vector.Model.MultimediaLink!>!
+Gedcom.Vector.Model.SourceRecord.Publication.get -> string?
+Gedcom.Vector.Model.SourceRecord.Publication.set -> void
+Gedcom.Vector.Model.SourceRecord.RepositoryCitations.get -> System.Collections.Generic.List<Gedcom.Vector.Model.RepositoryCitation!>!
+Gedcom.Vector.Model.SourceRecord.SourceRecord() -> void
+Gedcom.Vector.Model.SourceRecord.Text.get -> Gedcom.Vector.Model.SourceText?
+Gedcom.Vector.Model.SourceRecord.Text.set -> void
+Gedcom.Vector.Model.SourceRecord.Title.get -> string?
+Gedcom.Vector.Model.SourceRecord.Title.set -> void
+Gedcom.Vector.Model.SourceText
+Gedcom.Vector.Model.SourceText.Language.get -> string?
+Gedcom.Vector.Model.SourceText.Language.set -> void
+Gedcom.Vector.Model.SourceText.MimeType.get -> string?
+Gedcom.Vector.Model.SourceText.MimeType.set -> void
+Gedcom.Vector.Model.SourceText.SourceText() -> void
+Gedcom.Vector.Model.SourceText.Text.get -> string?
+Gedcom.Vector.Model.SourceText.Text.set -> void
+Gedcom.Vector.Model.SpouseFamilyLink
+Gedcom.Vector.Model.SpouseFamilyLink.FamilyXref.get -> string?
+Gedcom.Vector.Model.SpouseFamilyLink.FamilyXref.set -> void
+Gedcom.Vector.Model.SpouseFamilyLink.Notes.get -> System.Collections.Generic.List<Gedcom.Vector.Model.NoteStructure!>!
+Gedcom.Vector.Model.SpouseFamilyLink.SpouseFamilyLink() -> void
+Gedcom.Vector.Model.SubmissionRecord
+Gedcom.Vector.Model.SubmissionRecord.AncestorGenerations.get -> int?
+Gedcom.Vector.Model.SubmissionRecord.AncestorGenerations.set -> void
+Gedcom.Vector.Model.SubmissionRecord.DescendantGenerations.get -> int?
+Gedcom.Vector.Model.SubmissionRecord.DescendantGenerations.set -> void
+Gedcom.Vector.Model.SubmissionRecord.FamilyFileName.get -> string?
+Gedcom.Vector.Model.SubmissionRecord.FamilyFileName.set -> void
+Gedcom.Vector.Model.SubmissionRecord.OrdinanceProcessFlag.get -> string?
+Gedcom.Vector.Model.SubmissionRecord.OrdinanceProcessFlag.set -> void
+Gedcom.Vector.Model.SubmissionRecord.SubmissionRecord() -> void
+Gedcom.Vector.Model.SubmissionRecord.SubmitterXref.get -> string?
+Gedcom.Vector.Model.SubmissionRecord.SubmitterXref.set -> void
+Gedcom.Vector.Model.SubmissionRecord.TempleCode.get -> string?
+Gedcom.Vector.Model.SubmissionRecord.TempleCode.set -> void
+Gedcom.Vector.Model.SubmitterRecord
+Gedcom.Vector.Model.SubmitterRecord.Address.get -> Gedcom.Vector.Model.Address?
+Gedcom.Vector.Model.SubmitterRecord.Address.set -> void
+Gedcom.Vector.Model.SubmitterRecord.Contact.get -> Gedcom.Vector.Model.Contact?
+Gedcom.Vector.Model.SubmitterRecord.Contact.set -> void
+Gedcom.Vector.Model.SubmitterRecord.Languages.get -> System.Collections.Generic.List<string!>!
+Gedcom.Vector.Model.SubmitterRecord.Media.get -> System.Collections.Generic.List<Gedcom.Vector.Model.MultimediaLink!>!
+Gedcom.Vector.Model.SubmitterRecord.Name.get -> string?
+Gedcom.Vector.Model.SubmitterRecord.Name.set -> void
+Gedcom.Vector.Model.SubmitterRecord.SubmitterRecord() -> void
+Gedcom.Vector.Writing.GedcomLineEnding
+Gedcom.Vector.Writing.GedcomLineEnding.CrLf = 0 -> Gedcom.Vector.Writing.GedcomLineEnding
+Gedcom.Vector.Writing.GedcomLineEnding.Lf = 1 -> Gedcom.Vector.Writing.GedcomLineEnding
+Gedcom.Vector.Writing.GedcomOutputEncoding
+Gedcom.Vector.Writing.GedcomOutputEncoding.Utf16 = 1 -> Gedcom.Vector.Writing.GedcomOutputEncoding
+Gedcom.Vector.Writing.GedcomOutputEncoding.Utf8 = 0 -> Gedcom.Vector.Writing.GedcomOutputEncoding
+Gedcom.Vector.Writing.GedcomWriteOptions
+Gedcom.Vector.Writing.GedcomWriteOptions.DowngradeStrategy.get -> Gedcom.Vector.Conversion.DowngradeStrategy
+Gedcom.Vector.Writing.GedcomWriteOptions.DowngradeStrategy.init -> void
+Gedcom.Vector.Writing.GedcomWriteOptions.Encoding.get -> Gedcom.Vector.Writing.GedcomOutputEncoding
+Gedcom.Vector.Writing.GedcomWriteOptions.Encoding.init -> void
+Gedcom.Vector.Writing.GedcomWriteOptions.GedcomWriteOptions() -> void
+Gedcom.Vector.Writing.GedcomWriteOptions.LineEnding.get -> Gedcom.Vector.Writing.GedcomLineEnding
+Gedcom.Vector.Writing.GedcomWriteOptions.LineEnding.init -> void
+Gedcom.Vector.Writing.GedcomWriteOptions.MaxLineLength.get -> int
+Gedcom.Vector.Writing.GedcomWriteOptions.MaxLineLength.init -> void
+Gedcom.Vector.Writing.GedcomWriteOptions.TargetVersion.get -> Gedcom.Vector.GedcomSpecVersion?
+Gedcom.Vector.Writing.GedcomWriteOptions.TargetVersion.init -> void
+Gedcom.Vector.Writing.GedcomWriteResult
+Gedcom.Vector.Writing.GedcomWriteResult.Conversion.get -> Gedcom.Vector.Conversion.ConversionReport?
+Gedcom.Vector.Writing.GedcomWriteResult.Diagnostics.get -> System.Collections.Generic.IReadOnlyList<Gedcom.Vector.Diagnostics.GedcomDiagnostic!>!
+Gedcom.Vector.Writing.GedcomWriteResult.GedcomWriteResult(System.Collections.Generic.IReadOnlyList<Gedcom.Vector.Diagnostics.GedcomDiagnostic!>! diagnostics, Gedcom.Vector.Conversion.ConversionReport? conversion = null) -> void
+const Gedcom.Vector.GedcomImportOptions.SectionName = "GedcomImport" -> string!
+override Gedcom.Vector.Diagnostics.GedcomDiagnostic.ToString() -> string!
+override Gedcom.Vector.Model.DateSortRange.GetHashCode() -> int
+override Gedcom.Vector.Model.DateValue.GetHashCode() -> int
+override Gedcom.Vector.Model.GedcomAge.Equals(object? obj) -> bool
+override Gedcom.Vector.Model.GedcomAge.GetHashCode() -> int
+override Gedcom.Vector.Model.GedcomAge.ToString() -> string!
+override Gedcom.Vector.Model.GedcomDate.Equals(object? obj) -> bool
+override Gedcom.Vector.Model.GedcomDate.GetHashCode() -> int
+override Gedcom.Vector.Model.GedcomDate.ToString() -> string!
+override Gedcom.Vector.Model.GedcomEnumValue<TEnum>.GetHashCode() -> int
+override Gedcom.Vector.Model.GedcomEnumValue<TEnum>.ToString() -> string!
+override Gedcom.Vector.Model.GedcomTime.Equals(object? obj) -> bool
+override Gedcom.Vector.Model.GedcomTime.GetHashCode() -> int
+override Gedcom.Vector.Model.GedcomTime.ToString() -> string!
+override Gedcom.Vector.Model.SchemaTag.Equals(object? obj) -> bool
+override Gedcom.Vector.Model.SchemaTag.GetHashCode() -> int
+override Gedcom.Vector.Model.SchemaTag.ToString() -> string!
+static Gedcom.Vector.Conversion.GedcomVersionConverter.Convert(Gedcom.Vector.Model.GedcomDocument! document, Gedcom.Vector.GedcomSpecVersion target, Gedcom.Vector.Conversion.DowngradeStrategy strategy = Gedcom.Vector.Conversion.DowngradeStrategy.ReportAndDrop) -> Gedcom.Vector.Conversion.ConversionResult!
 static Gedcom.Vector.GedcomServiceCollectionExtensions.AddGedcomImport(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, Microsoft.Extensions.Configuration.IConfiguration! configuration) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
-static Gedcom.Vector.GedcomTreeContextExtensions.ToContext(this Gedcom.Vector.GedcomParseResult! result) -> Gedcom.Vector.GedcomTreeContext!
-static Gedcom.Vector.Gedzip.GedzipAdapter.CreateGedzip(Gedcom.Vector.GedcomParseResult! parseResult, Gedcom.Vector.IGedcomExportWriter! exportWriter, System.IO.Stream! outputStream) -> void
-static Gedcom.Vector.Gedzip.GedzipAdapter.ParseGedzip(System.IO.Stream! gedzipStream, Gedcom.Vector.IGedcomImportAdapter! importAdapter) -> Gedcom.Vector.GedcomParseResult!
-static Gedcom.Vector.MediaReferenceRecord.operator !=(Gedcom.Vector.MediaReferenceRecord? left, Gedcom.Vector.MediaReferenceRecord? right) -> bool
-static Gedcom.Vector.MediaReferenceRecord.operator ==(Gedcom.Vector.MediaReferenceRecord? left, Gedcom.Vector.MediaReferenceRecord? right) -> bool
-static Gedcom.Vector.Parsing.Utf8GedcomParser.Parse(System.IO.Stream! stream, Microsoft.Extensions.Logging.ILogger? logger = null) -> Gedcom.Vector.GedcomParseResult!
-static Gedcom.Vector.PersonRecord.operator !=(Gedcom.Vector.PersonRecord? left, Gedcom.Vector.PersonRecord? right) -> bool
-static Gedcom.Vector.PersonRecord.operator ==(Gedcom.Vector.PersonRecord? left, Gedcom.Vector.PersonRecord? right) -> bool
-static Gedcom.Vector.UnparsedRecord.operator !=(Gedcom.Vector.UnparsedRecord? left, Gedcom.Vector.UnparsedRecord? right) -> bool
-static Gedcom.Vector.UnparsedRecord.operator ==(Gedcom.Vector.UnparsedRecord? left, Gedcom.Vector.UnparsedRecord? right) -> bool
-virtual Gedcom.Vector.EventRecord.<Clone>$() -> Gedcom.Vector.EventRecord!
-virtual Gedcom.Vector.EventRecord.EqualityContract.get -> System.Type!
-virtual Gedcom.Vector.EventRecord.Equals(Gedcom.Vector.EventRecord? other) -> bool
-virtual Gedcom.Vector.EventRecord.PrintMembers(System.Text.StringBuilder! builder) -> bool
-virtual Gedcom.Vector.FamilyRecord.<Clone>$() -> Gedcom.Vector.FamilyRecord!
-virtual Gedcom.Vector.FamilyRecord.EqualityContract.get -> System.Type!
-virtual Gedcom.Vector.FamilyRecord.Equals(Gedcom.Vector.FamilyRecord? other) -> bool
-virtual Gedcom.Vector.FamilyRecord.PrintMembers(System.Text.StringBuilder! builder) -> bool
-virtual Gedcom.Vector.MediaReferenceRecord.<Clone>$() -> Gedcom.Vector.MediaReferenceRecord!
-virtual Gedcom.Vector.MediaReferenceRecord.EqualityContract.get -> System.Type!
-virtual Gedcom.Vector.MediaReferenceRecord.Equals(Gedcom.Vector.MediaReferenceRecord? other) -> bool
-virtual Gedcom.Vector.MediaReferenceRecord.PrintMembers(System.Text.StringBuilder! builder) -> bool
-virtual Gedcom.Vector.PersonRecord.<Clone>$() -> Gedcom.Vector.PersonRecord!
-virtual Gedcom.Vector.PersonRecord.EqualityContract.get -> System.Type!
-virtual Gedcom.Vector.PersonRecord.Equals(Gedcom.Vector.PersonRecord? other) -> bool
-virtual Gedcom.Vector.PersonRecord.PrintMembers(System.Text.StringBuilder! builder) -> bool
-virtual Gedcom.Vector.UnparsedRecord.<Clone>$() -> Gedcom.Vector.UnparsedRecord!
-virtual Gedcom.Vector.UnparsedRecord.EqualityContract.get -> System.Type!
-virtual Gedcom.Vector.UnparsedRecord.Equals(Gedcom.Vector.UnparsedRecord? other) -> bool
-virtual Gedcom.Vector.UnparsedRecord.PrintMembers(System.Text.StringBuilder! builder) -> bool
+static Gedcom.Vector.GedcomServiceCollectionExtensions.AddGedcomImport(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, System.Action<Gedcom.Vector.GedcomImportOptions!>! configure) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+static Gedcom.Vector.GedcomTreeContextExtensions.ToContext(this Gedcom.Vector.Model.GedcomDocument! document) -> Gedcom.Vector.GedcomTreeContext!
+static Gedcom.Vector.Gedzip.GedzipAdapter.CreateGedzip(Gedcom.Vector.Model.GedcomDocument! document, Gedcom.Vector.IGedcomExportWriter! exportWriter, System.IO.Stream! outputStream, Gedcom.Vector.Conversion.DowngradeStrategy strategy = Gedcom.Vector.Conversion.DowngradeStrategy.ReportAndDrop) -> Gedcom.Vector.Writing.GedcomWriteResult!
+static Gedcom.Vector.Gedzip.GedzipAdapter.ParseGedzip(System.IO.Stream! gedzipStream, Gedcom.Vector.IGedcomImportAdapter! importAdapter) -> Gedcom.Vector.Model.GedcomDocument!
+static Gedcom.Vector.Model.DateSortRange.operator !=(Gedcom.Vector.Model.DateSortRange left, Gedcom.Vector.Model.DateSortRange right) -> bool
+static Gedcom.Vector.Model.DateSortRange.operator ==(Gedcom.Vector.Model.DateSortRange left, Gedcom.Vector.Model.DateSortRange right) -> bool
+static Gedcom.Vector.Model.DateValue.operator !=(Gedcom.Vector.Model.DateValue left, Gedcom.Vector.Model.DateValue right) -> bool
+static Gedcom.Vector.Model.DateValue.operator ==(Gedcom.Vector.Model.DateValue left, Gedcom.Vector.Model.DateValue right) -> bool
+static Gedcom.Vector.Model.GedcomAge.operator !=(Gedcom.Vector.Model.GedcomAge? left, Gedcom.Vector.Model.GedcomAge? right) -> bool
+static Gedcom.Vector.Model.GedcomAge.operator ==(Gedcom.Vector.Model.GedcomAge? left, Gedcom.Vector.Model.GedcomAge? right) -> bool
+static Gedcom.Vector.Model.GedcomDate.operator !=(Gedcom.Vector.Model.GedcomDate? left, Gedcom.Vector.Model.GedcomDate? right) -> bool
+static Gedcom.Vector.Model.GedcomDate.operator ==(Gedcom.Vector.Model.GedcomDate? left, Gedcom.Vector.Model.GedcomDate? right) -> bool
+static Gedcom.Vector.Model.GedcomEnumValue.FromKnown<TEnum>(TEnum value) -> Gedcom.Vector.Model.GedcomEnumValue<TEnum>
+static Gedcom.Vector.Model.GedcomEnumValue.Parse<TEnum>(string! raw) -> Gedcom.Vector.Model.GedcomEnumValue<TEnum>
+static Gedcom.Vector.Model.GedcomEnumValue<TEnum>.operator !=(Gedcom.Vector.Model.GedcomEnumValue<TEnum> left, Gedcom.Vector.Model.GedcomEnumValue<TEnum> right) -> bool
+static Gedcom.Vector.Model.GedcomEnumValue<TEnum>.operator ==(Gedcom.Vector.Model.GedcomEnumValue<TEnum> left, Gedcom.Vector.Model.GedcomEnumValue<TEnum> right) -> bool
+static Gedcom.Vector.Model.GedcomStructure.ParseGedcomText(string! text) -> Gedcom.Vector.Model.GedcomStructure!
+static Gedcom.Vector.Model.GedcomStructure.ParseGedcomText(string! text, Gedcom.Vector.GedcomSpecVersion version) -> Gedcom.Vector.Model.GedcomStructure!
+static Gedcom.Vector.Model.GedcomTime.operator !=(Gedcom.Vector.Model.GedcomTime? left, Gedcom.Vector.Model.GedcomTime? right) -> bool
+static Gedcom.Vector.Model.GedcomTime.operator ==(Gedcom.Vector.Model.GedcomTime? left, Gedcom.Vector.Model.GedcomTime? right) -> bool
+static Gedcom.Vector.Model.SchemaTag.operator !=(Gedcom.Vector.Model.SchemaTag? left, Gedcom.Vector.Model.SchemaTag? right) -> bool
+static Gedcom.Vector.Model.SchemaTag.operator ==(Gedcom.Vector.Model.SchemaTag? left, Gedcom.Vector.Model.SchemaTag? right) -> bool
+~override Gedcom.Vector.Model.DateSortRange.Equals(object obj) -> bool
+~override Gedcom.Vector.Model.DateSortRange.ToString() -> string
+~override Gedcom.Vector.Model.DateValue.Equals(object obj) -> bool
+~override Gedcom.Vector.Model.DateValue.ToString() -> string
+~override Gedcom.Vector.Model.GedcomEnumValue<TEnum>.Equals(object obj) -> bool

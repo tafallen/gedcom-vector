@@ -4,6 +4,8 @@ All notable changes to Gedcom.Vector are recorded here. The format is based on [
 
 ## [2.0.0] - unreleased
 
+Changes since 1.3.2.
+
 ### Added
 
 - A typed model of GEDCOM 5.5.1 and 7.0 (`Gedcom.Vector.Model`, `GedcomDocument`) that keeps every structure of a file, unmodelled ones as extensions. See [The typed model](docs/release-notes/2.0.0.md#the-typed-model).

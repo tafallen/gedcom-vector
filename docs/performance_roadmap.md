@@ -67,7 +67,7 @@ Other .NET libraries reading the same file, in the same session:
 
 - **Hebrew new year once per conversion.** A Hebrew date's day number no longer recomputes the new year about 100 times: 1,000 Hebrew dates parse in 151.8 µs instead of 183.0 µs (-17%, `ParseHebrewDates`).
 - **Reader diagnostic path only when kept.** A tag path is built only for a diagnostic that is stored, not for one past the cap: a file with 10,000 Info diagnostics and a cap of 100 reads in 0.71 ms and 1.31 MB instead of 1.03 ms and 2.74 MB (-31% time, -52% allocation, `ReadInfoDiagnostics`).
-- **Raw node pool.** The reader reuses its raw nodes once a record is mapped, except those a model object keeps: the typed read went from 10.18 to 8.74 ms and from 13.03 to 9.25 MB (-14% time, -29% allocation) in its A/B, and the parse row fell 18%. Raw-structure reading and the converter, which map without the pool, did not change.
+- **Raw node pool.** The reader reuses its raw nodes once a record is mapped, except those a model object keeps: the typed read went from 10.18 to 8.74 ms and from 12.43 to 8.82 MB (-14% time, -29% allocation) in its A/B, and the parse row fell 18%. Raw-structure reading and the converter, which map without the pool, did not change.
 - **Writer queue arrays over 1 MiB** are left to the garbage collector instead of the shared pool, so a very large write no longer leaves arrays of about 8 MB held until the pool is trimmed. Time is flat; the benchmark's arrays are under 512 KB and do not change.
 - **Fold fix.** A 5.5.1 value that starts with `@#` and is folded now fills its first line to the line limit; it ended one column short before. This is a correctness fix, not a speed change.
 - **Tried and dropped, no speed gain.** Two write-speed changes from an EventPipe profile (a sorted order of positions instead of moving the 64-byte queue items: 2.0% slower on `MeasureWritingDocument`; reserving a record list's room at once: 0.1% faster, `MeasureConvertingDocument` 2.8% slower). The write stays at 4.4 ms.
@@ -138,7 +138,7 @@ A CPU profile of `MeasureReadingDocument` and a stopwatch harness on 2026-12-05 
 | Small CPU items: record index and pointer resolution | Under 0.5 ms each | Low |
 | Writer items from the Plan 8 profile: clearing each 16 KB character chunk on return (2.2% of samples; a deliberate privacy clear), the key sort (1.5%), copying the chunks into the result string (1.0%) | Under 0.1 ms each | Low; the EventPipe profile samples only at safe points and ranked the moving of queue items far above its measured cost, so an unbiased profile (ETW or PerfView) should pick the next write-speed work |
 
-Done in Plan 8: raw node recycling, as described in the first section: `MeasureReadingDocument` 10.18 to 8.74 ms and 13.03 to 9.25 MB in its A/B.
+Done in Plan 8: raw node recycling, as described in the first section: `MeasureReadingDocument` 10.18 to 8.74 ms and 12.43 to 8.82 MB in its A/B.
 
 Done in Plan 6b: the writer sorts each level by `long` keys and moves each 64-byte queue item once, where each comparison used to copy two items through a delegate.
 

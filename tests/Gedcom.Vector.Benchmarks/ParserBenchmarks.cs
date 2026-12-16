@@ -5,6 +5,7 @@ using System.Linq;
 using System.Text;
 using BenchmarkDotNet.Attributes;
 using Gedcom.Vector;
+using Gedcom.Vector.Dates;
 using Gedcom.Vector.Model;
 using Gedcom.Vector.Parsing;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -21,6 +22,7 @@ public class ParserBenchmarks
     private GedcomDocument _document = null!;
     private Individual _targetIndividual = null!;
     private GedcomTreeContext _context = null!;
+    private string[] _hebrewDates = null!;
 
     // Each setup keeps only what its rows use: a tree held in memory changes the garbage collections of every row.
     [GlobalSetup]
@@ -205,5 +207,35 @@ public class ParserBenchmarks
         using var stream = new MemoryStream(_gedcomBytes);
         // The same workload as MeasureReadingStructures with the model mapper on.
         return GedcomDocumentReader.Read(stream, new GedcomReadOptions { MapModel = true }).Document;
+    }
+
+    // Ungated micro benchmark: 1,000 distinct Hebrew dates, each parsed (which checks the day) and given its day range.
+    [GlobalSetup(Target = nameof(ParseHebrewDates))]
+    public void SetupHebrewDates()
+    {
+        string[] months = ["TSH", "CSH", "KSL", "TVT", "SHV", "ADR", "NSN", "IYR", "SVN", "TMZ", "AAV", "ELL"];
+        _hebrewDates = new string[1000];
+        for (var i = 0; i < _hebrewDates.Length; i++)
+        {
+            var year = 5700 + (i % 100);
+            var month = months[i % 12];
+            _hebrewDates[i] = string.Create(CultureInfo.InvariantCulture, $"@#DHEBREW@ {1 + (i % 29)} {month} {year}");
+        }
+    }
+
+    [Benchmark]
+    public long ParseHebrewDates()
+    {
+        long total = 0;
+        foreach (var text in _hebrewDates)
+        {
+            var parsed = GedcomDateParser.Parse(text, hasPhrase: false);
+            if (parsed.SortRange is { } range)
+            {
+                total += range.EarliestJdn;
+            }
+        }
+
+        return total;
     }
 }

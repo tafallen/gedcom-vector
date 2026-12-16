@@ -274,7 +274,7 @@ dotnet run -c Release --project tests/Gedcom.Vector.Benchmarks -- --gc-report
 
 - [ ] **Step 3: Check and commit**
 
-Run: `git diff --check` (clean); `grep -c "—"` on the three files gives 0; Release build 0 warnings.
+Run: `git diff --check` (clean); no em-dash (U+2014) in the three files; Release build 0 warnings.
 
 ```bash
 git add docs/benchmarks/2026-12-16-stage-baseline.md docs/performance_roadmap.md README.md

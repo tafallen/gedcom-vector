@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "description": "Gate references for tools/Run-Benchmarks.ps1 (schema 2). benchmarks holds the 2.0.0 gate references: each gated row's meanNs and gateReferenceNs are the lower of two same-session means at the commit named in commit (Task 5 of Plan 8), and a null gateReferenceNs means recorded and never gated (ParseHebrewDates and ReadInfoDiagnostics, the two micro benchmarks). The 2.0 rows measure the 2.0 workloads: MeasureParsingGedcomVector is the import adapter over the mapped document, the export rows write a mapped GedcomDocument, and the query and context rows run on it, so they are not comparable with the 1.3.2 rows of the same name by their time alone. start1x keeps the 1.3.2 references for the record; the script never gates on it. In start1x, gateReferenceNs is the Task 5 baseline mean of the 1.3.2 plan, except the two export rows, which use the lower of the baseline and the .NET 8 start point (1,540,517.67 ns and 1,466,806.93 ns); that special rule belongs to start1x only and is not used for the 2.0 references.",
+  "description": "Gate references for tools/Run-Benchmarks.ps1 (schema 2). benchmarks holds the 2.0.0 gate references: each gated row's meanNs and gateReferenceNs are the lower of two same-session means at the commit named in commit (Task 5 of Plan 8), and a null gateReferenceNs means recorded and never gated (ParseHebrewDates and ReadInfoDiagnostics, the two micro benchmarks). The 2.0 rows measure the 2.0 workloads: MeasureParsingGedcomVector is the import adapter over the mapped document, the export rows write a mapped GedcomDocument, and the query and context rows run on it, so they are not comparable with the 1.3.2 rows of the same name by their time alone. start1x keeps the 1.3.2 references for the record; the script never gates on it. In start1x, gateReferenceNs is the Task 5 baseline mean of the 1.3.2 plan, except the two export rows, which use the lower of the baseline and the .NET 8 start point (1,540,517.67 ns and 1,466,806.93 ns); that special rule belongs to start1x only and is not used for the 2.0 references. MeasureRoundTrip (read the benchmark file and write it back in its own version) was added in 2.1 Plan 1; its reference is the lower of two same-session means at commit f782f4e, not 0c4b42b.",
   "commit": "0c4b42b",
   "benchmarks": {
     "MeasureParsingGedcomVector": {
@@ -52,6 +52,11 @@
       "meanNs": 24446602.76,
       "gateReferenceNs": 24446602.76,
       "allocatedBytes": 17455998
+    },
+    "MeasureRoundTrip": {
+      "meanNs": 14049532.03,
+      "gateReferenceNs": 14049532.03,
+      "allocatedBytes": 10698129
     },
     "ParseHebrewDates": {
       "meanNs": 153224.47,

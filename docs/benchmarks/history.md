@@ -1,6 +1,6 @@
 # Benchmark history
 
-One row per benchmark per checkpoint, appended by `tools/Run-Benchmarks.ps1`. The last column is the change in mean versus the gate reference in `baseline.json` (the Task 5 baseline, except the two export rows, which use the lower of the baseline and the .NET 8 start point). Since Plan 8, a gated row above +10% fails the script (exit code 3); the row is still recorded. Competitor rows are context only.
+One row per benchmark per checkpoint, appended by `tools/Run-Benchmarks.ps1`. The last column is the change in mean versus the gate reference in `baseline.json`. Rows up to the Plan 8 start compare with the 1.3.2 references (the Plan 1 Task 5 baseline, except the two export rows, which use the lower of the baseline and the .NET 8 start point); those references are kept as `start1x`. From the two Plan 8 end rows of 2026-12-16 on, the references are the 2.0.0 gate: the lower mean of two same-session runs at `0c4b42b`. Since Plan 8, a gated row above +10% fails the script (exit code 3); the row is still recorded. Competitor rows are context only.
 
 | Date | Commit | Label | Benchmark | Mean | Allocated | vs gate |
 |---|---|---|---|---|---|---|
@@ -255,3 +255,31 @@ One row per benchmark per checkpoint, appended by `tools/Run-Benchmarks.ps1`. Th
 | 2026-12-16 | 3c0ff61 | Plan 8 start (1.x code on .NET 10) | MeasureReadingDocument | 13.467 ms | 13,033,595 B | n/a |
 | 2026-12-16 | 3c0ff61 | Plan 8 start (1.x code on .NET 10) | MeasureWritingDocument | 4.467 ms | 1,452,696 B | n/a (ungated) |
 | 2026-12-16 | 3c0ff61 | Plan 8 start (1.x code on .NET 10) | MeasureConvertingDocument | 24.188 ms | 18,639,357 B | n/a (ungated) |
+| 2026-12-16 | 0c4b42b | Plan 8 end: 2.0.0 gate references (lower mean of two runs) | MeasureParsingGedcomVector | 8.635 ms | 9,245,179 B | 0.0% |
+| 2026-12-16 | 0c4b42b | Plan 8 end: 2.0.0 gate references (lower mean of two runs) | MeasureParsingGedcomNetSDK | 2.071 s | 2,590,176,304 B | n/a (context only) |
+| 2026-12-16 | 0c4b42b | Plan 8 end: 2.0.0 gate references (lower mean of two runs) | MeasureParsingGeneGenie | 24.886 ms | 2,822,440 B | n/a (context only) |
+| 2026-12-16 | 0c4b42b | Plan 8 end: 2.0.0 gate references (lower mean of two runs) | MeasureParsingFamilyTreeProject | 166.091 ms | 96,962,224 B | n/a (context only) |
+| 2026-12-16 | 0c4b42b | Plan 8 end: 2.0.0 gate references (lower mean of two runs) | MeasureExporting | 4.319 ms | 1,452,829 B | 0.0% |
+| 2026-12-16 | 0c4b42b | Plan 8 end: 2.0.0 gate references (lower mean of two runs) | MeasureExportingContext | 4.290 ms | 1,452,709 B | 0.0% |
+| 2026-12-16 | 0c4b42b | Plan 8 end: 2.0.0 gate references (lower mean of two runs) | QueryChildrenLinq | 9.632 us | 600 B | 0.0% |
+| 2026-12-16 | 0c4b42b | Plan 8 end: 2.0.0 gate references (lower mean of two runs) | QueryChildrenFluent | 15.60 ns | 64 B | 0.0% |
+| 2026-12-16 | 0c4b42b | Plan 8 end: 2.0.0 gate references (lower mean of two runs) | CreateTreeContext | 1.052 ms | 707,263 B | 0.0% |
+| 2026-12-16 | 0c4b42b | Plan 8 end: 2.0.0 gate references (lower mean of two runs) | MeasureReadingStructures | 4.571 ms | 5,634,468 B | 0.0% |
+| 2026-12-16 | 0c4b42b | Plan 8 end: 2.0.0 gate references (lower mean of two runs) | MeasureReadingDocument | 8.596 ms | 9,245,115 B | 0.0% |
+| 2026-12-16 | 0c4b42b | Plan 8 end: 2.0.0 gate references (lower mean of two runs) | ParseHebrewDates | 153.224 us | 192,000 B | n/a |
+| 2026-12-16 | 0c4b42b | Plan 8 end: 2.0.0 gate references (lower mean of two runs) | ReadInfoDiagnostics | 716.056 us | 1,307,174 B | n/a |
+| 2026-12-16 | 0c4b42b | Plan 8 end: 2.0.0 gate references (lower mean of two runs) | MeasureWritingDocument | 4.380 ms | 1,452,862 B | 0.0% |
+| 2026-12-16 | 0c4b42b | Plan 8 end: 2.0.0 gate references (lower mean of two runs) | MeasureConvertingDocument | 24.447 ms | 17,455,998 B | 0.0% |
+| 2026-12-16 | 3c0ff61 | Plan 8 end, same session: 1.x code on .NET 10 (lower mean of two runs; the reading, writing and converting rows ran 2.0 code of 2026-12-06) | MeasureParsingGedcomVector | 2.954 ms | 2,681,522 B | n/a (session reference) |
+| 2026-12-16 | 3c0ff61 | Plan 8 end, same session: 1.x code on .NET 10 (lower mean of two runs; the reading, writing and converting rows ran 2.0 code of 2026-12-06) | MeasureParsingGedcomNetSDK | 2.071 s | 2,590,067,600 B | n/a (context only) |
+| 2026-12-16 | 3c0ff61 | Plan 8 end, same session: 1.x code on .NET 10 (lower mean of two runs; the reading, writing and converting rows ran 2.0 code of 2026-12-06) | MeasureParsingGeneGenie | 25.303 ms | 2,822,799 B | n/a (context only) |
+| 2026-12-16 | 3c0ff61 | Plan 8 end, same session: 1.x code on .NET 10 (lower mean of two runs; the reading, writing and converting rows ran 2.0 code of 2026-12-06) | MeasureParsingFamilyTreeProject | 156.127 ms | 96,965,040 B | n/a (context only) |
+| 2026-12-16 | 3c0ff61 | Plan 8 end, same session: 1.x code on .NET 10 (lower mean of two runs; the reading, writing and converting rows ran 2.0 code of 2026-12-06) | MeasureExporting | 1.446 ms | 4,792,985 B | n/a (session reference) |
+| 2026-12-16 | 3c0ff61 | Plan 8 end, same session: 1.x code on .NET 10 (lower mean of two runs; the reading, writing and converting rows ran 2.0 code of 2026-12-06) | MeasureExportingContext | 1.481 ms | 4,792,981 B | n/a (session reference) |
+| 2026-12-16 | 3c0ff61 | Plan 8 end, same session: 1.x code on .NET 10 (lower mean of two runs; the reading, writing and converting rows ran 2.0 code of 2026-12-06) | QueryChildrenLinq | 7.408 us | 600 B | n/a (session reference) |
+| 2026-12-16 | 3c0ff61 | Plan 8 end, same session: 1.x code on .NET 10 (lower mean of two runs; the reading, writing and converting rows ran 2.0 code of 2026-12-06) | QueryChildrenFluent | 22.55 ns | 64 B | n/a (session reference) |
+| 2026-12-16 | 3c0ff61 | Plan 8 end, same session: 1.x code on .NET 10 (lower mean of two runs; the reading, writing and converting rows ran 2.0 code of 2026-12-06) | CreateTreeContext | 1.210 ms | 1,039,935 B | n/a (session reference) |
+| 2026-12-16 | 3c0ff61 | Plan 8 end, same session: 1.x code on .NET 10 (lower mean of two runs; the reading, writing and converting rows ran 2.0 code of 2026-12-06) | MeasureReadingStructures | 5.230 ms | 5,634,518 B | n/a (session reference) |
+| 2026-12-16 | 3c0ff61 | Plan 8 end, same session: 1.x code on .NET 10 (lower mean of two runs; the reading, writing and converting rows ran 2.0 code of 2026-12-06) | MeasureReadingDocument | 13.694 ms | 13,033,595 B | n/a (session reference) |
+| 2026-12-16 | 3c0ff61 | Plan 8 end, same session: 1.x code on .NET 10 (lower mean of two runs; the reading, writing and converting rows ran 2.0 code of 2026-12-06) | MeasureWritingDocument | 4.421 ms | 1,452,704 B | n/a (session reference) |
+| 2026-12-16 | 3c0ff61 | Plan 8 end, same session: 1.x code on .NET 10 (lower mean of two runs; the reading, writing and converting rows ran 2.0 code of 2026-12-06) | MeasureConvertingDocument | 24.324 ms | 18,639,396 B | n/a (session reference) |

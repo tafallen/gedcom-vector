@@ -14,10 +14,13 @@ This document outlines the completed performance optimizations, the measured ben
 4. **Streaming writer**: pooled character chunks; a 5.5.1 write streams through one chunk (about 1 KB allocated). `[COMPLETED, Plan 5 and review fixes]`
 5. **Allocation pass**: record index and pointer queue hold values, not nodes; pointer values share the record xref strings; tags pooled apart; children stored as exact arrays; 64-byte nodes. `[COMPLETED, review fixes, 2026-12-05]`
 6. **Compact context index**: `GedcomTreeContext` queries in **23 ns**, over **500x faster** than a LINQ scan, with 30% less allocation than in 1.x. `[COMPLETED, Plan 6]`
-7. **Raw node recycling**: reuse the raw tree's nodes once a record is mapped. `[OPEN, the largest remaining lever]`
-8. **Parse and export time**: about three times that of 1.x since Plan 6 moved the public API to this pipeline. `[OPEN, Plan 8]`
+7. **Raw node recycling**: the reader reuses the raw tree's nodes once a record is mapped, except those a model object keeps. The typed read took 14% less time and 29% less allocation. `[COMPLETED, Plan 8]`
+8. **Parse and export time**: about three times that of 1.x (2.9x for a parse, 3.0x for an export on 2026-12-16) since Plan 6 moved the public API to this pipeline. Plan 8 took what it could (the typed read is 14% faster than at its start) and the rest is the cost of the full model, so 2.0.0 ships with it. `[CLOSED, Plan 8]`
+9. **Release gate**: `benchmarks/baseline.json` holds the 2.0.0 figures, and `Run-Benchmarks.ps1` exits with code 3 when a gated row is more than 10% above them. `[COMPLETED, Plan 8]`
 
 The 1.x pipeline (`GedcomParseResult`, `StreamingGedcomParser`, the direct UTF-8 writer) was removed in Plan 6.
+
+Speed of 2.0.0 against 1.x, with the changes of Plan 8, is in the [first section of the measured report](#the-200-numbers-2026-12-16-commit-0c4b42b).
 
 ---
 
@@ -25,7 +28,56 @@ The 1.x pipeline (`GedcomParseResult`, `StreamingGedcomParser`, the direct UTF-8
 
 Allocation is in decimal megabytes (1 MB = 1,000,000 bytes). This machine's speed differs between days, so compare figures only within one table.
 
-### 1. The 2.0 code (2026-12-07, commit `673ef08`, "Plan 6 Task 9" in the history)
+### The 2.0.0 numbers (2026-12-16, commit `0c4b42b`)
+
+One session on 2026-12-16 (.NET 10.0.15, 4,000 individuals and 2,000 families, about 48,000 lines): `Run-Benchmarks.ps1 -All` twice at the 2.0.0 code (`0c4b42b`) and twice at the 1.x code (`3c0ff61`); each figure is the lower mean of its pair. Allocation is in decimal megabytes. The gate references in `benchmarks/baseline.json` are the `0c4b42b` figures.
+
+| Operation | 1.x (`3c0ff61`) | 2.0.0 (`0c4b42b`) | 2.0.0 against 1.x |
+| :--- | ---: | ---: | :--- |
+| Parse (`GedcomImportAdapter.Parse`) | 2.95 ms, 2.68 MB | 8.64 ms, 9.25 MB | 2.9x the time, 3.4x the allocation |
+| Export to a string | 1.45 ms, 4.79 MB | 4.32 ms, 1.45 MB | 3.0x the time, 70% less allocation |
+| Export from a context | 1.48 ms, 4.79 MB | 4.29 ms, 1.45 MB | 2.9x the time, 70% less allocation |
+| Index the tree (`CreateTreeContext`) | 1.21 ms, 1.04 MB | 1.05 ms, 0.71 MB | 13% faster, 32% less allocation |
+| Children of one person (`QueryChildrenFluent`) | 22.6 ns, 64 B | 15.6 ns, 64 B | 31% faster |
+| Children by a LINQ scan (`QueryChildrenLinq`) | 7.41 µs, 600 B | 9.63 µs, 600 B | 30% slower (a scan over the larger model) |
+| Convert 5.5.1 to 7.0 | no 1.x equivalent | 24.4 ms, 17.5 MB | new in 2.0 |
+
+At `3c0ff61` the first six rows ran the 1.x classes (`GedcomImportAdapter` to `GedcomParseResult`, `GedcomExportWriter`, the 1.x context). The reading, writing and converting rows already ran the 2.0 pipeline of 2026-12-06, so for those the `3c0ff61` figure is an earlier 2.0 state, not 1.x, and they are in the next table.
+
+| 2.0 pipeline row | Earlier 2.0 (`3c0ff61`, 2026-12-06) | 2.0.0 (`0c4b42b`) | Change |
+| :--- | ---: | ---: | :--- |
+| Read to the typed model (`MeasureReadingDocument`) | 13.69 ms, 13.03 MB | 8.60 ms, 9.25 MB | 37% faster, 29% less allocation |
+| Read to raw structures (`MeasureReadingStructures`) | 5.23 ms, 5.63 MB | 4.57 ms, 5.63 MB | 13% faster |
+| Write, same version (`MeasureWritingDocument`) | 4.42 ms, 1.45 MB | 4.38 ms, 1.45 MB | flat |
+| Convert 5.5.1 to 7.0 (`MeasureConvertingDocument`) | 24.32 ms, 18.64 MB | 24.45 ms, 17.46 MB | flat in time, 6% less allocation |
+
+Other .NET libraries reading the same file, in the same session:
+
+| Library (parse of the same file) | Mean | Allocated | Gedcom.Vector 2.0.0 is |
+| :--- | ---: | ---: | :--- |
+| **Gedcom.Vector 2.0.0** (full typed model) | **8.64 ms** | **9.25 MB** | |
+| Gedcom.Vector 1.x | 2.95 ms | 2.68 MB | 2.9x slower |
+| GeneGenie | 24.9 ms | 2.82 MB | 2.9x faster (allocates 3.3x less) |
+| FamilyTreeProject | 166 ms | 97.0 MB | 19x faster |
+| GedcomNetSDK | 2.07 s | 2.59 GB | 240x faster |
+
+2.0 costs about three times the time of 1.x to parse and to export because it does more. 1.x kept a few fields of each individual, family and media record, dropped their other lines and the header (in the benchmark file every `GIVN` and `SURN`), and kept other records, such as sources, only as raw lines without their `CONC` and `CONT` lines. 2.0 keeps every structure, builds the full typed model of both specifications, checks every date and pointer, and writes all of it back. The export allocates 70% less than 1.x; the parse allocates more because it keeps all of the model.
+
+**What Plan 8 changed**
+
+- **Hebrew new year once per conversion.** A Hebrew date's day number no longer recomputes the new year about 100 times: 1,000 Hebrew dates parse in 151.8 µs instead of 183.0 µs (-17%, `ParseHebrewDates`).
+- **Reader diagnostic path only when kept.** A tag path is built only for a diagnostic that is stored, not for one past the cap: a file with 10,000 Info diagnostics and a cap of 100 reads in 0.71 ms and 1.31 MB instead of 1.03 ms and 2.74 MB (-31% time, -52% allocation, `ReadInfoDiagnostics`).
+- **Raw node pool.** The reader reuses its raw nodes once a record is mapped, except those a model object keeps: the typed read went from 10.18 to 8.74 ms and from 13.03 to 9.25 MB (-14% time, -29% allocation) in its A/B, and the parse row fell 18%. Raw-structure reading and the converter, which map without the pool, did not change.
+- **Writer queue arrays over 1 MiB** are left to the garbage collector instead of the shared pool, so a very large write no longer leaves arrays of about 8 MB held until the pool is trimmed. Time is flat; the benchmark's arrays are under 512 KB and do not change.
+- **Fold fix.** A 5.5.1 value that starts with `@#` and is folded now fills its first line to the line limit; it ended one column short before. This is a correctness fix, not a speed change.
+- **Tried and dropped, no speed gain.** Two write-speed changes from an EventPipe profile (a sorted order of positions instead of moving the 64-byte queue items: 2.0% slower on `MeasureWritingDocument`; reserving a record list's room at once: 0.1% faster, `MeasureConvertingDocument` 2.8% slower). The write stays at 4.4 ms.
+- **Not needed.** Lazy tag paths for queued pointers: the mapper already skips the path when the diagnostic bag is full and interns each path once.
+
+Between the start of Plan 8 (`09132a5`, same day, earlier session) and its end, the typed read went from 10.02 ms and 13.03 MB to 8.60 ms and 9.25 MB, and the parse from 10.74 to 8.64 ms. Plan 8 did not close the gap to 1.x: parse and export are still about three times the 1.x time, for the reason above.
+
+The sections below are the earlier checkpoints, kept for the record; their figures come from other sessions and are not comparable with the table above.
+
+### 1. The 2.0 code before Plan 8 (2026-12-07, commit `673ef08`, "Plan 6 Task 9" in the history)
 
 | Method | Mean | Allocated | What it measures |
 | :--- | ---: | ---: | :--- |
@@ -57,7 +109,7 @@ A later session, on 2026-12-09 during Plan 6b, gave the same picture:
 
 In that session GeneGenie read the same file in 35 ms, FamilyTreeProject in 250 ms and GedcomNetSDK in 3.0 s.
 
-**Parsing and exporting take about three times as long as in 1.x.** The benchmark rows keep their names and their 1.x gates, so the history shows this as it is. 1.x read and wrote a few fields of each individual, family and media record, and other records only as raw lines; 2.0 keeps every structure, builds the full typed model, checks every date and pointer, and writes all of it back. Plan 8 works on these times.
+**Parsing and exporting took about three times as long as in 1.x.** The benchmark rows kept their names and their 1.x gates until Plan 8, so the history shows this as it is. 1.x read and wrote a few fields of each individual, family and media record, and other records only as raw lines; 2.0 keeps every structure, builds the full typed model, checks every date and pointer, and writes all of it back. Plan 8 worked on these times; its result is in the first section above.
 
 ### 3. The performance passes before preview.1 (2026-12-05)
 
@@ -73,7 +125,7 @@ In that session GeneGenie read the same file in 35 ms, FamilyTreeProject in 250 
 
 ## Where the 2.0 Read Time Goes
 
-A CPU profile of `MeasureReadingDocument` and a stopwatch harness on 2026-12-05 show:
+A CPU profile of `MeasureReadingDocument` and a stopwatch harness on 2026-12-05 (before the raw node pool of Plan 8) show:
 
 * **About 45% is garbage-collection pause** (about 6 ms beside 7.7 ms of CPU work). Allocation is about 5.6 MB of raw tree, which is garbage once each record is mapped, plus the finished model, about 8.2 MB live. Most garbage collections promote the growing model, so their cost tracks allocation.
 * **The raw tree** is the larger reducible part: about 48,000 `GedcomStructure` nodes for 48,000 lines, plus one children array per parent.
@@ -83,8 +135,10 @@ A CPU profile of `MeasureReadingDocument` and a stopwatch harness on 2026-12-05 
 
 | Opportunity | Expected effect | Risk |
 | :--- | :--- | :--- |
-| Recycle raw nodes once a record is mapped, except those kept as extensions, kept records or line accounting | 1.5 to 3 ms off a full read (fewer and cheaper GCs) | A missed reference silently corrupts data; needs every keeper to mark its nodes |
-| Small CPU items: tag paths built per queued pointer, record index and pointer resolution | Under 0.5 ms each | Low |
+| Small CPU items: record index and pointer resolution | Under 0.5 ms each | Low |
+| Writer items from the Plan 8 profile: clearing each 16 KB character chunk on return (2.2% of samples; a deliberate privacy clear), the key sort (1.5%), copying the chunks into the result string (1.0%) | Under 0.1 ms each | Low; the EventPipe profile samples only at safe points and ranked the moving of queue items far above its measured cost, so an unbiased profile (ETW or PerfView) should pick the next write-speed work |
+
+Done in Plan 8: raw node recycling, as described in the first section: `MeasureReadingDocument` 10.18 to 8.74 ms and 13.03 to 9.25 MB in its A/B.
 
 Done in Plan 6b: the writer sorts each level by `long` keys and moves each 64-byte queue item once, where each comparison used to copy two items through a delegate.
 

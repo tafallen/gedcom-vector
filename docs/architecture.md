@@ -104,10 +104,10 @@ graph TD
 
 ### Fluent Query & Mutation Context (`GedcomTreeContext`)
 * **Index**: one node per individual and family, found by xref. Relationships come from the families' `HUSB`, `WIFE` and `CHIL`; a pointer to a missing individual is skipped. Most individuals are in one family per role, which is held without a list.
-* **Queries**: `ChildrenOf`, `SpousesOf` and `ParentsOf` cover every family, give each person once, and return lists that later edits do not change. A query takes about 23 ns, over 500 times faster than a LINQ scan of the benchmark tree (13 µs).
+* **Queries**: `ChildrenOf`, `SpousesOf` and `ParentsOf` cover every family, give each person once, and return lists that later edits do not change. A query takes about 16 ns, over 600 times faster than a LINQ scan of the benchmark tree (9.6 µs).
 * **Edits**: the add, update and delete methods change the document and the index together, without indexing the tree again. Updates and deletes search the document's record list. Family edits also keep the members' `FAMS` and `FAMC` links up to date, and `AddIndividual` adds the links to families that already name the individual. `DeleteIndividual` removes the deleted record's own links to the families it was in.
 * **Snapshot**: a change made directly to the document is not seen until the context is told. `UpdateFamily` takes in a change to a family's members and updates their links. `Refresh()` takes in a change to the document's lists; it does not repair links. The model exposes plain `List<T>`s, so the context cannot watch them.
-* **Cost**: indexing a 4,000-person tree takes 1.24 ms and 0.72 MB, and pays off after about 95 queries.
+* **Cost**: indexing a 4,000-person tree takes 1.05 ms and 0.71 MB, and pays off after about 110 queries.
 
 ### Dependency Injection
 `AddGedcomImport` registers `IGedcomImportAdapter` and `IGedcomExportWriter` as singletons and validates `GedcomImportOptions`. Options binding is source-generated, so it works under Native AOT. Logging is optional.
@@ -132,4 +132,4 @@ graph TD
 
 ## 8. Cost
 
-On the 4,000-individual benchmark file (2026-12-07, commit `673ef08`), reading the raw structures takes 6.7 ms and the full parse to the typed model 14.9 ms (13.0 MB allocated, of which the finished model is about 8.2 MB). Writing to a string takes 6.5 ms. In a later session, at `f19f2bb`, the parse took 15.4 ms and the write 6.2 ms, against 5.2 ms and 2.26 ms for 1.x. That is about three times as long as 1.x, which read and wrote a few fields of each individual, family and media record, and other records only as raw lines. A profile on 2026-12-05 put about 45% of a full read in garbage-collection pauses, driven by the raw tree and the model, so allocation is the main lever left; see the [performance roadmap](performance_roadmap.md).
+On the 4,000-individual benchmark file (2026-12-16, commit `0c4b42b`), reading the raw structures takes 4.6 ms and the full parse to the typed model 8.6 ms (9.25 MB allocated, of which the finished model is about 8.2 MB). Writing to a string takes 4.3 ms. In the same session the 1.x code at `3c0ff61` took 3.0 ms and 1.4 ms. That is about three times as long as 1.x, which read and wrote a few fields of each individual, family and media record, and other records only as raw lines. A profile on 2026-12-05 put about 45% of a full read in garbage-collection pauses, driven by the raw tree and the model; Plan 8 reuses the raw nodes once a record is mapped, which took 29% off the allocation. See the [performance roadmap](performance_roadmap.md).

@@ -36,7 +36,7 @@ The road to 2.0.0: a final performance pass.
 
 | Core Engine | Fluent Relationship Context | Specification & Formats |
 | :--- | :--- | :--- |
-| **Vectorised Line Reader**: splits lines and tokens without allocating per line. | **$O(1)$ Relationship Traversal**: over 500x faster than LINQ scans. | **Dual Spec Support**: GEDCOM 5.5.1 and 7.0 / 7.0.x, and conversion between them. |
+| **Vectorised Line Reader**: splits lines and tokens without allocating per line. | **$O(1)$ Relationship Traversal**: over 600x faster than LINQ scans. | **Dual Spec Support**: GEDCOM 5.5.1 and 7.0 / 7.0.x, and conversion between them. |
 | **Lossless Reader**: every structure is kept, vendor (`_TAG`) and unknown ones verbatim. | **Incremental Mutability**: add, update, and delete without re-indexing the tree. | **GEDZIP (.gdz) Support**: read and write the GEDCOM file of an archive. |
 | **Streaming 5.5.1 Writer**: about 1 KB allocated when writing the 4,000-person benchmark tree to a stream. | **Consistent Links**: adding records and editing families keep `FAMS` and `FAMC` in step. | **Encoding Auto-Detect**: UTF-8, UTF-16, ANSEL, Windows-1252, Latin-1, code page 437. |
 
@@ -156,7 +156,7 @@ Archives written by 1.x, which hold `tree.ged` instead of `gedcom.ged`, still op
 
 ### 4. $O(1)$ Relationship Navigation & Tree Mutation (`GedcomTreeContext`)
 
-Navigating raw GEDCOM collections usually requires writing slow $O(N)$ LINQ queries. Wrapping the document in `GedcomTreeContext` indexes the tree once, enabling **$O(1)$ constant-time relationship lookups** (about 23 ns each) and **edits that do not re-index the tree**:
+Navigating raw GEDCOM collections usually requires writing slow $O(N)$ LINQ queries. Wrapping the document in `GedcomTreeContext` indexes the tree once, enabling **$O(1)$ constant-time relationship lookups** (about 16 ns each) and **edits that do not re-index the tree**:
 
 ```csharp
 using Gedcom.Vector;
@@ -282,41 +282,51 @@ BenchmarkDotNet results for the 2.0 code on .NET 10, on a dataset of **4,000 ind
 
 ### 1. Import, Export & Conversion (`GedcomDocument`)
 
-Commit `673ef08`, measured on 2026-12-07.
+Commit `0c4b42b`, measured on 2026-12-16 (the lower mean of two runs; see [the 2.0.0 numbers](docs/performance_roadmap.md#the-200-numbers-2026-12-16-commit-0c4b42b)).
 
 | Method | Mean | Allocated | What it does |
 | :--- | ---: | ---: | :--- |
-| **MeasureParsingGedcomVector** | **14.9 ms** | **13.0 MB** | `GedcomImportAdapter.Parse`: bytes to the validated typed model (~400K records/sec) |
-| **MeasureExporting** | **6.5 ms** | **1.45 MB** | `GedcomExportWriter.WriteToString`: typed model to a string (~920K records/sec) |
-| **MeasureConvertingDocument** | **33.0 ms** | **18.6 MB** | 5.5.1 document to a new 7.0 document, with the report |
+| **MeasureParsingGedcomVector** | **8.64 ms** | **9.25 MB** | `GedcomImportAdapter.Parse`: bytes to the validated typed model (~700K records/sec) |
+| **MeasureExporting** | **4.32 ms** | **1.45 MB** | `GedcomExportWriter.WriteToString`: typed model to a string (~1.4M records/sec) |
+| **MeasureConvertingDocument** | **24.4 ms** | **17.5 MB** | 5.5.1 document to a new 7.0 document, with the report |
 
 ### 2. Compared with 1.x
 
-**Parsing and exporting take about three times as long as in 1.x.** Both versions were measured on .NET 10 in one session on 2026-12-09, the 2.0 code at `f19f2bb` and the 1.x code at `3c0ff61`:
+Both versions were measured on .NET 10 in one session on 2026-12-16, the 2.0 code at `0c4b42b` and the 1.x code at `3c0ff61`:
 
-| Operation | 1.x code | 2.0 |
+| Operation | 1.x code | 2.0.0 |
 | :--- | ---: | ---: |
-| Parse | 5.2 ms | 15.4 ms |
-| Export to a string | 2.26 ms, 4.8 MB | 6.2 ms, 1.5 MB |
-| Children of one person (`QueryChildrenFluent`) | 36 ns | 23 ns |
-| Index the tree (`CreateTreeContext`) | 1.27 ms | 1.24 ms |
+| Parse | 2.95 ms, 2.68 MB | 8.64 ms, 9.25 MB |
+| Export to a string | 1.45 ms, 4.79 MB | 4.32 ms, 1.45 MB |
+| Children of one person (`QueryChildrenFluent`) | 22.6 ns | 15.6 ns |
+| Index the tree (`CreateTreeContext`) | 1.21 ms, 1.04 MB | 1.05 ms, 0.71 MB |
 
-In the same session, three other .NET libraries read the same file into their own models in 35 ms (GeneGenie), 250 ms (FamilyTreeProject) and 3.0 s (GedcomNetSDK).
+**Parsing and exporting take about three times as long as in 1.x** (2.9x and 3.0x), and the export allocates 70% less. The time buys completeness. 1.x kept a few fields of each individual, family and media record and dropped their other lines, and the header (from the benchmark file, every `GIVN` and `SURN` line). It kept other records, such as sources, only as raw lines, without their `CONC` and `CONT` lines. 2.0 keeps every structure, builds the full typed model, checks every date and pointer, and writes all of it back.
 
-The time buys completeness. 1.x kept a few fields of each individual, family and media record and dropped their other lines, and the header: from the benchmark file, every `GIVN` and `SURN` line. It kept other records, such as sources, only as raw lines, without their `CONC` and `CONT` lines. 2.0 keeps every structure, builds the full typed model, checks every date and pointer, and writes all of it back. The final performance pass before 2.0.0 (Plan 8 of the [roadmap](docs/superpowers/plans/2026-11-21-gv2-roadmap.md)) works on the parse and export times.
+The final performance pass before 2.0.0 (Plan 8 of the [roadmap](docs/superpowers/plans/2026-11-21-gv2-roadmap.md)) took the typed read from 10.0 to 8.6 ms and from 13.0 to 9.25 MB: the Hebrew new year is computed once per conversion (-17% on a run of Hebrew dates), a reader diagnostic builds its tag path only when it is kept (-31% time and -52% allocation on a file full of diagnostics), and the reader reuses its raw nodes once a record is mapped (-14% time, -29% allocation). Two write-speed changes were measured and dropped. The gate for later releases is in [`docs/benchmarks/baseline.json`](docs/benchmarks/baseline.json): `tools/Run-Benchmarks.ps1` exits with code 3 when a gated row is more than 10% above it.
+
+In the same session, three other .NET libraries read the same file into their own models:
+
+| Library (parse of the same file) | Mean | Allocated | Gedcom.Vector 2.0.0 is |
+| :--- | ---: | ---: | :--- |
+| **Gedcom.Vector 2.0.0** (full typed model) | **8.64 ms** | **9.25 MB** | |
+| Gedcom.Vector 1.x | 2.95 ms | 2.68 MB | 2.9x slower |
+| GeneGenie | 24.9 ms | 2.82 MB | 2.9x faster (allocates 3.3x less) |
+| FamilyTreeProject | 166 ms | 97.0 MB | 19x faster |
+| GedcomNetSDK | 2.07 s | 2.59 GB | 240x faster |
 
 ### 3. Relationship Query Interface (`LINQ` vs `GedcomTreeContext`)
 
-Commit `f19f2bb`, measured on 2026-12-09; the allocations are from commit `673ef08` on 2026-12-07.
+Commit `0c4b42b`, measured on 2026-12-16.
 
 | Query Interface Method | Mean | Allocated | Speedup vs LINQ |
-| :--- | ---: | ---: | ---: |
-| **QueryChildrenLinq** *(Raw LINQ Scan)* | **13 µs** | 600 B | 1.0x *(Baseline)* |
-| **QueryChildrenFluent** *(`GedcomTreeContext`)* | **23 ns** | 64 B | **Over 500x Faster** |
-| **CreateTreeContext** *(One-Time Indexing)* | **1.24 ms** | 0.72 MB | *(Pays off after about 95 queries)* |
+| :--- | ---: | ---: | :--- |
+| **QueryChildrenLinq** *(Raw LINQ Scan)* | **9.6 µs** | 600 B | 1.0x *(Baseline)* |
+| **QueryChildrenFluent** *(`GedcomTreeContext`)* | **15.6 ns** | 64 B | **Over 600x Faster** |
+| **CreateTreeContext** *(One-Time Indexing)* | **1.05 ms** | 0.71 MB | *(Pays off after about 110 queries)* |
 
 > [!TIP]
-> **Context Indexing Pay-Off Math**: Building `GedcomTreeContext` takes **1.24 ms** for a 4,000-person tree. Because fluent queries execute in **23 ns** (vs **13 µs** for LINQ), indexing pays off its CPU cost after about **95 relationship queries**.
+> **Context Indexing Pay-Off Math**: Building `GedcomTreeContext` takes **1.05 ms** for a 4,000-person tree. Because fluent queries execute in **16 ns** (vs **9.6 µs** for LINQ), indexing pays off its CPU cost after about **110 relationship queries**.
 
 To run the benchmarks locally (the script appends to the history and compares against the gate baseline):
 

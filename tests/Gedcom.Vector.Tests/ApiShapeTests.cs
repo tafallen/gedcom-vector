@@ -60,6 +60,26 @@ public class ApiShapeTests
     }
 
     [Fact]
+    public void TheImportOptionsHaveTheirSettableMembers()
+    {
+        var properties = typeof(GedcomImportOptions).GetProperties(BindingFlags.Public | BindingFlags.Instance);
+
+        Assert.Equal(
+            ["MaxDiagnostics", "MaxFileSizeBytes", "ValueChecks"],
+            properties.Select(p => p.Name).Order(StringComparer.Ordinal));
+        Assert.All(properties, p => Assert.NotNull(p.SetMethod));
+        Assert.Equal(typeof(GedcomValueChecks), typeof(GedcomImportOptions).GetProperty("ValueChecks")!.PropertyType);
+    }
+
+    [Fact]
+    public void TheValueChecksHaveTheirValues()
+    {
+        Assert.Equal(
+            [("OnAccess", 0), ("Full", 1), ("None", 2)],
+            Enum.GetValues<GedcomValueChecks>().Select(v => (v.ToString(), (int)v)));
+    }
+
+    [Fact]
     public void AWriteResultKeepsACopyOfItsDiagnostics()
     {
         var diagnostic = new GedcomDiagnostic(GedcomDiagnosticCode.ContentNotWritable, GedcomDiagnosticSeverity.Warning, "m");

@@ -35,4 +35,10 @@ public class GedcomImportOptions
     /// dropped; raise the cap to see them on a file that has many.
     /// </remarks>
     public int MaxDiagnostics { get; set; } = 10_000;
+
+    /// <summary>
+    /// Gets or sets when the date, time and age values are checked and their diagnostics raised;
+    /// <see cref="GedcomValueChecks.Full"/> by default.
+    /// </summary>
+    public GedcomValueChecks ValueChecks { get; set; } = GedcomValueChecks.Full;
 }

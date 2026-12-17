@@ -39,4 +39,10 @@ internal sealed class GedcomReadOptions
     /// throws <see cref="ArgumentOutOfRangeException"/>.
     /// </summary>
     public int MaxLineLength { get; init; } = GedcomLineReader.DefaultMaxLineLength;
+
+    /// <summary>
+    /// Gets when the date, time and age values are checked; <see cref="GedcomValueChecks.Full"/> by default. A read with
+    /// a collector (the converter's) always uses <see cref="GedcomValueChecks.Full"/>.
+    /// </summary>
+    public GedcomValueChecks ValueChecks { get; init; } = GedcomValueChecks.Full;
 }

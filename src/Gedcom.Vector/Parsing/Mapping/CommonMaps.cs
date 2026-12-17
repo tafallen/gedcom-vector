@@ -99,12 +99,11 @@ internal static class CommonMaps
             Phrase = parts?.Phrase,
         };
 
-        scope.Context.ParseDate(result);
-        ValueChecks.CheckDate(result, date, scope.TypeId, scope.Context);
+        scope.Context.CheckDate(result, date, scope.TypeId);
         if (result.Time is { } checkedTime && parts?.TimeAt is { } timeAt)
         {
             scope.Context.PushPath(date.Tag);
-            ValueChecks.CheckTime(checkedTime, timeAt, scope.Context);
+            scope.Context.CheckTime(checkedTime, timeAt);
             scope.Context.PopPath();
         }
 

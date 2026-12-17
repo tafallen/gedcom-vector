@@ -67,12 +67,15 @@ internal static class GedcomDocumentReader
         var encoding = GedcomEncodingDetector.Detect(stream);
         var diagnostics = collector ?? new DiagnosticBag(options.MaxDiagnostics);
         var before = diagnostics.Save();
-        var result = ReadOnce(stream, options, encoding, diagnostics, spacedXrefs: null, kept, out var found);
+
+        // A read with a collector is the converter's, which checks every value as it reads (Ruling 4).
+        var checks = collector is null ? options.ValueChecks : GedcomValueChecks.Full;
+        var result = ReadOnce(stream, options, checks, encoding, diagnostics, spacedXrefs: null, kept, out var found);
         if (found is not null)
         {
             diagnostics.Restore(before);
             stream.Position = 0;
-            result = ReadOnce(stream, options, encoding, diagnostics, found, kept, out _);
+            result = ReadOnce(stream, options, checks, encoding, diagnostics, found, kept, out _);
         }
 
         if (collector is null)
@@ -88,6 +91,7 @@ internal static class GedcomDocumentReader
     private static GedcomReadResult ReadOnce(
         Stream stream,
         GedcomReadOptions options,
+        GedcomValueChecks checks,
         GedcomEncodingResult encoding,
         DiagnosticBag diagnostics,
         HashSet<string>? spacedXrefs,
@@ -103,7 +107,7 @@ internal static class GedcomDocumentReader
         // Each record's raw tree is taken back once it is mapped, except what the model keeps. Not when every record is
         // kept raw, nor with accounting, which holds every structure.
         var nodePool = options.MapModel && !options.RecordLineAccounting ? new RawNodePool { Kept = kept } : null;
-        var context = options.MapModel ? new MapContext(version, diagnostics, modelAccounting) { NodePool = nodePool } : null;
+        var context = options.MapModel ? new MapContext(version, diagnostics, modelAccounting) { NodePool = nodePool, ValueChecks = checks } : null;
         var mapper = context is null ? null : new GedcomModelMapper(document, context);
         Dictionary<string, string>? schema = null;
         var trailerSeen = false;

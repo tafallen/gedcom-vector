@@ -67,7 +67,7 @@ $gatedFilters = @('*MeasureParsingGedcomVector', '*MeasureExporting*', '*QueryCh
 # The gated set holds the rows with a baseline.json entry; an entry whose gateReferenceNs is null is recorded and never gated.
 $gatedFilters += @('*MeasureWritingDocument', '*MeasureConvertingDocument', '*MeasureRoundTrip', '*MeasureReadingWithDiagnostics')
 # Stage rows (2.1 Plan 1): run with -Stages or -All, recorded and never gated. Their stages are differences between rows.
-$stageRows = @('ReadStageLines', 'ReadStageStructures', 'ReadStageMapped', 'ReadStageResolved', 'ParseDistinctDates', 'WriteStageFill', 'WriteStageToStream')
+$stageRows = @('ReadStageLines', 'ReadStageStructures', 'ReadStageMapped', 'ReadStageResolved', 'ReadStageResolvedNoChecks', 'ParseDistinctDates', 'WriteStageFill', 'WriteStageToStream')
 $stageFilters = @('*ReadStage*', '*ParseDistinctDates', '*WriteStage*')
 # Local-only benchmarks (they need GEDCOM_VECTOR_PRIVATE_CORPUS): recorded when run, never gated, never in CI.
 $localOnly = @('MeasureReadingPrivateFile', 'MeasureWritingPrivateFile')
@@ -172,7 +172,7 @@ if ($SelfTest) {
         Assert-Filters 'StagesFilterAddsStageRows' ((@(Get-BenchmarkFilters @() $false $true) -join '|') -eq ((@($gatedFilters) + $stageFilters) -join '|'))
         Assert-Filters 'DefaultFiltersHaveNoStageRows' (-not (@(Get-BenchmarkFilters @() $false) | Where-Object { $stageFilters -contains $_ }))
         Assert-Case 'StageRowNeverGated' $base2 @{ A = 100.0; N = 5.0; ReadStageResolved = 1e12 } 0 0
-        Assert-Case 'MissingStageRowWarns' $base2 @{ A = 100.0; N = 5.0; ReadStageLines = 1.0 } 0 6 @('-Stages')
+        Assert-Case 'MissingStageRowWarns' $base2 @{ A = 100.0; N = 5.0; ReadStageLines = 1.0 } 0 7 @('-Stages')
         $gc = [pscustomobject]@{ Memory = [pscustomobject]@{ Gen0Collections = 30; Gen1Collections = 12; Gen2Collections = 0; TotalOperations = 1000 } }
         Assert-Filters 'GcColumnFormatsPerThousand' (((Format-GcCounts $gc) -eq '30/12/0') -and ((Format-GcCounts ([pscustomobject]@{ Method = 'X' })) -eq 'n/a'))
         Assert-History 'HistoryHeaderUpgradedOnce'

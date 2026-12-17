@@ -41,7 +41,7 @@ public sealed partial class GedcomImportAdapter : IGedcomImportAdapter
             throw new ArgumentOutOfRangeException(nameof(options), "GedcomImportOptions.MaxDiagnostics must be a positive number.");
         }
 
-        _readOptions = new GedcomReadOptions { MaxDiagnostics = _options.MaxDiagnostics };
+        _readOptions = new GedcomReadOptions { MaxDiagnostics = _options.MaxDiagnostics, ValueChecks = _options.ValueChecks };
     }
 
     /// <inheritdoc />

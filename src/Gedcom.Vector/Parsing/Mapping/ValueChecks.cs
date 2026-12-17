@@ -4,62 +4,66 @@ using Gedcom.Vector.Model;
 namespace Gedcom.Vector.Parsing.Mapping;
 
 /// <summary>
-/// The diagnostics of a mapped date, time or age. Reading a value forces its parse (Plan 4 Ruling 1); each value raises
-/// at most one code, in the order unparsed, not valid here, not sortable. A file of unknown version reads as 5.5.1, the
+/// The diagnostic codes of a mapped date, time or age, as pure functions; <see cref="MapContext"/> reports them as its
+/// <see cref="MapContext.ValueChecks"/> says. Reading a value forces its parse (Plan 4 Ruling 1); each value raises at
+/// most one code, in the order unparsed, not valid here, not sortable. A file of unknown version reads as 5.5.1, the
 /// version <see cref="MapContext.Version"/> then holds.
 /// </summary>
 internal static class ValueChecks
 {
     /// <summary>
-    /// Checks a mapped date: <see cref="GedcomDiagnosticCode.UnparsedDate"/>, else
-    /// <see cref="GedcomDiagnosticCode.ValueNotValidHere"/> when it is not valid in the file's version or breaks the
-    /// position rule of <paramref name="typeId"/> (Ruling 11), else <see cref="GedcomDiagnosticCode.DateNotSortable"/>.
+    /// The code of a mapped date: <see cref="GedcomDiagnosticCode.UnparsedDate"/>, else
+    /// <see cref="GedcomDiagnosticCode.ValueNotValidHere"/> when it is not valid in <paramref name="version"/> or breaks
+    /// the position rule of <paramref name="typeId"/> (Ruling 11), else <see cref="GedcomDiagnosticCode.DateNotSortable"/>;
+    /// null when it raises none.
     /// </summary>
-    internal static void CheckDate(GedcomDate date, GedcomStructure at, string typeId, MapContext context)
+    internal static GedcomDiagnosticCode? DateCode(GedcomDate date, string typeId, GedcomSpecVersion version)
     {
         var kind = date.Kind;
         if (kind == GedcomDateKind.Unparsed)
         {
-            context.Report(GedcomDiagnosticCode.UnparsedDate, at);
-            return;
+            return GedcomDiagnosticCode.UnparsedDate;
         }
 
-        if (!date.IsValidIn(context.Version) || !FitsPosition(date, kind, typeId))
+        if (!date.IsValidIn(version) || !FitsPosition(date, kind, typeId))
         {
-            context.Report(GedcomDiagnosticCode.ValueNotValidHere, at);
-            return;
+            return GedcomDiagnosticCode.ValueNotValidHere;
         }
 
         if (kind is not (GedcomDateKind.Empty or GedcomDateKind.PhraseOnly) && !date.IsSortable)
         {
-            context.Report(GedcomDiagnosticCode.DateNotSortable, at);
+            return GedcomDiagnosticCode.DateNotSortable;
         }
+
+        return null;
     }
 
-    /// <summary>Checks a mapped time: <see cref="GedcomDiagnosticCode.UnparsedTime"/>, else <see cref="GedcomDiagnosticCode.ValueNotValidHere"/>.</summary>
-    internal static void CheckTime(GedcomTime time, GedcomStructure at, MapContext context)
+    /// <summary>
+    /// The code of a mapped time: <see cref="GedcomDiagnosticCode.UnparsedTime"/>, else
+    /// <see cref="GedcomDiagnosticCode.ValueNotValidHere"/>; null when it raises none.
+    /// </summary>
+    internal static GedcomDiagnosticCode? TimeCode(GedcomTime time, GedcomSpecVersion version)
     {
         if (!time.IsParsed)
         {
-            context.Report(GedcomDiagnosticCode.UnparsedTime, at);
+            return GedcomDiagnosticCode.UnparsedTime;
         }
-        else if (!time.IsValidIn(context.Version))
-        {
-            context.Report(GedcomDiagnosticCode.ValueNotValidHere, at);
-        }
+
+        return time.IsValidIn(version) ? null : GedcomDiagnosticCode.ValueNotValidHere;
     }
 
-    /// <summary>Checks a mapped age: <see cref="GedcomDiagnosticCode.UnparsedAge"/>, else <see cref="GedcomDiagnosticCode.ValueNotValidHere"/>.</summary>
-    internal static void CheckAge(GedcomAge age, GedcomStructure at, MapContext context)
+    /// <summary>
+    /// The code of a mapped age: <see cref="GedcomDiagnosticCode.UnparsedAge"/>, else
+    /// <see cref="GedcomDiagnosticCode.ValueNotValidHere"/>; null when it raises none.
+    /// </summary>
+    internal static GedcomDiagnosticCode? AgeCode(GedcomAge age, GedcomSpecVersion version)
     {
         if (age.Kind == GedcomAgeKind.Unparsed)
         {
-            context.Report(GedcomDiagnosticCode.UnparsedAge, at);
+            return GedcomDiagnosticCode.UnparsedAge;
         }
-        else if (!age.IsValidIn(context.Version))
-        {
-            context.Report(GedcomDiagnosticCode.ValueNotValidHere, at);
-        }
+
+        return age.IsValidIn(version) ? null : GedcomDiagnosticCode.ValueNotValidHere;
     }
 
     // The position rules of Ruling 11. Every other type id takes any kind.

@@ -239,7 +239,7 @@ internal static class FamilyMaps
         if (parts?.AgeAt is { } ageAt)
         {
             scope.Context.PushPath(child.Tag);
-            ValueChecks.CheckAge(age, ageAt, scope.Context);
+            scope.Context.CheckAge(age, ageAt);
             scope.Context.PopPath();
         }
 

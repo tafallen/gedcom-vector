@@ -116,6 +116,54 @@ internal sealed class MapContext
         date.UseParse(parsed);
     }
 
+    /// <summary>
+    /// Gets when the date, time and age values are checked: <see cref="GedcomValueChecks.Full"/> (the default) checks them
+    /// as they are mapped, <see cref="GedcomValueChecks.None"/> neither parses nor checks them.
+    /// </summary>
+    public GedcomValueChecks ValueChecks { get; init; } = GedcomValueChecks.Full;
+
+    /// <summary>
+    /// Checks a mapped date unless <see cref="ValueChecks"/> is <see cref="GedcomValueChecks.None"/>: gives it its parse
+    /// (<see cref="ParseDate"/>) and reports its <see cref="Mapping.ValueChecks.DateCode"/> at <paramref name="at"/>.
+    /// </summary>
+    public void CheckDate(GedcomDate date, GedcomStructure at, string typeId)
+    {
+        if (ValueChecks == GedcomValueChecks.None)
+        {
+            return;
+        }
+
+        ParseDate(date);
+        if (Mapping.ValueChecks.DateCode(date, typeId, Version) is { } code)
+        {
+            Report(code, at);
+        }
+    }
+
+    /// <summary>
+    /// Checks a mapped time unless <see cref="ValueChecks"/> is <see cref="GedcomValueChecks.None"/>: reports its
+    /// <see cref="Mapping.ValueChecks.TimeCode"/> at <paramref name="at"/>.
+    /// </summary>
+    public void CheckTime(GedcomTime time, GedcomStructure at)
+    {
+        if (ValueChecks != GedcomValueChecks.None && Mapping.ValueChecks.TimeCode(time, Version) is { } code)
+        {
+            Report(code, at);
+        }
+    }
+
+    /// <summary>
+    /// Checks a mapped age unless <see cref="ValueChecks"/> is <see cref="GedcomValueChecks.None"/>: reports its
+    /// <see cref="Mapping.ValueChecks.AgeCode"/> at <paramref name="at"/>.
+    /// </summary>
+    public void CheckAge(GedcomAge age, GedcomStructure at)
+    {
+        if (ValueChecks != GedcomValueChecks.None && Mapping.ValueChecks.AgeCode(age, Version) is { } code)
+        {
+            Report(code, at);
+        }
+    }
+
     /// <summary>Gets the diagnostics of the read.</summary>
     public DiagnosticBag Diagnostics { get; }
 

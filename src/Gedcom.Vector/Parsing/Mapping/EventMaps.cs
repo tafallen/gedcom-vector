@@ -412,7 +412,7 @@ internal static class EventMaps
             if (NoteCitationMediaMaps.ReadPhraseScalar(child, owner, scope, out var phrase))
             {
                 var age = new GedcomAge(child.Value ?? "") { Phrase = phrase };
-                ValueChecks.CheckAge(age, child, scope.Context);
+                scope.Context.CheckAge(age, child);
                 owner.Age = age;
             }
         };

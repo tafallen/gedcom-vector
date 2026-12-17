@@ -44,6 +44,9 @@ public class ReadStageBenchmarks
         Check(nameof(ReadStageResolved) + " individuals", real.Individuals.Count, staged.Individuals.Count);
         Check(nameof(ReadStageResolved) + " families", real.Families.Count, staged.Families.Count);
         Check(nameof(ReadStageResolved) + " diagnostics", real.Diagnostics.Count, _lastBag.Items.Count);
+        var noChecks = ReadStageResolvedNoChecks();
+        Check(nameof(ReadStageResolvedNoChecks) + " individuals", staged.Individuals.Count, noChecks.Individuals.Count);
+        Check(nameof(ReadStageResolvedNoChecks) + " families", staged.Families.Count, noChecks.Families.Count);
         Check(nameof(ParseDistinctDates), _dates.Length, ParseDistinctDates());
     }
 
@@ -87,10 +90,17 @@ public class ReadStageBenchmarks
     }
 
     [Benchmark]
-    public GedcomDocument ReadStageMapped() => Map(resolve: false);
+    public GedcomDocument ReadStageMapped() => Map(resolve: false, GedcomValueChecks.Full);
 
     [Benchmark]
-    public GedcomDocument ReadStageResolved() => Map(resolve: true);
+    public GedcomDocument ReadStageResolved() => Map(resolve: true, GedcomValueChecks.Full);
+
+    /// <summary>
+    /// <see cref="ReadStageResolved"/> with <see cref="GedcomValueChecks.None"/>: the ceiling of what deferring the value
+    /// checks can save (2.1 Plan 2).
+    /// </summary>
+    [Benchmark]
+    public GedcomDocument ReadStageResolvedNoChecks() => Map(resolve: true, GedcomValueChecks.None);
 
     [Benchmark]
     public int ParseDistinctDates()
@@ -108,14 +118,14 @@ public class ReadStageBenchmarks
         return parsed;
     }
 
-    private GedcomDocument Map(bool resolve)
+    private GedcomDocument Map(bool resolve, GedcomValueChecks checks)
     {
         using var stream = new MemoryStream(_bytes);
         var encoding = GedcomEncodingDetector.Detect(stream);
         var bag = new DiagnosticBag(10_000);
         var document = new GedcomDocument();
         var pool = new RawNodePool();
-        var mapper = new GedcomModelMapper(document, new MapContext(GedcomSpecVersion.Gedcom551, bag, null) { NodePool = pool });
+        var mapper = new GedcomModelMapper(document, new MapContext(GedcomSpecVersion.Gedcom551, bag, null) { NodePool = pool, ValueChecks = checks });
         using (var lines = new GedcomLineReader(stream, encoding, GedcomLineReader.DefaultBufferSize, GedcomLineReader.DefaultMaxLineLength))
         {
             var reader = new GedcomStructureReader(lines, new GedcomStringPool(GedcomDocumentReader.XrefPoolCapacity(stream)), bag, null) { NodePool = pool };

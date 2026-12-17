@@ -66,9 +66,9 @@ public class ValueChecksOptionTests
     }
 
     [Fact]
-    public void DefaultIsOnAccess()
+    public void DefaultIsFull()
     {
-        Assert.Equal(GedcomValueChecks.OnAccess, new GedcomImportOptions().ValueChecks);
-        Assert.Equal(GedcomValueChecks.OnAccess, new GedcomReadOptions().ValueChecks);
+        Assert.Equal(GedcomValueChecks.Full, new GedcomImportOptions().ValueChecks);
+        Assert.Equal(GedcomValueChecks.Full, new GedcomReadOptions().ValueChecks);
     }
 }

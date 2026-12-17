@@ -38,13 +38,13 @@ public class GedcomImportOptions
 
     /// <summary>
     /// Gets or sets when the date, time and age values are checked and their diagnostics raised;
-    /// <see cref="GedcomValueChecks.OnAccess"/> by default.
+    /// <see cref="GedcomValueChecks.Full"/> by default, as in 2.0.0.
     /// </summary>
     /// <remarks>
-    /// Under <see cref="GedcomValueChecks.OnAccess"/> a read parses no date, time or age; the checks run on the first
+    /// <see cref="GedcomValueChecks.OnAccess"/> is opt-in. Under it a read parses no date, time or age; the checks run on the first
     /// read of <see cref="Model.GedcomDocument.Diagnostics"/>, which then holds the same list as under
-    /// <see cref="GedcomValueChecks.Full"/>, the 2.0.0 behaviour. With Information logging on, the adapter reads that
+    /// <see cref="GedcomValueChecks.Full"/>. With Information logging on, the adapter reads that
     /// list for its log line, so the checks run during the parse.
     /// </remarks>
-    public GedcomValueChecks ValueChecks { get; set; } = GedcomValueChecks.OnAccess;
+    public GedcomValueChecks ValueChecks { get; set; } = GedcomValueChecks.Full;
 }

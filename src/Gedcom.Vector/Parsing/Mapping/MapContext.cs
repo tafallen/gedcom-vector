@@ -60,13 +60,10 @@ internal sealed class MapContext
     private readonly Dictionary<string, string>.AlternateLookup<ReadOnlySpan<char>> _pathLookup;
     private char[] _pathBuffer = new char[128];
 
-    // The most distinct date texts whose parses are kept for reuse; a date beyond it is parsed on its own.
-    private const int MaxCachedDates = 16_384;
-
-    // Parses of date texts already read, without and with a PHRASE (the phrase changes the kind of an empty date).
-    // Real trees repeat many dates, and the mapper parses every one for its checks.
-    private readonly Dictionary<string, ParsedDate> _dates = new(StringComparer.Ordinal);
-    private readonly Dictionary<string, ParsedDate> _phrasedDates = new(StringComparer.Ordinal);
+    // Parses of the date texts checked so far under Full, so each distinct text is parsed once per read.
+    private readonly DateParseCache _dates = new();
+    // The value checks queued under OnAccess, in mapping order.
+    private readonly ChunkedList<PendingValueCheck> _pendingValueChecks = new();
     private GedcomSpecVersion _version;
 
     /// <summary>Creates the context for one read.</summary>
@@ -94,46 +91,37 @@ internal sealed class MapContext
     public GedcomVersions Versions { get; private set; }
 
     /// <summary>
-    /// Gives <paramref name="date"/> its parse, from the parses of earlier dates with the same text and phrase presence
-    /// when there is one, so each distinct date text is parsed once per read.
-    /// </summary>
-    /// <param name="date">A date not yet parsed.</param>
-    public void ParseDate(GedcomDate date)
-    {
-        ArgumentNullException.ThrowIfNull(date);
-        var cache = date.Phrase is null ? _dates : _phrasedDates;
-        if (!cache.TryGetValue(date.Raw, out var parsed))
-        {
-            parsed = date.Parsed;
-            if (cache.Count < MaxCachedDates)
-            {
-                cache.Add(date.Raw, parsed);
-            }
-
-            return;
-        }
-
-        date.UseParse(parsed);
-    }
-
-    /// <summary>
-    /// Gets when the date, time and age values are checked: <see cref="GedcomValueChecks.Full"/> (the default) checks them
-    /// as they are mapped, <see cref="GedcomValueChecks.None"/> neither parses nor checks them.
+    /// Gets when the date, time and age values are checked: <see cref="GedcomValueChecks.Full"/> (the default) parses and
+    /// checks them as they are mapped; <see cref="GedcomValueChecks.OnAccess"/> parses nothing and queues each check in
+    /// <see cref="PendingValueChecks"/>, for <see cref="DeferredValueChecks"/> to run when the document's diagnostics are
+    /// first read; <see cref="GedcomValueChecks.None"/> neither parses nor checks them. Any other value acts as
+    /// <see cref="GedcomValueChecks.Full"/>.
     /// </summary>
     public GedcomValueChecks ValueChecks { get; init; } = GedcomValueChecks.Full;
 
     /// <summary>
-    /// Checks a mapped date unless <see cref="ValueChecks"/> is <see cref="GedcomValueChecks.None"/>: gives it its parse
-    /// (<see cref="ParseDate"/>) and reports its <see cref="Mapping.ValueChecks.DateCode"/> at <paramref name="at"/>.
+    /// Gets the value checks queued under <see cref="GedcomValueChecks.OnAccess"/>, in mapping order; empty under any
+    /// other <see cref="ValueChecks"/>.
+    /// </summary>
+    public ChunkedList<PendingValueCheck> PendingValueChecks => _pendingValueChecks;
+
+    /// <summary>
+    /// Checks a mapped date as <see cref="ValueChecks"/> says: under <see cref="GedcomValueChecks.Full"/> gives it its
+    /// parse (shared by equal date texts) and reports its <see cref="Mapping.ValueChecks.DateCode"/> at
+    /// <paramref name="at"/>; under <see cref="GedcomValueChecks.OnAccess"/> queues that check.
     /// </summary>
     public void CheckDate(GedcomDate date, GedcomStructure at, string typeId)
     {
-        if (ValueChecks == GedcomValueChecks.None)
+        switch (ValueChecks)
         {
-            return;
+            case GedcomValueChecks.None:
+                return;
+            case GedcomValueChecks.OnAccess:
+                Queue(date, at, typeId);
+                return;
         }
 
-        ParseDate(date);
+        _dates.Parse(date);
         if (Mapping.ValueChecks.DateCode(date, typeId, Version) is { } code)
         {
             Report(code, at);
@@ -141,28 +129,62 @@ internal sealed class MapContext
     }
 
     /// <summary>
-    /// Checks a mapped time unless <see cref="ValueChecks"/> is <see cref="GedcomValueChecks.None"/>: reports its
-    /// <see cref="Mapping.ValueChecks.TimeCode"/> at <paramref name="at"/>.
+    /// Checks a mapped time as <see cref="ValueChecks"/> says: under <see cref="GedcomValueChecks.Full"/> reports its
+    /// <see cref="Mapping.ValueChecks.TimeCode"/> at <paramref name="at"/>; under <see cref="GedcomValueChecks.OnAccess"/>
+    /// queues that check.
     /// </summary>
     public void CheckTime(GedcomTime time, GedcomStructure at)
     {
-        if (ValueChecks != GedcomValueChecks.None && Mapping.ValueChecks.TimeCode(time, Version) is { } code)
+        switch (ValueChecks)
+        {
+            case GedcomValueChecks.None:
+                return;
+            case GedcomValueChecks.OnAccess:
+                Queue(time, at, "");
+                return;
+        }
+
+        if (Mapping.ValueChecks.TimeCode(time, Version) is { } code)
         {
             Report(code, at);
         }
     }
 
     /// <summary>
-    /// Checks a mapped age unless <see cref="ValueChecks"/> is <see cref="GedcomValueChecks.None"/>: reports its
-    /// <see cref="Mapping.ValueChecks.AgeCode"/> at <paramref name="at"/>.
+    /// Checks a mapped age as <see cref="ValueChecks"/> says: under <see cref="GedcomValueChecks.Full"/> reports its
+    /// <see cref="Mapping.ValueChecks.AgeCode"/> at <paramref name="at"/>; under <see cref="GedcomValueChecks.OnAccess"/>
+    /// queues that check.
     /// </summary>
     public void CheckAge(GedcomAge age, GedcomStructure at)
     {
-        if (ValueChecks != GedcomValueChecks.None && Mapping.ValueChecks.AgeCode(age, Version) is { } code)
+        switch (ValueChecks)
+        {
+            case GedcomValueChecks.None:
+                return;
+            case GedcomValueChecks.OnAccess:
+                Queue(age, at, "");
+                return;
+        }
+
+        if (Mapping.ValueChecks.AgeCode(age, Version) is { } code)
         {
             Report(code, at);
         }
     }
+
+    // Queues the check of a value at `at`, a child of the structure on top of the tag path, with what Report would give
+    // its diagnostic now and the position it would take. The path is not built once the diagnostics are full: no value
+    // code is always kept, so a diagnostic queued then is suppressed when the checks run.
+    private void Queue(object value, GedcomStructure at, string typeId) =>
+        _pendingValueChecks.Add(new PendingValueCheck(
+            value,
+            typeId,
+            Version,
+            at.SourceLine,
+            RecordXref,
+            Diagnostics.IsFull ? null : InternPath(at.Tag),
+            DiagnosticArguments.SafeTag(at.Tag),
+            Diagnostics.Position));
 
     /// <summary>Gets the diagnostics of the read.</summary>
     public DiagnosticBag Diagnostics { get; }

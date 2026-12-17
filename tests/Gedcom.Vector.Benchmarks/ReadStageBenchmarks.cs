@@ -24,7 +24,6 @@ public class ReadStageBenchmarks
 
     private byte[] _bytes = null!;
     private string[] _dates = null!;
-    private DiagnosticBag _lastBag = null!;
 
     [GlobalSetup]
     public void Setup()
@@ -43,7 +42,7 @@ public class ReadStageBenchmarks
         var staged = ReadStageResolved();
         Check(nameof(ReadStageResolved) + " individuals", real.Individuals.Count, staged.Individuals.Count);
         Check(nameof(ReadStageResolved) + " families", real.Families.Count, staged.Families.Count);
-        Check(nameof(ReadStageResolved) + " diagnostics", real.Diagnostics.Count, _lastBag.Items.Count);
+        Check(nameof(ReadStageResolved) + " diagnostics", real.Diagnostics.Count, staged.Diagnostics.Count);
         var noChecks = ReadStageResolvedNoChecks();
         Check(nameof(ReadStageResolvedNoChecks) + " individuals", staged.Individuals.Count, noChecks.Individuals.Count);
         Check(nameof(ReadStageResolvedNoChecks) + " families", staged.Families.Count, noChecks.Families.Count);
@@ -89,11 +88,13 @@ public class ReadStageBenchmarks
         return count;
     }
 
+    /// <summary>Mapping without pointer resolution, with the value checks of a default read.</summary>
     [Benchmark]
-    public GedcomDocument ReadStageMapped() => Map(resolve: false, GedcomValueChecks.Full);
+    public GedcomDocument ReadStageMapped() => Map(resolve: false, new GedcomReadOptions().ValueChecks);
 
+    /// <summary>Mapping and pointer resolution, with the value checks of a default read.</summary>
     [Benchmark]
-    public GedcomDocument ReadStageResolved() => Map(resolve: true, GedcomValueChecks.Full);
+    public GedcomDocument ReadStageResolved() => Map(resolve: true, new GedcomReadOptions().ValueChecks);
 
     /// <summary>
     /// <see cref="ReadStageResolved"/> with <see cref="GedcomValueChecks.None"/>: the ceiling of what deferring the value
@@ -125,7 +126,8 @@ public class ReadStageBenchmarks
         var bag = new DiagnosticBag(10_000);
         var document = new GedcomDocument();
         var pool = new RawNodePool();
-        var mapper = new GedcomModelMapper(document, new MapContext(GedcomSpecVersion.Gedcom551, bag, null) { NodePool = pool, ValueChecks = checks });
+        var context = new MapContext(GedcomSpecVersion.Gedcom551, bag, null) { NodePool = pool, ValueChecks = checks };
+        var mapper = new GedcomModelMapper(document, context);
         using (var lines = new GedcomLineReader(stream, encoding, GedcomLineReader.DefaultBufferSize, GedcomLineReader.DefaultMaxLineLength))
         {
             var reader = new GedcomStructureReader(lines, new GedcomStringPool(GedcomDocumentReader.XrefPoolCapacity(stream)), bag, null) { NodePool = pool };
@@ -146,7 +148,16 @@ public class ReadStageBenchmarks
             mapper.Complete();
         }
 
-        _lastBag = bag;
+        // As the reader does: the diagnostics wait for their first read when value checks were queued.
+        if (context.PendingValueChecks.Count > 0)
+        {
+            document.DeferDiagnostics(new DeferredValueChecks(bag, context.PendingValueChecks));
+        }
+        else
+        {
+            document.Diagnostics.AddRange(bag.Items);
+        }
+
         return document;
     }
 

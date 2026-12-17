@@ -144,7 +144,8 @@ public class DateValueMappingTests
         var document = MappingTestReader.Read(
             "0 @I1@ INDI\n1 BIRT\n2 DATE 1 JAN 1900\n1 DEAT\n2 DATE 1 JAN 1900\n1 BURI\n2 DATE\n1 CHR\n2 DATE\n3 PHRASE unknown\n"
             + "1 BAPM\n2 DATE not a date\n1 CONF\n2 DATE not a date\n",
-            V70).Document;
+            V70,
+            valueChecks: GedcomValueChecks.Full).Document;
 
         var dates = document.Individuals[0].Events.Select(e => e.Detail.Date!).ToList();
         Assert.Same(dates[0].CachedParse, dates[1].CachedParse);

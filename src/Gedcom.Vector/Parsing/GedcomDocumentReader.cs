@@ -70,24 +70,33 @@ internal static class GedcomDocumentReader
 
         // A read with a collector is the converter's, which checks every value as it reads (Ruling 4).
         var checks = collector is null ? options.ValueChecks : GedcomValueChecks.Full;
-        var result = ReadOnce(stream, options, checks, encoding, diagnostics, spacedXrefs: null, kept, out var found);
+        var result = ReadOnce(stream, options, checks, encoding, diagnostics, spacedXrefs: null, kept, out var found, out var pending);
         if (found is not null)
         {
+            // The second read starts from nothing: the first read's diagnostics go, and its queued checks with its context.
             diagnostics.Restore(before);
             stream.Position = 0;
-            result = ReadOnce(stream, options, checks, encoding, diagnostics, found, kept, out _);
+            result = ReadOnce(stream, options, checks, encoding, diagnostics, found, kept, out _, out pending);
         }
 
         if (collector is null)
         {
-            result.Document.Diagnostics.AddRange(diagnostics.Items);
+            if (pending is { Count: > 0 })
+            {
+                result.Document.DeferDiagnostics(new DeferredValueChecks(diagnostics, pending));
+            }
+            else
+            {
+                result.Document.Diagnostics.AddRange(diagnostics.Items);
+            }
         }
 
         return result;
     }
 
     // One read of the whole stream, from its start. found is what the read must be repeated with: the xrefs with spaces of
-    // a 5.5.1 file when spacedXrefs is null and it has any, else null.
+    // a 5.5.1 file when spacedXrefs is null and it has any, else null. pending is the value checks this read queued
+    // (GedcomValueChecks.OnAccess), null when the model is not mapped.
     private static GedcomReadResult ReadOnce(
         Stream stream,
         GedcomReadOptions options,
@@ -96,7 +105,8 @@ internal static class GedcomDocumentReader
         DiagnosticBag diagnostics,
         HashSet<string>? spacedXrefs,
         Action<GedcomStructure>? kept,
-        out HashSet<string>? found)
+        out HashSet<string>? found,
+        out ChunkedList<PendingValueCheck>? pending)
     {
         var accounting = options.RecordLineAccounting ? new LineAccounting() : null;
         var modelAccounting = options.RecordLineAccounting && options.MapModel ? new MappingAccounting() : null;
@@ -208,6 +218,7 @@ internal static class GedcomDocumentReader
         }
 
         document.SourceVersion = version;
+        pending = context?.PendingValueChecks;
         return new GedcomReadResult(document, accounting, modelAccounting);
     }
 

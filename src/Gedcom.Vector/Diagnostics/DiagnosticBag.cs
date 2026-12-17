@@ -65,6 +65,15 @@ internal sealed class DiagnosticBag
 
     internal int SuppressedCount { get; private set; }
 
+    /// <summary>Gets the cap: the most Info and Warning diagnostics stored.</summary>
+    internal int Max => _max;
+
+    /// <summary>
+    /// Gets how many diagnostics are stored, the truncation entry not counted: the index in <see cref="Items"/> the next
+    /// stored one takes.
+    /// </summary>
+    internal int Position => _items.Count - (_entryCount == 0 ? 0 : 1);
+
     /// <summary>Gets how many messages were formatted rather than taken from the cache (a test counter).</summary>
     internal int MessagesFormatted { get; private set; }
 
@@ -116,6 +125,40 @@ internal sealed class DiagnosticBag
         }
 
         return diagnostic;
+    }
+
+    /// <summary>
+    /// Adds a diagnostic already built (by another bag), storing or suppressing it under the same rules as
+    /// <see cref="Add"/>. Its message is kept as it is.
+    /// </summary>
+    internal void AddExisting(GedcomDiagnostic diagnostic)
+    {
+        ArgumentNullException.ThrowIfNull(diagnostic);
+        if (IsLeftOut(diagnostic.Code))
+        {
+            return;
+        }
+
+        var alwaysKept = IsAlwaysKept(diagnostic.Code, diagnostic.Severity);
+        if (!alwaysKept && _counted >= _max)
+        {
+            SuppressedCount++;
+            return;
+        }
+
+        DropEntry();
+        _items.Add(diagnostic);
+        if (!alwaysKept)
+        {
+            _counted++;
+        }
+    }
+
+    /// <summary>Counts <paramref name="count"/> diagnostics suppressed elsewhere (by another bag) as suppressed here.</summary>
+    internal void AddSuppressed(int count)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(count);
+        SuppressedCount += count;
     }
 
     /// <summary>Returns what <see cref="Restore"/> needs to take back everything added from now on.</summary>

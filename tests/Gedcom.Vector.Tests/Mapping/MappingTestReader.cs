@@ -12,9 +12,10 @@ internal static class MappingTestReader
     /// <summary>
     /// Reads <paramref name="body"/> (level-0 records, each line ending with a line feed) after a minimal header for
     /// <paramref name="version"/> and before <c>0 TRLR</c>. When <paramref name="assertAccounted"/> is set, asserts
-    /// that every structure is accounted for.
+    /// that every structure is accounted for. <paramref name="valueChecks"/> sets when the value checks run (the read's
+    /// default when null).
     /// </summary>
-    public static GedcomReadResult Read(string body, GedcomSpecVersion version, bool assertAccounted = true)
+    public static GedcomReadResult Read(string body, GedcomSpecVersion version, bool assertAccounted = true, GedcomValueChecks? valueChecks = null)
     {
         var header = version == GedcomSpecVersion.Gedcom70
             ? "0 HEAD\n1 GEDC\n2 VERS 7.0\n"
@@ -24,7 +25,7 @@ internal static class MappingTestReader
         GedcomReadResult result;
         using (var stream = new MemoryStream(new UTF8Encoding(false).GetBytes(text), writable: false))
         {
-            result = GedcomDocumentReader.Read(stream, new GedcomReadOptions { RecordLineAccounting = true });
+            result = GedcomDocumentReader.Read(stream, new GedcomReadOptions { RecordLineAccounting = true, ValueChecks = valueChecks ?? new GedcomReadOptions().ValueChecks });
         }
 
         if (assertAccounted)

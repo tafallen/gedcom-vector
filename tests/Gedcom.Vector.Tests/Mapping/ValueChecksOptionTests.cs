@@ -1,6 +1,7 @@
 using System.Text;
 using Gedcom.Vector.Diagnostics;
 using Gedcom.Vector.Model;
+using Gedcom.Vector.Parsing;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Xunit;
@@ -65,8 +66,9 @@ public class ValueChecksOptionTests
     }
 
     [Fact]
-    public void DefaultIsFullForNow()
+    public void DefaultIsOnAccess()
     {
-        Assert.Equal(GedcomValueChecks.Full, new GedcomImportOptions().ValueChecks);
+        Assert.Equal(GedcomValueChecks.OnAccess, new GedcomImportOptions().ValueChecks);
+        Assert.Equal(GedcomValueChecks.OnAccess, new GedcomReadOptions().ValueChecks);
     }
 }

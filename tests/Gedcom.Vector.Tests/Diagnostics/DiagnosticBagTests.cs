@@ -171,4 +171,39 @@ public class DiagnosticBagTests
         Assert.True(bag.IsFullFor(GedcomDiagnosticCode.MissingTag));
         Assert.False(bag.IsFullFor(GedcomDiagnosticCode.LineTooLong));
     }
+
+    [Fact]
+    public void PositionCountsStoredItemsWithoutTheTruncationEntry()
+    {
+        var bag = new DiagnosticBag(1);
+        Assert.Equal(1, bag.Max);
+        Assert.Equal(0, bag.Position);
+        bag.Add(GedcomDiagnosticCode.MissingTag);
+        bag.Add(GedcomDiagnosticCode.MissingTag);
+        _ = bag.Items;
+
+        Assert.Equal(1, bag.Position);
+        bag.Add(GedcomDiagnosticCode.NonUtf8Encoding);
+        Assert.Equal(2, bag.Position);
+    }
+
+    [Fact]
+    public void AddExistingFollowsTheCapRulesOfAdd()
+    {
+        var source = new DiagnosticBag(10);
+        var warning = source.Add(GedcomDiagnosticCode.MissingTag);
+        var error = source.Add(GedcomDiagnosticCode.NonUtf8Encoding);
+        var bag = new DiagnosticBag(1);
+
+        bag.AddExisting(warning);
+        bag.AddExisting(warning);
+        bag.AddExisting(error);
+        bag.AddSuppressed(3);
+
+        Assert.Equal(3, bag.Items.Count);
+        Assert.Same(warning, bag.Items[0]);
+        Assert.Same(error, bag.Items[1]);
+        Assert.Equal(4, bag.SuppressedCount);
+        Assert.Contains(" 4 further", bag.Items[^1].Message, StringComparison.Ordinal);
+    }
 }

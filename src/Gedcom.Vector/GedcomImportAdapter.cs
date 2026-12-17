@@ -130,9 +130,14 @@ public sealed partial class GedcomImportAdapter : IGedcomImportAdapter
         return limited.LimitExceeded ? TooLargeDocument() : Parsed(document);
     }
 
+    // The count is read only when the line is logged: reading the diagnostics runs any deferred value checks (Ruling 5).
     private GedcomDocument Parsed(GedcomDocument document)
     {
-        LogParsed(document.Individuals.Count, document.Families.Count, document.Diagnostics.Count);
+        if (_logger.IsEnabled(LogLevel.Information))
+        {
+            LogParsed(document.Individuals.Count, document.Families.Count, document.Diagnostics.Count);
+        }
+
         return document;
     }
 

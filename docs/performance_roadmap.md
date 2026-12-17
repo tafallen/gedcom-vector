@@ -142,6 +142,10 @@ Since 2.1 Plan 1 (GitHub issue #16), each stage of a read and a write has an ung
 
 The first figures are in [`docs/benchmarks/2026-12-16-stage-baseline.md`](benchmarks/2026-12-16-stage-baseline.md): of an 8.8 ms typed read, 0.5 ms is lines, 2.9 ms raw structures, 4.6 ms mapping (7.6 MB of the 9.2 MB allocated) and 0.7 ms pointer resolution, and about 30% of it is garbage collection pause.
 
+### Deferred value checks (2.1 Plan 2)
+
+2.1 Plan 2 added `GedcomImportOptions.ValueChecks` (`Full`, `OnAccess`, `None`) to move the date, time and age checks, which parse every value of a file, out of the read and to the first read of `GedcomDocument.Diagnostics`. Its same-session A/B (two runs each side, lower means, `OnAccess` as the default against `Full`) did not meet the keep rule, so `Full` stays the default and `OnAccess` is opt-in: `MeasureReadingDocument` was 0.9% faster (8.652 to 8.576 ms), under the 2% needed, and allocated 3.7% more (9.245 to 9.590 MB, the queue of deferred checks), where 3% less was needed; `MeasureRoundTrip` was 3.7% slower and `MeasureExporting` 6.3% slower, over the 2% limit (the rows are noisy by several percent in this session). The figures are in the [stage baseline](benchmarks/2026-12-16-stage-baseline.md#21-plan-2-deferred-value-checks).
+
 ## Remaining Opportunities
 
 | Opportunity | Expected effect | Risk |

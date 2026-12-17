@@ -318,3 +318,23 @@ One row per benchmark per checkpoint, appended by `tools/Run-Benchmarks.ps1`. Th
 | 2026-12-16 | 676bee5 | 2.1 Plan 1 (round-trip gate set) | MeasureRoundTrip | 13.585 ms | 10,698,504 B | 1531.25/1468.75/468.75 | -3.3% |
 | 2026-12-16 | 676bee5 | 2.1 Plan 1 (round-trip gate set) | MeasureWritingDocument | 4.329 ms | 1,452,801 B | 140.63/140.63/140.63 | -1.2% |
 | 2026-12-16 | 676bee5 | 2.1 Plan 1 (round-trip gate set) | MeasureConvertingDocument | 24.174 ms | 17,455,994 B | 2156.25/1656.25/375 | -1.1% |
+| 2026-12-17 | da09d0c | 2.1 Plan 2 (deferred value checks) | MeasureParsingGedcomVector | 8.586 ms | 9,245,282 B | 1078.13/1015.63/312.5 | -0.6% |
+| 2026-12-17 | da09d0c | 2.1 Plan 2 (deferred value checks) | MeasureExporting | 4.400 ms | 1,452,858 B | 140.63/140.63/140.63 | +1.9% |
+| 2026-12-17 | da09d0c | 2.1 Plan 2 (deferred value checks) | MeasureExportingContext | 4.308 ms | 1,452,622 B | 125/125/125 | +0.4% |
+| 2026-12-17 | da09d0c | 2.1 Plan 2 (deferred value checks) | QueryChildrenLinq | 9.633 us | 600 B | 0.06/0/0 | 0.0% |
+| 2026-12-17 | da09d0c | 2.1 Plan 2 (deferred value checks) | QueryChildrenFluent | 15.59 ns | 64 B | 0.01/0/0 | -0.1% |
+| 2026-12-17 | da09d0c | 2.1 Plan 2 (deferred value checks) | CreateTreeContext | 1.047 ms | 707,263 B | 95.7/93.75/23.44 | -0.5% |
+| 2026-12-17 | da09d0c | 2.1 Plan 2 (deferred value checks) | MeasureReadingStructures | 4.520 ms | 5,634,476 B | 656.25/601.56/203.13 | -1.1% |
+| 2026-12-17 | da09d0c | 2.1 Plan 2 (deferred value checks) | MeasureReadingDocument | 8.554 ms | 9,245,218 B | 1078.13/1015.63/312.5 | -0.5% |
+| 2026-12-17 | da09d0c | 2.1 Plan 2 (deferred value checks) | MeasureReadingWithDiagnostics | 8.474 ms | 9,245,258 B | 1078.13/1015.63/312.5 | -2.2% |
+| 2026-12-17 | da09d0c | 2.1 Plan 2 (deferred value checks) | MeasureRoundTrip | 13.713 ms | 10,698,527 B | 1531.25/1468.75/468.75 | -2.4% |
+| 2026-12-17 | da09d0c | 2.1 Plan 2 (deferred value checks) | ReadStageLines | 499.960 us | 16,152 B | 0.98/0/0 | n/a (stage) |
+| 2026-12-17 | da09d0c | 2.1 Plan 2 (deferred value checks) | ReadStageStructures | 3.438 ms | 1,474,186 B | 164.06/62.5/39.06 | n/a (stage) |
+| 2026-12-17 | da09d0c | 2.1 Plan 2 (deferred value checks) | ReadStageMapped | 8.043 ms | 9,048,606 B | 1062.5/984.38/234.38 | n/a (stage) |
+| 2026-12-17 | da09d0c | 2.1 Plan 2 (deferred value checks) | ReadStageResolved | 8.620 ms | 9,245,113 B | 1078.13/1015.63/250 | n/a (stage) |
+| 2026-12-17 | da09d0c | 2.1 Plan 2 (deferred value checks) | ReadStageResolvedNoChecks | 8.253 ms | 9,244,673 B | 1078.13/1015.63/250 | n/a (stage) |
+| 2026-12-17 | da09d0c | 2.1 Plan 2 (deferred value checks) | ParseDistinctDates | 443.926 us | 1,200,000 B | 143.07/0/0 | n/a (stage) |
+| 2026-12-17 | da09d0c | 2.1 Plan 2 (deferred value checks) | MeasureWritingDocument | 4.386 ms | 1,452,857 B | 140.63/140.63/140.63 | +0.1% |
+| 2026-12-17 | da09d0c | 2.1 Plan 2 (deferred value checks) | MeasureConvertingDocument | 24.127 ms | 17,456,098 B | 2156.25/1656.25/375 | -1.3% |
+| 2026-12-17 | da09d0c | 2.1 Plan 2 (deferred value checks) | WriteStageFill | 3.904 ms | 3,096 B | 0/0/0 | n/a (stage) |
+| 2026-12-17 | da09d0c | 2.1 Plan 2 (deferred value checks) | WriteStageToStream | 4.005 ms | 3,144 B | 0/0/0 | n/a (stage) |

@@ -380,6 +380,7 @@ Set on `GedcomImportOptions`, in code or in the `GedcomImport` configuration sec
 | :--- | :--- | :--- | :--- |
 | `MaxFileSizeBytes` | `long` | `104857600` (100 MB) | The largest GEDCOM file that is read, in bytes. A larger one gives a document with no records and one `FileTooLarge` (2006) diagnostic. |
 | `MaxDiagnostics` | `int` | `10000` | The most Info and Warning diagnostics kept per read. Errors and the `UndecodableText` (2007) warning are always kept. A `DiagnosticsTruncated` (9001) entry gives the number left out. |
+| `ValueChecks` | `GedcomValueChecks` | `Full` | When the date, time and age checks run. `Full` runs them during the read, as in 2.0.0. `OnAccess` queues them and runs them on the first read of `GedcomDocument.Diagnostics`, which then holds the same list; a read that never looks at the diagnostics parses no date, time or age. `None` never runs them and raises no diagnostics for those values (a value is still parsed on its first use). Reading the diagnostics for an Information log line runs the checks during the parse. |
 
 `MaxFileSizeBytes` limits the text, not the memory. A file of very short lines can take 30 times its size or more as a document, so 100 MB of them needs over 3 GB. For files from untrusted sources, and above all for `.gdz` archives, set a limit not far above the largest file you expect, such as `10_000_000`.
 
@@ -407,7 +408,7 @@ On Windows, a local AOT publish needs the Visual Studio C++ build tools and `vsw
 
 ### Diagnostics
 
-Each `GedcomDiagnostic` has a `Code`, a `Severity` (`Info`, `Warning`, `Error`), the source `Line`, the `RecordXref` and the `TagPath`. A read puts them in `GedcomDocument.Diagnostics`, a write in `GedcomWriteResult.Diagnostics`. Messages never include a value from the file, so diagnostics of private trees are safe to log. Codes are grouped by stage: 1xxx line syntax, 2xxx file structure, 3xxx model mapping (unmodelled tags, cardinality, dangling or mistyped pointers, unparsed or misplaced dates, times and ages), 4xxx writing, 5xxx version conversion, 9xxx limits.
+Each `GedcomDiagnostic` has a `Code`, a `Severity` (`Info`, `Warning`, `Error`), the source `Line`, the `RecordXref` and the `TagPath`. A read puts them in `GedcomDocument.Diagnostics` (under `ValueChecks = GedcomValueChecks.OnAccess`, the date, time and age diagnostics are added on the first read of `Diagnostics`), a write in `GedcomWriteResult.Diagnostics`. Messages never include a value from the file, so diagnostics of private trees are safe to log. Codes are grouped by stage: 1xxx line syntax, 2xxx file structure, 3xxx model mapping (unmodelled tags, cardinality, dangling or mistyped pointers, unparsed or misplaced dates, times and ages), 4xxx writing, 5xxx version conversion, 9xxx limits.
 
 The model holds structures down to level 100; real files stay below level 15. A deeper structure is kept whole as an extension, with one `NestingTooDeep` (3017) warning, and written back as it was read, so files nested to level 999, the deepest GEDCOM allows, read, write and convert on a 256 KB stack. A model built in code deeper than level 100 makes a write or a conversion throw `InvalidOperationException`.
 

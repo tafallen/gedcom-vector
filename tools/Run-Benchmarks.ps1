@@ -65,7 +65,7 @@ $historyFile = if ($HistoryFile) { $HistoryFile } else { Join-Path $repo 'docs/b
 $project = Join-Path $repo 'tests/Gedcom.Vector.Benchmarks'
 $gatedFilters = @('*MeasureParsingGedcomVector', '*MeasureExporting*', '*QueryChildren*', '*CreateTreeContext', '*MeasureReadingStructures', '*MeasureReadingDocument')
 # The gated set holds the rows with a baseline.json entry; an entry whose gateReferenceNs is null is recorded and never gated.
-$gatedFilters += @('*MeasureWritingDocument', '*MeasureConvertingDocument', '*MeasureRoundTrip')
+$gatedFilters += @('*MeasureWritingDocument', '*MeasureConvertingDocument', '*MeasureRoundTrip', '*MeasureReadingWithDiagnostics')
 # Stage rows (2.1 Plan 1): run with -Stages or -All, recorded and never gated. Their stages are differences between rows.
 $stageRows = @('ReadStageLines', 'ReadStageStructures', 'ReadStageMapped', 'ReadStageResolved', 'ParseDistinctDates', 'WriteStageFill', 'WriteStageToStream')
 $stageFilters = @('*ReadStage*', '*ParseDistinctDates', '*WriteStage*')

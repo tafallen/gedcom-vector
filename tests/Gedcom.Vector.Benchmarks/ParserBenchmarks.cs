@@ -162,6 +162,15 @@ public class ParserBenchmarks
     }
 
     [Benchmark]
+    public int MeasureReadingWithDiagnostics()
+    {
+        using var stream = new MemoryStream(_gedcomBytes);
+        // What a caller who always reads its diagnostics pays for (2.1 Plan 2): the default read, then the count.
+        var document = GedcomDocumentReader.Read(stream, new GedcomReadOptions()).Document;
+        return document.Diagnostics.Count;
+    }
+
+    [Benchmark]
     public string MeasureRoundTrip()
     {
         using var stream = new MemoryStream(_gedcomBytes);

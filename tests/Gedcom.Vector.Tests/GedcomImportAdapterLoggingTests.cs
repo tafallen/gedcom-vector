@@ -55,7 +55,7 @@ public class GedcomImportAdapterLoggingTests
     public void ParseWithInformationOffChecksNoValue()
     {
         var logger = new CapturingLogger<GedcomImportAdapter> { MinimumLevel = LogLevel.Warning };
-        var adapter = new GedcomImportAdapter(logger, Options.Create(new GedcomImportOptions { ValueChecks = GedcomValueChecks.OnAccess }));
+        var adapter = new GedcomImportAdapter(logger, Options.Create(new GedcomImportOptions()));
 
         var document = adapter.Parse(GedcomTestData.ToStream(Dated));
 
@@ -69,7 +69,7 @@ public class GedcomImportAdapterLoggingTests
         var full = new GedcomImportAdapter(new CapturingLogger<GedcomImportAdapter>(), Options.Create(new GedcomImportOptions { ValueChecks = GedcomValueChecks.Full }))
             .Parse(GedcomTestData.ToStream(Dated));
         var logger = new CapturingLogger<GedcomImportAdapter>();
-        var adapter = new GedcomImportAdapter(logger, Options.Create(new GedcomImportOptions { ValueChecks = GedcomValueChecks.OnAccess }));
+        var adapter = new GedcomImportAdapter(logger, Options.Create(new GedcomImportOptions()));
 
         adapter.Parse(GedcomTestData.ToStream(Dated));
 

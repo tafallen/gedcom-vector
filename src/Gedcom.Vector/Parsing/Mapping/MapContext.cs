@@ -91,7 +91,7 @@ internal sealed class MapContext
     public GedcomVersions Versions { get; private set; }
 
     /// <summary>
-    /// Gets when the date, time and age values are checked: <see cref="GedcomValueChecks.Full"/> (the default) parses and
+    /// Gets when the date, time and age values are checked: <see cref="GedcomValueChecks.Full"/> parses and
     /// checks them as they are mapped; <see cref="GedcomValueChecks.OnAccess"/> parses nothing and queues each check in
     /// <see cref="PendingValueChecks"/>, for <see cref="DeferredValueChecks"/> to run when the document's diagnostics are
     /// first read; <see cref="GedcomValueChecks.None"/> neither parses nor checks them. Any other value acts as

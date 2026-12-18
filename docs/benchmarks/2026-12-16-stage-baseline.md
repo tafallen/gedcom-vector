@@ -68,9 +68,9 @@ One session on 2026-12-17 on the same file. The A/B compared `OnAccess` as the d
 | `ReadStageResolved` | 8.793 ms | 8.290 ms | -5.7% | 9,244,977 B | 9,589,414 B |
 | `ReadStageResolvedNoChecks` | 8.642 ms | 8.428 ms | -2.5% | 9,244,537 B | 9,244,673 B |
 
-The keep rule (at least 2% off `MeasureReadingDocument` or 3% off its allocation, and no gated row more than 2% slower) failed: 0.9% faster, 3.7% more allocation, and `MeasureRoundTrip` and `MeasureExporting` over the limit. Rows that no change touches (the writer, the context queries) moved by up to 6% between sides, so the session's noise is of the same size as the effect. `OnAccess` allocates about 344 KB more per read for the queue of pending checks, which the unchecked read it replaces does not recover. `Full` stays the default, `OnAccess` is opt-in, and no `gateReferenceNs` changed.
+The keep rule (at least 2% off `MeasureReadingDocument` or 3% off its allocation, and no gated row more than 2% slower) failed: 0.9% faster, 3.7% more allocation, and `MeasureRoundTrip` and `MeasureExporting` over the limit. Rows that no change touches (the writer, the context queries) moved by up to 6% between sides, so the session's noise is of the same size as the effect. `OnAccess` allocates about 344 KB more per read for the queue of pending checks, which the unchecked read it replaces does not recover. The maintainer kept `OnAccess` as the default by decision despite this result; no `gateReferenceNs` changed.
 
-The recorded run at the final code (`Full` default, commit `da09d0c`, label "2.1 Plan 2 (deferred value checks)"):
+The recorded run at the final code (`Full` set explicitly by the then default, commit `da09d0c`, label "2.1 Plan 2 (deferred value checks)"):
 
 | Row | Mean | Allocated | GCs/1k ops (0/1/2) |
 | :--- | ---: | ---: | :--- |
@@ -79,4 +79,4 @@ The recorded run at the final code (`Full` default, commit `da09d0c`, label "2.1
 | `MeasureReadingDocument` (gated) | 8.554 ms | 9,245,218 B | 1078.13/1015.63/312.5 |
 | `MeasureReadingWithDiagnostics` (gated) | 8.474 ms | 9,245,258 B | 1078.13/1015.63/312.5 |
 
-`ReadStageResolved` minus `ReadStageResolvedNoChecks` is 0.37 ms and 440 B: the cost of the date, time and age checks on this file, with its two distinct dates, is about 4% of a read. That bounds what a deferral can save here.
+`ReadStageResolved` minus `ReadStageResolvedNoChecks` is 0.37 ms and 440 B in this single recorded run. Over the two A/B runs the gap was smaller (lower means 8.793 against 8.642 ms on side A, about 2%), so the cost of the checks on this file, with its two distinct dates, is about 2% of a read, and that is the ceiling for what a deferral can save here.

@@ -374,13 +374,13 @@ Text that cannot be decoded gives one `UndecodableText` (2007) warning per file,
 
 ### Configuration Options
 
-Set on `GedcomImportOptions`, in code or in the `GedcomImport` configuration section. Both must be positive.
+Set on `GedcomImportOptions`, in code or in the `GedcomImport` configuration section. `MaxFileSizeBytes` and `MaxDiagnostics` must be positive.
 
 | Option | Type | Default | Description |
 | :--- | :--- | :--- | :--- |
 | `MaxFileSizeBytes` | `long` | `104857600` (100 MB) | The largest GEDCOM file that is read, in bytes. A larger one gives a document with no records and one `FileTooLarge` (2006) diagnostic. |
 | `MaxDiagnostics` | `int` | `10000` | The most Info and Warning diagnostics kept per read. Errors and the `UndecodableText` (2007) warning are always kept. A `DiagnosticsTruncated` (9001) entry gives the number left out. |
-| `ValueChecks` | `GedcomValueChecks` | `Full` | When the date, time and age checks run. `Full` runs them during the read, as in 2.0.0. `OnAccess` queues them and runs them on the first read of `GedcomDocument.Diagnostics`, which then holds the same list; a read that never looks at the diagnostics parses no date, time or age. `None` never runs them and raises no diagnostics for those values (a value is still parsed on its first use). Reading the diagnostics for an Information log line runs the checks during the parse. |
+| `ValueChecks` | `GedcomValueChecks` | `OnAccess` | When the date, time and age checks run. `OnAccess` queues them during the read and runs them on the first read of `GedcomDocument.Diagnostics`, which then holds the same list as under `Full`; a read that never looks at the diagnostics parses no date, time or age, and the queued checks stay in memory until then. `Full` runs them during the read, as in 2.0.0. `None` never runs them and raises no diagnostics for those values (a value is still parsed on its first use). Reading the diagnostics for an Information log line runs the checks during the parse. |
 
 `MaxFileSizeBytes` limits the text, not the memory. A file of very short lines can take 30 times its size or more as a document, so 100 MB of them needs over 3 GB. For files from untrusted sources, and above all for `.gdz` archives, set a limit not far above the largest file you expect, such as `10_000_000`.
 

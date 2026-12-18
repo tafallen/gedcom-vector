@@ -6,8 +6,12 @@ All notable changes to Gedcom.Vector are recorded here. The format is based on [
 
 ### Added
 
-- `GedcomImportOptions.ValueChecks` and `GedcomValueChecks` (`Full`, `OnAccess`, `None`): when the date, time and age checks run. `Full` is the default and the 2.0.0 behaviour; `OnAccess` defers them to the first read of `GedcomDocument.Diagnostics`. See the [2.1.0 release notes](docs/release-notes/2.1.0.md).
+- `GedcomImportOptions.ValueChecks` and `GedcomValueChecks` (`Full`, `OnAccess`, `None`): when the date, time and age checks run. `OnAccess` defers them to the first read of `GedcomDocument.Diagnostics`; `Full` is the 2.0.0 behaviour. See the [2.1.0 release notes](docs/release-notes/2.1.0.md).
 - A gated benchmark of a read that also reads its diagnostics (`MeasureReadingWithDiagnostics`) and the stage row `ReadStageResolvedNoChecks`.
+
+### Changed
+
+- `GedcomImportOptions.ValueChecks` defaults to `OnAccess`: the date, time and age diagnostics are added when `GedcomDocument.Diagnostics` is first read, not during the read. Set `ValueChecks = GedcomValueChecks.Full` to restore the 2.0.0 behaviour. See [Changed defaults](docs/release-notes/2.1.0.md#changed-defaults).
 
 ## [2.0.0] - 2026-12-16
 

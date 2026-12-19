@@ -45,4 +45,10 @@ internal sealed class GedcomReadOptions
     /// with a collector (the converter's) always uses <see cref="GedcomValueChecks.Full"/>.
     /// </summary>
     public GedcomValueChecks ValueChecks { get; init; } = GedcomValueChecks.OnAccess;
+
+    /// <summary>Gets how many threads read one file: 0 is the processor count, 1 is single-threaded, n is at most n.</summary>
+    public int MaxDegreeOfParallelism { get; init; }
+
+    /// <summary>Gets the size in bytes from which a file is read in parallel.</summary>
+    public int ParallelThresholdBytes { get; init; } = GedcomRecordSplitter.DefaultThresholdBytes;
 }

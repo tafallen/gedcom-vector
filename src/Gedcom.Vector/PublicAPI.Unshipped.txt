@@ -1,4 +1,6 @@
 #nullable enable
+Gedcom.Vector.GedcomImportOptions.MaxDegreeOfParallelism.get -> int
+Gedcom.Vector.GedcomImportOptions.MaxDegreeOfParallelism.set -> void
 Gedcom.Vector.GedcomImportOptions.ValueChecks.get -> Gedcom.Vector.GedcomValueChecks
 Gedcom.Vector.GedcomImportOptions.ValueChecks.set -> void
 Gedcom.Vector.GedcomValueChecks

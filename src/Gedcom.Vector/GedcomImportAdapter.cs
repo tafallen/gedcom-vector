@@ -14,6 +14,7 @@ public sealed partial class GedcomImportAdapter : IGedcomImportAdapter
     private readonly ILogger<GedcomImportAdapter> _logger;
     private readonly GedcomImportOptions _options;
     private readonly GedcomReadOptions _readOptions;
+    private readonly GedcomReadOptions _perFileReadOptions;
 
     /// <summary>Gets the most bytes <see cref="ParseAsync"/> copies into memory; a longer stream is read directly. Only tests change it.</summary>
     internal int MaxBufferLength { get; init; } = Array.MaxLength;
@@ -41,14 +42,38 @@ public sealed partial class GedcomImportAdapter : IGedcomImportAdapter
             throw new ArgumentOutOfRangeException(nameof(options), "GedcomImportOptions.MaxDiagnostics must be a positive number.");
         }
 
-        _readOptions = new GedcomReadOptions { MaxDiagnostics = _options.MaxDiagnostics, ValueChecks = _options.ValueChecks };
+        if (_options.MaxDegreeOfParallelism < 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(options), "GedcomImportOptions.MaxDegreeOfParallelism must be zero or a positive number.");
+        }
+
+        _readOptions = new GedcomReadOptions
+        {
+            MaxDiagnostics = _options.MaxDiagnostics,
+            ValueChecks = _options.ValueChecks,
+            MaxDegreeOfParallelism = _options.MaxDegreeOfParallelism,
+        };
+        _perFileReadOptions = new GedcomReadOptions
+        {
+            MaxDiagnostics = _options.MaxDiagnostics,
+            ValueChecks = _options.ValueChecks,
+            MaxDegreeOfParallelism = 1,
+        };
     }
 
+    /// <summary>Gets the options of a read of one file.</summary>
+    internal GedcomReadOptions ReadOptions => _readOptions;
+
+    /// <summary>Gets the options of each read of <see cref="ParseParallelAsync"/>: the files are the parallelism, so each is read by one thread.</summary>
+    internal GedcomReadOptions PerFileReadOptions => _perFileReadOptions;
+
     /// <inheritdoc />
-    public GedcomDocument Parse(Stream gedcomFile)
+    public GedcomDocument Parse(Stream gedcomFile) => Parse(gedcomFile, _readOptions);
+
+    private GedcomDocument Parse(Stream gedcomFile, GedcomReadOptions readOptions)
     {
         ThrowIfNotSeekable(gedcomFile);
-        return gedcomFile.Length > _options.MaxFileSizeBytes ? TooLargeDocument() : ReadLimited(gedcomFile);
+        return gedcomFile.Length > _options.MaxFileSizeBytes ? TooLargeDocument() : ReadLimited(gedcomFile, readOptions);
     }
 
     /// <inheritdoc />
@@ -84,7 +109,7 @@ public sealed partial class GedcomImportAdapter : IGedcomImportAdapter
         }
 
         // Too long for the buffer, from the start or by growing during the copy, but within the configured limit so far.
-        return ReadLimited(gedcomFile);
+        return ReadLimited(gedcomFile, _readOptions);
     }
 
     /// <inheritdoc />
@@ -98,7 +123,7 @@ public sealed partial class GedcomImportAdapter : IGedcomImportAdapter
         // waits for it, and awaiting gives the failing stream's exception, not a cancellation.
         await Parallel.ForAsync(0, streams.Count, cancellationToken, (i, _) =>
         {
-            documents[i] = Parse(streams[i]);
+            documents[i] = Parse(streams[i], _perFileReadOptions);
             return ValueTask.CompletedTask;
         }).ConfigureAwait(false);
 
@@ -123,10 +148,10 @@ public sealed partial class GedcomImportAdapter : IGedcomImportAdapter
 
     // The file may have grown since its length was checked, so the limit also applies to the bytes read. A file cut off
     // at the limit is dropped whole.
-    private GedcomDocument ReadLimited(Stream gedcomFile)
+    private GedcomDocument ReadLimited(Stream gedcomFile, GedcomReadOptions readOptions)
     {
         using var limited = new SizeLimitedStream(gedcomFile, _options.MaxFileSizeBytes);
-        var document = GedcomDocumentReader.Read(limited, _readOptions).Document;
+        var document = GedcomDocumentReader.Read(limited, readOptions).Document;
         return limited.LimitExceeded ? TooLargeDocument() : Parsed(document);
     }
 

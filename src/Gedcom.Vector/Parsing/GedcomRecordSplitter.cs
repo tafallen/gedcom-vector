@@ -1,3 +1,6 @@
+using System.Buffers;
+using System.Text;
+
 namespace Gedcom.Vector.Parsing;
 
 /// <summary>
@@ -67,40 +70,51 @@ internal static class GedcomRecordSplitter
 
         while (position < bytes.Length)
         {
-            if (bytes[position] == (byte)'0' && position + 1 < bytes.Length && bytes[position + 1] == (byte)' ')
+            int index = bytes[position..].IndexOfAny(LineBreaks);
+            var lineBytes = index < 0 ? bytes[position..] : bytes.Slice(position, index);
+
+            var kind = Classify(lineBytes, out bool canonical);
+            if (kind != LineKind.NotLevelZero)
             {
-                if (trailers > 0)
+                if (!canonical || kind == LineKind.Unreadable)
                 {
+                    // A form the reader accepts as a level-0 line but this scan cannot count the way it does.
                     result.Unsplittable = true;
                 }
-
-                switch (Classify(bytes, position))
+                else
                 {
-                    case RecordTag.Head: headers++; break;
-                    case RecordTag.Submission: submissions++; break;
-                    case RecordTag.Trailer: trailers++; break;
-                }
+                    if (trailers > 0)
+                    {
+                        result.Unsplittable = true;
+                    }
 
-                if (chunkOffset >= 0 && result.Chunks.Count < chunkCount - 1 && position - chunkOffset >= target)
-                {
-                    result.Chunks.Add(new RecordChunk(chunkOffset, position - chunkOffset, chunkLine, chunkFirstRecord, chunkRecords));
-                    chunkOffset = -1;
-                }
+                    switch (kind)
+                    {
+                        case LineKind.Head: headers++; break;
+                        case LineKind.Submission: submissions++; break;
+                        case LineKind.Trailer: trailers++; break;
+                    }
 
-                if (chunkOffset < 0)
-                {
-                    chunkOffset = position;
-                    chunkLine = line;
-                    chunkFirstRecord = recordIndex;
-                    chunkRecords = 0;
-                }
+                    if (chunkOffset >= 0 && result.Chunks.Count < chunkCount - 1 && position - chunkOffset >= target)
+                    {
+                        result.Chunks.Add(new RecordChunk(chunkOffset, position - chunkOffset, chunkLine, chunkFirstRecord, chunkRecords));
+                        chunkOffset = -1;
+                    }
 
-                chunkRecords++;
-                recordIndex++;
+                    if (chunkOffset < 0)
+                    {
+                        chunkOffset = position;
+                        chunkLine = line;
+                        chunkFirstRecord = recordIndex;
+                        chunkRecords = 0;
+                    }
+
+                    chunkRecords++;
+                    recordIndex++;
+                }
             }
 
             // To the start of the next line.
-            int index = bytes[position..].IndexOfAny(LineBreaks);
             if (index < 0)
             {
                 position = bytes.Length;
@@ -125,41 +139,69 @@ internal static class GedcomRecordSplitter
         return result;
     }
 
-    private enum RecordTag
+    private enum LineKind
     {
+        NotLevelZero,
         Other,
         Head,
         Submission,
         Trailer,
+        Unreadable,
     }
 
-    // The tag of the level-0 line at position: after "0 ", an xref "@...@" and spaces when there is one.
-    private static RecordTag Classify(ReadOnlySpan<byte> bytes, int position)
+    // What the reader makes of the line, by the reader's own tokenizer: a level-0 line is looked at only when its first
+    // character that is not a space or tab is a 0, which is short work for the other lines. canonical is true for
+    // exactly "0 " at the start of the line, followed by a tag.
+    private static LineKind Classify(ReadOnlySpan<byte> lineBytes, out bool canonical)
     {
-        var rest = bytes[(position + 2)..];
-        if (!rest.IsEmpty && rest[0] == (byte)'@')
+        canonical = false;
+        int first = 0;
+        while (first < lineBytes.Length && lineBytes[first] is (byte)' ' or (byte)'\t')
         {
-            int close = rest[1..].IndexOfAny((byte)'@', (byte)'\r', (byte)'\n');
-            if (close < 0 || rest[1 + close] != (byte)'@')
+            first++;
+        }
+
+        if (first == lineBytes.Length || lineBytes[first] != (byte)'0')
+        {
+            return LineKind.NotLevelZero;
+        }
+
+        char[]? rented = null;
+        Span<char> chars = lineBytes.Length <= 256 ? stackalloc char[256] : (rented = ArrayPool<char>.Shared.Rent(lineBytes.Length));
+        try
+        {
+            int length = Encoding.Latin1.GetChars(lineBytes, chars);
+            var tokens = GedcomLineTokenizer.Tokenize(chars[..length]);
+            if (tokens.Kind == GedcomLineKind.NoLevel || tokens.Kind == GedcomLineKind.Blank || tokens.Level != 0)
             {
-                return RecordTag.Other;
+                return LineKind.NotLevelZero;
             }
 
-            rest = rest[(close + 2)..].TrimStart((byte)' ');
-        }
+            canonical = first == 0 && lineBytes.Length > 1 && lineBytes[1] == (byte)' ';
+            if (tokens.Kind != GedcomLineKind.Structure || tokens.TagInvalid)
+            {
+                return LineKind.Unreadable;
+            }
 
-        int end = rest.IndexOfAny((byte)' ', (byte)'\r', (byte)'\n');
-        var tag = end < 0 ? rest : rest[..end];
-        if (tag.SequenceEqual("HEAD"u8))
+            var tag = tokens.Tag;
+            if (tag.SequenceEqual("HEAD"))
+            {
+                return LineKind.Head;
+            }
+
+            if (tag.SequenceEqual("SUBN"))
+            {
+                return LineKind.Submission;
+            }
+
+            return tag.SequenceEqual("TRLR") ? LineKind.Trailer : LineKind.Other;
+        }
+        finally
         {
-            return RecordTag.Head;
+            if (rented is not null)
+            {
+                ArrayPool<char>.Shared.Return(rented);
+            }
         }
-
-        if (tag.SequenceEqual("SUBN"u8))
-        {
-            return RecordTag.Submission;
-        }
-
-        return tag.SequenceEqual("TRLR"u8) ? RecordTag.Trailer : RecordTag.Other;
     }
 }

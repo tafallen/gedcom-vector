@@ -159,4 +159,59 @@ public class GedcomRecordSplitterTests
         Assert.False(result.Unsplittable);
         Assert.Equal(3, result.Chunks.Sum(c => c.RecordCount));
     }
+
+    [Theory]
+    [InlineData(" 0 @I2@ INDI")]
+    [InlineData("\t0 @I2@ INDI")]
+    [InlineData("00 @I2@ INDI")]
+    [InlineData("000 @I2@ INDI")]
+    [InlineData("0")]
+    [InlineData(" 0 HEAD")]
+    [InlineData("00 TRLR")]
+    [InlineData("0  HEAD")]
+    [InlineData("0 @ HEAD")]
+    [InlineData("0 @A@B@ TRLR")]
+    [InlineData("0 @A B@ SUBN\n0 @C D@ SUBN")]
+    public void SplitterFlagsNonCanonicalAndRepeatedForms(string line)
+    {
+        var bytes = Bytes("0 HEAD\n0 @I1@ INDI\n" + line + "\n0 @I3@ INDI\n0 TRLR\n");
+
+        Assert.True(GedcomRecordSplitter.Split(bytes, 0, 1, 0, 3).Unsplittable);
+    }
+
+    [Theory]
+    [InlineData("0  HEAD")]
+    [InlineData("0 @ HEAD")]
+    [InlineData("0   @S1@   SUBN")]
+    [InlineData("0 @A B@ SUBN")]
+    public void SplitterFlagsRepeatedTagsInTheFormsTheReaderAccepts(string repeated)
+    {
+        var bytes = Bytes("0 HEAD\n0 " + repeated[2..].Split(' ')[^1] + "\n0 @I1@ INDI\n" + repeated + "\n0 TRLR\n");
+
+        Assert.True(GedcomRecordSplitter.Split(bytes, 0, 1, 0, 3).Unsplittable);
+    }
+
+    [Fact]
+    public void SplitterMatchesTheReaderForCanonicalFormsWithExtraSpaces()
+    {
+        var text = new StringBuilder("0 HEAD\n");
+        for (int i = 1; i <= 40; i++)
+        {
+            text.Append(i % 2 == 0 ? "0   @I" : "0 @I").Append(i).Append(i % 3 == 0 ? "@   INDI\n" : "@ INDI\n").Append("1 NAME N\n");
+        }
+
+        text.Append("0 TRLR\n");
+        var bytes = Bytes(text.ToString());
+        var records = ReaderRecords(bytes);
+
+        var result = GedcomRecordSplitter.Split(bytes, 0, 1, 0, 4);
+
+        Assert.False(result.Unsplittable);
+        Assert.Equal(records.Count, result.Chunks.Sum(c => c.RecordCount));
+        foreach (var chunk in result.Chunks)
+        {
+            Assert.Equal(records[chunk.FirstRecordIndex].Line, chunk.FirstLine);
+            Assert.Equal(records[chunk.FirstRecordIndex].Order, chunk.FirstRecordIndex);
+        }
+    }
 }

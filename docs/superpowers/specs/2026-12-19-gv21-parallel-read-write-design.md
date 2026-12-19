@@ -1,6 +1,6 @@
 # 2.1 parallel reading and writing (#22)
 
-Status: draft for the user's review, 2026-12-19. Follows the 2.1 speed design (`2026-12-16-gv21-performance-design.md`, idea 7 and section 9) and replaces idea 1 (#6, mapping on first use) as the next large lever; #6 stays parked.
+Status: approved by the user, 2026-12-19. Reading shipped in 2.1 Plan 3 as opt-in (`MaxDegreeOfParallelism` defaults to 1), not on by default as section 2 says: on the large benchmark file it was 10.8% faster with 27% more allocation and 77% more peak heap, and garbage collection limited the gain on files of a few MB, so the maintainer kept 2.0.0 behaviour as the default (2026-12-19). Writing (Plan B) is on hold until allocation comes down (#21, #20). Follows the 2.1 speed design (`2026-12-16-gv21-performance-design.md`, idea 7 and section 9) and replaces idea 1 (#6, mapping on first use) as the next large lever; #6 stays parked.
 
 ## 1. Intent
 

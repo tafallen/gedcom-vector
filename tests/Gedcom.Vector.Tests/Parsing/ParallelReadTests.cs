@@ -62,6 +62,21 @@ public class ParallelReadTests
         document.Submission is null ? 0 : 1,
     ];
 
+    // Every modelled record's list, xref and source order, which the writer does not show.
+    private static List<(string List, string Xref, int? SourceOrder)> RecordOrder(GedcomDocument document)
+    {
+        var records = new List<(string, string, int?)>();
+        void Add(string list, IEnumerable<GedcomRecord> items) => records.AddRange(items.Select(r => (list, r.Xref, r.SourceOrder)));
+        Add("INDI", document.Individuals);
+        Add("FAM", document.Families);
+        Add("SOUR", document.Sources);
+        Add("REPO", document.Repositories);
+        Add("SNOTE", document.SharedNotes);
+        Add("OBJE", document.Multimedia);
+        Add("SUBM", document.Submitters);
+        return records;
+    }
+
     private static void AssertParallelEqualsSingle(
         byte[] bytes,
         GedcomValueChecks checks = GedcomValueChecks.OnAccess,
@@ -83,6 +98,8 @@ public class ParallelReadTests
         Assert.Equal(Shape(single.Diagnostics), Shape(parallel.Diagnostics));
         Assert.Equal(Counts(single), Counts(parallel));
         Assert.Equal(single.ExtensionRecords.Select(e => e.SourceOrder), parallel.ExtensionRecords.Select(e => e.SourceOrder));
+        Assert.Equal(single.ExtensionRecords.Select(e => e.Structure.SourceLine), parallel.ExtensionRecords.Select(e => e.Structure.SourceLine));
+        Assert.Equal(RecordOrder(single), RecordOrder(parallel));
         Assert.Equal(single.SourceVersion, parallel.SourceVersion);
         Assert.Equal(GedcomDocumentWriter.WriteToString(single, null, out _), GedcomDocumentWriter.WriteToString(parallel, null, out _));
     }

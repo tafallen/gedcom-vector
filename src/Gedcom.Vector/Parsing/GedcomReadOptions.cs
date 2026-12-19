@@ -46,7 +46,7 @@ internal sealed class GedcomReadOptions
     /// </summary>
     public GedcomValueChecks ValueChecks { get; init; } = GedcomValueChecks.OnAccess;
 
-    /// <summary>Gets how many threads read one file: 1 (the default) is single-threaded, 0 is the processor count for a file of at least <see cref="ParallelThresholdBytes"/>, n is at most n.</summary>
+    /// <summary>Gets how many threads read one file: 1 (the default) is single-threaded, 0 is the processor count for a file of at least <see cref="ParallelThresholdBytes"/>, n is at most n workers for such a file; a smaller file is single-threaded either way.</summary>
     public int MaxDegreeOfParallelism { get; init; } = 1;
 
     /// <summary>Gets the size in bytes from which a file is read in parallel; 3,000,000 by default. Smaller files are read on one thread, which is faster for them. It matters only when <see cref="MaxDegreeOfParallelism"/> is not 1.</summary>

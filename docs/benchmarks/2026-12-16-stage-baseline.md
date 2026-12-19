@@ -80,3 +80,80 @@ The recorded run at the final code (`Full` set explicitly by the then default, c
 | `MeasureReadingWithDiagnostics` (gated) | 8.474 ms | 9,245,258 B | 1078.13/1015.63/312.5 |
 
 `ReadStageResolved` minus `ReadStageResolvedNoChecks` is 0.37 ms and 440 B in this single recorded run. Over the two A/B runs the gap was smaller (lower means 8.793 against 8.642 ms on side A, about 2%), so the cost of the checks on this file, with its two distinct dates, is about 2% of a read, and that is the ceiling for what a deferral can save here.
+
+## 2.1 Plan 3 (parallel reading)
+
+One day, 2026-12-19, on a 16-core machine, workstation garbage collection (the default) unless a row says server, BenchmarkDotNet's default job, one benchmark at a time with nothing else running. Time is the mean; the benchmark file is 724,342 bytes (CRLF) and the large file, the same generator at scale 10 (40,000 individuals, 20,000 families), is 7,448,347 bytes. Side A is commit `d30269c` (the large-file benchmarks, no parallel read); side B is `612af66`, parallel reading with `MaxDegreeOfParallelism` 0.
+
+### Threshold
+
+Single-threaded (`MaxDegreeOfParallelism = 1`) against parallel (`0` with `ParallelThresholdBytes = 0`, so every size takes the parallel path) on side B, files of the benchmark file's layout (records of the same shape, individuals and families in the same 2:1 ratio, no diagnostics) at the sizes below; two runs of each, the table gives the lower mean. A temporary benchmark class produced it and is not in the repository. Two sweeps ran: the first at 0.18 to 2.9 MB, the second at sizes of about 0.25, 0.5, 1, 2 and 4 MiB (the generator's scales only give 0.7 MB and multiples of it).
+
+| File size (bytes) | Single-threaded | Parallel | Parallel against single | Allocated, single | Allocated, parallel |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 177,339 | 1.500 ms | 3.413 ms | +127.5% | 2,406,088 B | 7,963,320 B |
+| 258,147 | 2.366 ms | 4.082 ms | +72.5% | 3,550,440 B | 9,255,498 B |
+| 359,340 | 3.440 ms | 5.268 ms | +53.1% | 4,799,656 B | 10,775,904 B |
+| 521,400 | 5.863 ms | 16.289 ms | +177.8% | 7,023,738 B | 13,255,414 B |
+| 724,342 | 8.687 ms | 26.301 ms | +202.8% | 9,590,093 B | 16,349,556 B |
+| 1,049,350 | 15.119 ms | 35.853 ms | +137.1% | 13,974,983 B | 21,919,553 B |
+| 1,456,342 | 31.230 ms | 44.506 ms | +42.5% | 19,109,932 B | 28,196,501 B |
+| 2,112,944 | 52.576 ms | 60.521 ms | +15.1% | 27,835,839 B | 37,856,889 B |
+| 2,944,346 | 79.992 ms | 77.322 ms | -3.3% | 38,161,332 B | 50,985,961 B |
+| 4,275,097 | 108.222 ms | 106.224 ms | -1.8% | 55,665,250 B | 71,163,406 B |
+| 7,448,347 (large file) | 196.122 ms | 176.092 ms | -10.2% | 96,924,248 B | 123,328,152 B |
+
+The last row is from the A/B below. The runs of the two sweeps ran minutes apart, and the single-threaded time per byte rises with size (8.7 ms at 0.7 MB, 52.6 ms at 2.1 MB), so read the "against single" column, not the times across rows. Parallel reading is slower than single-threaded up to 2.1 MB, and not slower from 2.9 MB. `DefaultThresholdBytes` is 3,000,000: the smallest measured size at which parallel is not slower is 2,944,346 bytes, rounded up to a round figure. The benchmark file (724,342 bytes) is below it, so every existing gated row reads on one thread, as before. The gain is small near the threshold (3.3% at 2.9 MB, 1.8% at 4.3 MB) and grows with size (10.8% at 7.4 MB).
+
+### A/B
+
+`Run-Benchmarks.ps1 -NoHistory`, two runs each side, interleaved A, B, A, B (side B with the single-threaded row added to the filter). Lower mean of each side:
+
+| Row | Side A | Side B | Change | Allocated A | Allocated B |
+| :--- | ---: | ---: | ---: | ---: | ---: |
+| `MeasureReadingLargeDocument` (target, gated) | 197.346 ms | 176.092 ms | -10.8% | 96,923,189 B | 123,322,891 B (+27.2%) |
+| `MeasureReadingLargeDocumentSingleThreaded` (not gated) | not in side A | 196.122 ms | | | 96,924,248 B |
+| `MeasureParsingGedcomVector` | 8.348 ms | 8.269 ms | -0.9% | 9,589,604 B | 9,589,900 B |
+| `MeasureExporting` | 4.217 ms | 4.315 ms | +2.3% | 1,452,811 B | 1,452,700 B |
+| `MeasureExportingContext` | 4.349 ms | 4.244 ms | -2.4% | 1,452,576 B | 1,452,658 B |
+| `QueryChildrenLinq` | 9.413 us | 9.433 us | +0.2% | 600 B | 600 B |
+| `QueryChildrenFluent` | 15.38 ns | 15.39 ns | +0.1% | 64 B | 64 B |
+| `CreateTreeContext` | 1.040 ms | 1.038 ms | -0.2% | 707,263 B | 707,263 B |
+| `MeasureReadingStructures` | 4.466 ms | 4.482 ms | +0.4% | 5,634,476 B | 5,634,820 B |
+| `MeasureReadingDocument` | 8.303 ms | 8.229 ms | -0.9% | 9,589,531 B | 9,589,884 B |
+| `MeasureReadingWithDiagnostics` | 8.373 ms | 8.344 ms | -0.4% | 9,590,404 B | 9,590,708 B |
+| `MeasureRoundTrip` | 14.209 ms | 13.936 ms | -1.9% | 11,042,437 B | 11,043,073 B |
+| `MeasureWritingDocument` | 4.342 ms | 4.218 ms | -2.8% | 1,452,745 B | 1,452,758 B |
+| `MeasureConvertingDocument` | 23.085 ms | 23.105 ms | +0.1% | 17,456,052 B | 17,456,079 B |
+
+The single runs were A 197.398 and 197.346 ms, B 176.201 and 176.092 ms for the target row. Keep rule: `MeasureReadingLargeDocument` needs at least 2% less time or 3% less allocation. It is 10.8% faster (176.092 / 197.346 = 0.892), so the rule is met on time; allocation is 27.2% higher, which the rule does not weigh. No gated row may be more than 2% slower: `MeasureExporting` read +2.3% in this A/B, but it runs code that 2.1 Plan 3 does not touch (the writer; its document comes from a read below the threshold), and side A's own two runs differed by 5.6% (4.452 and 4.217 ms). A second A/B of that row alone, A, B, A, B, gave A 4.438 and 4.255 ms, B 4.294 and 4.318 ms: lower means 4.255 against 4.294 ms, +0.9%, and over all four runs of each side 4.217 against 4.294 ms, +1.8%. The rows below the threshold are unchanged within the noise of the session (between -2.8% and +2.3%), as expected, since they read on one thread. The rule is met.
+
+`gateReferenceNs` of `MeasureReadingLargeDocument` is lowered from 197,573,000 to 176,092,400 ns (123,328,152 B). No other reference changed: no other gated row reads in parallel.
+
+### Memory
+
+`--gc-report`, 200 operations after 20 warm-up operations, two runs each side (the report counts the allocation of every thread since this plan; it counted only the calling thread before, which showed 26.8 MB for the parallel read). Peak heap is the largest heap size sampled after an operation.
+
+| Side | Workload | Time/op | Alloc/op | GCs/1k ops (0/1/2) | Pause/op | Pause share | Promoted/op | Peak heap |
+| :--- | :--- | ---: | ---: | :--- | ---: | ---: | ---: | ---: |
+| A, run 1 | ReadLargeDocument | 210.672 ms | 97,024,117 B | 13380/13375/2460 | 68.297 ms | 32.4% | 222,821,610 B | 138,215,136 B |
+| A, run 2 | ReadLargeDocument | 212.352 ms | 97,023,955 B | 13380/13375/2460 | 68.769 ms | 32.4% | 222,756,416 B | 137,372,384 B |
+| B, run 1 | ReadLargeDocument | 202.934 ms | 123,430,961 B | 14675/13875/1000 | 112.919 ms | 55.6% | 227,375,888 B | 243,544,816 B |
+| B, run 2 | ReadLargeDocument | 205.943 ms | 123,433,407 B | 14675/13915/1000 | 115.375 ms | 56.0% | 227,884,520 B | 245,023,544 B |
+
+Reading the large file in parallel allocates 26.4 MB (27.2%) more and holds a heap 106 MB (77%) larger at its peak (137.4 to 243.5 MB), and the collector pauses longer in total (68 to 113 ms per read, from 32% to 56% of the read), though it runs fewer gen 2 collections (2.5 against 1.0 per read). The gain in time is smaller than the sum of the work moved to other threads because the collector limits it. The `ReadDocument`, `ParseAdapter` and `RoundTrip` rows (the 0.7 MB file) are the same on both sides within the noise.
+
+### Server garbage collection
+
+One look, informational, not part of the keep rule: `DOTNET_gcServer=1` in the environment, side B, `Run-Benchmarks.ps1 -NoHistory -Filter` for the two large rows, two runs each.
+
+| Row | Run 1 | Run 2 | Lower mean | Allocated |
+| :--- | ---: | ---: | ---: | ---: |
+| `MeasureReadingLargeDocument` (parallel) | 86.397 ms | 88.143 ms | 86.397 ms | 123,318,700 B |
+| `MeasureReadingLargeDocumentSingleThreaded` | 124.070 ms | 119.057 ms | 119.057 ms | 96,921,990 B |
+
+Under server garbage collection the parallel read is 27.4% faster than the single-threaded read (86.4 against 119.1 ms), against 10.2% under workstation collection (176.1 against 196.1 ms), and both reads are faster than their workstation figures. Peak heap was not measured under server collection.
+
+### Record
+
+The recorded run of the gated set at commit `6620a01`, label "2.1 Plan 3 (parallel reading)", is in [history.md](history.md); `MeasureReadingLargeDocument` was 175.162 ms, 123,321,200 B, 1000 gen 2 collections per 1,000 operations, against 197.573 ms before.

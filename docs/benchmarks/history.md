@@ -338,3 +338,16 @@ One row per benchmark per checkpoint, appended by `tools/Run-Benchmarks.ps1`. Th
 | 2026-12-17 | da09d0c | 2.1 Plan 2 (deferred value checks) | MeasureConvertingDocument | 24.127 ms | 17,456,098 B | 2156.25/1656.25/375 | -1.3% |
 | 2026-12-17 | da09d0c | 2.1 Plan 2 (deferred value checks) | WriteStageFill | 3.904 ms | 3,096 B | 0/0/0 | n/a (stage) |
 | 2026-12-17 | da09d0c | 2.1 Plan 2 (deferred value checks) | WriteStageToStream | 4.005 ms | 3,144 B | 0/0/0 | n/a (stage) |
+| 2026-12-19 | 6620a01 | 2.1 Plan 3 (parallel reading) | MeasureReadingLargeDocument | 175.162 ms | 123,321,200 B | 14666.67/13666.67/1000 | -0.5% |
+| 2026-12-19 | 6620a01 | 2.1 Plan 3 (parallel reading) | MeasureParsingGedcomVector | 8.315 ms | 9,589,900 B | 1109.38/984.38/328.13 | -3.7% |
+| 2026-12-19 | 6620a01 | 2.1 Plan 3 (parallel reading) | MeasureExporting | 4.372 ms | 1,452,859 B | 140.63/140.63/140.63 | +1.2% |
+| 2026-12-19 | 6620a01 | 2.1 Plan 3 (parallel reading) | MeasureExportingContext | 4.307 ms | 1,452,726 B | 125/125/125 | +0.4% |
+| 2026-12-19 | 6620a01 | 2.1 Plan 3 (parallel reading) | QueryChildrenLinq | 9.368 us | 600 B | 0.06/0/0 | -2.7% |
+| 2026-12-19 | 6620a01 | 2.1 Plan 3 (parallel reading) | QueryChildrenFluent | 15.44 ns | 64 B | 0.01/0/0 | -1.0% |
+| 2026-12-19 | 6620a01 | 2.1 Plan 3 (parallel reading) | CreateTreeContext | 1.043 ms | 707,263 B | 95.7/93.75/23.44 | -0.8% |
+| 2026-12-19 | 6620a01 | 2.1 Plan 3 (parallel reading) | MeasureReadingStructures | 4.463 ms | 5,634,820 B | 656.25/593.75/203.13 | -2.4% |
+| 2026-12-19 | 6620a01 | 2.1 Plan 3 (parallel reading) | MeasureReadingDocument | 8.228 ms | 9,589,884 B | 1109.38/984.38/328.13 | -4.3% |
+| 2026-12-19 | 6620a01 | 2.1 Plan 3 (parallel reading) | MeasureReadingWithDiagnostics | 8.446 ms | 9,590,708 B | 1109.38/984.38/328.13 | -2.5% |
+| 2026-12-19 | 6620a01 | 2.1 Plan 3 (parallel reading) | MeasureRoundTrip | 13.896 ms | 11,042,987 B | 1578.13/1531.25/468.75 | -1.1% |
+| 2026-12-19 | 6620a01 | 2.1 Plan 3 (parallel reading) | MeasureWritingDocument | 4.156 ms | 1,452,728 B | 140.63/140.63/140.63 | -5.1% |
+| 2026-12-19 | 6620a01 | 2.1 Plan 3 (parallel reading) | MeasureConvertingDocument | 23.130 ms | 17,456,279 B | 2125/1625/343.75 | -5.4% |

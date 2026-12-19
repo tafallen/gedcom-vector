@@ -8,10 +8,12 @@ All notable changes to Gedcom.Vector are recorded here. The format is based on [
 
 - `GedcomImportOptions.ValueChecks` and `GedcomValueChecks` (`Full`, `OnAccess`, `None`): when the date, time and age checks run. `OnAccess` defers them to the first read of `GedcomDocument.Diagnostics`; `Full` is the 2.0.0 behaviour. See the [2.1.0 release notes](docs/release-notes/2.1.0.md).
 - A gated benchmark of a read that also reads its diagnostics (`MeasureReadingWithDiagnostics`) and the stage row `ReadStageResolvedNoChecks`.
+- `GedcomImportOptions.MaxDegreeOfParallelism`: how many threads read one file (0 the processor count, 1 one thread, n at most n). A file of at least 3,000,000 bytes is read in parallel, with the same records, order and diagnostics as a single-threaded read. See [Parallel reading](docs/release-notes/2.1.0.md#parallel-reading-21-plan-3).
 
 ### Changed
 
 - `GedcomImportOptions.ValueChecks` defaults to `OnAccess`: the date, time and age diagnostics are added when `GedcomDocument.Diagnostics` is first read, not during the read. Set `ValueChecks = GedcomValueChecks.Full` to restore the 2.0.0 behaviour. See [Changed defaults](docs/release-notes/2.1.0.md#changed-defaults).
+- `GedcomImportOptions.MaxDegreeOfParallelism` defaults to 0: a file of at least 3,000,000 bytes is read in parallel, 10.8% faster on a 7.4 MB file on 16 cores, with 27% more allocation and a heap about 77% larger at its peak. Set `MaxDegreeOfParallelism = 1` to restore the single-threaded read of 2.0.0. See [Changed defaults](docs/release-notes/2.1.0.md#changed-defaults-1).
 
 ## [2.0.0] - 2026-12-16
 

@@ -374,13 +374,14 @@ Text that cannot be decoded gives one `UndecodableText` (2007) warning per file,
 
 ### Configuration Options
 
-Set on `GedcomImportOptions`, in code or in the `GedcomImport` configuration section. `MaxFileSizeBytes` and `MaxDiagnostics` must be positive.
+Set on `GedcomImportOptions`, in code or in the `GedcomImport` configuration section. `MaxFileSizeBytes` and `MaxDiagnostics` must be positive, and `MaxDegreeOfParallelism` zero or positive.
 
 | Option | Type | Default | Description |
 | :--- | :--- | :--- | :--- |
 | `MaxFileSizeBytes` | `long` | `104857600` (100 MB) | The largest GEDCOM file that is read, in bytes. A larger one gives a document with no records and one `FileTooLarge` (2006) diagnostic. |
 | `MaxDiagnostics` | `int` | `10000` | The most Info and Warning diagnostics kept per read. Errors and the `UndecodableText` (2007) warning are always kept. A `DiagnosticsTruncated` (9001) entry gives the number left out. |
 | `ValueChecks` | `GedcomValueChecks` | `OnAccess` | When the date, time and age checks run. `OnAccess` queues them during the read and runs them on the first read of `GedcomDocument.Diagnostics`, which then holds the same list as under `Full`; a read that never looks at the diagnostics parses no date, time or age, and the queued checks stay in memory until then. `Full` runs them during the read, as in 2.0.0. `None` never runs them and raises no diagnostics for those values (a value is still parsed on its first use). Reading the diagnostics for an Information log line runs the checks during the parse. |
+| `MaxDegreeOfParallelism` | `int` | `0` | How many threads read one file; it must be zero or positive. `0` uses the processor count for a file of at least 3,000,000 bytes and reads a smaller file on the calling thread, which is faster for it. `1` always reads on the calling thread, as 2.0.0 did. `n` uses at most `n` workers above the same size. The document and its diagnostics are the same whatever the setting. Reading in parallel allocates about 27% more and holds a larger heap while it reads (see [the 2.1.0 release notes](docs/release-notes/2.1.0.md#parallel-reading-21-plan-3)). `ParseParallelAsync` reads each of its files on one thread whatever this is, since its files are the parallelism. |
 
 `MaxFileSizeBytes` limits the text, not the memory. A file of very short lines can take 30 times its size or more as a document, so 100 MB of them needs over 3 GB. For files from untrusted sources, and above all for `.gdz` archives, set a limit not far above the largest file you expect, such as `10_000_000`.
 

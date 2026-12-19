@@ -69,6 +69,13 @@ internal sealed class GedcomStructureReader
     /// </summary>
     internal GedcomDiagnostic? LeadingWhitespaceDiagnostic { get; private set; }
 
+    /// <summary>
+    /// Gets how many diagnostics the bag stored once the first line was processed: those of the first line are below it.
+    /// -1 before any line is read. A parallel read places them where a single-threaded read raises them, before the
+    /// mapping of the record before.
+    /// </summary>
+    internal int FirstLineDiagnosticsEnd { get; private set; } = -1;
+
     /// <summary>Gets the number of the last line read (a test counter, and the line a rejection names).</summary>
     internal int LineNumber => _lineNumber;
 
@@ -175,6 +182,11 @@ internal sealed class GedcomStructureReader
         {
             _lineNumber = lineNumber;
             Process(GedcomLineTokenizer.Tokenize(text), text, _lines.LastLineTruncated);
+            if (FirstLineDiagnosticsEnd < 0)
+            {
+                FirstLineDiagnosticsEnd = _diagnostics.Position;
+            }
+
             if (_completed is { } completed)
             {
                 _completed = null;

@@ -25,7 +25,13 @@ public class ParallelReadTests
     private static GedcomDocument Read(byte[] bytes, int maxDegreeOfParallelism, GedcomValueChecks checks = GedcomValueChecks.OnAccess, int maxDiagnostics = 10_000, Action<GedcomStructure>? kept = null) =>
         ReadResult(bytes, maxDegreeOfParallelism, checks, maxDiagnostics, kept).Document;
 
-    private static GedcomReadResult ReadResult(byte[] bytes, int maxDegreeOfParallelism, GedcomValueChecks checks = GedcomValueChecks.OnAccess, int maxDiagnostics = 10_000, Action<GedcomStructure>? kept = null)
+    private static GedcomReadResult ReadResult(
+        byte[] bytes,
+        int maxDegreeOfParallelism,
+        GedcomValueChecks checks = GedcomValueChecks.OnAccess,
+        int maxDiagnostics = 10_000,
+        Action<GedcomStructure>? kept = null,
+        int maxLineLength = GedcomLineReader.DefaultMaxLineLength)
     {
         using var stream = new MemoryStream(bytes, writable: false);
         var options = new GedcomReadOptions
@@ -34,6 +40,7 @@ public class ParallelReadTests
             ParallelThresholdBytes = maxDegreeOfParallelism == 1 ? GedcomRecordSplitter.DefaultThresholdBytes : 0,
             ValueChecks = checks,
             MaxDiagnostics = maxDiagnostics,
+            MaxLineLength = maxLineLength,
         };
         return GedcomDocumentReader.Read(stream, options, kept: kept);
     }
@@ -55,10 +62,15 @@ public class ParallelReadTests
         document.Submission is null ? 0 : 1,
     ];
 
-    private static void AssertParallelEqualsSingle(byte[] bytes, GedcomValueChecks checks = GedcomValueChecks.OnAccess, int maxDiagnostics = 10_000, bool? inParallel = true)
+    private static void AssertParallelEqualsSingle(
+        byte[] bytes,
+        GedcomValueChecks checks = GedcomValueChecks.OnAccess,
+        int maxDiagnostics = 10_000,
+        bool? inParallel = true,
+        int maxLineLength = GedcomLineReader.DefaultMaxLineLength)
     {
-        var singleResult = ReadResult(bytes, 1, checks, maxDiagnostics);
-        var parallelResult = ReadResult(bytes, Workers, checks, maxDiagnostics);
+        var singleResult = ReadResult(bytes, 1, checks, maxDiagnostics, maxLineLength: maxLineLength);
+        var parallelResult = ReadResult(bytes, Workers, checks, maxDiagnostics, maxLineLength: maxLineLength);
         Assert.False(singleResult.ReadInParallel);
         if (inParallel is { } expected)
         {
@@ -76,7 +88,7 @@ public class ParallelReadTests
     }
 
     // Individuals and families in the benchmark file's shape, with what each record gets added by the caller.
-    private static string Generate(int individuals, Func<int, string>? individualExtra = null, string head = Head551, string trailer = "0 TRLR\n")
+    internal static string Generate(int individuals, Func<int, string>? individualExtra = null, string head = Head551, string trailer = "0 TRLR\n")
     {
         var sb = new StringBuilder(head);
         for (var n = 1; n <= individuals; n++)
@@ -184,6 +196,89 @@ public class ParallelReadTests
         // With a warning in every record, a chunk is full before its first blank line, so it suppresses its own note.
         var crowded = Generate(800, n => "1 FOO x\n" + (n % 50 == 25 ? "\n\n  1 NOTE spaced\n" : ""));
         AssertParallelEqualsSingle(Utf8(crowded), GedcomValueChecks.OnAccess, 5);
+    }
+
+    private const int ShortMaxLineLength = 70_000;
+
+    // A defect on the level-0 line of every record after the header, which the structure reader flags as it reads the
+    // line, before the record before is mapped; with a warning in HEAD and a value warning and another warning in every
+    // individual, so every boundary between parts has mapping diagnostics on one side and a line diagnostic on the other.
+    // With the value check last in a record, a check queued by the record before a part's last one has the position the
+    // last record's diagnostics start at, and still belongs before the next part's first line.
+    private static byte[] LevelZeroDefects(string defect, int individuals, bool valueCheckLast = false)
+    {
+        var head = Head551 + "1 FOO head\n";
+        var extra = valueCheckLast ? "1 FOO x\n1 DEAT\n2 DATE 1900?\n" : "1 DEAT\n2 DATE 1900?\n1 FOO x\n";
+        var text = Generate(individuals, _ => extra, head);
+        var lines = text.Split('\n');
+        for (var i = 0; i < lines.Length; i++)
+        {
+            if (!lines[i].StartsWith("0 @", StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            lines[i] = defect switch
+            {
+                "extra delimiter" => lines[i].Replace("@ ", "@  ", StringComparison.Ordinal),
+                "malformed xref" => lines[i].Replace("@ ", "x ", StringComparison.Ordinal),
+                "too long" => lines[i] + " " + new string('v', ShortMaxLineLength + 10),
+                _ => throw new ArgumentOutOfRangeException(nameof(defect)),
+            };
+        }
+
+        return Utf8(string.Join('\n', lines));
+    }
+
+    private static int IndividualsFor(string defect) => defect == "too long" ? 40 : 800;
+
+    [Theory]
+    [InlineData("extra delimiter", GedcomValueChecks.Full)]
+    [InlineData("extra delimiter", GedcomValueChecks.OnAccess)]
+    [InlineData("malformed xref", GedcomValueChecks.Full)]
+    [InlineData("malformed xref", GedcomValueChecks.OnAccess)]
+    [InlineData("too long", GedcomValueChecks.Full)]
+    [InlineData("too long", GedcomValueChecks.OnAccess)]
+    public void ParallelEqualsSingleThreadedLevelZeroLineDefects(string defect, GedcomValueChecks checks)
+    {
+        var bytes = LevelZeroDefects(defect, IndividualsFor(defect));
+        var single = Read(bytes, 1, checks);
+        var code = defect switch
+        {
+            "extra delimiter" => GedcomDiagnosticCode.ExtraDelimiter,
+            "malformed xref" => GedcomDiagnosticCode.MalformedXref,
+            _ => GedcomDiagnosticCode.LineTooLong,
+        };
+
+        // The first record's line flag comes before the header's own warning.
+        if (defect != "too long")
+        {
+            Assert.Equal(code, single.Diagnostics[0].Code);
+        }
+        else
+        {
+            single = ReadResult(bytes, 1, checks, maxLineLength: ShortMaxLineLength).Document;
+            Assert.Equal(code, single.Diagnostics[0].Code);
+        }
+
+        AssertParallelEqualsSingle(bytes, checks, maxLineLength: ShortMaxLineLength);
+    }
+
+    [Theory]
+    [InlineData("extra delimiter", GedcomValueChecks.Full, false)]
+    [InlineData("extra delimiter", GedcomValueChecks.OnAccess, false)]
+    [InlineData("extra delimiter", GedcomValueChecks.OnAccess, true)]
+    [InlineData("malformed xref", GedcomValueChecks.OnAccess, false)]
+    [InlineData("malformed xref", GedcomValueChecks.OnAccess, true)]
+    public void ParallelEqualsSingleThreadedLevelZeroLineDefectsAtEveryCap(string defect, GedcomValueChecks checks, bool valueCheckLast)
+    {
+        // 64 individuals and 32 families in 16 chunks: every cap from 1 up falls on each boundary in turn.
+        var bytes = LevelZeroDefects(defect, 64, valueCheckLast);
+        var uncapped = Read(bytes, 1, checks).Diagnostics.Count;
+        for (var cap = 1; cap <= uncapped; cap++)
+        {
+            AssertParallelEqualsSingle(bytes, checks, cap);
+        }
     }
 
     [Fact]

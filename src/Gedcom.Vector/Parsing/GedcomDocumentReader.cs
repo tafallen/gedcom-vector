@@ -119,7 +119,7 @@ internal static class GedcomDocumentReader
         }
 
         // A file buffered for a parallel read that could not be one is read from the buffer rather than again.
-        using var buffered = source.Buffer is { } buffer ? new MemoryStream(buffer, writable: false) : null;
+        using var buffered = source.Buffer is { Array: { } buffer } segment ? new MemoryStream(buffer, segment.Offset, segment.Count, writable: false) : null;
         var stream = buffered ?? source.Stream;
         var encoding = source.Encoding;
         var accounting = options.RecordLineAccounting ? new LineAccounting() : null;
@@ -192,8 +192,11 @@ internal static class GedcomDocumentReader
     /// </summary>
     internal sealed record ReadSource(Stream Stream, GedcomEncodingResult Encoding, bool AllowParallel)
     {
-        /// <summary>Gets or sets the stream's bytes, from its start, or null when they were not buffered.</summary>
-        public byte[]? Buffer { get; set; }
+        /// <summary>
+        /// Gets or sets the stream's bytes, from its start, or null when they were not buffered: a copy, or the buffer of a
+        /// <see cref="MemoryStream"/> that exposes it.
+        /// </summary>
+        public ArraySegment<byte>? Buffer { get; set; }
     }
 
     /// <summary>

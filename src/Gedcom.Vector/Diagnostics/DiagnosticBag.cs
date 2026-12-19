@@ -65,6 +65,16 @@ internal sealed class DiagnosticBag
 
     internal int SuppressedCount { get; private set; }
 
+    /// <summary>Gets the codes this bag leaves out: neither stored nor counted.</summary>
+    internal GedcomDiagnosticCode[] LeftOut => _leftOut;
+
+    /// <summary>Gets the <paramref name="index"/>th diagnostic stored, below <see cref="Position"/>; the truncation entry is never one.</summary>
+    internal GedcomDiagnostic StoredAt(int index)
+    {
+        ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(index, Position);
+        return _items[index];
+    }
+
     /// <summary>Gets the cap: the most Info and Warning diagnostics stored.</summary>
     internal int Max => _max;
 

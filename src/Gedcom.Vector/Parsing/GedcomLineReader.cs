@@ -18,6 +18,7 @@ internal sealed class GedcomLineReader : IDisposable
     private readonly UndecodableText? _undecodable;
     private readonly int _maxCapacity;
     private readonly int _maxLineLength;
+    private readonly int _firstLineNumber = 1;
     private char[] _buffer;
     private int _capacity;
     private int _start;
@@ -84,6 +85,21 @@ internal sealed class GedcomLineReader : IDisposable
 
     /// <summary>Gets the 1-based line of the first such sequence, or null when none was read.</summary>
     public int? FirstUndecodableLine { get; private set; }
+
+    /// <summary>
+    /// Gets the number the first line read is given; 1 by default. A reader of a chunk of a file, built over the chunk's
+    /// bytes, numbers its lines as the whole file does.
+    /// </summary>
+    internal int FirstLineNumber
+    {
+        get => _firstLineNumber;
+        init
+        {
+            ArgumentOutOfRangeException.ThrowIfLessThan(value, 1);
+            _firstLineNumber = value;
+            _lineNumber = value - 1;
+        }
+    }
 
     /// <summary>True when the line returned by the last <see cref="TryReadLine"/> call was cut at the maximum line length.</summary>
     public bool LastLineTruncated { get; private set; }

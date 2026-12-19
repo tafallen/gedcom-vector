@@ -291,6 +291,25 @@ internal sealed class MapContext
         }
     }
 
+    /// <summary>
+    /// Appends the records indexed and the pointers queued by <paramref name="chunk"/>, the context of a run of records
+    /// read on their own after the ones this context has, so that one <see cref="ResolvePointers"/> here sees them all in
+    /// file order. Its queued value checks are not taken: their positions are the chunk's.
+    /// </summary>
+    internal void Append(MapContext chunk)
+    {
+        ArgumentNullException.ThrowIfNull(chunk);
+        for (var i = 0; i < chunk._indexed.Count; i++)
+        {
+            _indexed.Add(chunk._indexed.ItemAt(i));
+        }
+
+        for (var i = 0; i < chunk._pointers.Count; i++)
+        {
+            _pointers.Add(chunk._pointers.ItemAt(i));
+        }
+    }
+
     // Builds the index once, at its exact size, in record order; a later record with a taken xref raises DuplicateXref.
     private Dictionary<string, RecordKind> BuildRecordIndex()
     {

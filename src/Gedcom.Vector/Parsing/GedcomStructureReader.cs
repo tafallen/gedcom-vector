@@ -57,6 +57,18 @@ internal sealed class GedcomStructureReader
     // structure in them would outlive its record, which a node pool takes back once the record is mapped.
     private bool _versionSet;
 
+    /// <summary>
+    /// Gets what <see cref="GedcomDiagnosticCode.BlankLinesIgnored"/>, raised once per read, gave: the diagnostic, or the
+    /// truncation marker when it was suppressed or left out; null when it was not raised.
+    /// </summary>
+    internal GedcomDiagnostic? BlankLinesDiagnostic => _blankDiagnostic;
+
+    /// <summary>
+    /// Gets what <see cref="GedcomDiagnosticCode.LeadingWhitespace"/>, raised once per read, gave, as
+    /// <see cref="BlankLinesDiagnostic"/> does.
+    /// </summary>
+    internal GedcomDiagnostic? LeadingWhitespaceDiagnostic { get; private set; }
+
     /// <summary>Gets the number of the last line read (a test counter, and the line a rejection names).</summary>
     internal int LineNumber => _lineNumber;
 
@@ -401,7 +413,7 @@ internal sealed class GedcomStructureReader
         if (NeedsLeadingWhitespace(line))
         {
             _leadingWhitespaceReported = true;
-            Add(GedcomDiagnosticCode.LeadingWhitespace, count, extraTag, tag, ref path);
+            LeadingWhitespaceDiagnostic = Add(GedcomDiagnosticCode.LeadingWhitespace, count, extraTag, tag, ref path);
         }
 
         if (line.ExtraDelimiter)

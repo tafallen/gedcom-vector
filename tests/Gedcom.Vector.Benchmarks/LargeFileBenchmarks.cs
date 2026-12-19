@@ -33,6 +33,9 @@ public class LargeFileBenchmarks
         Check("large individuals", 4_000 * BenchmarkData.LargeScale, document.Individuals.Count);
         Check("large families", 2_000 * BenchmarkData.LargeScale, document.Families.Count);
         Check("large diagnostics", 0, document.Diagnostics.Count);
+        var single = MeasureReadingLargeDocumentSingleThreaded();
+        Check("single-threaded individuals", document.Individuals.Count, single.Individuals.Count);
+        Check("single-threaded families", document.Families.Count, single.Families.Count);
     }
 
     [Benchmark]
@@ -40,6 +43,14 @@ public class LargeFileBenchmarks
     {
         using var stream = new MemoryStream(_bytes);
         return GedcomDocumentReader.Read(stream, new GedcomReadOptions()).Document;
+    }
+
+    /// <summary>The same read on one thread (<see cref="GedcomReadOptions.MaxDegreeOfParallelism"/> 1), for comparison with the default.</summary>
+    [Benchmark]
+    public GedcomDocument MeasureReadingLargeDocumentSingleThreaded()
+    {
+        using var stream = new MemoryStream(_bytes);
+        return GedcomDocumentReader.Read(stream, new GedcomReadOptions { MaxDegreeOfParallelism = 1 }).Document;
     }
 
     private static int CountLines(byte[] bytes) => bytes.Count(b => b == (byte)'\n');

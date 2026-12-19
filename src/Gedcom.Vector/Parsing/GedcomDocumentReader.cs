@@ -12,7 +12,11 @@ namespace Gedcom.Vector.Parsing;
 /// What the model mapper did with every structure, when <see cref="GedcomReadOptions.RecordLineAccounting"/> and
 /// <see cref="GedcomReadOptions.MapModel"/> were both set.
 /// </param>
-internal sealed record GedcomReadResult(GedcomDocument Document, LineAccounting? Accounting, MappingAccounting? ModelAccounting);
+internal sealed record GedcomReadResult(GedcomDocument Document, LineAccounting? Accounting, MappingAccounting? ModelAccounting)
+{
+    /// <summary>Gets a value indicating whether the records after the header were read in parallel (a test check).</summary>
+    public bool ReadInParallel { get; init; }
+}
 
 /// <summary>
 /// Reads a whole GEDCOM stream into a <see cref="GedcomDocument"/>: detects the encoding and the version, decodes
@@ -48,12 +52,13 @@ internal static class GedcomDocumentReader
     /// <summary>
     /// Reads <paramref name="stream"/>, which must be seekable, from its start. The diagnostics go to
     /// <paramref name="collector"/> when given, and otherwise to the document, up to
-    /// <see cref="GedcomReadOptions.MaxDiagnostics"/>.
+    /// <see cref="GedcomReadOptions.MaxDiagnostics"/>. A large file may be read in parallel
+    /// (<see cref="GedcomParallelReader"/>), which gives the same result.
     /// </summary>
     /// <param name="stream">The stream.</param>
     /// <param name="options">The options, or null for the defaults.</param>
     /// <param name="collector">Where the diagnostics go, or null for the document.</param>
-    /// <param name="kept">Called with each raw structure the model keeps, as it is kept (a test hook); only a read with a node pool calls it.</param>
+    /// <param name="kept">Called with each raw structure the model keeps, as it is kept (a test hook); only a read with a node pool calls it, and a read in parallel calls it from several threads at once.</param>
     /// <exception cref="ArgumentException">The stream is not seekable.</exception>
     public static GedcomReadResult Read(Stream stream, GedcomReadOptions? options = null, DiagnosticBag? collector = null, Action<GedcomStructure>? kept = null)
     {
@@ -68,15 +73,16 @@ internal static class GedcomDocumentReader
         var diagnostics = collector ?? new DiagnosticBag(options.MaxDiagnostics);
         var before = diagnostics.Save();
 
-        // A read with a collector is the converter's, which checks every value as it reads (Ruling 4).
+        // A read with a collector is the converter's, which checks every value as it reads (Ruling 4), on one thread.
         var checks = collector is null ? options.ValueChecks : GedcomValueChecks.Full;
-        var result = ReadOnce(stream, options, checks, encoding, diagnostics, spacedXrefs: null, kept, out var found, out var pending);
+        var source = new ReadSource(stream, encoding, AllowParallel: collector is null);
+        var result = ReadOnce(source, options, checks, diagnostics, spacedXrefs: null, kept, out var found, out var pending);
         if (found is not null)
         {
             // The second read starts from nothing: the first read's diagnostics go, and its queued checks with its context.
             diagnostics.Restore(before);
             stream.Position = 0;
-            result = ReadOnce(stream, options, checks, encoding, diagnostics, found, kept, out _, out pending);
+            result = ReadOnce(source, options, checks, diagnostics, found, kept, out _, out pending);
         }
 
         if (collector is null)
@@ -98,31 +104,34 @@ internal static class GedcomDocumentReader
     // a 5.5.1 file when spacedXrefs is null and it has any, else null. pending is the value checks this read queued
     // (GedcomValueChecks.OnAccess), null when the model is not mapped.
     private static GedcomReadResult ReadOnce(
-        Stream stream,
+        ReadSource source,
         GedcomReadOptions options,
         GedcomValueChecks checks,
-        GedcomEncodingResult encoding,
         DiagnosticBag diagnostics,
         HashSet<string>? spacedXrefs,
         Action<GedcomStructure>? kept,
         out HashSet<string>? found,
         out ChunkedList<PendingValueCheck>? pending)
     {
+        if (source.AllowParallel && GedcomParallelReader.TryRead(source, options, checks, diagnostics, spacedXrefs, kept, out var parallel, out found, out pending))
+        {
+            return parallel;
+        }
+
+        // A file buffered for a parallel read that could not be one is read from the buffer rather than again.
+        using var buffered = source.Buffer is { } buffer ? new MemoryStream(buffer, writable: false) : null;
+        var stream = buffered ?? source.Stream;
+        var encoding = source.Encoding;
         var accounting = options.RecordLineAccounting ? new LineAccounting() : null;
         var modelAccounting = options.RecordLineAccounting && options.MapModel ? new MappingAccounting() : null;
         var document = new GedcomDocument();
-        var work = new List<GedcomStructure>();
-        var version = GedcomSpecVersion.Gedcom551;
 
         // Each record's raw tree is taken back once it is mapped, except what the model keeps. Not when every record is
         // kept raw, nor with accounting, which holds every structure.
         var nodePool = options.MapModel && !options.RecordLineAccounting ? new RawNodePool { Kept = kept } : null;
-        var context = options.MapModel ? new MapContext(version, diagnostics, modelAccounting) { NodePool = nodePool, ValueChecks = checks } : null;
+        var context = options.MapModel ? new MapContext(GedcomSpecVersion.Gedcom551, diagnostics, modelAccounting) { NodePool = nodePool, ValueChecks = checks } : null;
         var mapper = context is null ? null : new GedcomModelMapper(document, context);
-        Dictionary<string, string>? schema = null;
-        var trailerSeen = false;
-        var recordAfterTrailerReported = false;
-        var headerChecked = false;
+        RecordLoop loop;
 
         // Each record's index among all level-0 records: its source order, whether it is modelled or kept.
         var index = 0;
@@ -135,91 +144,172 @@ internal static class GedcomDocumentReader
                 PointersByForm = options.PointersByForm,
                 NodePool = nodePool,
             };
+            loop = new RecordLoop(options, encoding, diagnostics, document, context, mapper, nodePool, reader);
             for (; reader.ReadRecord() is { } record; index++)
             {
-                // The header is the first record with a tag: placeholder records made from stray text before it do
-                // not take its place. They are decoded with the default version, which decodes like any other.
-                var isHeaderSlot = !headerChecked && record.Tag.Length > 0;
-                var beforeHeader = !headerChecked && !isHeaderSlot;
-                if (isHeaderSlot)
-                {
-                    headerChecked = true;
-                    version = DetectVersion(record, encoding, diagnostics);
-                    reader.UseVersion(version);
-                    if (context is not null)
-                    {
-                        context.Version = version;
-                    }
-                }
-
-                if (encoding.IsAnsel)
-                {
-                    DecodeAnsel(record, work);
-                }
-
-                if (isHeaderSlot && version == GedcomSpecVersion.Gedcom70 && options.ResolveExtensionUris && record.Tag == "HEAD")
-                {
-                    schema = ReadSchema(record);
-                }
-
-                if (schema is { Count: > 0 })
-                {
-                    ApplySchema(record, schema, work);
-                }
-
-                if (trailerSeen && !recordAfterTrailerReported)
-                {
-                    diagnostics.Add(GedcomDiagnosticCode.RecordAfterTrailer, record.SourceLine, DiagnosticArguments.SafeXref(record.Xref));
-                    recordAfterTrailerReported = true;
-                }
-
-                if (record.Tag == "TRLR")
-                {
-                    trailerSeen = true;
-                }
-
-                if (mapper is null)
-                {
-                    document.ExtensionRecords.Add(new ExtensionRecord { Structure = record, SourceOrder = index });
-                }
-                else if (beforeHeader)
-                {
-                    mapper.KeepRecord(record, index);
-                }
-                else
-                {
-                    mapper.MapRecord(record, index);
-                }
-
-                nodePool?.ReturnTree(record);
+                loop.Process(record, index);
             }
 
-            found = spacedXrefs is null && !options.PointersByForm && version == GedcomSpecVersion.Gedcom551 ? reader.FoundSpacedXrefs : null;
-
-            // Raised at the end because the message gives the final count.
+            found = spacedXrefs is null && !options.PointersByForm && loop.Version == GedcomSpecVersion.Gedcom551 ? reader.FoundSpacedXrefs : null;
             var undecodable = encoding.IsAnsel ? reader.UndefinedAnselCount : lines.UndecodableCount;
-            if (undecodable > 0)
-            {
-                var line = encoding.IsAnsel ? reader.FirstUndefinedAnselLine : lines.FirstUndecodableLine;
-                diagnostics.Add(GedcomDiagnosticCode.UndecodableText, line, tag: DiagnosticArguments.Count(undecodable));
-            }
+            var line = encoding.IsAnsel ? reader.FirstUndefinedAnselLine : lines.FirstUndecodableLine;
+            Finish(diagnostics, undecodable, line, mapper, loop);
+        }
+
+        document.SourceVersion = loop.Version;
+        pending = context?.PendingValueChecks;
+        return new GedcomReadResult(document, accounting, modelAccounting);
+    }
+
+    /// <summary>
+    /// Ends a read once every record is processed: <see cref="GedcomDiagnosticCode.UndecodableText"/> (raised at the end
+    /// because the message gives the final count), pointer resolution, and the missing header and trailer.
+    /// </summary>
+    internal static void Finish(DiagnosticBag diagnostics, int undecodable, int? undecodableLine, GedcomModelMapper? mapper, RecordLoop loop)
+    {
+        if (undecodable > 0)
+        {
+            diagnostics.Add(GedcomDiagnosticCode.UndecodableText, undecodableLine, tag: DiagnosticArguments.Count(undecodable));
         }
 
         mapper?.Complete();
 
-        if (!headerChecked)
+        if (!loop.HeaderChecked)
         {
             diagnostics.Add(GedcomDiagnosticCode.MissingHeader);
         }
 
-        if (!trailerSeen)
+        if (!loop.TrailerSeen)
         {
             diagnostics.Add(GedcomDiagnosticCode.MissingTrailer);
         }
+    }
 
-        document.SourceVersion = version;
-        pending = context?.PendingValueChecks;
-        return new GedcomReadResult(document, accounting, modelAccounting);
+    /// <summary>
+    /// What one read reads: the stream, its encoding, whether it may be read in parallel, and its bytes once a parallel
+    /// read has buffered them (kept for the second read of a file with spaced xrefs, and for a single-threaded read when
+    /// the parallel one cannot be).
+    /// </summary>
+    internal sealed record ReadSource(Stream Stream, GedcomEncodingResult Encoding, bool AllowParallel)
+    {
+        /// <summary>Gets or sets the stream's bytes, from its start, or null when they were not buffered.</summary>
+        public byte[]? Buffer { get; set; }
+    }
+
+    /// <summary>
+    /// What a read does with each level-0 record as the structure reader returns it: finds the header (the first record
+    /// with a tag) and the version, decodes ANSEL, applies the 7.0 schema, notes the trailer and a record after it, and
+    /// maps or keeps the record. A single-threaded read runs every record through one; a parallel read runs the records
+    /// up to the header through one, and each chunk of the rest through its own.
+    /// </summary>
+    internal sealed class RecordLoop
+    {
+        private readonly GedcomReadOptions _options;
+        private readonly GedcomEncodingResult _encoding;
+        private readonly DiagnosticBag _diagnostics;
+        private readonly GedcomDocument _document;
+        private readonly MapContext? _context;
+        private readonly GedcomModelMapper? _mapper;
+        private readonly RawNodePool? _nodePool;
+        private readonly GedcomStructureReader _reader;
+        private readonly List<GedcomStructure> _work = [];
+        private bool _recordAfterTrailerReported;
+
+        public RecordLoop(
+            GedcomReadOptions options,
+            GedcomEncodingResult encoding,
+            DiagnosticBag diagnostics,
+            GedcomDocument document,
+            MapContext? context,
+            GedcomModelMapper? mapper,
+            RawNodePool? nodePool,
+            GedcomStructureReader reader)
+        {
+            _options = options;
+            _encoding = encoding;
+            _diagnostics = diagnostics;
+            _document = document;
+            _context = context;
+            _mapper = mapper;
+            _nodePool = nodePool;
+            _reader = reader;
+        }
+
+        /// <summary>Gets or sets the version of the file: 5.5.1 until the header says otherwise.</summary>
+        public GedcomSpecVersion Version { get; set; } = GedcomSpecVersion.Gedcom551;
+
+        /// <summary>Gets or sets the 7.0 <c>HEAD.SCHMA</c> tag URIs, read from the header; null when there are none.</summary>
+        public Dictionary<string, string>? Schema { get; set; }
+
+        /// <summary>Gets or sets a value indicating whether the header slot, the first record with a tag, has been met.</summary>
+        public bool HeaderChecked { get; set; }
+
+        /// <summary>Gets or sets a value indicating whether a <c>TRLR</c> record has been met (by this loop, or by a parallel read's chunks).</summary>
+        public bool TrailerSeen { get; set; }
+
+        /// <summary>Gets the tag of the header slot, once met.</summary>
+        public string? HeaderTag { get; private set; }
+
+        /// <summary>Processes the <paramref name="index"/>th level-0 record of the file.</summary>
+        public void Process(GedcomStructure record, int index)
+        {
+            // The header is the first record with a tag: placeholder records made from stray text before it do
+            // not take its place. They are decoded with the default version, which decodes like any other.
+            var isHeaderSlot = !HeaderChecked && record.Tag.Length > 0;
+            var beforeHeader = !HeaderChecked && !isHeaderSlot;
+            if (isHeaderSlot)
+            {
+                HeaderChecked = true;
+                HeaderTag = record.Tag;
+                Version = DetectVersion(record, _encoding, _diagnostics);
+                _reader.UseVersion(Version);
+                if (_context is not null)
+                {
+                    _context.Version = Version;
+                }
+            }
+
+            if (_encoding.IsAnsel)
+            {
+                DecodeAnsel(record, _work);
+            }
+
+            if (isHeaderSlot && Version == GedcomSpecVersion.Gedcom70 && _options.ResolveExtensionUris && record.Tag == "HEAD")
+            {
+                Schema = ReadSchema(record);
+            }
+
+            if (Schema is { Count: > 0 } schema)
+            {
+                ApplySchema(record, schema, _work);
+            }
+
+            if (TrailerSeen && !_recordAfterTrailerReported)
+            {
+                _diagnostics.Add(GedcomDiagnosticCode.RecordAfterTrailer, record.SourceLine, DiagnosticArguments.SafeXref(record.Xref));
+                _recordAfterTrailerReported = true;
+            }
+
+            if (record.Tag == "TRLR")
+            {
+                TrailerSeen = true;
+            }
+
+            if (_mapper is null)
+            {
+                _document.ExtensionRecords.Add(new ExtensionRecord { Structure = record, SourceOrder = index });
+            }
+            else if (beforeHeader)
+            {
+                _mapper.KeepRecord(record, index);
+            }
+            else
+            {
+                _mapper.MapRecord(record, index);
+            }
+
+            _nodePool?.ReturnTree(record);
+        }
     }
 
     // Reads HEAD.GEDC.VERS from the raw first record. The VERS value is ASCII, so it needs no decoding first.

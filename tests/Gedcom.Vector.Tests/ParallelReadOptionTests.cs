@@ -10,10 +10,10 @@ namespace Gedcom.Vector.Tests;
 public class ParallelReadOptionTests
 {
     [Fact]
-    public void MaxDegreeOfParallelismDefaultsToZero()
+    public void MaxDegreeOfParallelismDefaultsToOne()
     {
-        Assert.Equal(0, new GedcomImportOptions().MaxDegreeOfParallelism);
-        Assert.Equal(0, new GedcomReadOptions().MaxDegreeOfParallelism);
+        Assert.Equal(1, new GedcomImportOptions().MaxDegreeOfParallelism);
+        Assert.Equal(1, new GedcomReadOptions().MaxDegreeOfParallelism);
         Assert.Equal(GedcomRecordSplitter.DefaultThresholdBytes, new GedcomReadOptions().ParallelThresholdBytes);
     }
 

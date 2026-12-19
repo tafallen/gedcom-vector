@@ -49,12 +49,12 @@ public class GedcomImportOptions
     public GedcomValueChecks ValueChecks { get; set; } = GedcomValueChecks.OnAccess;
 
     /// <summary>
-    /// Gets or sets how many threads read one file; it must be zero or positive. Zero, the default, uses the processor
-    /// count for a file of at least the parallel read threshold. One reads on the calling thread only, as 2.0.0 did.
-    /// A larger number uses at most that many workers. The document is the same whatever the setting.
+    /// Gets or sets how many threads read one file; it must be zero or positive. One, the default, reads on the calling
+    /// thread only, as 2.0.0 did. Zero uses the processor count for a file of at least the parallel read threshold
+    /// (3,000,000 bytes); a smaller file is read on the calling thread. A larger number uses at most that many workers. The document is the same whatever the setting.
     /// </summary>
     /// <remarks>
     /// <see cref="IGedcomImportAdapter.ParseParallelAsync"/> reads each of its files with one thread, whatever this is.
     /// </remarks>
-    public int MaxDegreeOfParallelism { get; set; }
+    public int MaxDegreeOfParallelism { get; set; } = 1;
 }

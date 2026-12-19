@@ -58,7 +58,7 @@ internal static class GcReport
             ("RoundTrip", () => GedcomDocumentWriter.WriteToString(ReadDocument(bytes), null, out _)),
         };
         var largeBytes = BenchmarkData.CreateGedcom(BenchmarkData.LargeScale);
-        workloads.Add(("ReadLargeDocument", () => ReadDocument(largeBytes)));
+        workloads.Add(("ReadLargeDocument", () => ReadDocument(largeBytes, 0)));
         if (PrivateFileBenchmarks.IsConfigured)
         {
             var privateBytes = PrivateFileBenchmarks.ReadBytes();
@@ -76,10 +76,10 @@ internal static class GcReport
         return 0;
     }
 
-    private static Gedcom.Vector.Model.GedcomDocument ReadDocument(byte[] bytes)
+    private static Gedcom.Vector.Model.GedcomDocument ReadDocument(byte[] bytes, int maxDegreeOfParallelism = 1)
     {
         using var stream = new MemoryStream(bytes);
-        return GedcomDocumentReader.Read(stream, new GedcomReadOptions()).Document;
+        return GedcomDocumentReader.Read(stream, new GedcomReadOptions { MaxDegreeOfParallelism = maxDegreeOfParallelism }).Document;
     }
 
     private static string Measure(string name, Func<object> operation, int ops, GcEventListener listener)

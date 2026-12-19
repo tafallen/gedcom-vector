@@ -72,6 +72,7 @@ The user chose 1 on 2026-12-19.
 ## 6. Measurement
 
 - New benchmark rows: a large synthetic file (the benchmark file's generator scaled up, at least ten times its records), read and written, parallel default against `MaxDegreeOfParallelism = 1`. These are the keep rule's target rows and join the gated set.
+- Speed and memory both (user, 2026-12-19). Every new row reports time and allocated bytes (BenchmarkDotNet's memory diagnoser) and the garbage collection columns. Because the parallel path holds the file in memory and runs several workers at once, allocation alone does not show its cost: the `--gc-report` mode also gains, for the large file both ways, the peak managed heap during one read and one write (the highest `GC.GetGCMemoryInfo` heap size seen), so the extra copy of the file and the workers' tables are visible. Both go in the history and the release notes.
 - The existing gated rows must not move more than 2%.
 - The private file: read and write, both ways, locally by the controller, figures to the user in chat only.
 - A stress test of equality: every public corpus file and a large generated file read and written both ways, documents compared by their written bytes and diagnostic lists compared item by item, run with the threshold forced to zero so every file takes the parallel path.

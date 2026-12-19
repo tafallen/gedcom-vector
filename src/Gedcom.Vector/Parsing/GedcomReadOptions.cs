@@ -49,6 +49,6 @@ internal sealed class GedcomReadOptions
     /// <summary>Gets how many threads read one file: 0 is the processor count, 1 is single-threaded, n is at most n.</summary>
     public int MaxDegreeOfParallelism { get; init; }
 
-    /// <summary>Gets the size in bytes from which a file is read in parallel.</summary>
+    /// <summary>Gets the size in bytes from which a file is read in parallel; 3,000,000 by default. Smaller files are read on one thread, which is faster for them.</summary>
     public int ParallelThresholdBytes { get; init; } = GedcomRecordSplitter.DefaultThresholdBytes;
 }

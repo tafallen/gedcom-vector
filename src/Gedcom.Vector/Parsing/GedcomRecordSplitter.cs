@@ -30,8 +30,12 @@ internal sealed class SplitResult
 /// </summary>
 internal static class GedcomRecordSplitter
 {
-    /// <summary>The size in bytes from which a file is read in parallel; a placeholder until it is set from measurement.</summary>
-    internal const int DefaultThresholdBytes = 1_048_576;
+    /// <summary>
+    /// The size in bytes from which a file is read in parallel (3 MB). Set from the 2.1 Plan 3 sweep, two runs per size on 16 cores:
+    /// below 2.1 MB reading in parallel was slower than reading on one thread (15% slower at 2.1 MB, more below), at 2.9 MB it was
+    /// 3.5% faster and at 4.3 MB 1.8% faster. The figures are in docs/benchmarks/2026-12-16-stage-baseline.md.
+    /// </summary>
+    internal const int DefaultThresholdBytes = 3_000_000;
 
     private static ReadOnlySpan<byte> LineBreaks => "\r\n"u8;
 

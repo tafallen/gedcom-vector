@@ -240,19 +240,23 @@ public class WriteQueuePoolTests
         }
 
         var document = WriterTestHelper.Read(text.Append("0 TRLR\n").ToString());
-        GedcomDocumentWriter.Write(document, Stream.Null);
+        var first = AllocationBudgetGroup.MeasureSmallest(() => GedcomDocumentWriter.Write(document, Stream.Null));
 
-        var before = GC.GetAllocatedBytesForCurrentThread();
-        GedcomDocumentWriter.Write(document, Stream.Null);
-        var first = GC.GetAllocatedBytesForCurrentThread() - before;
+        // A garbage collection can trim the shared pools between two writes, and the next write then allocates its
+        // arrays again whatever the throw did; other tests running at the same time make that likely. A throw that
+        // keeps its arrays makes every attempt allocate them, so one attempt within the budget is enough.
+        const int Attempts = 5;
+        var next = long.MaxValue;
+        for (var attempt = 0; attempt < Attempts && next > first + (first / 100); attempt++)
+        {
+            Assert.Throws<IOException>(() => GedcomDocumentWriter.Write(document, new ThrowingStream(3)));
 
-        Assert.Throws<IOException>(() => GedcomDocumentWriter.Write(document, new ThrowingStream(3)));
+            var before = GC.GetAllocatedBytesForCurrentThread();
+            GedcomDocumentWriter.Write(document, Stream.Null);
+            next = GC.GetAllocatedBytesForCurrentThread() - before;
+        }
 
-        before = GC.GetAllocatedBytesForCurrentThread();
-        GedcomDocumentWriter.Write(document, Stream.Null);
-        var next = GC.GetAllocatedBytesForCurrentThread() - before;
-
-        Assert.True(next <= first + (first / 100), $"The write after a throw allocated {next:N0} bytes; the one before it {first:N0}.");
+        Assert.True(next <= first + (first / 100), $"The write after a throw allocated {next:N0} bytes; the smallest write before it {first:N0}.");
     }
 
     // A stream that throws on its nth write.

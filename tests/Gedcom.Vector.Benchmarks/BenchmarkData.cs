@@ -1,3 +1,4 @@
+using System;
 using System.Globalization;
 using System.Text;
 
@@ -15,9 +16,21 @@ internal static class BenchmarkData
     /// <summary>The number of level-0 records: the header, 4,000 individuals, 2,000 families and the trailer.</summary>
     public const int RecordCount = 6_002;
 
+    /// <summary>The scale of the large-file benchmarks: ten times the individuals and families of the benchmark file.</summary>
+    public const int LargeScale = 10;
+
     /// <summary>Creates the file's bytes.</summary>
-    public static byte[] CreateGedcom()
+    public static byte[] CreateGedcom() => CreateGedcom(1);
+
+    /// <summary>
+    /// Creates the file's bytes at a scale: <paramref name="scale"/> times the individuals and families, with distinct
+    /// xrefs, one header and one trailer. Scale 1 gives the bytes of <see cref="CreateGedcom()"/> exactly.
+    /// </summary>
+    public static byte[] CreateGedcom(int scale)
     {
+        ArgumentOutOfRangeException.ThrowIfLessThan(scale, 1);
+        var individuals = 4000 * scale;
+        var families = 2000 * scale;
         var sb = new StringBuilder();
         sb.AppendLine("0 HEAD");
         sb.AppendLine("1 SOUR FAMTree");
@@ -26,10 +39,13 @@ internal static class BenchmarkData
         sb.AppendLine("2 FORM LINEAGE-LINKED");
         sb.AppendLine("1 CHAR UTF-8");
 
-        for (int i = 1; i <= 4000; i++)
+        for (int n = 1; n <= individuals; n++)
         {
-            sb.AppendLine(CultureInfo.InvariantCulture, $"0 @I{i}@ INDI");
-            sb.AppendLine(CultureInfo.InvariantCulture, $"1 NAME John{i} /Doe/");
+            // Block b holds individuals 4000b + 1 to 4000b + 4000 and families 2000b + 1 to 2000b + 2000; i is the number within the block.
+            var i = (n - 1) % 4000 + 1;
+            var fOff = (n - 1) / 4000 * 2000;
+            sb.AppendLine(CultureInfo.InvariantCulture, $"0 @I{n}@ INDI");
+            sb.AppendLine(CultureInfo.InvariantCulture, $"1 NAME John{n} /Doe/");
             sb.AppendLine("2 GIVN John");
             sb.AppendLine("2 SURN Doe");
             sb.AppendLine("1 SEX M");
@@ -40,20 +56,22 @@ internal static class BenchmarkData
             // Individuals 1 to 2000 are spouses in families 1 to 1000; 2001 to 4000 are children in families 1 to 2000.
             if (i <= 2000)
             {
-                sb.AppendLine(CultureInfo.InvariantCulture, $"1 FAMS @F{(i + 1) / 2}@");
+                sb.AppendLine(CultureInfo.InvariantCulture, $"1 FAMS @F{fOff + (i + 1) / 2}@");
             }
             else
             {
-                sb.AppendLine(CultureInfo.InvariantCulture, $"1 FAMC @F{i - 2000}@");
+                sb.AppendLine(CultureInfo.InvariantCulture, $"1 FAMC @F{fOff + i - 2000}@");
             }
         }
 
-        for (int i = 1; i <= 2000; i++)
+        for (int n = 1; n <= families; n++)
         {
-            sb.AppendLine(CultureInfo.InvariantCulture, $"0 @F{i}@ FAM");
-            sb.AppendLine(CultureInfo.InvariantCulture, $"1 HUSB @I{i * 2 - 1}@");
-            sb.AppendLine(CultureInfo.InvariantCulture, $"1 WIFE @I{i * 2}@");
-            sb.AppendLine(CultureInfo.InvariantCulture, $"1 CHIL @I{i + 2000}@");
+            var i = (n - 1) % 2000 + 1;
+            var iOff = (n - 1) / 2000 * 4000;
+            sb.AppendLine(CultureInfo.InvariantCulture, $"0 @F{n}@ FAM");
+            sb.AppendLine(CultureInfo.InvariantCulture, $"1 HUSB @I{iOff + i * 2 - 1}@");
+            sb.AppendLine(CultureInfo.InvariantCulture, $"1 WIFE @I{iOff + i * 2}@");
+            sb.AppendLine(CultureInfo.InvariantCulture, $"1 CHIL @I{iOff + i + 2000}@");
             sb.AppendLine("1 MARR");
             sb.AppendLine("2 DATE 1 JUN 1925");
         }

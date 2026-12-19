@@ -14,7 +14,7 @@ namespace Gedcom.Vector.Benchmarks;
 
 /// <summary>
 /// The <c>--gc-report</c> mode (2.1 Plan 1): garbage collection pause time and bytes promoted per operation, which
-/// BenchmarkDotNet has no column for, beside time, allocation and collections per 1,000 operations. Not a benchmark: one
+/// BenchmarkDotNet has no column for, beside time, allocation and collections per 1,000 operations, and the peak heap (the largest heap size sampled after an operation). Not a benchmark: one
 /// process, a fixed count of operations after a warm-up, no statistics. Promoted bytes come from the runtime's
 /// GCHeapStats events; when fewer events arrive than collections happened, the figure is reported as incomplete rather
 /// than as a sum over some of them. The private file gets a row only when its variable is set, and the row shows only
@@ -57,14 +57,16 @@ internal static class GcReport
             }),
             ("RoundTrip", () => GedcomDocumentWriter.WriteToString(ReadDocument(bytes), null, out _)),
         };
+        var largeBytes = BenchmarkData.CreateGedcom(BenchmarkData.LargeScale);
+        workloads.Add(("ReadLargeDocument", () => ReadDocument(largeBytes)));
         if (PrivateFileBenchmarks.IsConfigured)
         {
             var privateBytes = PrivateFileBenchmarks.ReadBytes();
             workloads.Add(("ReadPrivateFile", () => ReadDocument(privateBytes)));
         }
 
-        Console.WriteLine("| Workload | Ops | Time/op | Alloc/op | GCs/1k ops (0/1/2) | Pause/op | Pause share | Promoted/op |");
-        Console.WriteLine("|---|---|---|---|---|---|---|---|");
+        Console.WriteLine("| Workload | Ops | Time/op | Alloc/op | GCs/1k ops (0/1/2) | Pause/op | Pause share | Promoted/op | Peak heap |");
+        Console.WriteLine("|---|---|---|---|---|---|---|---|---|");
         using var listener = new GcEventListener();
         foreach (var (name, operation) in workloads)
         {
@@ -104,9 +106,11 @@ internal static class GcReport
         var pause = GC.GetTotalPauseDuration();
         listener.Open();
         var clock = Stopwatch.StartNew();
+        var peak = 0L;
         for (var i = 0; i < ops; i++)
         {
             GC.KeepAlive(operation());
+            peak = Math.Max(peak, Math.Max(GC.GetGCMemoryInfo(GCKind.Any).HeapSizeBytes, GC.GetTotalMemory(false)));
         }
 
         clock.Stop();
@@ -128,7 +132,7 @@ internal static class GcReport
             : string.Format(inv, "incomplete ({0} of {1} GCs)", events, gen[0]);
         return string.Format(
             inv,
-            "| {0} | {1} | {2:0.000} ms | {3:N0} B | {4} | {5:0.000} ms | {6:0.0}% | {7} |",
+            "| {0} | {1} | {2:0.000} ms | {3:N0} B | {4} | {5:0.000} ms | {6:0.0}% | {7} | {8:N0} B |",
             name,
             ops,
             clock.Elapsed.TotalMilliseconds / ops,
@@ -136,7 +140,8 @@ internal static class GcReport
             perThousand,
             pauseDelta.TotalMilliseconds / ops,
             pauseDelta.TotalMilliseconds * 100.0 / clock.Elapsed.TotalMilliseconds,
-            promotedText);
+            promotedText,
+            peak);
     }
 
     // Counts the GCHeapStats events raised while open, and sums the bytes promoted out of gen 0 and gen 1.

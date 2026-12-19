@@ -102,7 +102,7 @@ internal static class GcReport
             gen[g] = GC.CollectionCount(g);
         }
 
-        var allocated = GC.GetAllocatedBytesForCurrentThread();
+        var allocated = GC.GetTotalAllocatedBytes(true);
         var pause = GC.GetTotalPauseDuration();
         listener.Open();
         var clock = Stopwatch.StartNew();
@@ -115,7 +115,7 @@ internal static class GcReport
 
         clock.Stop();
         var pauseDelta = GC.GetTotalPauseDuration() - pause;
-        var allocatedDelta = GC.GetAllocatedBytesForCurrentThread() - allocated;
+        var allocatedDelta = GC.GetTotalAllocatedBytes(true) - allocated;
         for (var g = 0; g < 3; g++)
         {
             gen[g] = GC.CollectionCount(g) - gen[g];

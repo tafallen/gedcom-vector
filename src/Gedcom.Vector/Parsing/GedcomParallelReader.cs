@@ -449,6 +449,9 @@ internal static class GedcomParallelReader
                 SpacedXrefs = SpacedXrefs,
                 PointersByForm = Options.PointersByForm,
                 NodePool = nodePool,
+
+                // A parallel read is always a typed one; each worker has its own pool.
+                ValuePool = GedcomStructureReader.CreateValuePool(),
             };
     }
 

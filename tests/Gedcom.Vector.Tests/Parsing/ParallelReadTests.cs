@@ -77,7 +77,7 @@ public class ParallelReadTests
         return records;
     }
 
-    private static void AssertParallelEqualsSingle(
+    internal static void AssertParallelEqualsSingle(
         byte[] bytes,
         GedcomValueChecks checks = GedcomValueChecks.OnAccess,
         int maxDiagnostics = 10_000,

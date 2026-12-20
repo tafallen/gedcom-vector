@@ -143,6 +143,7 @@ internal static class GedcomDocumentReader
                 SpacedXrefs = spacedXrefs,
                 PointersByForm = options.PointersByForm,
                 NodePool = nodePool,
+                ValuePool = options.MapModel ? GedcomStructureReader.CreateValuePool() : null,
             };
             loop = new RecordLoop(options, encoding, diagnostics, document, context, mapper, nodePool, reader);
             for (; reader.ReadRecord() is { } record; index++)

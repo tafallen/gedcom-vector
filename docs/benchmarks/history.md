@@ -351,3 +351,16 @@ One row per benchmark per checkpoint, appended by `tools/Run-Benchmarks.ps1`. Th
 | 2026-12-19 | 6620a01 | 2.1 Plan 3 (parallel reading) | MeasureRoundTrip | 13.896 ms | 11,042,987 B | 1578.13/1531.25/468.75 | -1.1% |
 | 2026-12-19 | 6620a01 | 2.1 Plan 3 (parallel reading) | MeasureWritingDocument | 4.156 ms | 1,452,728 B | 140.63/140.63/140.63 | -5.1% |
 | 2026-12-19 | 6620a01 | 2.1 Plan 3 (parallel reading) | MeasureConvertingDocument | 23.130 ms | 17,456,279 B | 2125/1625/343.75 | -5.4% |
+| 2026-12-20 | 6c89c8f | 2.1 Plan 4 (read allocation) | MeasureReadingLargeDocument | 171.778 ms | 120,033,373 B | 14000/13000/1000 | -2.5% |
+| 2026-12-20 | 6c89c8f | 2.1 Plan 4 (read allocation) | MeasureParsingGedcomVector | 8.582 ms | 9,078,986 B | 1046.88/1015.63/312.5 | -0.6% |
+| 2026-12-20 | 6c89c8f | 2.1 Plan 4 (read allocation) | MeasureExporting | 4.216 ms | 1,452,745 B | 140.63/140.63/140.63 | -2.4% |
+| 2026-12-20 | 6c89c8f | 2.1 Plan 4 (read allocation) | MeasureExportingContext | 4.318 ms | 1,452,835 B | 140.63/140.63/140.63 | +0.7% |
+| 2026-12-20 | 6c89c8f | 2.1 Plan 4 (read allocation) | QueryChildrenLinq | 9.715 us | 600 B | 0.06/0/0 | +0.9% |
+| 2026-12-20 | 6c89c8f | 2.1 Plan 4 (read allocation) | QueryChildrenFluent | 15.34 ns | 64 B | 0.01/0/0 | -1.7% |
+| 2026-12-20 | 6c89c8f | 2.1 Plan 4 (read allocation) | CreateTreeContext | 878.839 us | 707,263 B | 95.7/93.75/23.44 | -16.4% |
+| 2026-12-20 | 6c89c8f | 2.1 Plan 4 (read allocation) | MeasureReadingStructures | 4.533 ms | 5,634,956 B | 656.25/593.75/203.13 | -0.8% |
+| 2026-12-20 | 6c89c8f | 2.1 Plan 4 (read allocation) | MeasureReadingDocument | 8.436 ms | 9,078,970 B | 1046.88/1015.63/312.5 | -1.9% |
+| 2026-12-20 | 6c89c8f | 2.1 Plan 4 (read allocation) | MeasureReadingWithDiagnostics | 8.572 ms | 9,079,794 B | 1046.88/1015.63/312.5 | -1.1% |
+| 2026-12-20 | 6c89c8f | 2.1 Plan 4 (read allocation) | MeasureRoundTrip | 13.283 ms | 10,532,606 B | 1515.63/1468.75/468.75 | -5.5% |
+| 2026-12-20 | 6c89c8f | 2.1 Plan 4 (read allocation) | MeasureWritingDocument | 4.312 ms | 1,452,867 B | 140.63/140.63/140.63 | -1.6% |
+| 2026-12-20 | 6c89c8f | 2.1 Plan 4 (read allocation) | MeasureConvertingDocument | 23.464 ms | 17,456,256 B | 2156.25/1656.25/375 | -4.0% |

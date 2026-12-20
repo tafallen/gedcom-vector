@@ -175,3 +175,27 @@ Taken at the commit that adds `--alloc-report` and the `Held` column (before any
 Allocated per read: 9,652,051 B (benchmark file, 724,342 B) and 97,528,059 B (large file, 7,448,347 B). The largest types by sampled share, the same order on both files: `System.String` 13.6%, `Individual` 9.4%, `EventDetail` 8.8%, `PendingPointer[]` 6.0%, `PendingValueCheck[]` 4.4% (2.9% on the large file), `IndividualEvent` 4.4%, `System.String[]` 4.4%, `PersonalName` 4.2%, `Place` 4.0%, `Family` 3.5%, `GedcomDate` 3.0%.
 
 Strings a read document holds: 32,004 and 1,286,584 B (benchmark file), 320,004 and 12,950,584 B (large file); duplicate text is 64.6% and 64.2% of those bytes (831,768 and 8,319,768 B). The fields with the most duplicate bytes, large file: `GedcomDate.Raw` 2,879,904 B, `Place._name` 1,919,952 B, `NamePieces._surnames[]` and `NamePieces._givens[]` 1,279,968 B each, `Individual.Sex.Raw` 959,976 B. These files are synthetic, with few distinct values, so the duplicate share is higher than a real file's; the private file's figures are kept out of the repository.
+
+### After Plan 4 (commit `6c89c8f`)
+
+Taken after the kept part (sharing repeated values within one typed read, `71c0c22` and `854f922`) and after the dropped part was reverted. Same files and same two reports as the baseline above; the times come from a machine that may have been busy, so the byte figures are the ones to compare. The A/B that decided each part is in the [release notes](../release-notes/2.1.0.md#reading-allocation-21-plan-4).
+
+#### `--gc-report` (200 operations)
+
+| Workload | Time/op | Alloc/op | Pause share | Peak heap | Held |
+| :--- | ---: | ---: | ---: | ---: | ---: |
+| ReadDocument | 11.092 ms | 9,088,597 B | 25.3% | 42,202,448 B | 7,961,176 B |
+| RoundTrip | 14.126 ms | 10,540,190 B | 19.3% | 37,818,440 B | n/a |
+| ReadLargeDocument (parallel) | 200.992 ms | 120,136,839 B | 56.9% | 237,435,600 B | 82,953,776 B |
+
+Against the baseline: allocation per read 5.3% less on the benchmark file (9,600,144 to 9,088,597 B) and 2.7% less on the large file (123,431,600 to 120,136,839 B); memory held 6.4% less (8,504,976 to 7,961,176 B) and 6.1% less (88,387,112 to 82,953,776 B).
+
+#### `--alloc-report` (200 reads through `GedcomImportAdapter().Parse`)
+
+Allocated per read: 9,137,893 B (benchmark file) and 92,087,291 B (large file), 5.3% and 5.6% less than 9,652,051 and 97,528,059 B. `System.String` fell from 13.6% to 8.7% of the sampled allocation on the benchmark file (793,941 B per read).
+
+Strings a read document holds: 16,008 and 742,720 B (benchmark file), against 32,004 and 1,286,584 B. Duplicate text fell from 64.6% to 38.8% of those bytes (831,768 to 287,904 B). What remains is `GedcomDate.Raw` (287,904 B on the benchmark file, 5,998 duplicates), because dates are not shared: sharing them cost about 4.5% on the typed read.
+
+### Record
+
+The recorded run of the gated set at commit `6c89c8f`, label "2.1 Plan 4 (read allocation)", is in [history.md](history.md). No gated row was more than 10% over its reference; `MeasureReadingDocument` was 8.436 ms and `MeasureReadingLargeDocument` 171.778 ms (2.5% under the old reference of 176.092 ms; the new reference is 166.8 ms).

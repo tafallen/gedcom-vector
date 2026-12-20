@@ -13,6 +13,7 @@ All notable changes to Gedcom.Vector are recorded here. The format is based on [
 ### Changed
 
 - `GedcomImportOptions.ValueChecks` defaults to `OnAccess`: the date, time and age diagnostics are added when `GedcomDocument.Diagnostics` is first read, not during the read. Set `ValueChecks = GedcomValueChecks.Full` to restore the 2.0.0 behaviour. See [Changed defaults](docs/release-notes/2.1.0.md#changed-defaults).
+- A typed read shares repeated values (`PAGE`, `PLAC`, `SEX`, `GIVN`, `SURN`, `TYPE` and extension tags), so equal value texts may be one string instance: 6% less memory held and 5% less allocated on the benchmark file, with the small typed read 2.6% slower (kept by decision). See [Reading allocation](docs/release-notes/2.1.0.md#reading-allocation-21-plan-4).
 
 ## [2.0.0] - 2026-12-16
 

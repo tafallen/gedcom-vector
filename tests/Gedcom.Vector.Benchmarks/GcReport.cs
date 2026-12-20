@@ -47,30 +47,30 @@ internal static class GcReport
         var adapter = new GedcomImportAdapter(
             NullLogger<GedcomImportAdapter>.Instance,
             Options.Create(new GedcomImportOptions { MaxFileSizeBytes = 10_000_000 }));
-        var workloads = new List<(string Name, Func<object> Operation)>
+        var workloads = new List<(string Name, Func<object> Operation, bool IsRead)>
         {
-            ("ReadDocument", () => ReadDocument(bytes)),
+            ("ReadDocument", () => ReadDocument(bytes), true),
             ("ParseAdapter", () =>
             {
                 using var stream = new MemoryStream(bytes);
                 return adapter.Parse(stream);
-            }),
-            ("RoundTrip", () => GedcomDocumentWriter.WriteToString(ReadDocument(bytes), null, out _)),
+            }, true),
+            ("RoundTrip", () => GedcomDocumentWriter.WriteToString(ReadDocument(bytes), null, out _), false),
         };
         var largeBytes = BenchmarkData.CreateGedcom(BenchmarkData.LargeScale);
-        workloads.Add(("ReadLargeDocument", () => ReadDocument(largeBytes, 0)));
+        workloads.Add(("ReadLargeDocument", () => ReadDocument(largeBytes, 0), true));
         if (PrivateFileBenchmarks.IsConfigured)
         {
             var privateBytes = PrivateFileBenchmarks.ReadBytes();
-            workloads.Add(("ReadPrivateFile", () => ReadDocument(privateBytes)));
+            workloads.Add(("ReadPrivateFile", () => ReadDocument(privateBytes), true));
         }
 
-        Console.WriteLine("| Workload | Ops | Time/op | Alloc/op | GCs/1k ops (0/1/2) | Pause/op | Pause share | Promoted/op | Peak heap |");
-        Console.WriteLine("|---|---|---|---|---|---|---|---|---|");
+        Console.WriteLine("| Workload | Ops | Time/op | Alloc/op | GCs/1k ops (0/1/2) | Pause/op | Pause share | Promoted/op | Peak heap | Held |");
+        Console.WriteLine("|---|---|---|---|---|---|---|---|---|---|");
         using var listener = new GcEventListener();
-        foreach (var (name, operation) in workloads)
+        foreach (var (name, operation, isRead) in workloads)
         {
-            Console.WriteLine(Measure(name, operation, ops, listener));
+            Console.WriteLine(Measure(name, operation, isRead, ops, listener));
         }
 
         return 0;
@@ -82,7 +82,7 @@ internal static class GcReport
         return GedcomDocumentReader.Read(stream, new GedcomReadOptions { MaxDegreeOfParallelism = maxDegreeOfParallelism }).Document;
     }
 
-    private static string Measure(string name, Func<object> operation, int ops, GcEventListener listener)
+    private static string Measure(string name, Func<object> operation, bool isRead, int ops, GcEventListener listener)
     {
         for (var i = 0; i < WarmUpOperations; i++)
         {
@@ -125,6 +125,7 @@ internal static class GcReport
         Thread.Sleep(EventDelayMs);
         var (events, promoted) = listener.Close();
 
+        var held = isRead ? string.Format(CultureInfo.InvariantCulture, "{0:N0} B", MeasureHeld(operation)) : "n/a";
         var inv = CultureInfo.InvariantCulture;
         var perThousand = string.Join('/', Array.ConvertAll(gen, c => (c * 1000.0 / ops).ToString("0.##", inv)));
         var promotedText = events == gen[0]
@@ -132,7 +133,7 @@ internal static class GcReport
             : string.Format(inv, "incomplete ({0} of {1} GCs)", events, gen[0]);
         return string.Format(
             inv,
-            "| {0} | {1} | {2:0.000} ms | {3:N0} B | {4} | {5:0.000} ms | {6:0.0}% | {7} | {8:N0} B |",
+            "| {0} | {1} | {2:0.000} ms | {3:N0} B | {4} | {5:0.000} ms | {6:0.0}% | {7} | {8:N0} B | {9} |",
             name,
             ops,
             clock.Elapsed.TotalMilliseconds / ops,
@@ -141,7 +142,28 @@ internal static class GcReport
             pauseDelta.TotalMilliseconds / ops,
             pauseDelta.TotalMilliseconds * 100.0 / clock.Elapsed.TotalMilliseconds,
             promotedText,
-            peak);
+            peak,
+            held);
+    }
+
+    // The bytes a read document keeps alive: the heap after a full collection with the document alive, minus the heap
+    // after a full collection without it.
+    private static long MeasureHeld(Func<object> operation)
+    {
+        CollectFully();
+        var without = GC.GetTotalMemory(true);
+        var document = operation();
+        CollectFully();
+        var with = GC.GetTotalMemory(true);
+        GC.KeepAlive(document);
+        return with - without;
+    }
+
+    private static void CollectFully()
+    {
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+        GC.Collect();
     }
 
     // Counts the GCHeapStats events raised while open, and sums the bytes promoted out of gen 0 and gen 1.

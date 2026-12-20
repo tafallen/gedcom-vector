@@ -157,3 +157,21 @@ Under server garbage collection the parallel read is 27.4% faster than the singl
 ### Record
 
 The recorded run of the gated set at commit `6620a01`, label "2.1 Plan 3 (parallel reading)", is in [history.md](history.md); `MeasureReadingLargeDocument` was 175.162 ms, 123,321,200 B, 1000 gen 2 collections per 1,000 operations, against 197.573 ms before.
+
+## 2.1 Plan 4 baseline (cutting what a read allocates)
+
+Taken at the commit that adds `--alloc-report` and the `Held` column (before any change of Plan 4), on a machine that may have been busy, so times are a first record and the byte figures are the ones to compare. Public files only. `Held` is `GC.GetTotalMemory(true)` with a read document alive minus the same without it.
+
+### `--gc-report` (200 operations)
+
+| Workload | Time/op | Alloc/op | Pause share | Peak heap | Held |
+| :--- | ---: | ---: | ---: | ---: | ---: |
+| ReadDocument | 12.326 ms | 9,600,144 B | 26.3% | 42,760,136 B | 8,504,976 B |
+| ParseAdapter | 12.045 ms | 9,600,195 B | 26.8% | 42,767,752 B | 8,513,368 B |
+| ReadLargeDocument (parallel) | 210.410 ms | 123,431,600 B | 56.8% | 243,513,688 B | 88,387,112 B |
+
+### `--alloc-report` (200 reads through `GedcomImportAdapter().Parse`)
+
+Allocated per read: 9,652,051 B (benchmark file, 724,342 B) and 97,528,059 B (large file, 7,448,347 B). The largest types by sampled share, the same order on both files: `System.String` 13.6%, `Individual` 9.4%, `EventDetail` 8.8%, `PendingPointer[]` 6.0%, `PendingValueCheck[]` 4.4% (2.9% on the large file), `IndividualEvent` 4.4%, `System.String[]` 4.4%, `PersonalName` 4.2%, `Place` 4.0%, `Family` 3.5%, `GedcomDate` 3.0%.
+
+Strings a read document holds: 32,004 and 1,286,584 B (benchmark file), 320,004 and 12,950,584 B (large file); duplicate text is 64.6% and 64.2% of those bytes (831,768 and 8,319,768 B). The fields with the most duplicate bytes, large file: `GedcomDate.Raw` 2,879,904 B, `Place._name` 1,919,952 B, `NamePieces._surnames[]` and `NamePieces._givens[]` 1,279,968 B each, `Individual.Sex.Raw` 959,976 B. These files are synthetic, with few distinct values, so the duplicate share is higher than a real file's; the private file's figures are kept out of the repository.

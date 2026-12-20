@@ -351,6 +351,12 @@ To time each stage of a read and a write (ungated rows), and to see garbage coll
 dotnet run -c Release --project tests/Gedcom.Vector.Benchmarks -- --gc-report
 ```
 
+The same report adds a `Held` column: the bytes a read document keeps alive. To see what a read allocates by type, and what the strings of a read document cost (count, bytes, duplicate text, the fields with the most duplicate bytes):
+
+```powershell
+dotnet run -c Release --project tests/Gedcom.Vector.Benchmarks -- --alloc-report
+```
+
 ---
 
 ## 🛠️ Technical Reference

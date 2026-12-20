@@ -14,6 +14,11 @@ public static class Program
             return GcReport.Run(args);
         }
 
+        if (args.Length > 0 && args[0] == "--alloc-report")
+        {
+            return AllocReport.Run(args);
+        }
+
         var config = ManualConfig.Create(DefaultConfig.Instance)
             .WithOptions(ConfigOptions.DisableOptimizationsValidator)
             // The private-file benchmarks exist only when the corpus variable is set, so a run of everything is clean without it.

@@ -26,6 +26,13 @@ namespace Gedcom.Vector;
 /// content, including a record's own <c>Media</c> links, is read from the record at each call.
 /// </para>
 /// <para>
+/// The context keeps the <c>FAMS</c> and <c>FAMC</c> links of an individual consistent with its families, and for an
+/// individual with many links it remembers which families they name. After changing an indexed individual's
+/// <see cref="Individual.SpouseOfFamilies"/> or <see cref="Individual.ChildOfFamilies"/> directly, call
+/// <see cref="UpdateIndividual"/> with it, or <see cref="Refresh"/>, before the next edit through the context; otherwise
+/// that edit can add a link that is already there or miss one.
+/// </para>
+/// <para>
 /// Of several records of one type with the same xref, the first in the document's list is used, as when pointers are
 /// resolved on reading; the others are ignored. A record whose xref is empty or <c>@VOID@</c> cannot be pointed to and is
 /// ignored.
@@ -38,6 +45,9 @@ namespace Gedcom.Vector;
 public sealed class GedcomTreeContext
 {
     private const string VoidPointer = "@VOID@";
+
+    // The number of FAMS or FAMC links on one record from which they are looked up in a set rather than a list.
+    private const int LinkSetThreshold = 16;
 
     // Every xref of an individual, and every xref a family names as a member (its Record is null while there is none).
     private Dictionary<string, PersonNode> _people;
@@ -270,12 +280,12 @@ public sealed class GedcomTreeContext
         SetRecord(person, individual);
         for (var i = 0; i < person.AsSpouse.Count; i++)
         {
-            AddMissingSpouseLink(individual, person.AsSpouse[i].Record.Xref);
+            AddMissingSpouseLink(person, person.AsSpouse[i].Record.Xref);
         }
 
         for (var i = 0; i < person.AsChild.Count; i++)
         {
-            AddMissingChildLink(individual, person.AsChild[i].Record.Xref);
+            AddMissingChildLink(person, person.AsChild[i].Record.Xref);
         }
     }
 
@@ -379,10 +389,10 @@ public sealed class GedcomTreeContext
 
     /// <summary>
     /// Replaces the family that has the same xref, in the document's list and the index. Members in the document get the
-    /// <c>FAMS</c> and <c>FAMC</c> links they miss, and individuals who are no longer members lose theirs; a link that
-    /// still applies is kept as it is. Former members are those the context last indexed, so call this, and not
-    /// <see cref="Refresh"/>, after editing a family in place. Copy the <see cref="GedcomElement.SourceOrder"/> to a new
-    /// record to keep its place among records of other types in a written file.
+    /// <c>FAMS</c> and <c>FAMC</c> links they miss, and every individual in the document that the family does not name in
+    /// that role loses its links to it; a link that still applies is kept as it is. Call this after editing a family in
+    /// place, before or after <see cref="Refresh"/>. Copy the <see cref="GedcomElement.SourceOrder"/> to a new record to
+    /// keep its place among records of other types in a written file.
     /// </summary>
     /// <param name="family">The new record. It may be the existing one, edited in place.</param>
     /// <exception cref="ArgumentNullException"><paramref name="family"/> is null.</exception>
@@ -397,13 +407,21 @@ public sealed class GedcomTreeContext
 
         Unindex(old);
         var updated = IndexFamily(family, old.Order);
-        RemoveStaleSpouseLink(old.Husband, updated);
-        RemoveStaleSpouseLink(old.Wife, updated);
-        foreach (var child in old.ChildNodes)
+
+        // Every individual in the document, not only the members last indexed: the family can have been edited in place
+        // and indexed again by Refresh, and a link can name a family that never named the individual.
+        foreach (var individual in Document.Individuals)
         {
-            if (!child.AsChild.Contains(updated))
+            var person = FindPerson(individual.Xref);
+            var owner = ReferenceEquals(person?.Record, individual) ? person : null;
+            if (person is null || !person.AsSpouse.Contains(updated))
             {
-                child.Record?.ChildOfFamiliesOrNull?.RemoveAll(link => link?.FamilyXref == family.Xref);
+                RemoveLinks(individual.SpouseOfFamiliesOrNull, owner?.SpouseLinks, family.Xref);
+            }
+
+            if (person is null || !person.AsChild.Contains(updated))
+            {
+                RemoveLinks(individual.ChildOfFamiliesOrNull, owner?.ChildLinks, family.Xref);
             }
         }
 
@@ -441,8 +459,9 @@ public sealed class GedcomTreeContext
         // Every individual in the document, because a link can name a family that does not name the individual.
         foreach (var individual in Document.Individuals)
         {
-            individual.SpouseOfFamiliesOrNull?.RemoveAll(link => link?.FamilyXref == xref);
-            individual.ChildOfFamiliesOrNull?.RemoveAll(link => link?.FamilyXref == xref);
+            var owner = Owner(individual);
+            RemoveLinks(individual.SpouseOfFamiliesOrNull, owner?.SpouseLinks, xref);
+            RemoveLinks(individual.ChildOfFamiliesOrNull, owner?.ChildLinks, xref);
         }
 
         Unindex(node);
@@ -588,11 +607,58 @@ public sealed class GedcomTreeContext
         }
     }
 
-    private static void RemoveStaleSpouseLink(PersonNode? person, FamilyNode family)
+    // The record the person's lookups use, when that is this object, and not a later record with its xref.
+    private PersonNode? Owner(Individual individual) =>
+        FindPerson(individual.Xref) is { } person && ReferenceEquals(person.Record, individual) ? person : null;
+
+    // Whether the links name the family. Once there are many, the answer comes from a set of the xrefs they name, built
+    // here on first use and kept up to date by the context's own edits, so that adding many families to one person stays
+    // linear. That is why a direct edit to an indexed record's links needs Refresh or UpdateIndividual.
+    private static bool HasLink<TLink>(List<TLink>? links, ref HashSet<string>? names, string familyXref)
+        where TLink : class, IFamilyLink
     {
-        if (person is not null && !person.AsSpouse.Contains(family))
+        if (links is null)
         {
-            person.Record?.SpouseOfFamiliesOrNull?.RemoveAll(link => link?.FamilyXref == family.Record.Xref);
+            return false;
+        }
+
+        if (names is null && links.Count >= LinkSetThreshold)
+        {
+            names = new HashSet<string>(links.Count, StringComparer.Ordinal);
+            foreach (var link in links)
+            {
+                if (link?.FamilyXref is { } xref)
+                {
+                    names.Add(xref);
+                }
+            }
+        }
+
+        return names?.Contains(familyXref) ?? ContainsLink(links, familyXref);
+    }
+
+    // A loop rather than Exists, so that checking every individual allocates nothing.
+    private static bool ContainsLink<TLink>(List<TLink> links, string familyXref)
+        where TLink : class, IFamilyLink
+    {
+        foreach (var link in links)
+        {
+            if (link?.FamilyXref == familyXref)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    // Removes the links to the family, and the family from the set of their xrefs when there is one.
+    private static void RemoveLinks<TLink>(List<TLink>? links, HashSet<string>? names, string familyXref)
+        where TLink : class, IFamilyLink
+    {
+        if (links is not null && (names?.Remove(familyXref) ?? ContainsLink(links, familyXref)))
+        {
+            links.RemoveAll(link => link?.FamilyXref == familyXref);
         }
     }
 
@@ -610,37 +676,40 @@ public sealed class GedcomTreeContext
             RemoveLinksTo(record, person.AsChild[i].Record.Xref);
         }
 
+        // The record is no longer the person's, so it has no set of link xrefs.
         static void RemoveLinksTo(Individual record, string familyXref)
         {
-            record.SpouseOfFamiliesOrNull?.RemoveAll(link => link?.FamilyXref == familyXref);
-            record.ChildOfFamiliesOrNull?.RemoveAll(link => link?.FamilyXref == familyXref);
+            RemoveLinks(record.SpouseOfFamiliesOrNull, null, familyXref);
+            RemoveLinks(record.ChildOfFamiliesOrNull, null, familyXref);
         }
     }
 
     private static void AddMissingLinks(FamilyNode family)
     {
         var xref = family.Record.Xref;
-        AddMissingSpouseLink(family.Husband?.Record, xref);
-        AddMissingSpouseLink(family.Wife?.Record, xref);
+        AddMissingSpouseLink(family.Husband, xref);
+        AddMissingSpouseLink(family.Wife, xref);
         foreach (var child in family.ChildNodes)
         {
-            AddMissingChildLink(child.Record, xref);
+            AddMissingChildLink(child, xref);
         }
     }
 
-    private static void AddMissingChildLink(Individual? individual, string xref)
+    private static void AddMissingChildLink(PersonNode? person, string xref)
     {
-        if (individual is not null && !individual.ChildOfFamilies.Exists(link => link?.FamilyXref == xref))
+        if (person?.Record is { } individual && !HasLink(individual.ChildOfFamiliesOrNull, ref person.ChildLinks, xref))
         {
             individual.ChildOfFamilies.Add(new ChildFamilyLink { FamilyXref = xref });
+            person.ChildLinks?.Add(xref);
         }
     }
 
-    private static void AddMissingSpouseLink(Individual? individual, string xref)
+    private static void AddMissingSpouseLink(PersonNode? person, string xref)
     {
-        if (individual is not null && !individual.SpouseOfFamilies.Exists(link => link?.FamilyXref == xref))
+        if (person?.Record is { } individual && !HasLink(individual.SpouseOfFamiliesOrNull, ref person.SpouseLinks, xref))
         {
             individual.SpouseOfFamilies.Add(new SpouseFamilyLink { FamilyXref = xref });
+            person.SpouseLinks?.Add(xref);
         }
     }
 
@@ -683,11 +752,27 @@ public sealed class GedcomTreeContext
 
     private sealed class PersonNode
     {
-        public Individual? Record;
+        private Individual? _record;
 
         // The families that name the xref, as indexed.
         public FamilySet AsSpouse;
         public FamilySet AsChild;
+
+        // The family xrefs that the record's FAMS and FAMC links name, once it has many (see HasLink). A new record drops
+        // them.
+        public HashSet<string>? SpouseLinks;
+        public HashSet<string>? ChildLinks;
+
+        public Individual? Record
+        {
+            get => _record;
+            set
+            {
+                _record = value;
+                SpouseLinks = null;
+                ChildLinks = null;
+            }
+        }
     }
 
     private sealed class FamilyNode(Family record, int order)

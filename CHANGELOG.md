@@ -14,6 +14,11 @@ All notable changes to Gedcom.Vector are recorded here. The format is based on [
 
 - `GedcomImportOptions.ValueChecks` defaults to `OnAccess`: the date, time and age diagnostics are added when `GedcomDocument.Diagnostics` is first read, not during the read. Set `ValueChecks = GedcomValueChecks.Full` to restore the 2.0.0 behaviour. See [Changed defaults](docs/release-notes/2.1.0.md#changed-defaults).
 - A typed read shares repeated values (`PAGE`, `PLAC`, `SEX`, `GIVN`, `SURN`, `TYPE` and extension tags), so equal value texts may be one string instance: 6% less memory held and 5% less allocated on the benchmark file, with the small typed read 2.6% slower (kept by decision). See [Reading allocation](docs/release-notes/2.1.0.md#reading-allocation-21-plan-4).
+- `GedcomTreeContext` remembers which families the links of an individual with many `FAMS` or `FAMC` links name: after changing those links directly, call `UpdateIndividual` or `Refresh` before the next edit through the context. See [Tree context fixes](docs/release-notes/2.1.0.md#tree-context-fixes-issue-12).
+
+### Fixed
+
+- `GedcomTreeContext.UpdateFamily` no longer leaves `FAMS` and `FAMC` links on individuals who left a family that was edited in place and then indexed by `Refresh`, and adding many families to one person is linear (20,000 took 2.2 seconds, now about 30 ms).
 
 ## [2.0.0] - 2026-12-16
 

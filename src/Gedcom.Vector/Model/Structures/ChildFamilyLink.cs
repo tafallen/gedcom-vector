@@ -1,7 +1,7 @@
 namespace Gedcom.Vector.Model;
 
 /// <summary>The family an individual is a child of, the <c>FAMC</c> substructure of an individual (7.0 <c>INDI-FAMC</c>, 5.5.1 <c>CHILD_TO_FAMILY_LINK</c>).</summary>
-public sealed class ChildFamilyLink : GedcomElement, INoteOwner
+public sealed class ChildFamilyLink : GedcomElement, INoteOwner, IFamilyLink
 {
     private List<NoteStructure>? _notes;
 

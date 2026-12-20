@@ -1,7 +1,7 @@
 namespace Gedcom.Vector.Model;
 
 /// <summary>The family an individual is a spouse in, the <c>FAMS</c> substructure of an individual (7.0 <c>FAMS</c>, 5.5.1 <c>SPOUSE_TO_FAMILY_LINK</c>).</summary>
-public sealed class SpouseFamilyLink : GedcomElement, INoteOwner
+public sealed class SpouseFamilyLink : GedcomElement, INoteOwner, IFamilyLink
 {
     private List<NoteStructure>? _notes;
 

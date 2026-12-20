@@ -368,6 +368,29 @@ public class GedcomMutableContextTests
     }
 
     [Fact]
+    public void UpdateFamilyRemovesLinksOfMembersItNeverIndexed()
+    {
+        var document = TreeDocuments.Create(
+            ["@I1@", "@I2@", "@I3@", "@I4@", "@I5@"],
+            TreeDocuments.NewFamily("@F1@", "@I1@", "@I2@", "@I3@"));
+        var tree = document.ToContext();
+        var family = document.Families[0];
+
+        // Edited in place and then indexed again by Refresh, so the context never saw I1 and I3 leave.
+        family.Husband = new IndividualReference { Xref = "@I4@" };
+        family.Children.Clear();
+        family.Children.Add(new IndividualReference { Xref = "@I5@" });
+        tree.Refresh();
+        tree.UpdateFamily(family);
+
+        Assert.Empty(SpouseLinks(tree, "@I1@"));
+        Assert.Empty(ChildLinks(tree, "@I3@"));
+        Assert.Equal(["@F1@"], SpouseLinks(tree, "@I4@"));
+        Assert.Equal(["@F1@"], ChildLinks(tree, "@I5@"));
+        AssertLinksConsistent(document);
+    }
+
+    [Fact]
     public void UpdateFamilyKeepsDocumentOrderForANewMember()
     {
         var document = TreeDocuments.Create(
@@ -766,6 +789,65 @@ public class GedcomMutableContextTests
 
         Assert.InRange(GC.GetAllocatedBytesForCurrentThread() - before, 0, Count * 2000L);
         Assert.Equal(Count, tree.ChildrenOf(Person("@I0@")).Count);
+    }
+
+    [Fact]
+    public void AddingManyFamiliesToOnePersonStaysLinear()
+    {
+        // A scan of the person's links per add takes about 14 seconds here; a lookup in a set takes well under one.
+        const int Count = 60_000;
+        Family[] families = [.. Enumerable.Range(0, Count).Select(i => TreeDocuments.NewFamily(string.Create(CultureInfo.InvariantCulture, $"@F{i}@"), "@I0@", null, "@C@"))];
+        var tree = TreeDocuments.Create(["@I0@", "@C@"]).ToContext();
+
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        foreach (var family in families)
+        {
+            tree.AddFamily(family);
+        }
+
+        Assert.InRange(clock.ElapsedMilliseconds, 0, 3000);
+        Assert.Equal(Count, tree.GetIndividual("@I0@")!.SpouseOfFamilies.Count);
+        Assert.Equal(Count, tree.GetIndividual("@C@")!.ChildOfFamilies.Count);
+    }
+
+    [Fact]
+    public void LinksOfAPersonWithManyFamiliesStayConsistentThroughEdits()
+    {
+        const int Count = 40;
+        var document = TreeDocuments.Create(
+            ["@I0@", "@I1@", "@C@"],
+            [.. Enumerable.Range(0, Count).Select(i => TreeDocuments.NewFamily(string.Create(CultureInfo.InvariantCulture, $"@F{i}@"), "@I0@", null, "@C@"))]);
+        var tree = document.ToContext();
+        tree.AddFamily(TreeDocuments.NewFamily("@F40@", "@I0@", null, "@C@"));
+
+        Assert.True(tree.DeleteFamily("@F3@"));
+        tree.UpdateFamily(TreeDocuments.NewFamily("@F5@", "@I1@", null));
+        tree.AddFamily(TreeDocuments.NewFamily("@F3@", "@I0@", null, "@C@"));
+        tree.UpdateFamily(TreeDocuments.NewFamily("@F5@", "@I0@", null, "@C@"));
+
+        Assert.Equal(Count + 1, SpouseLinks(tree, "@I0@").Count());
+        Assert.Equal(Count + 1, ChildLinks(tree, "@C@").Count());
+        Assert.Empty(SpouseLinks(tree, "@I1@"));
+        AssertLinksConsistent(document);
+    }
+
+    [Fact]
+    public void ADirectLinkEditFollowedByUpdateIndividualIsSeen()
+    {
+        const int Count = 40;
+        var document = TreeDocuments.Create(
+            ["@I0@"],
+            [.. Enumerable.Range(0, Count).Select(i => TreeDocuments.NewFamily(string.Create(CultureInfo.InvariantCulture, $"@F{i}@"), "@I0@", null))]);
+        var tree = document.ToContext();
+        var person = tree.GetIndividual("@I0@")!;
+        tree.AddFamily(TreeDocuments.NewFamily("@F40@", "@I0@", null));
+
+        person.SpouseOfFamilies.RemoveAll(link => link.FamilyXref == "@F1@");
+        tree.UpdateIndividual(person);
+        tree.UpdateFamily(TreeDocuments.NewFamily("@F1@", "@I0@", null));
+
+        Assert.Single(SpouseLinks(tree, "@I0@"), "@F1@");
+        AssertLinksConsistent(document);
     }
 
     [Fact]

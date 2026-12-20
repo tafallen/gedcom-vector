@@ -8,8 +8,8 @@ namespace Gedcom.Vector.Parsing.Mapping;
 /// document runs <see cref="Apply"/> once, when its diagnostics are first read.
 /// </summary>
 /// <param name="readBag">The read's diagnostics, without the queued checks' ones.</param>
-/// <param name="pending">The queued checks, in mapping order, so their positions never decrease, with their contexts.</param>
-internal sealed class DeferredValueChecks(DiagnosticBag readBag, ValueCheckQueue pending)
+/// <param name="pending">The queued checks, in mapping order, so their positions never decrease.</param>
+internal sealed class DeferredValueChecks(DiagnosticBag readBag, ChunkedList<PendingValueCheck> pending)
 {
     /// <summary>
     /// Runs the queued checks and merges their diagnostics into the read's at the positions they were queued at,
@@ -31,8 +31,7 @@ internal sealed class DeferredValueChecks(DiagnosticBag readBag, ValueCheckQueue
                 ref readonly var check = ref pending.ItemAt(p);
                 if (Code(check, dates) is { } code)
                 {
-                    ref readonly var context = ref pending.Contexts.At(check.Context);
-                    bag.Add(code, check.Line == 0 ? null : check.Line, context.RecordXref, context.Path, context.Tag);
+                    bag.Add(code, check.Line, check.RecordXref, check.Path, check.Tag);
                 }
             }
 
@@ -53,7 +52,7 @@ internal sealed class DeferredValueChecks(DiagnosticBag readBag, ValueCheckQueue
         {
             case GedcomDate date:
                 dates.Parse(date);
-                return ValueChecks.DateCode(date, check.DatePosition, check.Version);
+                return ValueChecks.DateCode(date, check.TypeId, check.Version);
             case GedcomTime time:
                 return ValueChecks.TimeCode(time, check.Version);
             case GedcomAge age:

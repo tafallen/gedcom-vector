@@ -17,14 +17,7 @@ internal static class ValueChecks
     /// the position rule of <paramref name="typeId"/> (Ruling 11), else <see cref="GedcomDiagnosticCode.DateNotSortable"/>;
     /// null when it raises none.
     /// </summary>
-    internal static GedcomDiagnosticCode? DateCode(GedcomDate date, string typeId, GedcomSpecVersion version) =>
-        DateCode(date, Position(typeId), version);
-
-    /// <summary>
-    /// The code of a mapped date as <see cref="DateCode(GedcomDate, string, GedcomSpecVersion)"/> gives it, with the
-    /// position rule <paramref name="position"/> that <see cref="Position"/> took from its structure type id.
-    /// </summary>
-    internal static GedcomDiagnosticCode? DateCode(GedcomDate date, DatePosition position, GedcomSpecVersion version)
+    internal static GedcomDiagnosticCode? DateCode(GedcomDate date, string typeId, GedcomSpecVersion version)
     {
         var kind = date.Kind;
         if (kind == GedcomDateKind.Unparsed)
@@ -32,7 +25,7 @@ internal static class ValueChecks
             return GedcomDiagnosticCode.UnparsedDate;
         }
 
-        if (!date.IsValidIn(version) || !FitsPosition(date, kind, position))
+        if (!date.IsValidIn(version) || !FitsPosition(date, kind, typeId))
         {
             return GedcomDiagnosticCode.ValueNotValidHere;
         }
@@ -73,25 +66,19 @@ internal static class ValueChecks
         return age.IsValidIn(version) ? null : GedcomDiagnosticCode.ValueNotValidHere;
     }
 
-    /// <summary>The position rule (Ruling 11) of a date whose structure type id is <paramref name="typeId"/>.</summary>
-    internal static DatePosition Position(string typeId) => typeId switch
+    // The position rules of Ruling 11. Every other type id takes any kind.
+    private static bool FitsPosition(GedcomDate date, GedcomDateKind kind, string typeId)
     {
-        "DATE-exact" or "HEAD-DATE" => DatePosition.Exact,
-        "NO-DATE" or "DATA-EVEN-DATE" => DatePosition.Period,
-        _ => DatePosition.Any,
-    };
-
-    // The position rules of Ruling 11.
-    private static bool FitsPosition(GedcomDate date, GedcomDateKind kind, DatePosition position)
-    {
-        switch (position)
+        switch (typeId)
         {
-            case DatePosition.Exact:
+            case "DATE-exact":
+            case "HEAD-DATE":
                 return kind == GedcomDateKind.Exact
                     && !date.Parsed.HasExtensionEpoch
                     && date.Start is { Day: not null, Month: not null, IsBce: false, DualYear: null } start
                     && start.Calendar.Raw.Length == 0;
-            case DatePosition.Period:
+            case "NO-DATE":
+            case "DATA-EVEN-DATE":
                 // PhraseOnly fits only as the 7.0 empty payload with a PHRASE, never as the 5.5.1 "(phrase)" form.
                 return kind is GedcomDateKind.From or GedcomDateKind.To or GedcomDateKind.FromTo or GedcomDateKind.Empty
                     || (kind == GedcomDateKind.PhraseOnly && date.TextPhrase is null);
@@ -99,17 +86,4 @@ internal static class ValueChecks
                 return true;
         }
     }
-}
-
-/// <summary>The position rule (Ruling 11) a date's structure type id gives it.</summary>
-internal enum DatePosition : byte
-{
-    /// <summary>Any kind of date fits.</summary>
-    Any,
-
-    /// <summary>An exact Gregorian date with day and month (<c>DATE-exact</c>, <c>HEAD-DATE</c>).</summary>
-    Exact,
-
-    /// <summary>A period, or an empty payload (<c>NO-DATE</c>, <c>DATA-EVEN-DATE</c>).</summary>
-    Period,
 }

@@ -15,15 +15,15 @@ internal readonly record struct MapScope(MapContext Context, int Index, string T
 /// <summary>A pointer queued while mapping, checked against the record index when the document is complete.</summary>
 /// <param name="Xref">The pointer, verbatim including the <c>@</c> delimiters.</param>
 /// <param name="Expected">The record kind the pointer must name.</param>
-/// <param name="Line">The source line of the structure whose payload is the pointer, 0 for none.</param>
-/// <param name="Context">
-/// The id of the diagnostic's context in the read's pointer contexts (<see cref="MapContext.PointerContexts"/>): that
-/// structure's tag and the enclosing record's xref, already filtered for diagnostics (null when unsafe or absent), and
-/// the diagnostic tag path ending in that structure's tag, captured when the pointer was queued and shared by every
-/// pointer with the same path (null when the diagnostics were already full then). The structure itself is not kept, so
+/// <param name="Line">The source line of the structure whose payload is the pointer.</param>
+/// <param name="Tag">That structure's tag, already filtered for diagnostics (null when unsafe).</param>
+/// <param name="RecordXref">The enclosing record's xref, already filtered for diagnostics (null when unsafe or absent).</param>
+/// <param name="Path">
+/// The diagnostic tag path ending in that structure's tag, captured when the pointer was queued and shared by every
+/// pointer with the same path; null when the diagnostics were already full then. The structure itself is not kept, so
 /// its record's raw tree can be collected once mapped.
 /// </param>
-internal readonly record struct PendingPointer(string Xref, RecordKind Expected, int Line, int Context);
+internal readonly record struct PendingPointer(string Xref, RecordKind Expected, int? Line, string? Tag, string? RecordXref, string? Path);
 
 /// <summary>
 /// What the record index keeps of a level-0 record: its xref, pooled tag, source line (0 when it has none) and kind, for
@@ -52,8 +52,6 @@ internal sealed class MapContext
 
     private readonly List<string> _path = new(16);
     private readonly ChunkedList<PendingPointer> _pointers = new();
-    // The contexts the pointers' diagnostics are raised with; apart from the value checks', which a document may keep.
-    private readonly DiagnosticContexts _pointerContexts = new();
     // Records with an xref, in record order, in fixed-size chunks so that growing never copies or leaves garbage.
     private readonly ChunkedList<IndexedRecord> _indexed = new();
     private Dictionary<string, RecordKind>? _recordIndex;
@@ -65,7 +63,7 @@ internal sealed class MapContext
     // Parses of the date texts checked so far under Full, so each distinct text is parsed once per read.
     private readonly DateParseCache _dates = new();
     // The value checks queued under OnAccess, in mapping order.
-    private readonly ValueCheckQueue _pendingValueChecks = new();
+    private readonly ChunkedList<PendingValueCheck> _pendingValueChecks = new();
     private GedcomSpecVersion _version;
 
     /// <summary>Creates the context for one read.</summary>
@@ -105,11 +103,11 @@ internal sealed class MapContext
     /// Gets the value checks queued under <see cref="GedcomValueChecks.OnAccess"/>, in mapping order; empty under any
     /// other <see cref="ValueChecks"/>.
     /// </summary>
-    public ValueCheckQueue PendingValueChecks => _pendingValueChecks;
+    public ChunkedList<PendingValueCheck> PendingValueChecks => _pendingValueChecks;
 
     /// <summary>
     /// Checks a mapped date as <see cref="ValueChecks"/> says: under <see cref="GedcomValueChecks.Full"/> gives it its
-    /// parse (shared by equal date texts) and reports its <see cref="Mapping.ValueChecks.DateCode(GedcomDate, string, GedcomSpecVersion)"/> at
+    /// parse (shared by equal date texts) and reports its <see cref="Mapping.ValueChecks.DateCode"/> at
     /// <paramref name="at"/>; under <see cref="GedcomValueChecks.OnAccess"/> queues that check.
     /// </summary>
     public void CheckDate(GedcomDate date, GedcomStructure at, string typeId)
@@ -119,7 +117,7 @@ internal sealed class MapContext
             case GedcomValueChecks.None:
                 return;
             case GedcomValueChecks.OnAccess:
-                Queue(date, at, Mapping.ValueChecks.Position(typeId));
+                Queue(date, at, typeId);
                 return;
         }
 
@@ -142,7 +140,7 @@ internal sealed class MapContext
             case GedcomValueChecks.None:
                 return;
             case GedcomValueChecks.OnAccess:
-                Queue(time, at, DatePosition.Any);
+                Queue(time, at, "");
                 return;
         }
 
@@ -164,7 +162,7 @@ internal sealed class MapContext
             case GedcomValueChecks.None:
                 return;
             case GedcomValueChecks.OnAccess:
-                Queue(age, at, DatePosition.Any);
+                Queue(age, at, "");
                 return;
         }
 
@@ -177,13 +175,15 @@ internal sealed class MapContext
     // Queues the check of a value at `at`, a child of the structure on top of the tag path, with what Report would give
     // its diagnostic now and the position it would take. The path is not built once the diagnostics are full: no value
     // code is always kept, so a diagnostic queued then is suppressed when the checks run.
-    private void Queue(object value, GedcomStructure at, DatePosition position) =>
+    private void Queue(object value, GedcomStructure at, string typeId) =>
         _pendingValueChecks.Add(new PendingValueCheck(
             value,
-            position,
+            typeId,
             Version,
-            at.SourceLine ?? 0,
-            _pendingValueChecks.Contexts.ContextId(DiagnosticArguments.SafeTag(at.Tag), RecordXref, Diagnostics.IsFull ? null : InternPath(at.Tag)),
+            at.SourceLine,
+            RecordXref,
+            Diagnostics.IsFull ? null : InternPath(at.Tag),
+            DiagnosticArguments.SafeTag(at.Tag),
             Diagnostics.Position));
 
     /// <summary>Gets the diagnostics of the read.</summary>
@@ -230,9 +230,6 @@ internal sealed class MapContext
 
     /// <summary>Gets the pointers queued so far, in the order met.</summary>
     public IReadOnlyList<PendingPointer> Pointers => _pointers;
-
-    /// <summary>Gets the contexts the queued pointers' <see cref="PendingPointer.Context"/> ids name.</summary>
-    internal DiagnosticContexts PointerContexts => _pointerContexts;
 
     /// <summary>Starts a level-0 record: sets the record and its xref and empties the tag path.</summary>
     public void BeginRecord(GedcomStructure record)
@@ -297,12 +294,9 @@ internal sealed class MapContext
     /// <summary>
     /// Appends the records indexed and the pointers queued by <paramref name="chunk"/>, the context of a run of records
     /// read on their own after the ones this context has, so that one <see cref="ResolvePointers"/> here sees them all in
-    /// file order; each pointer's context id is moved by this context's count of pointer contexts. Its queued value checks
-    /// are not taken, as their positions are the chunk's, but their contexts are: the caller adds the returned offset to
-    /// each check's context id as it takes it into <see cref="PendingValueChecks"/>.
+    /// file order. Its queued value checks are not taken: their positions are the chunk's.
     /// </summary>
-    /// <returns>What to add to a context id of one of the chunk's value checks to make it an id of this context's.</returns>
-    internal int Append(MapContext chunk)
+    internal void Append(MapContext chunk)
     {
         ArgumentNullException.ThrowIfNull(chunk);
         for (var i = 0; i < chunk._indexed.Count; i++)
@@ -310,14 +304,10 @@ internal sealed class MapContext
             _indexed.Add(chunk._indexed.ItemAt(i));
         }
 
-        var offset = _pointerContexts.Append(chunk._pointerContexts);
         for (var i = 0; i < chunk._pointers.Count; i++)
         {
-            var pointer = chunk._pointers.ItemAt(i);
-            _pointers.Add(pointer with { Context = pointer.Context + offset });
+            _pointers.Add(chunk._pointers.ItemAt(i));
         }
-
-        return _pendingValueChecks.Contexts.Append(chunk._pendingValueChecks.Contexts);
     }
 
     // Builds the index once, at its exact size, in record order; a later record with a taken xref raises DuplicateXref.
@@ -526,8 +516,7 @@ internal sealed class MapContext
             throw new InvalidOperationException("Only a pointer payload can be queued; the rule for " + scope.TypeId + " got another kind.");
         }
 
-        var context = _pointerContexts.ContextId(DiagnosticArguments.SafeTag(child.Tag), RecordXref, Diagnostics.IsFull ? null : InternPath(child.Tag));
-        _pointers.Add(new PendingPointer(xref, expected, child.SourceLine ?? 0, context));
+        _pointers.Add(new PendingPointer(xref, expected, child.SourceLine, DiagnosticArguments.SafeTag(child.Tag), RecordXref, Diagnostics.IsFull ? null : InternPath(child.Tag)));
     }
 
     /// <summary>
@@ -546,8 +535,7 @@ internal sealed class MapContext
     private void ReportPointer(GedcomDiagnosticCode code, in PendingPointer pointer)
     {
         // The path was captured when the pointer was queued (null when the diagnostics were full then).
-        ref readonly var context = ref _pointerContexts.At(pointer.Context);
-        Diagnostics.Add(code, pointer.Line == 0 ? null : pointer.Line, context.RecordXref, context.Path, context.Tag);
+        Diagnostics.Add(code, pointer.Line, pointer.RecordXref, pointer.Path, pointer.Tag);
     }
 
     // A 5.5.1 ROLE payload may be a free-text descriptor in parentheses, such as "(Witness)".

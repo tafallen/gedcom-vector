@@ -38,24 +38,15 @@ internal static class GedcomDocumentReader
     internal const string NonSeekableMessage =
         "The provided stream must be seekable. For network or compressed streams, please buffer the content into a MemoryStream first.";
 
-    // The input bytes per distinct xref or pointer target a whole-file read pools: the largest ratio that never sizes the
-    // pool below a real file's need. The public corpus's real exports have 240 to 1,303 bytes per distinct xref (median
-    // 283); the benchmark file has 121, and 160 still leaves its pool (a prime at least the request) unresized at scale 1
-    // and 10. Sizing the pool up front avoids growing it, which on a large file allocates large-object-heap arrays.
-    private const int BytesPerPooledXref = 160;
-
-    // The same for one chunk of a parallel read, whose pool also holds the targets of pointers to records in other
-    // chunks, so it is denser: on the large benchmark file 128 or more grows 75 of the 132 chunk pools, 96 grows 16.
-    internal const int BytesPerPooledXrefInChunk = 96;
-
+    // About one xref or pointer target per this many bytes of input. The benchmark shape has one record per 120 bytes;
+    // sizing the pool up front avoids growing it, which on a large file allocates large-object-heap arrays repeatedly.
+    private const int BytesPerPooledXref = 96;
     private const int MaxInitialXrefPool = 131_101;
 
-    // The initial capacity of the xref pool of a reader of what remains of stream, at bytesPerXref input bytes per pooled
-    // string, clamped to [256, 131_101].
-    internal static int XrefPoolCapacity(Stream stream, int bytesPerXref = BytesPerPooledXref)
+    internal static int XrefPoolCapacity(Stream stream)
     {
         var remaining = Math.Max(0, stream.Length - stream.Position);
-        return (int)Math.Clamp(remaining / bytesPerXref, 256, MaxInitialXrefPool);
+        return (int)Math.Clamp(remaining / BytesPerPooledXref, 256, MaxInitialXrefPool);
     }
 
     /// <summary>
@@ -120,7 +111,7 @@ internal static class GedcomDocumentReader
         HashSet<string>? spacedXrefs,
         Action<GedcomStructure>? kept,
         out HashSet<string>? found,
-        out ValueCheckQueue? pending)
+        out ChunkedList<PendingValueCheck>? pending)
     {
         if (source.AllowParallel && GedcomParallelReader.TryRead(source, options, checks, diagnostics, spacedXrefs, kept, out var parallel, out found, out pending))
         {

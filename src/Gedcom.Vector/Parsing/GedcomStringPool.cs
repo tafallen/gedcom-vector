@@ -1,5 +1,4 @@
 using System;
-using System.Runtime.CompilerServices;
 
 namespace Gedcom.Vector.Parsing;
 
@@ -19,7 +18,6 @@ internal sealed class GedcomStringPool
     private int[] _buckets;
     private Entry[] _entries;
     private int _count;
-    private readonly int _maxCount = int.MaxValue;
 
     // Per entry, what _mark said of its string when it was added; null without a mark.
     private readonly Func<string, bool>? _mark;
@@ -35,20 +33,6 @@ internal sealed class GedcomStringPool
         _buckets = new int[size];
         Array.Fill(_buckets, -1);
         _entries = new Entry[size];
-    }
-
-    /// <summary>
-    /// Initializes a new instance of the <see cref="GedcomStringPool"/> class that holds at most
-    /// <paramref name="maxCount"/> strings: once full, <see cref="GetOrAdd(ReadOnlySpan{char})"/> returns a new string
-    /// without adding it.
-    /// </summary>
-    /// <param name="capacity">Initial pool capacity.</param>
-    /// <param name="maxCount">The most strings the pool holds.</param>
-    public GedcomStringPool(int capacity, int maxCount)
-        : this(capacity)
-    {
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxCount);
-        _maxCount = maxCount;
     }
 
     /// <summary>
@@ -69,7 +53,28 @@ internal sealed class GedcomStringPool
     /// <summary>
     /// Gets an interned string for the provided character span.
     /// </summary>
-    public string GetOrAdd(ReadOnlySpan<char> span) => GetOrAdd(span, out int _);
+    public string GetOrAdd(ReadOnlySpan<char> span)
+    {
+        if (span.IsEmpty)
+        {
+            return string.Empty;
+        }
+
+        int hashCode = string.GetHashCode(span, StringComparison.Ordinal);
+        int bucket = (int)((uint)hashCode % (uint)_buckets.Length);
+
+        for (int i = _buckets[bucket]; i >= 0; i = _entries[i].Next)
+        {
+            if (_entries[i].HashCode == hashCode && span.Equals(_entries[i].Value.AsSpan(), StringComparison.Ordinal))
+            {
+                return _entries[i].Value;
+            }
+        }
+
+        // Not _entries[Add(...)]: that reads the array before Add may replace it.
+        int index = Add(span, hashCode);
+        return _entries[index].Value;
+    }
 
     /// <summary>
     /// Gets an interned string for the provided character span, and whether the mark of a pool constructed with one
@@ -77,47 +82,40 @@ internal sealed class GedcomStringPool
     /// </summary>
     public string GetOrAdd(ReadOnlySpan<char> span, out bool marked)
     {
-        var s = GetOrAdd(span, out int index);
-        marked = index >= 0 ? _marks is { } marks && marks[index] : s.Length > 0 && _mark is { } mark && mark(s);
-        return s;
-    }
-
-    // The string and its entry, or -1 when it has none: an empty span, or a string the full pool did not add.
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private string GetOrAdd(ReadOnlySpan<char> span, out int index)
-    {
-        index = -1;
         if (span.IsEmpty)
         {
+            marked = false;
             return string.Empty;
         }
 
         int hashCode = string.GetHashCode(span, StringComparison.Ordinal);
-        uint uHashCode = (uint)hashCode;
-        int bucket = (int)(uHashCode % (uint)_buckets.Length);
+        int bucket = (int)((uint)hashCode % (uint)_buckets.Length);
 
         for (int i = _buckets[bucket]; i >= 0; i = _entries[i].Next)
         {
             if (_entries[i].HashCode == hashCode && span.Equals(_entries[i].Value.AsSpan(), StringComparison.Ordinal))
             {
-                index = i;
+                marked = _marks is { } found && found[i];
                 return _entries[i].Value;
             }
         }
 
-        string s = span.ToString();
-        if (_count == _maxCount)
-        {
-            return s;
-        }
+        int index = Add(span, hashCode);
+        marked = _marks is { } marks && marks[index];
+        return _entries[index].Value;
+    }
 
+    // Adds a string not in the pool and returns its entry.
+    private int Add(ReadOnlySpan<char> span, int hashCode)
+    {
+        string s = span.ToString();
         if (_count == _entries.Length)
         {
             Resize();
-            bucket = (int)(uHashCode % (uint)_buckets.Length);
         }
 
-        index = _count++;
+        int bucket = (int)((uint)hashCode % (uint)_buckets.Length);
+        int index = _count++;
         _entries[index].HashCode = hashCode;
         _entries[index].Next = _buckets[bucket];
         _entries[index].Value = s;
@@ -127,7 +125,7 @@ internal sealed class GedcomStringPool
             marks[index] = _mark!(s);
         }
 
-        return s;
+        return index;
     }
 
     private void Resize()

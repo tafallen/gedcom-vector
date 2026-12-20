@@ -26,8 +26,8 @@ internal sealed class GedcomStructureReader
     /// <summary>The longest decoded value <see cref="ValuePool"/> is asked for; a longer one is copied.</summary>
     internal const int PooledValueMaxLength = 256;
 
-    /// <summary>The most values the pool of one read holds, as <see cref="CreateValuePool"/> makes it.</summary>
-    internal const int PooledValueMaxCount = 16_384;
+    /// <summary>The slots of the value pool of one read, as <see cref="CreateValuePool"/> makes it: the most values it holds.</summary>
+    internal const int PooledValueSlots = 4096;
 
     // Tags have their own pool: a file has a few dozen distinct tags, so their table stays small and in cache instead
     // of sharing the xref pool, which holds one entry per record. Each tag is marked once, as it is added, with whether
@@ -125,14 +125,15 @@ internal sealed class GedcomStructureReader
     /// <see cref="IsPooledTag"/> lists, at most <see cref="PooledValueMaxLength"/> characters, are pooled: tags whose
     /// values real trees repeat. Set for the typed read, where equal values then share one instance in the model.
     /// </summary>
-    public GedcomStringPool? ValuePool { get; init; }
+    public GedcomValuePool? ValuePool { get; init; }
 
-    /// <summary>Creates a value pool for one read, bounded at <see cref="PooledValueMaxCount"/> values.</summary>
-    internal static GedcomStringPool CreateValuePool() => new(256, PooledValueMaxCount);
+    /// <summary>Creates a value pool for one read, of <see cref="PooledValueSlots"/> slots.</summary>
+    internal static GedcomValuePool CreateValuePool() => new(PooledValueSlots);
 
-    // Places, dates, citation pages, name pieces, sex, types and extension values: the values real trees repeat.
+    // Places, citation pages, name pieces, sex, types and extension values: the values real trees repeat. Not DATE:
+    // sharing date texts measured about 5% slower on the typed read with no gain in time, unlike the others.
     internal static bool IsPooledTag(string tag) =>
-        tag.StartsWith('_') || tag is "PAGE" or "PLAC" or "DATE" or "SEX" or "GIVN" or "SURN" or "TYPE";
+        tag.StartsWith('_') || tag is "PAGE" or "PLAC" or "SEX" or "GIVN" or "SURN" or "TYPE";
 
     /// <summary>Gets the xrefs with spaces of the level-0 records read so far, or null when there are none.</summary>
     public HashSet<string>? FoundSpacedXrefs { get; private set; }
@@ -335,9 +336,14 @@ internal sealed class GedcomStructureReader
         // A pointer is an xref, so it is pooled with the record xrefs it names. Other values are copied, except those of
         // a pooled tag when the caller gave a value pool: pooling every short value made the raw read about 13% slower.
         var structure = NewStructure();
-        structure.Tag = _tags.GetOrAdd(tagSpan, out var pooledTag);
+        // Without a value pool a line does the work it did before value pooling: no mark is asked for.
+        var pooledTag = false;
+        structure.Tag = ValuePool is null ? _tags.GetOrAdd(tagSpan) : _tags.GetOrAdd(tagSpan, out pooledTag);
         structure.Xref = line.Xref.IsEmpty ? null : _pool.GetOrAdd(line.Xref);
-        structure.Value = !line.HasValue ? null : isPointer ? _pool.GetOrAdd(line.Value) : tagless ? line.Value.ToString() : DecodeValue(line.Value, pooledTag);
+        structure.Value = !line.HasValue ? null
+            : isPointer ? _pool.GetOrAdd(line.Value)
+            : pooledTag ? PooledValue(line.Value)
+            : (tagless ? line.Value : GedcomValueCodec.DecodeSegment(line.Value, Version)).ToString();
         structure.ValueIsPointer = isPointer;
         structure.SourceLine = _lineNumber;
 
@@ -384,11 +390,12 @@ internal sealed class GedcomStructureReader
         Account(LineDispositionKind.Structure, structure, null);
     }
 
-    // A line's value decoded as today, from the value pool when its tag is pooled and it is short enough.
-    private string DecodeValue(ReadOnlySpan<char> raw, bool pooledTag)
+    // The value of a line with a pooled tag (so ValuePool is set and the line has a tag), decoded as today, from the
+    // pool when it is short enough.
+    private string PooledValue(ReadOnlySpan<char> raw)
     {
         var decoded = GedcomValueCodec.DecodeSegment(raw, Version);
-        return pooledTag && ValuePool is { } pool && decoded.Length <= PooledValueMaxLength ? pool.GetOrAdd(decoded) : decoded.ToString();
+return decoded.Length <= PooledValueMaxLength ? ValuePool!.GetOrAdd(decoded) : decoded.ToString();
     }
 
     private GedcomStructure NewStructure() => NodePool is { } pool ? pool.Rent() : new GedcomStructure();

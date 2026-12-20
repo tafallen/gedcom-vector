@@ -51,14 +51,16 @@ public class ValuePoolTests
     }
 
     [Fact]
-    public void EqualDatesShareOneInstance()
+    public void EqualDatesDoNotShare()
     {
+        // DATE was dropped from the list in tuning: sharing date texts made the typed read slower.
         var document = Read(TwoIndividuals(""));
 
         var first = document.Individuals[0].Events[0].Detail.Date?.Raw;
         var second = document.Individuals[1].Events[0].Detail.Date?.Raw;
         Assert.Equal("1 JAN 1900", first);
-        Assert.Same(first, second);
+        Assert.Equal(first, second);
+        Assert.NotSame(first, second);
     }
 
     [Fact]
@@ -128,30 +130,45 @@ public class ValuePoolTests
 
         sb.Append("0 TRLR\n");
         var text = sb.ToString();
-        var pool = new GedcomStringPool(16, 4);
+        var pool = new GedcomValuePool(4);
 
         var pooled = ReadValues(text, pool);
         var unpooled = ReadValues(text, null);
 
         Assert.Equal(unpooled, pooled);
-        Assert.Equal(4, pool.Count);
+        Assert.InRange(pool.Count, 1, 4);
     }
 
     [Fact]
-    public void BoundedPoolReturnsNewStringsOnceFull()
+    public void ValuePoolOfOneSlotKeepsTheLastValue()
     {
-        var pool = new GedcomStringPool(16, 2);
+        var pool = new GedcomValuePool(1);
         var a = pool.GetOrAdd("a");
-        var b = pool.GetOrAdd("b");
-        var c1 = pool.GetOrAdd("c");
-        var c2 = pool.GetOrAdd("c");
+        Assert.Same(a, pool.GetOrAdd(new string('a', 1)));
 
-        Assert.Same(a, pool.GetOrAdd("a"));
-        Assert.Same(b, pool.GetOrAdd("b"));
-        Assert.Equal("c", c1);
-        Assert.Equal("c", c2);
-        Assert.NotSame(c1, c2);
-        Assert.Equal(2, pool.Count);
+        var b = pool.GetOrAdd("b");
+        Assert.Same(b, pool.GetOrAdd(new string('b', 1)));
+
+        var again = pool.GetOrAdd("a");
+        Assert.Equal("a", again);
+        Assert.NotSame(a, again);
+        Assert.Equal(1, pool.Count);
+    }
+
+    [Fact]
+    public void ValuePoolGivesEqualValuesOfEveryLength()
+    {
+        var pool = new GedcomValuePool(64);
+        var values = Enumerable.Range(0, 2000).Select(n => new string('x', n % 9) + n.ToString(System.Globalization.CultureInfo.InvariantCulture)).ToList();
+        foreach (var value in values)
+        {
+            var pooled = pool.GetOrAdd(value.AsSpan());
+            Assert.Equal(value, pooled);
+            Assert.Same(pooled, pool.GetOrAdd(new string(value.AsSpan())));
+        }
+
+        Assert.InRange(pool.Count, 1, 64);
+        Assert.Same(string.Empty, pool.GetOrAdd(ReadOnlySpan<char>.Empty));
     }
 
     [Fact]
@@ -159,7 +176,7 @@ public class ValuePoolTests
     {
         var pool = new GedcomStringPool(16, GedcomStructureReader.IsPooledTag);
 
-        foreach (var tag in new[] { "PAGE", "PLAC", "DATE", "SEX", "GIVN", "SURN", "TYPE", "_APID", "_" })
+        foreach (var tag in new[] { "PAGE", "PLAC", "SEX", "GIVN", "SURN", "TYPE", "_APID", "_" })
         {
             pool.GetOrAdd(tag, out var added);
             pool.GetOrAdd(tag, out var found);
@@ -167,7 +184,7 @@ public class ValuePoolTests
             Assert.True(found, tag);
         }
 
-        foreach (var tag in new[] { "NOTE", "NAME", "TEXT", "CONC", "PAG", "PLACE" })
+        foreach (var tag in new[] { "DATE", "NOTE", "NAME", "TEXT", "CONC", "PAG", "PLACE" })
         {
             pool.GetOrAdd(tag, out var added);
             pool.GetOrAdd(tag, out var found);
@@ -200,7 +217,7 @@ public class ValuePoolTests
     }
 
     // Every structure's tag and value, in order, as a structure reader gives them with or without a value pool.
-    private static List<(string Tag, string? Value)> ReadValues(string text, GedcomStringPool? valuePool)
+    private static List<(string Tag, string? Value)> ReadValues(string text, GedcomValuePool? valuePool)
     {
         using var stream = new MemoryStream(Encoding.UTF8.GetBytes(text), writable: false);
         using var lines = new GedcomLineReader(stream, Utf8Encoding);

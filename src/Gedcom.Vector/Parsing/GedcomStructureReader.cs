@@ -131,7 +131,7 @@ internal sealed class GedcomStructureReader
     internal static GedcomValuePool CreateValuePool() => new(PooledValueSlots);
 
     // Places, citation pages, name pieces, sex, types and extension values: the values real trees repeat. Not DATE:
-    // sharing date texts measured about 5% slower on the typed read with no gain in time, unlike the others.
+    // sharing date texts measured about 4.5% slower on the typed read with no gain in time, unlike the others.
     internal static bool IsPooledTag(string tag) =>
         tag.StartsWith('_') || tag is "PAGE" or "PLAC" or "SEX" or "GIVN" or "SURN" or "TYPE";
 
@@ -395,7 +395,7 @@ internal sealed class GedcomStructureReader
     private string PooledValue(ReadOnlySpan<char> raw)
     {
         var decoded = GedcomValueCodec.DecodeSegment(raw, Version);
-return decoded.Length <= PooledValueMaxLength ? ValuePool!.GetOrAdd(decoded) : decoded.ToString();
+        return decoded.Length <= PooledValueMaxLength ? ValuePool!.GetOrAdd(decoded) : decoded.ToString();
     }
 
     private GedcomStructure NewStructure() => NodePool is { } pool ? pool.Rent() : new GedcomStructure();

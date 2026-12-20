@@ -450,7 +450,7 @@ internal static class GedcomParallelReader
                 PointersByForm = Options.PointersByForm,
                 NodePool = nodePool,
 
-                // A parallel read is always a typed one; each worker has its own pool.
+                // A parallel read is always a typed one; each part (the header part and each chunk) has its own pool.
                 ValuePool = GedcomStructureReader.CreateValuePool(),
             };
     }

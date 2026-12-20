@@ -49,7 +49,7 @@ internal static class GedcomParallelReader
         Action<GedcomStructure>? kept,
         out GedcomReadResult result,
         out HashSet<string>? found,
-        out ChunkedList<PendingValueCheck>? pending)
+        out ValueCheckQueue? pending)
     {
         result = null!;
         found = null;
@@ -157,10 +157,17 @@ internal static class GedcomParallelReader
             all.Add(parts[i]!);
         }
 
-        // The join, in file order. The pointers of every part are resolved once, in the read's own context.
+        // The join, in file order. The pointers of every part are resolved once, in the read's own context, which takes
+        // every part's indexed records, pointers and diagnostic contexts first.
         var context = new MapContext(loop.Version, diagnostics, null) { ValueChecks = checks };
         var mapper = new GedcomModelMapper(document, context);
-        MergeDiagnostics(diagnostics, all, context.PendingValueChecks);
+        var checkContexts = new int[all.Count];
+        for (var p = 0; p < all.Count; p++)
+        {
+            checkContexts[p] = context.Append(all[p].Context);
+        }
+
+        MergeDiagnostics(diagnostics, all, checkContexts, context.PendingValueChecks);
         HashSet<string>? spaced = null;
         var undecodable = 0;
         int? undecodableLine = null;
@@ -172,7 +179,6 @@ internal static class GedcomParallelReader
                 AppendDocument(document, part.Document);
             }
 
-            context.Append(part.Context);
             if (part.Reader.FoundSpacedXrefs is { } partSpaced)
             {
                 (spaced ??= new HashSet<string>(StringComparer.Ordinal)).UnionWith(partSpaced);
@@ -366,9 +372,10 @@ internal static class GedcomParallelReader
     // record of the part before, so each part is added as: its first line, the rest up to its last record (its middle),
     // the next part's first line, then what its last record raised (its tail). A part's queued value checks go where they
     // map to: those queued before its last record by the middle's marks, the others by the tail's (mark[i] is where the
-    // checks queued before the part's i-th diagnostic go). A note the structure reader raises once per read, which an
+    // checks queued before the part's i-th diagnostic go), their context ids moved by the part's checkContexts offset (the
+    // read's context has already taken the parts' contexts). A note the structure reader raises once per read, which an
     // earlier part already raised, is dropped, stored or suppressed.
-    private static void MergeDiagnostics(DiagnosticBag main, List<Part> parts, ChunkedList<PendingValueCheck> mainPending)
+    private static void MergeDiagnostics(DiagnosticBag main, List<Part> parts, int[] checkContexts, ValueCheckQueue mainPending)
     {
         var once = new OncePerRead(parts[0].Reader);
         var drops = new (GedcomDiagnostic? Blank, GedcomDiagnostic? Leading, int Suppressed)[parts.Count];
@@ -403,7 +410,7 @@ internal static class GedcomParallelReader
                 var position = i < part.TailPending
                     ? middle[Math.Clamp(check.Position, part.FirstLineEnd, part.TailStart) - part.FirstLineEnd]
                     : tail[Math.Clamp(check.Position, part.TailStart, count) - part.TailStart];
-                mainPending.Add(check with { Position = position });
+                mainPending.Add(check with { Position = position, Context = check.Context + checkContexts[p] });
             }
         }
     }
@@ -443,7 +450,7 @@ internal static class GedcomParallelReader
         public DiagnosticBag CreateBag() => new(Diagnostics.Max, Diagnostics.LeftOut) { AlwaysKeep = Diagnostics.AlwaysKeep };
 
         public GedcomStructureReader CreateReader(GedcomLineReader lines, Stream stream, DiagnosticBag diagnostics, RawNodePool nodePool) =>
-            new(lines, new GedcomStringPool(GedcomDocumentReader.XrefPoolCapacity(stream)), diagnostics, null)
+            new(lines, new GedcomStringPool(GedcomDocumentReader.XrefPoolCapacity(stream, GedcomDocumentReader.BytesPerPooledXrefInChunk)), diagnostics, null)
             {
                 IsAnsel = Encoding.IsAnsel,
                 SpacedXrefs = SpacedXrefs,

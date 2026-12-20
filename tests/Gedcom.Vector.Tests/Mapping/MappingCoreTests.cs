@@ -258,7 +258,7 @@ public class MappingCoreTests
         Assert.Equal("@I2@", pointer.Xref);
         Assert.Equal(RecordKind.Individual, pointer.Expected);
         Assert.Equal(mapped.Structure.Children[3].SourceLine, pointer.Line);
-        Assert.Equal("LINK", pointer.Tag);
+        Assert.Equal("LINK", mapped.Context.PointerContexts.At(pointer.Context).Tag);
     }
 
     [Fact]

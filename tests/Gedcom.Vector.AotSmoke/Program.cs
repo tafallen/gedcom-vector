@@ -371,8 +371,35 @@ static int RunModel(string input, string output)
     AppendRecordCounts(summary, document);
     AppendCodes(summary, "ReadDiagnostic", document.Diagnostics);
     AppendLine(summary, "RoundTrip", roundTrip);
+
+    // Last, because it adds records to the document.
+    string addPeople = "failed";
+    try
+    {
+        addPeople = AddsPeople(document) ? "ok" : "failed";
+    }
+    catch (Exception ex)
+    {
+        Fail(ExitSelfCheck, "Adding people failed", ex);
+    }
+
+    AppendLine(summary, "AddPeople", addPeople);
     Print(summary);
-    return roundTrip == "ok" ? ExitOk : ExitSelfCheck;
+    return roundTrip == "ok" && addPeople == "ok" ? ExitOk : ExitSelfCheck;
+}
+
+// Adds a parent, a family and a child through the tree context, each with a new xref.
+static bool AddsPeople(GedcomDocument document)
+{
+    var tree = document.ToContext();
+    var parent = new Individual { Xref = tree.NewXref<Individual>() };
+    tree.AddIndividual(parent);
+    var family = new Family { Xref = tree.NewXref<Family>(), Husband = new IndividualReference { Xref = parent.Xref } };
+    tree.AddFamily(family);
+    var child = new Individual { Xref = tree.NewXref<Individual>() };
+    tree.AddIndividual(child);
+    var link = tree.AddChild(family, child);
+    return link.FamilyXref == family.Xref && tree.ChildrenOf(parent) is [var only] && ReferenceEquals(only, child);
 }
 
 static FileStream OpenInput(string path) => new(path, FileMode.Open, FileAccess.Read, FileShare.Read);

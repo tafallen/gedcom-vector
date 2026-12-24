@@ -9,6 +9,8 @@ All notable changes to Gedcom.Vector are recorded here. The format is based on [
 - `GedcomImportOptions.ValueChecks` and `GedcomValueChecks` (`Full`, `OnAccess`, `None`): when the date, time and age checks run. `OnAccess` defers them to the first read of `GedcomDocument.Diagnostics`; `Full` is the 2.0.0 behaviour. See the [2.1.0 release notes](docs/release-notes/2.1.0.md).
 - A gated benchmark of a read that also reads its diagnostics (`MeasureReadingWithDiagnostics`) and the stage row `ReadStageResolvedNoChecks`.
 - `GedcomImportOptions.MaxDegreeOfParallelism`, opt-in (the default is 1, one thread): 0 reads a file of at least 3,000,000 bytes on all processors, n on at most n, with the same records, order and diagnostics as a single-threaded read. See [Parallel reading](docs/release-notes/2.1.0.md#parallel-reading-21-plan-3).
+- `GedcomTreeContext.NewXref<TRecord>()`: an xref for a new record that no record has and no pointer names (#4). See [Adding people](docs/release-notes/2.1.0.md#adding-people-issues-3-and-4).
+- `GedcomTreeContext.AddChild`: adds a child to a family with the links in both directions, and returns the `FAMC` link (#3). See [Adding people](docs/release-notes/2.1.0.md#adding-people-issues-3-and-4).
 
 ### Changed
 

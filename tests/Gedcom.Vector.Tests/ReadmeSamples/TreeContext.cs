@@ -25,11 +25,11 @@ internal static class TreeContext
         }
 
         // 2. Edits that keep the index and the document in step
-        tree.AddIndividual(new Individual { Xref = "@I4@", Names = { new PersonalName { Value = "Alice /Doe/" } } });
+        var alice = new Individual { Xref = tree.NewXref<Individual>(), Names = { new PersonalName { Value = "Alice /Doe/" } } };
+        tree.AddIndividual(alice);
         if (tree.GetFamily("@F1@") is { } family)
         {
-            family.Children.Add(new IndividualReference { Xref = "@I4@" });
-            tree.UpdateFamily(family); // also links Alice back to the family
+            tree.AddChild(family, alice); // also links Alice back to the family
         }
 
         tree.DeleteIndividual("@I1@"); // the family stays, without its husband

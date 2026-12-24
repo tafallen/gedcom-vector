@@ -174,11 +174,11 @@ if (tree.GetIndividual("@I1@") is { } father)
 }
 
 // 2. Edits that keep the index and the document in step
-tree.AddIndividual(new Individual { Xref = "@I4@", Names = { new PersonalName { Value = "Alice /Doe/" } } });
+var alice = new Individual { Xref = tree.NewXref<Individual>(), Names = { new PersonalName { Value = "Alice /Doe/" } } };
+tree.AddIndividual(alice);
 if (tree.GetFamily("@F1@") is { } family)
 {
-    family.Children.Add(new IndividualReference { Xref = "@I4@" });
-    tree.UpdateFamily(family); // also links Alice back to the family
+    tree.AddChild(family, alice); // also links Alice back to the family
 }
 
 tree.DeleteIndividual("@I1@"); // the family stays, without its husband
@@ -188,6 +188,8 @@ Console.WriteLine(new GedcomExportWriter().WriteToString(tree.Document));
 ```
 
 Relationships cover every family, so an adopted child can have two sets of parents. Individuals and families can be added in either order: `AddIndividual` and `AddFamily` add the missing `FAMS` and `FAMC` links. `DeleteIndividual` also removes the deleted record's own `FAMS` and `FAMC` links to the families it was in, so the same object can be added again.
+
+`NewXref<TRecord>()` gives an xref that no record has and no pointer names, not even one left over from a deleted record. `AddChild` adds the child at the end of the family and returns its `FAMC` link, on which you can set `Pedigree`. To give the child another place, move its reference in `family.Children` and call `UpdateFamily`.
 
 The index is a snapshot, so queries return the old results after a direct change to the document until you tell the context:
 

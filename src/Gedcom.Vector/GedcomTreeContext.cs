@@ -477,6 +477,69 @@ public sealed class GedcomTreeContext
     }
 
     /// <summary>
+    /// Adds a child to a family: a reference at the end of <see cref="Family.Children"/> and a <c>FAMC</c> link in
+    /// <see cref="Individual.ChildOfFamilies"/>. What is there already is kept as it is, so the call can be repeated.
+    /// </summary>
+    /// <remarks>
+    /// Only this child is taken in: after any other direct change to the family's members, call
+    /// <see cref="UpdateFamily"/>. To give the child another place, move its reference in <see cref="Family.Children"/>
+    /// and then call <see cref="UpdateFamily"/>.
+    /// </remarks>
+    /// <param name="family">The family, looked up by its <see cref="GedcomRecord.Xref"/>. The record in the document is changed.</param>
+    /// <param name="child">The child, looked up by its <see cref="GedcomRecord.Xref"/>. The record in the document is changed.</param>
+    /// <returns>
+    /// The child's link to the family, new or existing, on which <see cref="ChildFamilyLink.Pedigree"/> and
+    /// <see cref="ChildFamilyLink.Status"/> can be set.
+    /// </returns>
+    /// <exception cref="ArgumentNullException"><paramref name="family"/> or <paramref name="child"/> is null.</exception>
+    /// <exception cref="KeyNotFoundException">The document has no family or no individual with the xref.</exception>
+    /// <exception cref="ArgumentException">The individual is the husband or wife of the family.</exception>
+    public ChildFamilyLink AddChild(Family family, Individual child)
+    {
+        ArgumentNullException.ThrowIfNull(family);
+        ArgumentNullException.ThrowIfNull(child);
+        if (!IsUsable(family.Xref) || !_families.TryGetValue(family.Xref, out var node))
+        {
+            throw new KeyNotFoundException($"There is no family with the xref {Describe(family.Xref)}.");
+        }
+
+        if (FindPerson(child.Xref) is not { Record: { } individual } person)
+        {
+            throw new KeyNotFoundException($"There is no individual with the xref {Describe(child.Xref)}.");
+        }
+
+        // The record too, because its spouses can have been changed directly.
+        var record = node.Record;
+        var xref = child.Xref;
+        if (node.Husband == person || node.Wife == person || record.Husband?.Xref == xref || record.Wife?.Xref == xref)
+        {
+            throw new ArgumentException(
+                $"The individual {Describe(xref)} is a spouse of the family {Describe(family.Xref)}.", nameof(child));
+        }
+
+        if (!record.Children.Exists(reference => reference?.Xref == xref))
+        {
+            record.Children.Add(new IndividualReference { Xref = xref });
+        }
+
+        if (person.AsChild.Add(node))
+        {
+            node.ChildNodes = [.. node.ChildNodes, person];
+        }
+
+        // The link is returned, so it is looked for in the record's list and not in the set of xrefs.
+        var link = individual.ChildOfFamilies.Find(candidate => candidate?.FamilyXref == family.Xref);
+        if (link is null)
+        {
+            link = new ChildFamilyLink { FamilyXref = family.Xref };
+            individual.ChildOfFamilies.Add(link);
+            person.ChildLinks?.Add(family.Xref);
+        }
+
+        return link;
+    }
+
+    /// <summary>
     /// Removes a family, and every <c>FAMS</c> and <c>FAMC</c> link to it (<see cref="Individual.SpouseOfFamilies"/>,
     /// <see cref="Individual.ChildOfFamilies"/>). The individuals stay. Other pointers to the family, such as the
     /// <c>FAMC</c> of a birth, an adoption or an LDS sealing, also stay, and then point to no record. When other

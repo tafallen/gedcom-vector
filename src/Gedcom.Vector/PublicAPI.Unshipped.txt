@@ -3,6 +3,7 @@ Gedcom.Vector.GedcomImportOptions.MaxDegreeOfParallelism.get -> int
 Gedcom.Vector.GedcomImportOptions.MaxDegreeOfParallelism.set -> void
 Gedcom.Vector.GedcomImportOptions.ValueChecks.get -> Gedcom.Vector.GedcomValueChecks
 Gedcom.Vector.GedcomImportOptions.ValueChecks.set -> void
+Gedcom.Vector.GedcomTreeContext.NewXref<TRecord>() -> string!
 Gedcom.Vector.GedcomValueChecks
 Gedcom.Vector.GedcomValueChecks.Full = 1 -> Gedcom.Vector.GedcomValueChecks
 Gedcom.Vector.GedcomValueChecks.None = 2 -> Gedcom.Vector.GedcomValueChecks

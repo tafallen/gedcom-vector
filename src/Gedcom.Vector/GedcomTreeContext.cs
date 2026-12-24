@@ -39,7 +39,8 @@ namespace Gedcom.Vector;
 /// </para>
 /// <para>
 /// A list returned by a query is never changed by a later edit through the context. Queries may run concurrently with each
-/// other, but not with an edit, with <see cref="Refresh"/> or with a direct change to the document.
+/// other, but not with an edit, with <see cref="NewXref{TRecord}"/>, with <see cref="Refresh"/> or with a direct change
+/// to the document.
 /// </para>
 /// </remarks>
 public sealed class GedcomTreeContext
@@ -57,6 +58,10 @@ public sealed class GedcomTreeContext
     // Sources, repositories, shared notes, submitters, the submission and extension records.
     private Dictionary<string, GedcomElement> _others;
     private int _nextOrder;
+
+    // The numbers NewXref counts from. They are never lowered, so that no xref is given twice.
+    private readonly XrefNumbers _xrefNumbers = new();
+    private bool _xrefsScanned;
 
     /// <summary>Creates a context over <paramref name="document"/> and indexes it.</summary>
     /// <param name="document">The document to index. The context keeps it and edits it in place.</param>
@@ -78,6 +83,7 @@ public sealed class GedcomTreeContext
     [MemberNotNull(nameof(_people), nameof(_families), nameof(_multimedia), nameof(_others))]
     public void Refresh()
     {
+        _xrefsScanned = false;
         var individuals = Document.IndividualsOrNull ?? [];
         _people = new Dictionary<string, PersonNode>(individuals.Count, StringComparer.Ordinal);
         foreach (var individual in individuals)
@@ -261,6 +267,47 @@ public sealed class GedcomTreeContext
     }
 
     /// <summary>
+    /// Gives an xref for a new record: a letter for the type and a number, such as <c>@I12@</c>. It is valid in GEDCOM
+    /// 5.5.1 and 7.0, no record has it and no pointer names it, and this context never gives it again, whether it is used
+    /// or not.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// The number is one above the highest that the letter has in the document, in the xrefs of records and in every
+    /// pointer, including a pointer to a record that was deleted. Only an xref of a capital letter and up to 18 digits
+    /// counts. The letters are <c>I</c> for <see cref="Individual"/>, <c>F</c> for <see cref="Family"/>, <c>O</c> for
+    /// <see cref="MultimediaRecord"/>, <c>S</c> for <see cref="SourceRecord"/> and <see cref="SubmissionRecord"/>, <c>R</c>
+    /// for <see cref="RepositoryRecord"/>, <c>N</c> for <see cref="SharedNoteRecord"/>, <c>U</c> for
+    /// <see cref="SubmitterRecord"/> and <c>X</c> for any other type.
+    /// </para>
+    /// <para>
+    /// The first call, and the first after <see cref="Refresh"/>, looks at the whole document. A record or pointer that is
+    /// put directly into the document after that is not seen until <see cref="Refresh"/> is called.
+    /// </para>
+    /// </remarks>
+    /// <typeparam name="TRecord">The type of the new record.</typeparam>
+    /// <returns>The xref, including the <c>@</c> delimiters.</returns>
+    public string NewXref<TRecord>()
+        where TRecord : GedcomRecord, new()
+    {
+        if (!_xrefsScanned)
+        {
+            _xrefNumbers.Scan(Document);
+            _xrefsScanned = true;
+        }
+
+        var letter = XrefLetter(typeof(TRecord));
+        string xref;
+        do
+        {
+            xref = _xrefNumbers.Next(letter);
+        }
+        while (_people.ContainsKey(xref) || FindRecord(xref) is not null);
+
+        return xref;
+    }
+
+    /// <summary>
     /// Adds an individual to the end of the document's list. Families that already name its xref become visible in its
     /// queries, and the individual gets the <c>FAMS</c> and <c>FAMC</c> links to them that it misses, so individuals and
     /// families can be added in either order. A link that exists is kept as it is, and no family is changed.
@@ -331,6 +378,7 @@ public sealed class GedcomTreeContext
             return false;
         }
 
+        KeepXrefOfDeleted(xref);
         var deleted = person.Record;
         person.Record = Remove(Document.Individuals, xref);
         RemoveFamilyLinks(deleted, person);
@@ -446,6 +494,7 @@ public sealed class GedcomTreeContext
             return false;
         }
 
+        KeepXrefOfDeleted(xref);
         var families = Document.Families;
         var place = families.FindIndex(family => family.Xref == xref);
         var successor = Remove(families, xref);
@@ -478,6 +527,51 @@ public sealed class GedcomTreeContext
 
     // Names an xref in a message only when it is one: anything else could be record data.
     private static string Describe(string? xref) => DiagnosticArguments.SafeXref(xref) ?? "(not a valid xref)";
+
+    private static char XrefLetter(Type record)
+    {
+        if (record == typeof(Individual))
+        {
+            return 'I';
+        }
+
+        if (record == typeof(Family))
+        {
+            return 'F';
+        }
+
+        if (record == typeof(MultimediaRecord))
+        {
+            return 'O';
+        }
+
+        if (record == typeof(SourceRecord) || record == typeof(SubmissionRecord))
+        {
+            return 'S';
+        }
+
+        if (record == typeof(RepositoryRecord))
+        {
+            return 'R';
+        }
+
+        if (record == typeof(SharedNoteRecord))
+        {
+            return 'N';
+        }
+
+        return record == typeof(SubmitterRecord) ? 'U' : 'X';
+    }
+
+    // Pointers to a deleted record can stay, so NewXref must not give its xref to another one. Before the scan there is
+    // nothing to do, because the scan counts those pointers.
+    private void KeepXrefOfDeleted(string xref)
+    {
+        if (_xrefsScanned)
+        {
+            _xrefNumbers.Note(xref);
+        }
+    }
 
     private void ThrowIfCannotAdd(string xref, string parameterName)
     {

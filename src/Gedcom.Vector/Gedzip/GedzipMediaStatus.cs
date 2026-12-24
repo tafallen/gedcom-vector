@@ -22,10 +22,14 @@ public enum GedzipMediaStatus
     AlreadyExists,
 
     /// <summary>
-    /// The file was not unpacked, because its path leaves the target folder or is no file name on every system.
+    /// The file was not unpacked, because its path leaves the target folder, is no file name on every system or is
+    /// too long for this one.
     /// </summary>
     NameNotAllowed,
 
     /// <summary>The file was not unpacked, because it passes a limit of <see cref="GedzipExtractOptions"/>.</summary>
     LimitExceeded,
+
+    /// <summary>The file was not unpacked, because the archive holds it damaged or in a form that cannot be read.</summary>
+    Corrupt,
 }

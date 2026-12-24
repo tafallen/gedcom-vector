@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.IO.Compression;
 using Gedcom.Vector.Gedzip;
 using Gedcom.Vector.Model;
@@ -72,6 +73,25 @@ public sealed class GedzipFolderTests : IDisposable
     [InlineData(".")]
     [InlineData("..")]
     public void WhatIsNoFileInTheFolderIsNull(string path) => Assert.Null(GedzipMediaOptions.FromFolder(_media).Open(path));
+
+    // Windows looks up a name with "~" on the disk or the server to make the path full. No machine has these addresses,
+    // so that takes many seconds.
+    [Theory]
+    [InlineData(@"\\192.0.2.1\share\x~1.jpg")]
+    [InlineData("//192.0.2.1/share/x~1.jpg")]
+    [InlineData(@"\\?\UNC\192.0.2.1\share\x~1.jpg")]
+    [InlineData(@"\\.\UNC\192.0.2.1\share\x~1.jpg")]
+    public void NeverAsksAServer(string path)
+    {
+        var watch = Stopwatch.StartNew();
+
+        Assert.Null(GedzipMediaOptions.FromFolder(_media, _other).Open(path));
+
+        Assert.True(watch.Elapsed < TimeSpan.FromSeconds(1));
+    }
+
+    [Fact]
+    public void AVeryLongPathIsNull() => Assert.Null(GedzipMediaOptions.FromFolder(_media).Open(new string('a', 40_000)));
 
     [Fact]
     public void AFolderWithATrailingSeparatorWorks()

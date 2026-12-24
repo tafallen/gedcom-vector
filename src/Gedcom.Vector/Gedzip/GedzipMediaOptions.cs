@@ -47,24 +47,6 @@ public sealed class GedzipMediaOptions
             throw new ArgumentException("A folder is null or empty.", nameof(otherFolders));
         }
 
-        var main = Path.GetFullPath(folder);
-
-        // With the separator at the end, "media" does not hold "media-private".
-        string[] prefixes = [.. otherFolders.Select(Path.GetFullPath).Prepend(main).Select(WithSeparator)];
-        return new GedzipMediaOptions { Open = path => OpenInside(main, prefixes, path) };
-    }
-
-    private static string WithSeparator(string path) => Path.EndsInDirectorySeparator(path) ? path : path + Path.DirectorySeparatorChar;
-
-    private static FileStream? OpenInside(string folder, string[] prefixes, string path)
-    {
-        if (path.Contains('\0', StringComparison.Ordinal))
-        {
-            return null;
-        }
-
-        var file = Path.GetFullPath(path, folder);
-        var comparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
-        return prefixes.Any(prefix => file.StartsWith(prefix, comparison)) && File.Exists(file) ? File.OpenRead(file) : null;
+        return new GedzipMediaOptions { Open = new GedzipFolderSource(folder, otherFolders).Open };
     }
 }

@@ -96,20 +96,26 @@ internal sealed class GedzipMediaPacker
 
     private void NameFiles()
     {
-        var taken = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        // A file with the name of a folder could not be unpacked beside that folder, so the names of folders are taken.
+        var canStay = _files.Values.Where(file => GedzipPath.IsEntryName(file.Path)).ToHashSet();
+        var taken = new HashSet<string>(canStay.SelectMany(file => GedzipPath.FoldersOf(file.Path)), StringComparer.OrdinalIgnoreCase)
+        {
+            GedzipPath.MediaFolder.TrimEnd('/'),
+        };
         foreach (var (_, file) in _references)
         {
-            if (file.Name.Length == 0 && GedzipPath.IsEntryName(file.Path) && taken.Add(file.Path))
+            if (file.Name.Length == 0 && canStay.Contains(file) && taken.Add(file.Path))
             {
                 file.Name = file.Path;
             }
         }
 
+        var numbers = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
         foreach (var (_, file) in _references)
         {
             if (file.Name.Length == 0)
             {
-                file.Name = GedzipPath.NewName(file.Path, taken);
+                file.Name = GedzipPath.NewName(file.Path, taken, numbers);
                 file.IsRenamed = true;
             }
         }

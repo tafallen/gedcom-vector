@@ -184,7 +184,8 @@ public static class GedzipAdapter
     /// </para>
     /// <para>
     /// Only files of multimedia records are unpacked, since a GEDZIP is always in GEDCOM 7.0, where nothing else names a
-    /// file. An exception, such as for a full disk or a corrupt file, leaves the files that were complete by then.
+    /// file. One that is damaged in the archive is reported, and the others are still unpacked. An exception, such as for a
+    /// full disk, leaves the files that were complete by then.
     /// </para>
     /// </remarks>
     /// <param name="gedzipStream">
@@ -199,7 +200,7 @@ public static class GedzipAdapter
     /// <paramref name="gedzipStream"/>, <paramref name="document"/> or <paramref name="targetFolder"/> is null.
     /// </exception>
     /// <exception cref="ArgumentException"><paramref name="targetFolder"/> is empty.</exception>
-    /// <exception cref="InvalidDataException">The stream is not a zip archive, or it is corrupt.</exception>
+    /// <exception cref="InvalidDataException">The stream is not a zip archive, or its list of files is corrupt.</exception>
     /// <exception cref="IOException">A file cannot be written.</exception>
     /// <exception cref="UnauthorizedAccessException">Access to the folder is denied.</exception>
     public static GedzipExtractResult ExtractMedia(
@@ -212,17 +213,22 @@ public static class GedzipAdapter
         ArgumentNullException.ThrowIfNull(document);
         ArgumentException.ThrowIfNullOrEmpty(targetFolder);
 
-        using var archive = new ZipArchive(gedzipStream, ZipArchiveMode.Read, leaveOpen: true);
-        var extractor = new GedzipMediaExtractor(archive, targetFolder, options ?? new GedzipExtractOptions());
-        var done = new Dictionary<string, (string? EntryName, GedzipMediaStatus Status)>(StringComparer.Ordinal);
-        var items = new List<GedzipMediaItem>();
+        var files = new List<(string? Xref, string Path)>();
         foreach (var (xref, payload) in GedzipMediaReferences.Of(document))
         {
-            if (GedzipPath.LocalPath(payload, document.SourceVersion) is not { } path)
+            if (GedzipPath.LocalPath(payload, document.SourceVersion) is { } path)
             {
-                continue;
+                files.Add((xref, path));
             }
+        }
 
+        using var archive = new ZipArchive(gedzipStream, ZipArchiveMode.Read, leaveOpen: true);
+        var paths = files.Select(file => file.Path).ToHashSet(StringComparer.Ordinal);
+        var extractor = new GedzipMediaExtractor(archive, paths, targetFolder, options ?? new GedzipExtractOptions());
+        var done = new Dictionary<string, (string? EntryName, GedzipMediaStatus Status)>(StringComparer.Ordinal);
+        var items = new List<GedzipMediaItem>();
+        foreach (var (xref, path) in files)
+        {
             if (!done.TryGetValue(path, out var outcome))
             {
                 outcome = extractor.Extract(path);

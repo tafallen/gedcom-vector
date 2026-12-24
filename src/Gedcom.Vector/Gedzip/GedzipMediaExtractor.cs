@@ -18,7 +18,11 @@ internal sealed class GedzipMediaExtractor
     private long _totalBytes;
     private int _fileCount;
 
-    public GedzipMediaExtractor(ZipArchive archive, string folder, GedzipExtractOptions options)
+    /// <param name="archive">The archive, which stays open as long as this object is used.</param>
+    /// <param name="paths">The local paths of all files of the document.</param>
+    /// <param name="folder">The target folder.</param>
+    /// <param name="options">The limits.</param>
+    public GedzipMediaExtractor(ZipArchive archive, IReadOnlySet<string> paths, string folder, GedzipExtractOptions options)
     {
         _folder = Path.GetFullPath(folder);
         _options = options;
@@ -26,8 +30,12 @@ internal sealed class GedzipMediaExtractor
         {
             _entries.TryAdd(entry.FullName, entry);
 
-            // Some Windows tools separate folders with a backslash.
-            _entriesInAnyCase.TryAdd(entry.FullName.Replace('\\', '/'), entry);
+            // The entry of one file does not stand in for another whose path differs only in case.
+            if (!paths.Contains(entry.FullName))
+            {
+                // Some Windows tools separate folders with a backslash.
+                _entriesInAnyCase.TryAdd(entry.FullName.Replace('\\', '/'), entry);
+            }
         }
     }
 
@@ -61,46 +69,43 @@ internal sealed class GedzipMediaExtractor
             return GedzipMediaStatus.LimitExceeded;
         }
 
-        Directory.CreateDirectory(Path.GetDirectoryName(file)!);
-        var isComplete = false;
-        var output = new FileStream(file, FileMode.CreateNew, FileAccess.Write, FileShare.None);
+        FileStream output;
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+            output = new FileStream(file, FileMode.CreateNew, FileAccess.Write, FileShare.None);
+        }
+        catch (PathTooLongException)
+        {
+            return GedzipMediaStatus.NameNotAllowed;
+        }
+
+        var status = GedzipMediaStatus.Corrupt;
         try
         {
             using (output)
             {
-                isComplete = Copy(entry, output, limit);
+                status = Copy(entry, output, limit) ? GedzipMediaStatus.Extracted : GedzipMediaStatus.LimitExceeded;
             }
+        }
+        catch (InvalidDataException)
+        {
+            // One damaged file does not keep the others from being unpacked.
         }
         finally
         {
-            if (!isComplete)
+            if (status != GedzipMediaStatus.Extracted)
             {
                 File.Delete(file);
             }
         }
 
-        if (!isComplete)
-        {
-            return GedzipMediaStatus.LimitExceeded;
-        }
-
-        _fileCount++;
-        return GedzipMediaStatus.Extracted;
+        _fileCount += status == GedzipMediaStatus.Extracted ? 1 : 0;
+        return status;
     }
 
     // Whether a folder that the path needs is a file.
-    private bool HasFileAsFolder(string path)
-    {
-        for (var slash = path.IndexOf('/', StringComparison.Ordinal); slash >= 0; slash = path.IndexOf('/', slash + 1))
-        {
-            if (File.Exists(Path.Combine(_folder, path[..slash])))
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
+    private bool HasFileAsFolder(string path) => GedzipPath.FoldersOf(path).Any(folder => File.Exists(Path.Combine(_folder, folder)));
 
     // Copies the content and counts it, or returns false when there is more than the limit.
     private bool Copy(ZipArchiveEntry entry, FileStream output, long limit)

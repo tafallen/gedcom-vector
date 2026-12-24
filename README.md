@@ -158,10 +158,10 @@ GedzipAdapter.CreateGedzip(document, new GedcomExportWriter(), gedcomOnly);
 **Packing:** `CreateGedzipWithMedia` packs every local file that a multimedia record names; web links stay links.
 - A file whose path an archive cannot hold, such as `C:\Pictures\gran.jpg`, becomes `media/gran.jpg`, with a number when that is taken, and the archive's `gedcom.ged` names it there. Your document is not changed.
 - A file that is not found is reported and the save goes on. Its path stays in `gedcom.ged`, so a full path shows its folder names to whoever opens the archive.
-- `FromFolder` reads nothing outside the folders you give it. For files in a database or in the cloud, set `GedzipMediaOptions.Open` to a function that opens a path; do not let it open just any path of a tree from someone else.
+- `FromFolder` reads nothing outside the folders you give it, except through links that are inside them. For files in a database or in the cloud, set `GedzipMediaOptions.Open` to a function that opens a path; do not let it open just any path of a tree from someone else.
 - Files are copied straight into the archive, so a save that throws can leave part of one. Save to a new file, then rename it.
 
-**Unpacking:** `ExtractMedia` never writes outside the folder and never replaces a file. It stops at 1 GB for one file, 4 GB in total and 10,000 files, which `GedzipExtractOptions` changes. Each result has one item per file with what became of it. The items hold paths, which can be personal data.
+**Unpacking:** `ExtractMedia` never writes outside the folder and never replaces a file. A file that is damaged in the archive is reported and the others are still unpacked. It stops at 1 GB for one file, 4 GB in total and 10,000 files, which `GedzipExtractOptions` changes. Each result has one item per file with what became of it. The items hold paths, which can be personal data.
 
 In 7.0 a `FILE` value is a URL, so a converted document has it percent-encoded: `FILE my photos\a.jpg` of a 5.5.1 file is `my%20photos/a.jpg` in `gedcom.ged`. The items and `Open` have the plain path, `my photos/a.jpg`.
 

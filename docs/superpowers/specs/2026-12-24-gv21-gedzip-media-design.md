@@ -80,7 +80,7 @@ public static GedzipExtractResult ExtractMedia(
 - the xref of the record;
 - the plain local path, as `Open` gets it;
 - the name in the archive, or null;
-- a status. Packing: packed, packed under a new name, not found. Unpacking: written, not in the archive, already there, name not allowed, over a limit.
+- a status. Packing: packed, packed under a new name, not found. Unpacking: written, not in the archive, already there, name not allowed, over a limit, damaged in the archive.
 
 These are items and not `GedcomDiagnostic`s, because diagnostics never contain values from the file, and an application needs the path to tell its user which photo is missing. The documentation says that the items hold personal data.
 

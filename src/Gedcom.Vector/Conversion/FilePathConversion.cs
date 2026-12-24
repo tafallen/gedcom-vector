@@ -60,16 +60,7 @@ internal static class FilePathConversion
 
         if (FileAddress(value) is { } address)
         {
-            var path = Unescape(address, StaysIn551);
-            if (!path.StartsWith('/'))
-            {
-                path = @"\\" + path.Replace('/', '\\');
-            }
-            else if (HasDrive(path.AsSpan(1)))
-            {
-                path = path[1..].Replace('/', '\\');
-            }
-
+            var path = PathOf(address);
             return IsEquivalent(To70(path), FileScheme + address) ? path : value;
         }
 
@@ -85,11 +76,35 @@ internal static class FilePathConversion
     /// <summary>Returns whether a value is an address, a path with a drive or a server, or a path from the root.</summary>
     internal static bool IsAbsolute(string value) => AbsoluteTo70(value) is not null;
 
+    /// <summary>
+    /// Returns the path that a <c>file:</c> URL most likely stands for, or null for any other value. Unlike
+    /// <see cref="To551"/> it takes what looks like a query or a fragment for a part of the name, and a drive for a drive
+    /// also after two slashes, because people put <c>file://</c> before a path as it is.
+    /// </summary>
+    internal static string? FilePath(string value) =>
+        FileAddress(value) is { } address ? PathOf(HasDrive(address) ? "/" + address : address) : null;
+
     /// <summary>Returns whether a value starts as an address does, <c>file:</c> URLs included.</summary>
     internal static bool IsAddress(string value) => AddressStart(value) > 0 || FileAddress(value) is not null;
 
-    /// <summary>Returns whether a value has a character that cannot stand in a URL.</summary>
-    internal static bool HasForbidden(string value) => value.Any(IsForbidden);
+    /// <summary>
+    /// Returns whether a value has what cannot stand in the URL of a local file: a forbidden character, a query, a
+    /// fragment, or a percent sign that starts no escape.
+    /// </summary>
+    internal static bool HasForbidden(string value)
+    {
+        for (var i = 0; i < value.Length; i++)
+        {
+            if (IsForbidden(value[i])
+                || value[i] is '?' or '#' or '[' or ']'
+                || (value[i] == '%' && ReadEscape(value.AsSpan(i), out _) == 0))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
 
     /// <summary>Replaces every escape by its character, but for bytes that are no UTF-8.</summary>
     internal static string UnescapeAll(string value) => Unescape(value, static character => character is null);
@@ -133,6 +148,18 @@ internal static class FilePathConversion
         && path.Length > ThisFolder.Length
         && path[ThisFolder.Length] != '/'
         && AbsoluteTo70(path[ThisFolder.Length..]) is not null;
+
+    // The path of what follows "file://": one with a drive, one from the root, or one on a server.
+    private static string PathOf(string address)
+    {
+        var path = Unescape(address, StaysIn551);
+        if (!path.StartsWith('/'))
+        {
+            return @"\\" + path.Replace('/', '\\');
+        }
+
+        return HasDrive(path.AsSpan(1)) ? path[1..].Replace('/', '\\') : path;
+    }
 
     // What follows "file://" in the plainest form of a file: URL, with no host for the local machine, or null for any other value.
     private static string? FileAddress(string value)

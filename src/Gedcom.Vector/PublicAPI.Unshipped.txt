@@ -32,6 +32,7 @@ Gedcom.Vector.Gedzip.GedzipMediaOptions.Open.get -> System.Func<string!, System.
 Gedcom.Vector.Gedzip.GedzipMediaOptions.Open.init -> void
 Gedcom.Vector.Gedzip.GedzipMediaStatus
 Gedcom.Vector.Gedzip.GedzipMediaStatus.AlreadyExists = 4 -> Gedcom.Vector.Gedzip.GedzipMediaStatus
+Gedcom.Vector.Gedzip.GedzipMediaStatus.Corrupt = 7 -> Gedcom.Vector.Gedzip.GedzipMediaStatus
 Gedcom.Vector.Gedzip.GedzipMediaStatus.Extracted = 3 -> Gedcom.Vector.Gedzip.GedzipMediaStatus
 Gedcom.Vector.Gedzip.GedzipMediaStatus.LimitExceeded = 6 -> Gedcom.Vector.Gedzip.GedzipMediaStatus
 Gedcom.Vector.Gedzip.GedzipMediaStatus.NameNotAllowed = 5 -> Gedcom.Vector.Gedzip.GedzipMediaStatus

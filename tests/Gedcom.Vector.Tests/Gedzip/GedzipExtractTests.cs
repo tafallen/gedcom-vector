@@ -163,15 +163,35 @@ public sealed class GedzipExtractTests : IDisposable
     }
 
     [Fact]
-    public void ACorruptEntryLeavesNoFile()
+    public void ACorruptEntryIsReportedAndTheOthersAreUnpacked()
     {
-        var zip = GedzipAdapterTests.Zip(CompressionLevel.Optimal, ("a", new byte[1000]));
+        var zip = GedzipAdapterTests.Zip(CompressionLevel.Optimal, ("a", new byte[1000]), ("b", "b"u8.ToArray()));
         zip[GedzipAdapterTests.DataOffset(zip)] = 0xFF;
         using var input = new MemoryStream(zip);
 
-        Assert.Throws<InvalidDataException>(() => GedzipAdapter.ExtractMedia(input, Tree("a"), _target));
+        var result = GedzipAdapter.ExtractMedia(input, Tree("a", "b"), _target);
 
-        Assert.Empty(Files());
+        Assert.Equal([GedzipMediaStatus.Corrupt, GedzipMediaStatus.Extracted], result.Media.Select(item => item.Status));
+        Assert.Equal(["b=b"], Files());
+    }
+
+    // Else the second record would show the picture of the first.
+    [Fact]
+    public void AnEntryOfAnotherFileIsNotTakenInAnotherCase()
+    {
+        var result = Extract(["media/a.jpg", "media/A.jpg"], [("media/a.jpg", "a")]);
+
+        Assert.Equal([GedzipMediaStatus.Extracted, GedzipMediaStatus.NotFound], result.Media.Select(item => item.Status));
+    }
+
+    [Fact]
+    public void APathTooLongForTheSystemIsReported()
+    {
+        var path = string.Join('/', Enumerable.Repeat(new string('a', 200), 170));
+
+        var result = Extract([path, "b"], [(path, "a"), ("b", "b")]);
+
+        Assert.Equal([GedzipMediaStatus.NameNotAllowed, GedzipMediaStatus.Extracted], result.Media.Select(item => item.Status));
     }
 
     [Fact]

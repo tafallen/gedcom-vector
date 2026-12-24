@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using Gedcom.Vector.Conversion;
 
@@ -9,7 +10,9 @@ namespace Gedcom.Vector.Gedzip;
 /// </summary>
 internal static class GedzipPath
 {
-    private const string MediaFolder = "media/";
+    /// <summary>The folder of the files that get a new name.</summary>
+    public const string MediaFolder = "media/";
+
     private const string ThisFolder = "./";
     private const string DefaultFileName = "file";
 
@@ -20,7 +23,7 @@ internal static class GedzipPath
 
     /// <summary>
     /// Returns the plain path of a payload that names a local file, without a scheme and percent-escapes, or null for an
-    /// address with another scheme, an empty payload and a <c>file:</c> URL that is no path. In 7.0 a path as Windows or
+    /// address with another scheme and an empty payload. In 7.0 a path as Windows or
     /// Unix writes it is no valid payload, but it is read as the path it is.
     /// </summary>
     public static string? LocalPath(string? payload, GedcomSpecVersion version)
@@ -37,7 +40,7 @@ internal static class GedzipPath
         var path = FilePathConversion.To551(url);
         if (FilePathConversion.IsAddress(path))
         {
-            return null;
+            return FilePathConversion.FilePath(path);
         }
 
         while (path.StartsWith(ThisFolder, StringComparison.Ordinal) && !FilePathConversion.IsAbsolute(path[ThisFolder.Length..]))
@@ -83,7 +86,11 @@ internal static class GedzipPath
     /// </summary>
     /// <param name="path">The local path of the file.</param>
     /// <param name="taken">The names in use, with a comparer that ignores case.</param>
-    public static string NewName(string path, HashSet<string> taken)
+    /// <param name="numbers">
+    /// The next number to try for each name, with a comparer that ignores case. It keeps many files with one name from
+    /// taking quadratic time.
+    /// </param>
+    public static string NewName(string path, HashSet<string> taken, Dictionary<string, int> numbers)
     {
         var fileName = Sanitize(path[(path.AsSpan().LastIndexOfAny('/', '\\') + 1)..]).TrimEnd('.', ' ');
         if (!ComesBack(fileName))
@@ -109,13 +116,25 @@ internal static class GedzipPath
             stem = "_" + stem;
         }
 
-        var name = MediaFolder + stem + extension;
-        for (var number = 2; !taken.Add(name); number++)
+        var first = MediaFolder + stem + extension;
+        var name = first;
+        while (!taken.Add(name))
         {
-            name = string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{MediaFolder}{stem}-{number}{extension}");
+            var number = numbers.GetValueOrDefault(first, 2);
+            numbers[first] = number + 1;
+            name = string.Create(CultureInfo.InvariantCulture, $"{MediaFolder}{stem}-{number}{extension}");
         }
 
         return name;
+    }
+
+    /// <summary>Returns the folders of an entry name, such as <c>a</c> and <c>a/b</c> of <c>a/b/c.jpg</c>.</summary>
+    public static IEnumerable<string> FoldersOf(string entryName)
+    {
+        for (var slash = entryName.IndexOf('/', StringComparison.Ordinal); slash >= 0; slash = entryName.IndexOf('/', slash + 1))
+        {
+            yield return entryName[..slash];
+        }
     }
 
     /// <summary>Returns the 7.0 payload that names an entry.</summary>

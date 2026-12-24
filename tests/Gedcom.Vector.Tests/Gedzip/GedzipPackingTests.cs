@@ -138,6 +138,18 @@ public class GedzipPackingTests
         Assert.Equal(["media/gran-2.jpg", "media/gran.jpg"], packed.Payloads);
     }
 
+    // No folder could hold both when the archive is unpacked.
+    [Fact]
+    public void AFileNeverHasTheNameOfAFolder()
+    {
+        var packed = Pack(
+            Tree("media", "a/B", "a/b/c.jpg", "/x/gran.jpg", "media/gran.jpg/d.jpg"),
+            ("media", "1"), ("a/B", "2"), ("a/b/c.jpg", "3"), ("/x/gran.jpg", "4"), ("media/gran.jpg/d.jpg", "5"));
+
+        Assert.Equal(["media/media", "media/B", "a/b/c.jpg", "media/gran-2.jpg", "media/gran.jpg/d.jpg"], packed.Payloads);
+        Assert.Equal(6, packed.Entries.Count);
+    }
+
     [Theory]
     [InlineData(GedcomSpecVersion.Gedcom551)]
     [InlineData(GedcomSpecVersion.Gedcom70)]
@@ -176,14 +188,14 @@ public class GedzipPackingTests
     [Fact]
     public void EveryLocalPayloadNamesAnEntry()
     {
-        string[] payloads = ["media/gran%201.jpg", "media/a b.jpg", @"C:\x\gran.jpg", "file:///x/gran.jpg", "media/Größe.jpg", "/x/100%dead.jpg", "/x/a%2Fb.jpg", "CON.jpg", @"\\server\share\c#.jpg"];
+        string[] payloads = ["media/gran%201.jpg", "media/a b.jpg", @"C:\x\gran.jpg", "file:///x/gran.jpg", "media/Größe.jpg", "/x/100%dead.jpg", "/x/a%2Fb.jpg", "CON.jpg", @"\\server\share\c#.jpg", "media/Smith#1.jpg", "media/100%.jpg", "media/a[1].jpg", "file:///x/Smith#2.jpg"];
         var document = Tree(payloads);
         var files = payloads.Select(payload => (GedzipPath.LocalPath(payload, GedcomSpecVersion.Gedcom70)!, payload)).ToArray();
 
         var packed = Pack(document, files);
 
         Assert.Equal(payloads, packed.Payloads.Select(payload => packed.Entries[Uri.UnescapeDataString(payload)]));
-        Assert.All(packed.Payloads, payload => Assert.Matches("^[^ %\\\\:]*(%[0-9A-F]{2}[^ %\\\\:]*)*$", payload));
+        Assert.All(packed.Payloads, payload => Assert.Matches(@"^([^ %\\:#?[\]]|%[0-9A-F]{2})*$", payload));
     }
 
     [Fact]

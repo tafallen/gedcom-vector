@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Text;
 using Gedcom.Vector.Gedzip;
 using Xunit;
@@ -25,7 +26,11 @@ public class GedzipPathTests
     [InlineData("file:///C:/Pictures/gran%201.jpg", @"C:\Pictures\gran 1.jpg")]
     [InlineData("file:///home/me/gran.jpg", "/home/me/gran.jpg")]
     [InlineData("file://server/share/gran.jpg", @"\\server\share\gran.jpg")]
-    [InlineData("file:///home/me/gran.jpg#top", null)]
+    [InlineData("file:///home/me/gran.jpg#top", "/home/me/gran.jpg#top")]
+    [InlineData("file:///home/a?b.jpg", "/home/a?b.jpg")]
+    [InlineData("file:///C:/Pictures/Smith#1.jpg", @"C:\Pictures\Smith#1.jpg")]
+    [InlineData("file://C:/Pictures/gran.jpg", @"C:\Pictures\gran.jpg")]
+    [InlineData(@"file://C:\Pictures\gran.jpg", @"C:\Pictures\gran.jpg")]
     [InlineData("https://example.com/gran.jpg", null)]
     [InlineData("ftp://example.com/a", null)]
     [InlineData("data:,x", null)]
@@ -68,23 +73,40 @@ public class GedzipPathTests
     [InlineData("/x/CON.jpg", "media/_CON.jpg")]
     [InlineData("../..", "media/file")]
     [InlineData("gedcom.ged", "media/gedcom.ged")]
-    public void NewNameUsesTheFileName(string path, string expected) => Assert.Equal(expected, GedzipPath.NewName(path, Taken()));
+    public void NewNameUsesTheFileName(string path, string expected) => Assert.Equal(expected, NewName(path, Taken()));
 
     [Fact]
     public void NewNameNumbersANameThatIsTaken()
     {
         var taken = Taken("media/GRAN.JPG");
 
-        Assert.Equal("media/gran-2.jpg", GedzipPath.NewName("/x/gran.jpg", taken));
-        Assert.Equal("media/gran-3.jpg", GedzipPath.NewName("/y/gran.jpg", taken));
+        Assert.Equal("media/gran-2.jpg", NewName("/x/gran.jpg", taken));
+        Assert.Equal("media/gran-3.jpg", NewName("/y/gran.jpg", taken));
+    }
+
+    // Took over 8 seconds when each file tried every number again.
+    [Fact]
+    public void ManyFilesWithOneNameAreNumberedQuickly()
+    {
+        var taken = Taken();
+        var numbers = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        var watch = Stopwatch.StartNew();
+        var last = "";
+        for (var i = 0; i < 20_000; i++)
+        {
+            last = GedzipPath.NewName("/x/photo.jpg", taken, numbers);
+        }
+
+        Assert.Equal(("media/photo-20000.jpg", 20_000), (last, taken.Count));
+        Assert.True(watch.Elapsed < TimeSpan.FromSeconds(3));
     }
 
     [Fact]
     public void NewNameShortensALongName()
     {
         var taken = Taken();
-        var first = GedzipPath.NewName("/x/" + new string('ö', 300) + ".jpg", taken);
-        var second = GedzipPath.NewName("/x/" + new string('ö', 300) + ".jpg", taken);
+        var first = NewName("/x/" + new string('ö', 300) + ".jpg", taken);
+        var second = NewName("/x/" + new string('ö', 300) + ".jpg", taken);
 
         Assert.EndsWith("ö.jpg", first, StringComparison.Ordinal);
         Assert.EndsWith("ö-2.jpg", second, StringComparison.Ordinal);
@@ -95,7 +117,7 @@ public class GedzipPathTests
     [Fact]
     public void EveryNewNameIsAnEntryNameAndComesBack() => Assert.All([.. EntryNames, .. OtherPaths, "/x/a%2Fb.jpg", "/x/100%dead.jpg"], path =>
     {
-        var name = GedzipPath.NewName(path, Taken());
+        var name = NewName(path, Taken());
         var payload = GedzipPath.ToPayload(name);
 
         Assert.True(GedzipPath.IsEntryName(name), name);
@@ -108,8 +130,15 @@ public class GedzipPathTests
     [InlineData("media/gran 1.jpg", "media/gran 1.jpg", false)]
     [InlineData(@"media\gran.jpg", "media/gran.jpg", false)]
     [InlineData("./media/gran.jpg", "media/gran.jpg", false)]
+    [InlineData("media/Smith#1.jpg", "media/Smith#1.jpg", false)]
+    [InlineData("media/a[1].jpg", "media/a[1].jpg", false)]
+    [InlineData("media/100%.jpg", "media/100%.jpg", false)]
+    [InlineData("media/100%25.jpg", "media/100%.jpg", true)]
+    [InlineData("media/Smith%231.jpg", "media/Smith#1.jpg", true)]
     public void IsPayloadOfTellsWhetherAPayloadCanStay(string payload, string name, bool expected) =>
         Assert.Equal(expected, GedzipPath.IsPayloadOf(payload, name));
+
+    private static string NewName(string path, HashSet<string> taken) => GedzipPath.NewName(path, taken, []);
 
     private static HashSet<string> Taken(params string[] names) => new(names, StringComparer.OrdinalIgnoreCase);
 }

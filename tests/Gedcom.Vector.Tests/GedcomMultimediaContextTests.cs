@@ -29,6 +29,12 @@ public class GedcomMultimediaContextTests
     private static string Text(GedcomTreeContext tree, GedcomSpecVersion version = GedcomSpecVersion.Gedcom70) =>
         GedcomDocumentWriter.WriteToString(tree.Document, new GedcomWriteOptions { TargetVersion = version }, out _);
 
+    private static IEnumerable<object> WriteCodes(GedcomDocument document, GedcomSpecVersion version)
+    {
+        GedcomDocumentWriter.WriteToString(document, new GedcomWriteOptions { TargetVersion = version }, out var result);
+        return result.Diagnostics.Select(d => (object)d.Code);
+    }
+
     private static GedcomDocument Reopen(string text)
     {
         using var stream = new MemoryStream(Encoding.UTF8.GetBytes(text));
@@ -120,6 +126,7 @@ public class GedcomMultimediaContextTests
     public void AddMultimediaRoundTrips(GedcomSpecVersion version, string format)
     {
         var start = Reopen(Text(Tree(), version));
+        var writeCodes = WriteCodes(start, version).ToList();
         var tree = start.ToContext();
         tree.AddMultimedia(Photo(format: format));
         var birth = new IndividualEvent { Kind = IndividualEventKind.Birth };
@@ -128,6 +135,7 @@ public class GedcomMultimediaContextTests
         tree.GetIndividual("@I1@")!.Events.Add(birth);
         var reopened = Reopen(Text(tree, version));
 
+        Assert.Equal(writeCodes, WriteCodes(tree.Document, version));
         Assert.Equal(start.Diagnostics.Select(d => d.Code), reopened.Diagnostics.Select(d => d.Code));
         var file = Assert.Single(Assert.Single(reopened.ToContext().MediaFor("@I1@")).Files);
         Assert.Equal(("photo.jpg", format), (file.Path, file.Format));
@@ -328,6 +336,22 @@ public class GedcomMultimediaContextTests
         Assert.Null(Assert.Single(person.Media));
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void DeleteWorksWithANullRecordInTheList(bool before)
+    {
+        var tree = Tree();
+        tree.AddMultimedia(Photo());
+        tree.GetIndividual("@I1@")!.Media.Add(Link());
+        tree.Document.Multimedia.Insert(before ? 0 : 1, null!);
+
+        Assert.True(tree.DeleteMultimedia("@O1@"));
+        Assert.Null(Assert.Single(tree.Document.Multimedia));
+        Assert.Null(tree.GetMultimedia("@O1@"));
+        Assert.Empty(tree.GetIndividual("@I1@")!.Media);
+    }
+
     [Fact]
     public void DeleteCreatesNoLists()
     {
@@ -353,12 +377,14 @@ public class GedcomMultimediaContextTests
         var start = Reopen(Text(Tree(), version));
         var tree = start.ToContext();
         var before = Text(tree, version);
+        var writeCodes = WriteCodes(tree.Document, version).ToList();
         tree.AddMultimedia(Photo());
         tree.GetIndividual("@I1@")!.Media.Add(Link());
         tree.DeleteMultimedia("@O1@");
         var after = Text(tree, version);
 
         Assert.Equal(before, after);
+        Assert.Equal(writeCodes, WriteCodes(tree.Document, version));
         Assert.Equal(start.Diagnostics.Select(d => d.Code), Reopen(after).Diagnostics.Select(d => d.Code));
     }
 }

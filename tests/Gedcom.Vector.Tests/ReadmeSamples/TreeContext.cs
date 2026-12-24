@@ -33,7 +33,7 @@ internal static class TreeContext
         }
 
         var photo = new MultimediaRecord { Xref = tree.NewXref<MultimediaRecord>() };
-        photo.Files.Add(new MultimediaFile { Path = "alice.jpg", Format = "image/jpeg" });
+        photo.Files.Add(new MultimediaFile { Path = "alice.jpg", Format = "image/jpeg" }); // "jpg" in a 5.5.1 document
         tree.AddMultimedia(photo);
         alice.Media.Add(new MultimediaLink { MultimediaXref = photo.Xref });
 

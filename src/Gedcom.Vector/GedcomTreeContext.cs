@@ -979,18 +979,19 @@ public sealed class GedcomTreeContext
         return true;
     }
 
-    // Removes the first record with the xref and returns the next one with it, if any.
+    // Removes the first record with the xref and returns the next one with it, if any. In a document built in code an
+    // item can be null.
     private static T? Remove<T>(List<T> records, string xref)
         where T : GedcomRecord
     {
-        var index = records.FindIndex(candidate => candidate.Xref == xref);
+        var index = records.FindIndex(candidate => candidate?.Xref == xref);
         if (index < 0)
         {
             return null;
         }
 
         records.RemoveAt(index);
-        var next = records.FindIndex(index, candidate => candidate.Xref == xref);
+        var next = records.FindIndex(index, candidate => candidate?.Xref == xref);
         return next < 0 ? null : records[next];
     }
 

@@ -182,7 +182,7 @@ if (tree.GetFamily("@F1@") is { } family)
 }
 
 var photo = new MultimediaRecord { Xref = tree.NewXref<MultimediaRecord>() };
-photo.Files.Add(new MultimediaFile { Path = "alice.jpg", Format = "image/jpeg" });
+photo.Files.Add(new MultimediaFile { Path = "alice.jpg", Format = "image/jpeg" }); // "jpg" in a 5.5.1 document
 tree.AddMultimedia(photo);
 alice.Media.Add(new MultimediaLink { MultimediaXref = photo.Xref });
 
@@ -196,7 +196,7 @@ Relationships cover every family, so an adopted child can have two sets of paren
 
 `NewXref<TRecord>()` gives an xref that no record has and no pointer names, not even one left over from a deleted record. `AddChild` adds the child at the end of the family and returns its `FAMC` link, on which you can set `Pedigree`. To give the child another place, move its reference in `family.Children` and call `UpdateFamily`.
 
-`AddMultimedia` adds a photo or document that queries see at once. Link it with a `MultimediaLink` in the `Media` list of an individual, family, source, submitter or citation, or of an event (`birth.Detail.Media`). `DeleteMultimedia` removes the record and every link to it in the document. The library stores the path of the file, not the file.
+`AddMultimedia` adds a photo or document that queries see at once. Link it with a `MultimediaLink` in the `Media` list of an individual, family, source, submitter or citation, or of an event (`birth.Detail.Media`). `DeleteMultimedia` removes the record and every link to it in the document; pointers in extensions stay. The library stores the path of the file, not the file.
 
 The index is a snapshot, so queries return the old results after a direct change to the document until you tell the context:
 

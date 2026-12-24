@@ -9,8 +9,8 @@ using Gedcom.Vector.Model;
 namespace Gedcom.Vector;
 
 /// <summary>
-/// An index over a <see cref="GedcomDocument"/> for looking up records and relatives, and for adding, replacing and
-/// deleting individuals and families while the links between them stay consistent.
+/// An index over a <see cref="GedcomDocument"/> for looking up records and relatives, for adding, replacing and
+/// deleting individuals and families while the links between them stay consistent, and for adding multimedia records.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -593,6 +593,36 @@ public sealed class GedcomTreeContext
         }
 
         return true;
+    }
+
+    /// <summary>
+    /// Adds a multimedia record, such as a photo or a scanned document, to the end of the document's list. Links that
+    /// already name its xref become visible in <see cref="MediaFor"/>, so the record and its links can be added in either
+    /// order.
+    /// </summary>
+    /// <remarks>
+    /// No link is added. To show the record on an individual, a family, a source, a submitter, an event or a citation, add a
+    /// <see cref="MultimediaLink"/> with its xref to the <c>Media</c> list there, such as <see cref="Individual.Media"/>. A
+    /// multimedia record in the document can be edited in place, without a call to the context, as long as its xref stays
+    /// the same.
+    /// </remarks>
+    /// <param name="multimedia">The record to add.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="multimedia"/> is null.</exception>
+    /// <exception cref="ArgumentException">
+    /// The xref is empty or <c>@VOID@</c>, or a record of any type already has it.
+    /// </exception>
+    public void AddMultimedia(MultimediaRecord multimedia)
+    {
+        ArgumentNullException.ThrowIfNull(multimedia);
+        ThrowIfCannotAdd(multimedia.Xref, nameof(multimedia));
+
+        if (_xrefsScanned)
+        {
+            _xrefNumbers.ScanMultimedia(multimedia);
+        }
+
+        Document.Multimedia.Add(multimedia);
+        _multimedia.Add(multimedia.Xref, multimedia);
     }
 
     private static bool IsUsable([NotNullWhen(true)] string? xref) => !string.IsNullOrEmpty(xref) && xref != VoidPointer;

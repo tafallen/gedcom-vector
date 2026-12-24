@@ -87,9 +87,7 @@ internal sealed class XrefNumbers
 
         foreach (var multimedia in Items(document.MultimediaOrNull))
         {
-            ScanRecord(multimedia);
-            ScanFiles(multimedia?.FilesOrNull);
-            ScanCitations(multimedia);
+            ScanMultimedia(multimedia);
         }
 
         foreach (var submitter in Items(document.SubmittersOrNull))
@@ -196,6 +194,14 @@ internal sealed class XrefNumbers
         ScanNonEvents(family.NonEventsOrNull);
         ScanEvents(family.AttributesOrNull);
         ScanEvents(family.EventsOrNull);
+    }
+
+    /// <summary>Counts the xref and the pointers of one multimedia record.</summary>
+    public void ScanMultimedia(MultimediaRecord? multimedia)
+    {
+        ScanRecord(multimedia);
+        ScanFiles(multimedia?.FilesOrNull);
+        ScanCitations(multimedia);
     }
 
     private void ScanSource(SourceRecord? source)

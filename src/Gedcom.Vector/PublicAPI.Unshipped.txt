@@ -32,3 +32,4 @@ Gedcom.Vector.Gedzip.GedzipWriteResult
 Gedcom.Vector.Gedzip.GedzipWriteResult.Media.get -> System.Collections.Generic.IReadOnlyList<Gedcom.Vector.Gedzip.GedzipMediaItem!>!
 Gedcom.Vector.Gedzip.GedzipWriteResult.Write.get -> Gedcom.Vector.Writing.GedcomWriteResult!
 static Gedcom.Vector.Gedzip.GedzipAdapter.CreateGedzipWithMedia(Gedcom.Vector.Model.GedcomDocument! document, Gedcom.Vector.IGedcomExportWriter! exportWriter, System.IO.Stream! outputStream, Gedcom.Vector.Gedzip.GedzipMediaOptions! media, Gedcom.Vector.Conversion.DowngradeStrategy strategy = Gedcom.Vector.Conversion.DowngradeStrategy.ReportAndDrop) -> Gedcom.Vector.Gedzip.GedzipWriteResult!
+static Gedcom.Vector.Gedzip.GedzipMediaOptions.FromFolder(string! folder, params string![]! otherFolders) -> Gedcom.Vector.Gedzip.GedzipMediaOptions!

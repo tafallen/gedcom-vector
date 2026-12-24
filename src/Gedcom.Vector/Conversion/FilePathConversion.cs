@@ -82,6 +82,18 @@ internal static class FilePathConversion
         return AbsoluteTo70(value) is null && AbsoluteTo70(relative) is not null ? ThisFolder + relative : relative;
     }
 
+    /// <summary>Returns whether a value is an address, a path with a drive or a server, or a path from the root.</summary>
+    internal static bool IsAbsolute(string value) => AbsoluteTo70(value) is not null;
+
+    /// <summary>Returns whether a value starts as an address does, <c>file:</c> URLs included.</summary>
+    internal static bool IsAddress(string value) => AddressStart(value) > 0 || FileAddress(value) is not null;
+
+    /// <summary>Returns whether a value has a character that cannot stand in a URL.</summary>
+    internal static bool HasForbidden(string value) => value.Any(IsForbidden);
+
+    /// <summary>Replaces every escape by its character, but for bytes that are no UTF-8.</summary>
+    internal static string UnescapeAll(string value) => Unescape(value, static character => character is null);
+
     // The URL of an address, of a path with a drive or a server and of a path from the root, or null for a relative path.
     private static string? AbsoluteTo70(string value)
     {

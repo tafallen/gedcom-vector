@@ -1,11 +1,10 @@
 using System;
-using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
-using System.Runtime.CompilerServices;
 using Gedcom.Vector.Model;
 using Xunit;
+using static Gedcom.Vector.Tests.ModelReflection;
 
 namespace Gedcom.Vector.Tests;
 
@@ -93,23 +92,7 @@ public class XrefNumbersTests
 
         void Check(List<PropertyInfo> path, string name, Action<object> set)
         {
-            var document = new GedcomDocument();
-            object owner = document;
-            foreach (var step in path)
-            {
-                var value = Create(ElementType(step));
-                if (IsList(step.PropertyType))
-                {
-                    ((IList)step.GetValue(owner)!).Add(value);
-                }
-                else
-                {
-                    step.SetValue(owner, value);
-                }
-
-                owner = value;
-            }
-
+            var (document, owner) = ModelReflection.Build(path);
             set(owner);
             var numbers = new XrefNumbers();
             numbers.Scan(document);
@@ -181,28 +164,5 @@ public class XrefNumbersTests
         var numbers = new XrefNumbers();
         numbers.Scan(document);
         return numbers.Highest('I');
-    }
-
-    private static bool IsList(Type type) => type.IsGenericType && type.GetGenericTypeDefinition() == typeof(List<>);
-
-    private static Type ElementType(PropertyInfo property) =>
-        IsList(property.PropertyType) ? property.PropertyType.GetGenericArguments()[0] : property.PropertyType;
-
-    // An extension and its structure have cases of their own.
-    private static bool IsModelClass(Type type) =>
-        type.IsClass && type.Namespace == typeof(GedcomDocument).Namespace
-        && type != typeof(GedcomExtension) && type != typeof(GedcomStructure);
-
-    private static object Create(Type type)
-    {
-        var value = type.GetConstructor(Type.EmptyTypes) is null
-            ? RuntimeHelpers.GetUninitializedObject(type)
-            : Activator.CreateInstance(type)!;
-        if (value is ExtensionRecord record)
-        {
-            record.Structure = new GedcomStructure();
-        }
-
-        return value;
     }
 }

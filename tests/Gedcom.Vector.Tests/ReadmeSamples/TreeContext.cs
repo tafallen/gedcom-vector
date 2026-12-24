@@ -32,6 +32,11 @@ internal static class TreeContext
             tree.AddChild(family, alice); // also links Alice back to the family
         }
 
+        var photo = new MultimediaRecord { Xref = tree.NewXref<MultimediaRecord>() };
+        photo.Files.Add(new MultimediaFile { Path = "alice.jpg", Format = "image/jpeg" });
+        tree.AddMultimedia(photo);
+        alice.Media.Add(new MultimediaLink { MultimediaXref = photo.Xref });
+
         tree.DeleteIndividual("@I1@"); // the family stays, without its husband
 
         // 3. The edited document, ready to write

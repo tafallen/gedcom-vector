@@ -181,6 +181,11 @@ if (tree.GetFamily("@F1@") is { } family)
     tree.AddChild(family, alice); // also links Alice back to the family
 }
 
+var photo = new MultimediaRecord { Xref = tree.NewXref<MultimediaRecord>() };
+photo.Files.Add(new MultimediaFile { Path = "alice.jpg", Format = "image/jpeg" });
+tree.AddMultimedia(photo);
+alice.Media.Add(new MultimediaLink { MultimediaXref = photo.Xref });
+
 tree.DeleteIndividual("@I1@"); // the family stays, without its husband
 
 // 3. The edited document, ready to write
@@ -190,6 +195,8 @@ Console.WriteLine(new GedcomExportWriter().WriteToString(tree.Document));
 Relationships cover every family, so an adopted child can have two sets of parents. Individuals and families can be added in either order: `AddIndividual` and `AddFamily` add the missing `FAMS` and `FAMC` links. `DeleteIndividual` also removes the deleted record's own `FAMS` and `FAMC` links to the families it was in, so the same object can be added again.
 
 `NewXref<TRecord>()` gives an xref that no record has and no pointer names, not even one left over from a deleted record. `AddChild` adds the child at the end of the family and returns its `FAMC` link, on which you can set `Pedigree`. To give the child another place, move its reference in `family.Children` and call `UpdateFamily`.
+
+`AddMultimedia` adds a photo or document that queries see at once. Link it with a `MultimediaLink` in the `Media` list of an individual, family, source, submitter or citation, or of an event (`birth.Detail.Media`). `DeleteMultimedia` removes the record and every link to it in the document. The library stores the path of the file, not the file.
 
 The index is a snapshot, so queries return the old results after a direct change to the document until you tell the context:
 

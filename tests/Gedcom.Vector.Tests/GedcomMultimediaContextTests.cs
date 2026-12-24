@@ -1,6 +1,8 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Reflection;
 using System.Text;
 using Gedcom.Vector.Model;
 using Gedcom.Vector.Parsing;
@@ -130,5 +132,233 @@ public class GedcomMultimediaContextTests
         var file = Assert.Single(Assert.Single(reopened.ToContext().MediaFor("@I1@")).Files);
         Assert.Equal(("photo.jpg", format), (file.Path, file.Format));
         Assert.Equal("@O1@", Assert.Single(Assert.Single(reopened.Individuals[0].Events).Detail.Media).MultimediaXref);
+    }
+
+    [Fact]
+    public void DeleteRemovesTheRecordAndItsLinks()
+    {
+        var tree = Tree();
+        tree.AddMultimedia(Photo());
+        tree.AddMultimedia(Photo("@O2@"));
+        tree.GetIndividual("@I1@")!.Media.Add(Link());
+        tree.GetFamily("@F1@")!.Media.Add(Link());
+
+        Assert.True(tree.DeleteMultimedia("@O1@"));
+        Assert.Null(tree.GetMultimedia("@O1@"));
+        Assert.Equal("@O2@", Assert.Single(tree.Document.Multimedia).Xref);
+        Assert.Empty(tree.GetIndividual("@I1@")!.Media);
+        Assert.Empty(tree.GetFamily("@F1@")!.Media);
+        Assert.False(tree.DeleteMultimedia("@O1@"));
+    }
+
+    // Walks the model by reflection, so that a place for a link added later fails here until the delete covers it.
+    [Fact]
+    public void DeleteRemovesTheLinkFromEveryPlaceInTheModel()
+    {
+        var visited = new List<string>();
+        var missed = new List<string>();
+        Visit([], typeof(GedcomDocument));
+
+        Assert.Empty(missed);
+        string[] expected =
+        [
+            "Individuals.Media", "Families.Media", "Sources.Media", "Submitters.Media",
+            "Individuals.Events.Detail.Media", "Individuals.Attributes.Detail.Media",
+            "Families.Events.Detail.Media", "Families.Attributes.Detail.Media",
+            "Individuals.Citations.Media", "Individuals.Names.Citations.Media", "Individuals.Notes.Citations.Media",
+            "Individuals.Associations.Citations.Media", "Individuals.LdsOrdinances.Citations.Media",
+            "Multimedia.Citations.Media",
+        ];
+        Assert.Empty(expected.Except(visited));
+
+        void Visit(List<PropertyInfo> path, Type type)
+        {
+            foreach (var property in type.GetProperties(BindingFlags.Public | BindingFlags.Instance))
+            {
+                var element = ModelReflection.ElementType(property);
+                if (element == typeof(MultimediaLink))
+                {
+                    Check(path, property);
+                }
+                else if (ModelReflection.IsModelClass(element) && property.Name != nameof(GedcomDocument.Diagnostics)
+                    && path.Count(step => ModelReflection.ElementType(step) == element) < 2)
+                {
+                    Visit([.. path, property], element);
+                }
+            }
+        }
+
+        void Check(List<PropertyInfo> path, PropertyInfo property)
+        {
+            var name = string.Join('.', path.Append(property).Select(step => step.Name));
+            visited.Add(name);
+            var (document, owner) = ModelReflection.Build(path);
+            var links = (List<MultimediaLink>)property.GetValue(owner)!;
+            links.Add(Link());
+            var tree = document.ToContext();
+            tree.AddMultimedia(Photo());
+            if (!tree.DeleteMultimedia("@O1@") || links.Count > 0)
+            {
+                missed.Add(name);
+            }
+        }
+    }
+
+    [Fact]
+    public void DeleteKeepsTheOtherLinks()
+    {
+        var tree = Tree();
+        foreach (var xref in new[] { "@O1@", "@O2@", "@O3@" })
+        {
+            tree.AddMultimedia(Photo(xref));
+        }
+
+        var second = new MultimediaLink { MultimediaXref = "@O2@", Title = "Wedding" };
+        var third = new MultimediaLink { MultimediaXref = "@O3@", Crop = new Crop { Top = 5 } };
+        var media = tree.GetIndividual("@I1@")!.Media;
+        media.AddRange([Link(), second, Link(), third]);
+        tree.DeleteMultimedia("@O1@");
+
+        Assert.Equal([second, third], media);
+        Assert.Equal(("@O2@", "Wedding"), (second.MultimediaXref, second.Title));
+        Assert.Equal(("@O3@", 5), (third.MultimediaXref, third.Crop.Top));
+    }
+
+    [Fact]
+    public void DeleteKeepsTheFilesOfALink()
+    {
+        var tree = Reopen(Text(Tree(), GedcomSpecVersion.Gedcom551)).ToContext();
+        tree.AddMultimedia(Photo(format: "jpg"));
+        var link = Link();
+        link.Embedded = new EmbeddedMultimedia();
+        link.Embedded.Files.Add(new MultimediaFile { Path = "own.jpg", Format = "jpg" });
+        tree.GetIndividual("@I1@")!.Media.Add(link);
+        tree.DeleteMultimedia("@O1@");
+
+        Assert.Same(link, Assert.Single(tree.GetIndividual("@I1@")!.Media));
+        Assert.Null(link.MultimediaXref);
+        var reopened = Assert.Single(Reopen(Text(tree, GedcomSpecVersion.Gedcom551)).Individuals[0].Media);
+        Assert.Null(reopened.MultimediaXref);
+        Assert.Equal("own.jpg", Assert.Single(reopened.Embedded!.Files).Path);
+    }
+
+    [Fact]
+    public void DeleteOfNoMultimediaRecordChangesNothing()
+    {
+        var tree = Tree();
+        tree.AddMultimedia(Photo());
+        tree.GetIndividual("@I1@")!.Media.AddRange([Link(), Link("@O9@"), Link("@I2@")]);
+        var before = Text(tree);
+
+        Assert.False(tree.DeleteMultimedia("@O9@"));
+        Assert.False(tree.DeleteMultimedia("@I2@"));
+        Assert.False(tree.DeleteMultimedia(""));
+        Assert.Equal(before, Text(tree));
+    }
+
+    [Fact]
+    public void DeleteLeavesPointersInExtensions()
+    {
+        var tree = Tree();
+        tree.AddMultimedia(Photo());
+        var structure = new GedcomStructure { Tag = "_PRIM", Value = "@O1@", ValueIsPointer = true };
+        tree.GetIndividual("@I1@")!.Extensions.Add(new GedcomExtension { Structure = structure });
+        tree.DeleteMultimedia("@O1@");
+
+        Assert.Equal("@O1@", structure.Value);
+        Assert.Single(tree.GetIndividual("@I1@")!.Extensions);
+    }
+
+    [Fact]
+    public void DeleteWithADuplicateXref()
+    {
+        var document = Tree().Document;
+        var second = Photo();
+        document.Multimedia.AddRange([Photo(), second]);
+        document.Individuals[0].Media.Add(Link());
+        var tree = document.ToContext();
+        tree.DeleteMultimedia("@O1@");
+
+        Assert.Same(second, tree.GetMultimedia("@O1@"));
+        Assert.Same(second, Assert.Single(document.Multimedia));
+        Assert.Empty(document.Individuals[0].Media);
+    }
+
+    [Fact]
+    public void DeletedRecordCanBeAddedAgain()
+    {
+        var tree = Tree();
+        var photo = Photo();
+        tree.AddMultimedia(photo);
+        tree.GetIndividual("@I1@")!.Media.Add(Link());
+        tree.DeleteMultimedia("@O1@");
+        tree.AddMultimedia(photo);
+
+        Assert.Same(photo, tree.GetMultimedia("@O1@"));
+        Assert.Empty(tree.MediaFor("@I1@"));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void NewXrefDoesNotReuseADeletedXref(bool scanFirst)
+    {
+        var tree = Tree();
+        tree.AddMultimedia(Photo("@O2@"));
+        if (scanFirst)
+        {
+            Assert.Equal("@O3@", tree.NewXref<MultimediaRecord>());
+        }
+
+        tree.DeleteMultimedia("@O2@");
+        Assert.Equal(scanFirst ? "@O4@" : "@O3@", tree.NewXref<MultimediaRecord>());
+    }
+
+    [Fact]
+    public void DeleteWorksOnAHalfBuiltDocument()
+    {
+        var tree = Tree();
+        tree.AddMultimedia(Photo());
+        var person = tree.GetIndividual("@I1@")!;
+        person.Media.AddRange([null!, Link()]);
+        person.Events.Add(null!);
+        person.Citations.Add(null!);
+
+        Assert.True(tree.DeleteMultimedia("@O1@"));
+        Assert.Null(Assert.Single(person.Media));
+    }
+
+    [Fact]
+    public void DeleteCreatesNoLists()
+    {
+        var tree = Tree();
+        tree.AddMultimedia(Photo());
+        tree.DeleteMultimedia("@O1@");
+
+        var person = tree.GetIndividual("@I1@")!;
+        Assert.Null(person.MediaOrNull);
+        Assert.Null(person.EventsOrNull);
+        Assert.Null(person.CitationsOrNull);
+    }
+
+    [Fact]
+    public void DeleteThrowsForNull() =>
+        Assert.Equal("xref", Assert.Throws<ArgumentNullException>(() => Tree().DeleteMultimedia(null!)).ParamName);
+
+    [Theory]
+    [InlineData(GedcomSpecVersion.Gedcom551)]
+    [InlineData(GedcomSpecVersion.Gedcom70)]
+    public void DeleteRoundTrips(GedcomSpecVersion version)
+    {
+        var start = Reopen(Text(Tree(), version));
+        var tree = start.ToContext();
+        var before = Text(tree, version);
+        tree.AddMultimedia(Photo());
+        tree.GetIndividual("@I1@")!.Media.Add(Link());
+        tree.DeleteMultimedia("@O1@");
+        var after = Text(tree, version);
+
+        Assert.Equal(before, after);
+        Assert.Equal(start.Diagnostics.Select(d => d.Code), Reopen(after).Diagnostics.Select(d => d.Code));
     }
 }

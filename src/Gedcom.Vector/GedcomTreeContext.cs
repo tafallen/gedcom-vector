@@ -10,7 +10,8 @@ namespace Gedcom.Vector;
 
 /// <summary>
 /// An index over a <see cref="GedcomDocument"/> for looking up records and relatives, for adding, replacing and
-/// deleting individuals and families while the links between them stay consistent, and for adding multimedia records.
+/// deleting individuals and families while the links between them stay consistent, and for adding and
+/// deleting multimedia records.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -618,11 +619,51 @@ public sealed class GedcomTreeContext
 
         if (_xrefsScanned)
         {
-            _xrefNumbers.ScanMultimedia(multimedia);
+            _xrefNumbers.WalkMultimedia(multimedia);
         }
 
         Document.Multimedia.Add(multimedia);
         _multimedia.Add(multimedia.Xref, multimedia);
+    }
+
+    /// <summary>
+    /// Removes a multimedia record, and every <see cref="MultimediaLink"/> to it: on individuals, families, sources and
+    /// submitters, on their events and attributes, and on source citations anywhere in the document. When another
+    /// multimedia record has the same xref, it takes the deleted one's place in lookups, without links.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// A 5.5.1 link that also has files of its own (<see cref="MultimediaLink.Embedded"/>) stays, and only loses its
+    /// pointer. Pointers in extensions stay too, and then point to no record. The removed record is not changed; adding it
+    /// again does not bring the links back.
+    /// </para>
+    /// <para>The call looks at the whole document. The media file itself is not touched.</para>
+    /// </remarks>
+    /// <param name="xref">The multimedia record's xref, including the <c>@</c> delimiters.</param>
+    /// <returns>
+    /// True when the record was removed; false, with nothing changed, when there is no multimedia record with that xref.
+    /// </returns>
+    /// <exception cref="ArgumentNullException"><paramref name="xref"/> is null.</exception>
+    public bool DeleteMultimedia(string xref)
+    {
+        ArgumentNullException.ThrowIfNull(xref);
+        if (!_multimedia.ContainsKey(xref))
+        {
+            return false;
+        }
+
+        _xrefNumbers.Note(xref); // as in DeleteIndividual
+        if (Remove(Document.Multimedia, xref) is { } successor)
+        {
+            _multimedia[xref] = successor;
+        }
+        else
+        {
+            _multimedia.Remove(xref);
+        }
+
+        new MediaLinkRemover(xref).Walk(Document);
+        return true;
     }
 
     private static bool IsUsable([NotNullWhen(true)] string? xref) => !string.IsNullOrEmpty(xref) && xref != VoidPointer;
@@ -670,7 +711,7 @@ public sealed class GedcomTreeContext
     {
         if (_xrefsScanned)
         {
-            _xrefNumbers.ScanIndividual(individual);
+            _xrefNumbers.WalkIndividual(individual);
         }
     }
 
@@ -678,7 +719,7 @@ public sealed class GedcomTreeContext
     {
         if (_xrefsScanned)
         {
-            _xrefNumbers.ScanFamily(family);
+            _xrefNumbers.WalkFamily(family);
         }
     }
 

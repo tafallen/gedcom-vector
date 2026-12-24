@@ -388,7 +388,7 @@ static int RunModel(string input, string output)
     return roundTrip == "ok" && addPeople == "ok" ? ExitOk : ExitSelfCheck;
 }
 
-// Adds a parent, a family and a child through the tree context, each with a new xref.
+// Adds a parent, a family and a child through the tree context, each with a new xref, and then adds and deletes a photo.
 static bool AddsPeople(GedcomDocument document)
 {
     var tree = document.ToContext();
@@ -399,7 +399,16 @@ static bool AddsPeople(GedcomDocument document)
     var child = new Individual { Xref = tree.NewXref<Individual>() };
     tree.AddIndividual(child);
     var link = tree.AddChild(family, child);
-    return link.FamilyXref == family.Xref && tree.ChildrenOf(parent) is [var only] && ReferenceEquals(only, child);
+    if (link.FamilyXref != family.Xref || tree.ChildrenOf(parent) is not [var only] || !ReferenceEquals(only, child))
+    {
+        return false;
+    }
+
+    var photo = new MultimediaRecord { Xref = tree.NewXref<MultimediaRecord>() };
+    tree.AddMultimedia(photo);
+    child.Media.Add(new MultimediaLink { MultimediaXref = photo.Xref });
+    return tree.MediaFor(child.Xref) is [var shown] && ReferenceEquals(shown, photo)
+        && tree.DeleteMultimedia(photo.Xref) && child.Media.Count == 0;
 }
 
 static FileStream OpenInput(string path) => new(path, FileMode.Open, FileAccess.Read, FileShare.Read);

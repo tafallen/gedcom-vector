@@ -89,6 +89,67 @@ public class GedcomNewXrefTests
         Assert.Equal("@F3@", tree.NewXref<Family>());
     }
 
+    [Theory]
+    [InlineData("AddIndividual")]
+    [InlineData("UpdateIndividual")]
+    [InlineData("AddFamily")]
+    [InlineData("UpdateFamily")]
+    public void NewXrefPassesOverAPointerInARecordGivenToTheContext(string edit)
+    {
+        var tree = TreeDocuments.Create(["@I1@"], TreeDocuments.NewFamily("@F1@", null, null)).ToContext();
+        Assert.Equal("@I2@", tree.NewXref<Individual>());
+
+        // The association points ahead, to a person who is not in the document.
+        var association = new Association { IndividualXref = "@I3@", Relationship = "Godfather" };
+        switch (edit)
+        {
+            case "AddIndividual":
+                tree.AddIndividual(new Individual { Xref = "@I2@", Associations = { association } });
+                break;
+            case "UpdateIndividual":
+                tree.UpdateIndividual(new Individual { Xref = "@I1@", Associations = { association } });
+                break;
+            case "AddFamily":
+                tree.AddFamily(new Family { Xref = "@F2@", Associations = { association } });
+                break;
+            default:
+                tree.UpdateFamily(new Family { Xref = "@F1@", Associations = { association } });
+                break;
+        }
+
+        Assert.Equal("@I4@", tree.NewXref<Individual>());
+    }
+
+    [Fact]
+    public void NewXrefPassesOverALinkToAFamilyThatIsNotThere()
+    {
+        var tree = Tree();
+        var person = new Individual { Xref = tree.NewXref<Individual>() };
+        person.SpouseOfFamilies.Add(new SpouseFamilyLink { FamilyXref = "@F1@" });
+        person.ChildOfFamilies.Add(new ChildFamilyLink { FamilyXref = "@F2@" });
+        tree.AddIndividual(person);
+        Assert.Equal("@F3@", tree.NewXref<Family>());
+    }
+
+    [Fact]
+    public void NewXrefPassesOverARecordDeletedBeforeTheFirstCall()
+    {
+        var tree = TreeDocuments.Create(["@I1@"], TreeDocuments.NewFamily("@F1@", null, null)).ToContext();
+        var family = tree.GetFamily("@F1@")!;
+        var person = tree.GetIndividual("@I1@")!;
+        Assert.True(tree.DeleteFamily("@F1@"));
+        Assert.True(tree.DeleteIndividual("@I1@"));
+        tree.Refresh();
+        tree.AddFamily(new Family { Xref = tree.NewXref<Family>() });
+        tree.AddIndividual(new Individual { Xref = tree.NewXref<Individual>() });
+
+        // An undo can put the deleted records back.
+        tree.AddFamily(family);
+        tree.AddIndividual(person);
+        Assert.Equal("@F3@", tree.NewXref<Family>());
+        Assert.Equal("@I3@", tree.NewXref<Individual>());
+    }
+
     [Fact]
     public void NewXrefIsNotGivenTwiceAfterRefresh()
     {

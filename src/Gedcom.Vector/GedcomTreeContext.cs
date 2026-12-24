@@ -274,7 +274,8 @@ public sealed class GedcomTreeContext
     /// <remarks>
     /// <para>
     /// The number is one above the highest that the letter has in the document, in the xrefs of records and in every
-    /// pointer, including a pointer to a record that was deleted. Only an xref of a capital letter and up to 18 digits
+    /// pointer, including a pointer to a record that was deleted. A record deleted through this
+    /// context still counts. Only an xref of a capital letter and up to 18 digits
     /// counts. The letters are <c>I</c> for <see cref="Individual"/>, <c>F</c> for <see cref="Family"/>, <c>O</c> for
     /// <see cref="MultimediaRecord"/>, <c>S</c> for <see cref="SourceRecord"/> and <see cref="SubmissionRecord"/>, <c>R</c>
     /// for <see cref="RepositoryRecord"/>, <c>N</c> for <see cref="SharedNoteRecord"/>, <c>U</c> for
@@ -322,6 +323,7 @@ public sealed class GedcomTreeContext
         ArgumentNullException.ThrowIfNull(individual);
         ThrowIfCannotAdd(individual.Xref, nameof(individual));
 
+        CountXrefs(individual);
         Document.Individuals.Add(individual);
         var person = GetOrAddPerson(individual.Xref);
         SetRecord(person, individual);
@@ -353,6 +355,7 @@ public sealed class GedcomTreeContext
             throw new KeyNotFoundException($"There is no individual with the xref {Describe(individual.Xref)}.");
         }
 
+        CountXrefs(individual);
         SetRecord(person, individual);
     }
 
@@ -378,7 +381,8 @@ public sealed class GedcomTreeContext
             return false;
         }
 
-        KeepXrefOfDeleted(xref);
+        // Pointers to the record can stay, and the record can be added again, so NewXref must not give its xref away.
+        _xrefNumbers.Note(xref);
         var deleted = person.Record;
         person.Record = Remove(Document.Individuals, xref);
         RemoveFamilyLinks(deleted, person);
@@ -431,6 +435,7 @@ public sealed class GedcomTreeContext
         ArgumentNullException.ThrowIfNull(family);
         ThrowIfCannotAdd(family.Xref, nameof(family));
 
+        CountXrefs(family);
         Document.Families.Add(family);
         AddMissingLinks(IndexFamily(family, _nextOrder++));
     }
@@ -453,6 +458,7 @@ public sealed class GedcomTreeContext
             throw new KeyNotFoundException($"There is no family with the xref {Describe(family.Xref)}.");
         }
 
+        CountXrefs(family);
         Unindex(old);
         var updated = IndexFamily(family, old.Order);
 
@@ -493,7 +499,10 @@ public sealed class GedcomTreeContext
     /// </returns>
     /// <exception cref="ArgumentNullException"><paramref name="family"/> or <paramref name="child"/> is null.</exception>
     /// <exception cref="KeyNotFoundException">The document has no family or no individual with the xref.</exception>
-    /// <exception cref="ArgumentException">The individual is the husband or wife of the family.</exception>
+    /// <exception cref="ArgumentException">
+    /// The individual is the husband or wife of the family. One who was removed directly from <see cref="Family.Husband"/> or
+    /// <see cref="Family.Wife"/> still is, until <see cref="UpdateFamily"/> is called.
+    /// </exception>
     public ChildFamilyLink AddChild(Family family, Individual child)
     {
         ArgumentNullException.ThrowIfNull(family);
@@ -557,7 +566,7 @@ public sealed class GedcomTreeContext
             return false;
         }
 
-        KeepXrefOfDeleted(xref);
+        _xrefNumbers.Note(xref); // as in DeleteIndividual
         var families = Document.Families;
         var place = families.FindIndex(family => family.Xref == xref);
         var successor = Remove(families, xref);
@@ -626,13 +635,20 @@ public sealed class GedcomTreeContext
         return record == typeof(SubmitterRecord) ? 'U' : 'X';
     }
 
-    // Pointers to a deleted record can stay, so NewXref must not give its xref to another one. Before the scan there is
-    // nothing to do, because the scan counts those pointers.
-    private void KeepXrefOfDeleted(string xref)
+    // Counts what a record given to the context points to. Before the scan there is nothing to do: the scan counts it.
+    private void CountXrefs(Individual individual)
     {
         if (_xrefsScanned)
         {
-            _xrefNumbers.Note(xref);
+            _xrefNumbers.ScanIndividual(individual);
+        }
+    }
+
+    private void CountXrefs(Family family)
+    {
+        if (_xrefsScanned)
+        {
+            _xrefNumbers.ScanFamily(family);
         }
     }
 

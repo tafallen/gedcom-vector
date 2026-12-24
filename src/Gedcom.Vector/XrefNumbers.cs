@@ -127,7 +127,8 @@ internal sealed class XrefNumbers
         ScanElement(header?.SourceSystem?.Corporation?.Address);
     }
 
-    private void ScanIndividual(Individual? individual)
+    /// <summary>Counts the xref and the pointers of one individual.</summary>
+    public void ScanIndividual(Individual? individual)
     {
         if (individual is null)
         {
@@ -171,7 +172,8 @@ internal sealed class XrefNumbers
         }
     }
 
-    private void ScanFamily(Family? family)
+    /// <summary>Counts the xref and the pointers of one family.</summary>
+    public void ScanFamily(Family? family)
     {
         if (family is null)
         {

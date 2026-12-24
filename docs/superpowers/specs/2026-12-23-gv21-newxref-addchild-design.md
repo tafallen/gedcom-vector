@@ -31,8 +31,8 @@ public string NewXref<TRecord>() where TRecord : GedcomRecord, new();
 - The form is `@`, a letter, a number, `@`. Letters: `Individual` I, `Family` F, `MultimediaRecord` O, `SourceRecord` S, `RepositoryRecord` R, `SharedNoteRecord` N, `SubmitterRecord` U, `SubmissionRecord` S, a caller's own subclass X.
 - The number is one above the highest that the letter has in the document, so the gaps that deleted records left are not refilled. It counts the xrefs of records and every pointer to a record, resolved or not, in the typed model and in extensions.
 - A context never returns the same xref twice, whether or not the caller used it. `Refresh` does not change that.
-- An xref counts only when it is exactly a capital letter and digits (leading zeros allowed). A number of more than 18 digits does not count, so a stray one cannot use up the range; no number that is handed out reaches that size.
-- A candidate that the index knows, as a record or as a member a family names, is passed over. That covers records added through the context after the scan.
+- An xref counts only when it is exactly a capital letter and digits (leading zeros allowed). A number of more than 18 digits does not count, so a stray one cannot use up the range. Only a file that already has a number of eighteen nines, or one close to it, can lead to a longer one.
+- A candidate that the index knows, as a record or as a member a family names, is passed over. A record given to `AddIndividual`, `AddFamily`, `UpdateIndividual` or `UpdateFamily` after the scan is counted with its pointers, and a deleted record keeps counting.
 - The first call scans the document. `Refresh` makes the next call scan again. A record or pointer put directly into the document after the scan is not seen until `Refresh`, as for every other member of the context.
 - It is an edit for the threading rule: not concurrent with queries or other edits.
 

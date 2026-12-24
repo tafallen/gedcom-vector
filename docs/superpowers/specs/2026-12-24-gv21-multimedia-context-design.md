@@ -1,6 +1,6 @@
 # AddMultimedia and DeleteMultimedia on the tree context: design
 
-Date: 2026-12-24. Status: waiting for approval. Follows `2026-12-23-gv21-newxref-addchild-design.md`, which named this as the likely next step.
+Date: 2026-12-24. Status: approved by the maintainer. Follows `2026-12-23-gv21-newxref-addchild-design.md`, which named this as the likely next step.
 
 ## Why
 

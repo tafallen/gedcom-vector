@@ -1,6 +1,6 @@
 # Packing and unpacking GEDZIP media: design
 
-Date: 2026-12-24. Status: waiting for the maintainer's approval. Issue: #5.
+Date: 2026-12-24. Status: approved by the maintainer. Issue: #5.
 
 ## Why
 
@@ -78,7 +78,7 @@ public static GedzipExtractResult ExtractMedia(
 `GedzipWriteResult` has `Write`, the `GedcomWriteResult` of `gedcom.ged`, and `Media`. `GedzipExtractResult` has `Media`. Each `Media` list has one item for each file reference, in document order:
 
 - the xref of the record;
-- the path in the document;
+- the plain local path, as `Open` gets it;
 - the name in the archive, or null;
 - a status. Packing: packed, packed under a new name, not found. Unpacking: written, not in the archive, already there, name not allowed, over a limit.
 

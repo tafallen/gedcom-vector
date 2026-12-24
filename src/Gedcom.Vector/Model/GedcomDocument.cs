@@ -113,6 +113,19 @@ public sealed class GedcomDocument
         _deferred = deferred;
     }
 
+    /// <summary>
+    /// Returns a document with other multimedia records, for a write. It shares everything else with this one but the
+    /// diagnostics, which it does not have.
+    /// </summary>
+    internal GedcomDocument WithMultimedia(List<MultimediaRecord> multimedia)
+    {
+        var copy = (GedcomDocument)MemberwiseClone();
+        copy._multimedia = multimedia;
+        copy._diagnostics = null;
+        copy._deferred = null;
+        return copy;
+    }
+
     // One caller runs the checks; any other waits for it on the lock and then finds them run.
     private List<GedcomDiagnostic> ApplyDeferred(DeferredValueChecks deferred)
     {

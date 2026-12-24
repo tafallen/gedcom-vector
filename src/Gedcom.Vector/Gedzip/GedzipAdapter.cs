@@ -6,8 +6,7 @@ using Gedcom.Vector.Writing;
 namespace Gedcom.Vector.Gedzip;
 
 /// <summary>
-/// Reads and writes the GEDCOM file of GEDZIP (<c>.gdz</c>) archives. Media files are neither packed nor unpacked: use
-/// <see cref="ZipArchive"/> for them.
+/// Reads and writes GEDZIP (<c>.gdz</c>) archives: a GEDCOM file, and the media files it names.
 /// </summary>
 public static class GedzipAdapter
 {
@@ -58,7 +57,7 @@ public static class GedzipAdapter
 
     /// <summary>
     /// Writes a document as a GEDZIP archive that holds one file, <c>gedcom.ged</c>, always in GEDCOM 7.0: a 5.5.1 document
-    /// is converted. Media files are not added.
+    /// is converted. Media files are not added: <see cref="CreateGedzipWithMedia"/> does that.
     /// </summary>
     /// <remarks>
     /// <para>The GEDCOM text is held in memory until it is complete, so nothing is written to the output when it cannot be.</para>
@@ -97,13 +96,95 @@ public static class GedzipAdapter
         var result = exportWriter.Write(document, buffer, options);
 
         using var archive = new ZipArchive(outputStream, ZipArchiveMode.Create, leaveOpen: true);
-        var entry = archive.CreateEntry(ManifestName, CompressionLevel.Optimal);
+        WriteManifest(archive, buffer);
+        return result;
+    }
+
+    /// <summary>
+    /// Writes a document as a GEDZIP archive with the media files that its multimedia records name. The <c>gedcom.ged</c> is
+    /// always in GEDCOM 7.0: a 5.5.1 document is converted, and the files it embeds in other records are packed too.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// A file keeps its path when an archive can hold it. Any other file, such as <c>C:\Pictures\gran.jpg</c>, one outside
+    /// the folder of the tree or one with a name that some systems do not allow, becomes <c>media/</c> and its file name,
+    /// with a number when that is taken, and the <c>gedcom.ged</c> of the archive has the new path. The names do not depend
+    /// on the machine. Web links are neither fetched nor changed.
+    /// </para>
+    /// <para>
+    /// A file that is not found is reported and the write goes on. Its path stays in <c>gedcom.ged</c> as it is, so a full
+    /// path then shows its folders to whoever opens the archive.
+    /// </para>
+    /// <para>
+    /// Files are copied straight into the archive and not held in memory. A write that throws can therefore leave part of an
+    /// archive in the output, unlike <see cref="CreateGedzip"/>. Write to a new file, and give it its final name afterwards.
+    /// </para>
+    /// </remarks>
+    /// <param name="document">The document; it is not changed, even when files are renamed in the archive.</param>
+    /// <param name="exportWriter">
+    /// The writer of <c>gedcom.ged</c>, called with <see cref="IGedcomExportWriter.Write"/>. It gets a 7.0 document with the
+    /// paths for the archive.
+    /// </param>
+    /// <param name="outputStream">The target. It need not be seekable, and is not disposed.</param>
+    /// <param name="media">Where the files come from.</param>
+    /// <param name="strategy">What to do with 5.5.1 structures that GEDCOM 7.0 cannot hold.</param>
+    /// <returns>The result of writing <c>gedcom.ged</c>, and what became of each file.</returns>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="document"/>, <paramref name="exportWriter"/>, <paramref name="outputStream"/> or <paramref name="media"/> is null.
+    /// </exception>
+    /// <exception cref="ArgumentException">The <see cref="GedcomDocument.SourceVersion"/> of <paramref name="document"/> is not a defined version; nothing is written.</exception>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="strategy"/> is not a member of <see cref="DowngradeStrategy"/>; nothing is written.</exception>
+    /// <exception cref="InvalidOperationException">A structure cannot be written as GEDCOM text, for example because its tag or xref is malformed, or a model element built in code is nested below level 100.</exception>
+    public static GedzipWriteResult CreateGedzipWithMedia(
+        GedcomDocument document,
+        IGedcomExportWriter exportWriter,
+        Stream outputStream,
+        GedzipMediaOptions media,
+        DowngradeStrategy strategy = DowngradeStrategy.ReportAndDrop)
+    {
+        ArgumentNullException.ThrowIfNull(document);
+        ArgumentNullException.ThrowIfNull(exportWriter);
+        ArgumentNullException.ThrowIfNull(outputStream);
+        ArgumentNullException.ThrowIfNull(media);
+        GedcomSpecVersionCheck.ThrowIfUndefinedSource(document, nameof(document));
+        if (strategy is not (DowngradeStrategy.ReportAndDrop or DowngradeStrategy.ReportAndKeepAsExtension))
+        {
+            throw new ArgumentOutOfRangeException(nameof(strategy), strategy, "Unknown downgrade strategy.");
+        }
+
+        ConversionReport? conversion = null;
+        if (document.SourceVersion != GedcomSpecVersion.Gedcom70)
+        {
+            var converted = GedcomVersionConverter.Convert(document, GedcomSpecVersion.Gedcom70, strategy);
+            (document, conversion) = (converted.Document, converted.Report);
+        }
+
+        var packer = new GedzipMediaPacker(document);
+        using var archive = new ZipArchive(outputStream, ZipArchiveMode.Create, leaveOpen: true);
+        packer.CopyTo(archive, media.Open);
+
+        // Last, because its paths depend on which files were found.
+        using var buffer = new SegmentedWriteBuffer(SegmentedWriteBuffer.DefaultSegmentLength);
+        var options = new GedcomWriteOptions { TargetVersion = GedcomSpecVersion.Gedcom70, DowngradeStrategy = strategy };
+        var result = exportWriter.Write(packer.DocumentForArchive(), buffer, options);
+        WriteManifest(archive, buffer);
+        return new GedzipWriteResult(conversion is null ? result : new GedcomWriteResult(result.Diagnostics, conversion), packer.Items());
+    }
+
+    /// <summary>Creates an entry whose time does not depend on when the archive is made.</summary>
+    internal static ZipArchiveEntry CreateEntry(ZipArchive archive, string name, CompressionLevel level)
+    {
+        var entry = archive.CreateEntry(name, level);
 
         // The earliest time a zip can hold.
         entry.LastWriteTime = new DateTimeOffset(1980, 1, 1, 0, 0, 0, TimeSpan.Zero);
-        using var content = entry.Open();
-        buffer.WriteTo(content);
-        return result;
+        return entry;
+    }
+
+    private static void WriteManifest(ZipArchive archive, SegmentedWriteBuffer text)
+    {
+        using var content = CreateEntry(archive, ManifestName, CompressionLevel.Optimal).Open();
+        text.WriteTo(content);
     }
 
     private static ZipArchiveEntry FindManifest(ZipArchive archive)

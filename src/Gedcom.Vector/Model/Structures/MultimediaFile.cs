@@ -31,4 +31,13 @@ public sealed class MultimediaFile : GedcomElement
 
     /// <summary>Gets the list, or null when it has not been created.</summary>
     internal List<MultimediaFileTranslation>? TranslationsOrNull => _translations;
+
+    /// <summary>Returns a file with another path and other translations that shares everything else with this one.</summary>
+    internal MultimediaFile With(string? path, List<MultimediaFileTranslation>? translations)
+    {
+        var copy = (MultimediaFile)MemberwiseClone();
+        copy.Path = path;
+        copy._translations = translations;
+        return copy;
+    }
 }

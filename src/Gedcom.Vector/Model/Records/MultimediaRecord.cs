@@ -28,4 +28,12 @@ public sealed class MultimediaRecord : GedcomRecord, ICitationOwner
     internal List<SourceCitation>? CitationsOrNull => _citations;
 
     List<SourceCitation>? ICitationOwner.CitationsOrNull => CitationsOrNull;
+
+    /// <summary>Returns a record with other files that shares everything else with this one.</summary>
+    internal MultimediaRecord WithFiles(List<MultimediaFile> files)
+    {
+        var copy = (MultimediaRecord)MemberwiseClone();
+        copy._files = files;
+        return copy;
+    }
 }

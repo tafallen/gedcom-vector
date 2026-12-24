@@ -15,7 +15,7 @@ public static class GedzipAdapter
     /// <summary>
     /// Reads the GEDCOM file of a GEDZIP archive: <c>gedcom.ged</c> at the root of the archive, in any case but preferring
     /// that one. Without it, the only root-level <c>.ged</c> file is read, such as the <c>tree.ged</c> that version 1.x
-    /// wrote. Files in subfolders are not considered, and media files are not read.
+    /// wrote. Files in subfolders are not considered, and media files are not read: <see cref="ExtractMedia"/> unpacks them.
     /// </summary>
     /// <remarks>
     /// <para>
@@ -169,6 +169,70 @@ public static class GedzipAdapter
         var result = exportWriter.Write(packer.DocumentForArchive(), buffer, options);
         WriteManifest(archive, buffer);
         return new GedzipWriteResult(conversion is null ? result : new GedcomWriteResult(result.Diagnostics, conversion), packer.Items());
+    }
+
+    /// <summary>
+    /// Unpacks the media files of a GEDZIP archive that the multimedia records of its document name, each to its path under
+    /// a folder. The relative paths of the document then work from that folder. Other files in the archive are left alone.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// It is safe for an archive from someone else. Nothing is written outside the folder: a path that leaves it, or that is
+    /// no file name on every system, is reported as <see cref="GedzipMediaStatus.NameNotAllowed"/>. No file is replaced, and
+    /// the limits of <paramref name="options"/> hold for what is really unpacked. Set low ones for untrusted archives. A
+    /// link that is in the target folder already is followed.
+    /// </para>
+    /// <para>
+    /// Only files of multimedia records are unpacked, since a GEDZIP is always in GEDCOM 7.0, where nothing else names a
+    /// file. An exception, such as for a full disk or a corrupt file, leaves the files that were complete by then.
+    /// </para>
+    /// </remarks>
+    /// <param name="gedzipStream">
+    /// The archive. It is not disposed. If it is not seekable, <see cref="ZipArchive"/> first copies the whole archive into
+    /// memory. After <see cref="ParseGedzip"/>, a seekable stream can be passed as it is.
+    /// </param>
+    /// <param name="document">The document that <see cref="ParseGedzip"/> read from the archive; it is not changed.</param>
+    /// <param name="targetFolder">The folder; it is created when there is something to write and it does not exist.</param>
+    /// <param name="options">The limits, or null for the defaults.</param>
+    /// <returns>What became of each file.</returns>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="gedzipStream"/>, <paramref name="document"/> or <paramref name="targetFolder"/> is null.
+    /// </exception>
+    /// <exception cref="ArgumentException"><paramref name="targetFolder"/> is empty.</exception>
+    /// <exception cref="InvalidDataException">The stream is not a zip archive, or it is corrupt.</exception>
+    /// <exception cref="IOException">A file cannot be written.</exception>
+    /// <exception cref="UnauthorizedAccessException">Access to the folder is denied.</exception>
+    public static GedzipExtractResult ExtractMedia(
+        Stream gedzipStream,
+        GedcomDocument document,
+        string targetFolder,
+        GedzipExtractOptions? options = null)
+    {
+        ArgumentNullException.ThrowIfNull(gedzipStream);
+        ArgumentNullException.ThrowIfNull(document);
+        ArgumentException.ThrowIfNullOrEmpty(targetFolder);
+
+        using var archive = new ZipArchive(gedzipStream, ZipArchiveMode.Read, leaveOpen: true);
+        var extractor = new GedzipMediaExtractor(archive, targetFolder, options ?? new GedzipExtractOptions());
+        var done = new Dictionary<string, (string? EntryName, GedzipMediaStatus Status)>(StringComparer.Ordinal);
+        var items = new List<GedzipMediaItem>();
+        foreach (var (xref, payload) in GedzipMediaReferences.Of(document))
+        {
+            if (GedzipPath.LocalPath(payload, document.SourceVersion) is not { } path)
+            {
+                continue;
+            }
+
+            if (!done.TryGetValue(path, out var outcome))
+            {
+                outcome = extractor.Extract(path);
+                done.Add(path, outcome);
+            }
+
+            items.Add(new GedzipMediaItem(xref, path, outcome.EntryName, outcome.Status));
+        }
+
+        return new GedzipExtractResult(items.AsReadOnly());
     }
 
     /// <summary>Creates an entry whose time does not depend on when the archive is made.</summary>

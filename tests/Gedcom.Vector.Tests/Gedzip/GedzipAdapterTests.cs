@@ -457,7 +457,7 @@ public class GedzipAdapterTests
     private static byte[] Zip(params (string Name, string Text)[] entries) =>
         Zip(CompressionLevel.Optimal, [.. entries.Select(e => (e.Name, Encoding.UTF8.GetBytes(e.Text)))]);
 
-    private static byte[] Zip(CompressionLevel level, params (string Name, byte[] Content)[] entries)
+    internal static byte[] Zip(CompressionLevel level, params (string Name, byte[] Content)[] entries)
     {
         using var output = new MemoryStream();
         using (var archive = new ZipArchive(output, ZipArchiveMode.Create, leaveOpen: true))
@@ -485,11 +485,11 @@ public class GedzipAdapterTests
     }
 
     // The first entry's data follows its 30-byte local header, name and extra field.
-    private static int DataOffset(byte[] zip) =>
+    internal static int DataOffset(byte[] zip) =>
         30 + BinaryPrimitives.ReadUInt16LittleEndian(zip.AsSpan(26)) + BinaryPrimitives.ReadUInt16LittleEndian(zip.AsSpan(28));
 
     // Sets the uncompressed size of a one-entry archive, in the local header and in the central directory.
-    private static byte[] DeclareSize(byte[] zip, int size)
+    internal static byte[] DeclareSize(byte[] zip, int size)
     {
         BinaryPrimitives.WriteInt32LittleEndian(zip.AsSpan(22), size);
         var directory = zip.AsSpan().LastIndexOf("PK\u0001\u0002"u8);

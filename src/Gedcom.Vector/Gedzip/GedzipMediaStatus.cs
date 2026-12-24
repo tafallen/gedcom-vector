@@ -26,6 +26,6 @@ public enum GedzipMediaStatus
     /// </summary>
     NameNotAllowed,
 
-    /// <summary>The file was not unpacked, because it passes a limit of <c>GedzipExtractOptions</c>.</summary>
+    /// <summary>The file was not unpacked, because it passes a limit of <see cref="GedzipExtractOptions"/>.</summary>
     LimitExceeded,
 }

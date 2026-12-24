@@ -11,6 +11,16 @@ Gedcom.Vector.GedcomValueChecks
 Gedcom.Vector.GedcomValueChecks.Full = 1 -> Gedcom.Vector.GedcomValueChecks
 Gedcom.Vector.GedcomValueChecks.None = 2 -> Gedcom.Vector.GedcomValueChecks
 Gedcom.Vector.GedcomValueChecks.OnAccess = 0 -> Gedcom.Vector.GedcomValueChecks
+Gedcom.Vector.Gedzip.GedzipExtractOptions
+Gedcom.Vector.Gedzip.GedzipExtractOptions.GedzipExtractOptions() -> void
+Gedcom.Vector.Gedzip.GedzipExtractOptions.MaxFileBytes.get -> long
+Gedcom.Vector.Gedzip.GedzipExtractOptions.MaxFileBytes.init -> void
+Gedcom.Vector.Gedzip.GedzipExtractOptions.MaxFiles.get -> int
+Gedcom.Vector.Gedzip.GedzipExtractOptions.MaxFiles.init -> void
+Gedcom.Vector.Gedzip.GedzipExtractOptions.MaxTotalBytes.get -> long
+Gedcom.Vector.Gedzip.GedzipExtractOptions.MaxTotalBytes.init -> void
+Gedcom.Vector.Gedzip.GedzipExtractResult
+Gedcom.Vector.Gedzip.GedzipExtractResult.Media.get -> System.Collections.Generic.IReadOnlyList<Gedcom.Vector.Gedzip.GedzipMediaItem!>!
 Gedcom.Vector.Gedzip.GedzipMediaItem
 Gedcom.Vector.Gedzip.GedzipMediaItem.EntryName.get -> string?
 Gedcom.Vector.Gedzip.GedzipMediaItem.Path.get -> string!
@@ -32,4 +42,5 @@ Gedcom.Vector.Gedzip.GedzipWriteResult
 Gedcom.Vector.Gedzip.GedzipWriteResult.Media.get -> System.Collections.Generic.IReadOnlyList<Gedcom.Vector.Gedzip.GedzipMediaItem!>!
 Gedcom.Vector.Gedzip.GedzipWriteResult.Write.get -> Gedcom.Vector.Writing.GedcomWriteResult!
 static Gedcom.Vector.Gedzip.GedzipAdapter.CreateGedzipWithMedia(Gedcom.Vector.Model.GedcomDocument! document, Gedcom.Vector.IGedcomExportWriter! exportWriter, System.IO.Stream! outputStream, Gedcom.Vector.Gedzip.GedzipMediaOptions! media, Gedcom.Vector.Conversion.DowngradeStrategy strategy = Gedcom.Vector.Conversion.DowngradeStrategy.ReportAndDrop) -> Gedcom.Vector.Gedzip.GedzipWriteResult!
+static Gedcom.Vector.Gedzip.GedzipAdapter.ExtractMedia(System.IO.Stream! gedzipStream, Gedcom.Vector.Model.GedcomDocument! document, string! targetFolder, Gedcom.Vector.Gedzip.GedzipExtractOptions? options = null) -> Gedcom.Vector.Gedzip.GedzipExtractResult!
 static Gedcom.Vector.Gedzip.GedzipMediaOptions.FromFolder(string! folder, params string![]! otherFolders) -> Gedcom.Vector.Gedzip.GedzipMediaOptions!

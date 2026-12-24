@@ -26,7 +26,7 @@ public sealed class GedzipMediaItem
     /// </summary>
     public string Path { get; }
 
-    /// <summary>Gets the name of the file in the archive, or null when the archive does not have it.</summary>
+    /// <summary>Gets the name of the file in the archive, or null when the archive does not have it or its path is not allowed.</summary>
     public string? EntryName { get; }
 
     /// <summary>Gets what became of the file.</summary>

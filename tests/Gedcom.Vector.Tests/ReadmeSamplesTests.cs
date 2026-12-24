@@ -1,3 +1,4 @@
+using System.IO.Compression;
 using Gedcom.Vector.Gedzip;
 using Gedcom.Vector.Model;
 using Xunit;
@@ -64,12 +65,26 @@ public class ReadmeSamplesTests
     [Fact]
     public void GedzipRuns() => InTemporaryDirectory(() =>
     {
+        var family = Read("family.ged");
+        family.Multimedia.Add(new MultimediaRecord { Xref = "@O1@", Files = { new MultimediaFile { Path = "media/a b.jpg", Format = "jpg" }, new MultimediaFile { Path = "c.jpg", Format = "jpg" } } });
+        var media = new GedzipMediaOptions { Open = path => path == "c.jpg" ? null : new MemoryStream([1, 2, 3]) };
         using (var archive = File.Create("family_tree.gdz"))
         {
-            GedzipAdapter.CreateGedzip(Read("family.ged"), new GedcomExportWriter(), archive);
+            GedzipAdapter.CreateGedzipWithMedia(family, new GedcomExportWriter(), archive, media);
         }
 
-        ReadmeSamples.Gedzip.Run();
+        Assert.Equal("Not in the archive: c.jpg\n", Capture(ReadmeSamples.Gedzip.Run));
+
+        Assert.Equal([1, 2, 3], File.ReadAllBytes("family_tree/media/a b.jpg"));
+        using (var zip = ZipFile.OpenRead("exported_tree.gdz"))
+        {
+            Assert.Equal(["media/a b.jpg", "gedcom.ged"], zip.Entries.Select(entry => entry.FullName));
+        }
+
+        using (var zip = ZipFile.OpenRead("gedcom_only.gdz"))
+        {
+            Assert.Equal("gedcom.ged", Assert.Single(zip.Entries).FullName);
+        }
 
         using var exported = File.OpenRead("exported_tree.gdz");
         var document = GedzipAdapter.ParseGedzip(exported, new GedcomImportAdapter());

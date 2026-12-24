@@ -35,7 +35,7 @@ Gedcom.Vector keeps every structure of a file, maps it into a full typed model o
 | Core Engine | Fluent Relationship Context | Specification & Formats |
 | :--- | :--- | :--- |
 | **Vectorised Line Reader**: splits lines and tokens without allocating per line. | **$O(1)$ Relationship Traversal**: over 600x faster than LINQ scans. | **Dual Spec Support**: GEDCOM 5.5.1 and 7.0 / 7.0.x, and conversion between them. |
-| **Lossless Reader**: every structure is kept, vendor (`_TAG`) and unknown ones verbatim. | **Incremental Mutability**: add, update, and delete without re-indexing the tree. | **GEDZIP (.gdz) Support**: read and write the GEDCOM file of an archive. |
+| **Lossless Reader**: every structure is kept, vendor (`_TAG`) and unknown ones verbatim. | **Incremental Mutability**: add, update, and delete without re-indexing the tree. | **GEDZIP (.gdz) Support**: read and write archives with their photos and documents. |
 | **Streaming 5.5.1 Writer**: about 1 KB allocated when writing the 4,000-person benchmark tree to a stream. | **Consistent Links**: adding records and editing families keep `FAMS` and `FAMC` in step. | **Encoding Auto-Detect**: UTF-8, UTF-16, ANSEL, Windows-1252, Latin-1, code page 437. |
 
 **New in 2.0:** a typed model with every GEDCOM 5.5.1 and 7.0 structure, calendar-aware dates that sort across calendars, structured diagnostics that are safe to log, and conversion between 5.5.1 and 7.0 that reports every change and loss.
@@ -124,7 +124,7 @@ Console.WriteLine(exporter.WriteToString(importer.Parse(upload)));
 
 ### 3. GEDZIP Container Support (`.gdz`)
 
-`GedzipAdapter` reads and writes the GEDCOM file of **GEDZIP (`.gdz`)** archives. It does not pack or unpack the media files; use `ZipArchive` for those.
+`GedzipAdapter` reads and writes **GEDZIP (`.gdz`)** archives: a GEDCOM file with the photos and documents it names.
 
 ```csharp
 using Gedcom.Vector;
@@ -135,16 +135,39 @@ using Gedcom.Vector.Model;
 using var gdzInput = File.OpenRead("family_tree.gdz");
 GedcomDocument document = GedzipAdapter.ParseGedzip(gdzInput, new GedcomImportAdapter());
 
-// 2. Write a GEDZIP archive. Its gedcom.ged is always GEDCOM 7.0; a 5.5.1 document is converted.
+// 2. Unpack the photos and documents that the document names into a folder
+GedzipAdapter.ExtractMedia(gdzInput, document, "family_tree");
+
+// 3. Write a GEDZIP archive with them. Its gedcom.ged is always GEDCOM 7.0; a 5.5.1 document is converted.
 using var gdzOutput = File.Create("exported_tree.gdz");
-GedzipAdapter.CreateGedzip(document, new GedcomExportWriter(), gdzOutput);
+GedzipWriteResult result = GedzipAdapter.CreateGedzipWithMedia(
+    document, new GedcomExportWriter(), gdzOutput, GedzipMediaOptions.FromFolder("family_tree"));
+foreach (GedzipMediaItem item in result.Media)
+{
+    if (item.Status == GedzipMediaStatus.NotFound)
+    {
+        Console.WriteLine($"Not in the archive: {item.Path}");
+    }
+}
+
+// 4. Or write one that holds only the GEDCOM file
+using var gedcomOnly = File.Create("gedcom_only.gdz");
+GedzipAdapter.CreateGedzip(document, new GedcomExportWriter(), gedcomOnly);
 ```
 
-In 7.0 a `FILE` value is a URL, so a converted document has it percent-encoded: `FILE my photos\a.jpg` of a 5.5.1 file is `my%20photos/a.jpg` in `gedcom.ged`. No file on disk has that name, so if you pack media by the `FILE` value of a 7.0 document, decode it first (`Uri.UnescapeDataString`).
+**Packing:** `CreateGedzipWithMedia` packs every local file that a multimedia record names; web links stay links.
+- A file whose path an archive cannot hold, such as `C:\Pictures\gran.jpg`, becomes `media/gran.jpg`, with a number when that is taken, and the archive's `gedcom.ged` names it there. Your document is not changed.
+- A file that is not found is reported and the save goes on. Its path stays in `gedcom.ged`, so a full path shows its folder names to whoever opens the archive.
+- `FromFolder` reads nothing outside the folders you give it. For files in a database or in the cloud, set `GedzipMediaOptions.Open` to a function that opens a path; do not let it open just any path of a tree from someone else.
+- Files are copied straight into the archive, so a save that throws can leave part of one. Save to a new file, then rename it.
+
+**Unpacking:** `ExtractMedia` never writes outside the folder and never replaces a file. It stops at 1 GB for one file, 4 GB in total and 10,000 files, which `GedzipExtractOptions` changes. Each result has one item per file with what became of it. The items hold paths, which can be personal data.
+
+In 7.0 a `FILE` value is a URL, so a converted document has it percent-encoded: `FILE my photos\a.jpg` of a 5.5.1 file is `my%20photos/a.jpg` in `gedcom.ged`. The items and `Open` have the plain path, `my photos/a.jpg`.
 
 Archives written by 1.x, which hold `tree.ged` instead of `gedcom.ged`, still open. 1.x wrote a media record's format and title beside its `FILE` instead of under it; when the record has one file, they are moved to it with a `MisplacedMediaValue` (3016) note, and a format such as `jpg` becomes its 7.0 media type, `image/jpeg`. An archive without a usable `.ged` file throws `InvalidDataException`. `CreateGedzip` returns the same result as a write, with the conversion report. The `gedcom.ged` inside is deterministic; the archive bytes only within one environment.
 
-**Untrusted uploads:** an archive of under 1 MB can unpack to 100 MB of GEDCOM text, within the default `MaxFileSizeBytes`, and need over 3 GB of memory. Set a [lower limit](#configuration-options).
+**Untrusted uploads:** an archive of under 1 MB can unpack to 100 MB of GEDCOM text, within the default `MaxFileSizeBytes`, and need over 3 GB of memory. Set a [lower limit](#configuration-options), and lower ones in `GedzipExtractOptions` for the media files.
 
 ---
 
@@ -196,7 +219,7 @@ Relationships cover every family, so an adopted child can have two sets of paren
 
 `NewXref<TRecord>()` gives an xref that no record has and no pointer names, not even one left over from a deleted record. `AddChild` adds the child at the end of the family and returns its `FAMC` link, on which you can set `Pedigree`. To give the child another place, move its reference in `family.Children` and call `UpdateFamily`.
 
-`AddMultimedia` adds a photo or document that queries see at once. Link it with a `MultimediaLink` in the `Media` list of an individual, family, source, submitter or citation, or of an event (`birth.Detail.Media`). `DeleteMultimedia` removes the record and every link to it in the document; pointers in extensions stay. The library stores the path of the file, not the file.
+`AddMultimedia` adds a photo or document that queries see at once. Link it with a `MultimediaLink` in the `Media` list of an individual, family, source, submitter or citation, or of an event (`birth.Detail.Media`). `DeleteMultimedia` removes the record and every link to it in the document; pointers in extensions stay. The document holds the path of the file, not the file; [GEDZIP archives](#3-gedzip-container-support-gdz) hold both.
 
 The index is a snapshot, so queries return the old results after a direct change to the document until you tell the context:
 

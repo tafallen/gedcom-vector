@@ -384,8 +384,54 @@ static int RunModel(string input, string output)
     }
 
     AppendLine(summary, "AddPeople", addPeople);
+
+    string packMedia = "failed";
+    try
+    {
+        packMedia = PacksMedia() ? "ok" : "failed";
+    }
+    catch (Exception ex)
+    {
+        Fail(ExitSelfCheck, "Packing media failed", ex);
+    }
+
+    AppendLine(summary, "PackMedia", packMedia);
     Print(summary);
-    return roundTrip == "ok" && addPeople == "ok" ? ExitOk : ExitSelfCheck;
+    return roundTrip == "ok" && addPeople == "ok" && packMedia == "ok" ? ExitOk : ExitSelfCheck;
+}
+
+// Packs two invented files, one of them under a new name, and unpacks them into a temporary folder.
+static bool PacksMedia()
+{
+    var document = new GedcomDocument { SourceVersion = GedcomSpecVersion.Gedcom70 };
+    foreach (string path in new[] { "media/a%20b.jpg", "file:///x/c.txt" })
+    {
+        var record = new MultimediaRecord { Xref = document.Multimedia.Count == 0 ? "@O1@" : "@O2@" };
+        record.Files.Add(new MultimediaFile { Path = path, Format = "text/plain" });
+        document.Multimedia.Add(record);
+    }
+
+    using var archive = new MemoryStream();
+    var options = new GedzipMediaOptions { Open = path => new MemoryStream(Encoding.UTF8.GetBytes(path)) };
+    var packed = GedzipAdapter.CreateGedzipWithMedia(document, new GedcomExportWriter(), archive, options);
+    if (packed.Media is not [{ Status: GedzipMediaStatus.Packed }, { Status: GedzipMediaStatus.Renamed }])
+    {
+        return false;
+    }
+
+    var folder = Directory.CreateTempSubdirectory("gedcom-vector-smoke-");
+    try
+    {
+        var read = GedzipAdapter.ParseGedzip(archive, new GedcomImportAdapter());
+        var unpacked = GedzipAdapter.ExtractMedia(archive, read, folder.FullName);
+        return unpacked.Media is [{ Status: GedzipMediaStatus.Extracted }, { Status: GedzipMediaStatus.Extracted }]
+            && File.ReadAllText(Path.Combine(folder.FullName, "media", "a b.jpg")) == "media/a b.jpg"
+            && File.ReadAllText(Path.Combine(folder.FullName, "media", "c.txt")) == "/x/c.txt";
+    }
+    finally
+    {
+        folder.Delete(recursive: true);
+    }
 }
 
 // Adds a parent, a family and a child through the tree context, each with a new xref, and then adds and deletes a photo.

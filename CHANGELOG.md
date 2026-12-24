@@ -13,6 +13,8 @@ All notable changes to Gedcom.Vector are recorded here. The format is based on [
 - `GedcomTreeContext.AddChild`: adds a child to a family with the links in both directions, and returns the `FAMC` link (#3). See [Adding people](docs/release-notes/2.1.0.md#adding-people-issues-3-and-4).
 - `GedcomTreeContext.AddMultimedia`: adds a multimedia record that queries see at once, without `Refresh`. See [Attaching photos and documents](docs/release-notes/2.1.0.md#attaching-photos-and-documents).
 - `GedcomTreeContext.DeleteMultimedia`: removes a multimedia record and every link to it, on records, events and citations. See [Attaching photos and documents](docs/release-notes/2.1.0.md#attaching-photos-and-documents).
+- `GedzipAdapter.CreateGedzipWithMedia`: writes a GEDZIP archive with the photos and documents the tree names, from folders (`GedzipMediaOptions.FromFolder`) or any other source, and reports each file (#5). See [Media files in GEDZIP archives](docs/release-notes/2.1.0.md#media-files-in-gedzip-archives-issue-5).
+- `GedzipAdapter.ExtractMedia`: unpacks those files into a folder, safely also for archives from someone else (#5). See [Media files in GEDZIP archives](docs/release-notes/2.1.0.md#media-files-in-gedzip-archives-issue-5).
 
 ### Changed
 

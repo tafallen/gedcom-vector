@@ -178,7 +178,7 @@ Strings a read document holds: 32,004 and 1,286,584 B (benchmark file), 320,004 
 
 ### After Plan 4 (commit `6c89c8f`)
 
-Taken after the kept part (sharing repeated values within one typed read, `71c0c22` and `854f922`) and after the dropped part was reverted. Same files and same two reports as the baseline above; the times come from a machine that may have been busy, so the byte figures are the ones to compare. The A/B that decided each part is in the [release notes](../release-notes/2.1.0.md#reading-allocation-21-plan-4).
+Taken after the kept part (sharing repeated values within one typed read, `71c0c22` and `854f922`) and after the dropped part was reverted. Same files and same two reports as the baseline above; the times come from a machine that may have been busy, so the byte figures are the ones to compare. The A/B that decided each part is in the [release notes](../release-notes/2.1.0.md#memory).
 
 #### `--gc-report` (200 operations)
 

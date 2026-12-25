@@ -1,26 +1,30 @@
 # Changelog
 
-All notable changes to Gedcom.Vector are recorded here. The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/). The [2.0.0 release notes](docs/release-notes/2.0.0.md) have the detail.
+All notable changes to Gedcom.Vector are recorded here. The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/). The release notes of [2.1.0](docs/release-notes/2.1.0.md) and [2.0.0](docs/release-notes/2.0.0.md) have the detail.
 
 ## [Unreleased]
 
+## [2.1.0] - 2026-12-25
+
+Changes since 2.0.0. Nothing was removed from the public API.
+
 ### Added
 
-- `GedcomImportOptions.ValueChecks` and `GedcomValueChecks` (`Full`, `OnAccess`, `None`): when the date, time and age checks run. `OnAccess` defers them to the first read of `GedcomDocument.Diagnostics`; `Full` is the 2.0.0 behaviour. See the [2.1.0 release notes](docs/release-notes/2.1.0.md).
+- `GedcomImportOptions.ValueChecks` and `GedcomValueChecks` (`Full`, `OnAccess`, `None`): when the date, time and age checks run. `OnAccess` defers them to the first read of `GedcomDocument.Diagnostics`; `Full` is the 2.0.0 behaviour. See [Deferred value checks](docs/release-notes/2.1.0.md#deferred-value-checks).
 - A gated benchmark of a read that also reads its diagnostics (`MeasureReadingWithDiagnostics`) and the stage row `ReadStageResolvedNoChecks`.
-- `GedcomImportOptions.MaxDegreeOfParallelism`, opt-in (the default is 1, one thread): 0 reads a file of at least 3,000,000 bytes on all processors, n on at most n, with the same records, order and diagnostics as a single-threaded read. See [Parallel reading](docs/release-notes/2.1.0.md#parallel-reading-21-plan-3).
-- `GedcomTreeContext.NewXref<TRecord>()`: an xref for a new record that no record has and no pointer names (#4). See [Adding people](docs/release-notes/2.1.0.md#adding-people-issues-3-and-4).
-- `GedcomTreeContext.AddChild`: adds a child to a family with the links in both directions, and returns the `FAMC` link (#3). See [Adding people](docs/release-notes/2.1.0.md#adding-people-issues-3-and-4).
+- `GedcomImportOptions.MaxDegreeOfParallelism`, opt-in (the default is 1, one thread): 0 reads a file of at least 3,000,000 bytes on all processors, n on at most n, with the same records, order and diagnostics as a single-threaded read. See [Parallel reading](docs/release-notes/2.1.0.md#parallel-reading).
+- `GedcomTreeContext.NewXref<TRecord>()`: an xref for a new record that no record has and no pointer names (#4). See [Adding people](docs/release-notes/2.1.0.md#adding-people).
+- `GedcomTreeContext.AddChild`: adds a child to a family with the links in both directions, and returns the `FAMC` link (#3). See [Adding people](docs/release-notes/2.1.0.md#adding-people).
 - `GedcomTreeContext.AddMultimedia`: adds a multimedia record that queries see at once, without `Refresh`. See [Attaching photos and documents](docs/release-notes/2.1.0.md#attaching-photos-and-documents).
 - `GedcomTreeContext.DeleteMultimedia`: removes a multimedia record and every link to it, on records, events and citations. See [Attaching photos and documents](docs/release-notes/2.1.0.md#attaching-photos-and-documents).
-- `GedzipAdapter.CreateGedzipWithMedia`: writes a GEDZIP archive with the photos and documents the tree names, from folders (`GedzipMediaOptions.FromFolder`) or any other source, and reports each file (#5). See [Media files in GEDZIP archives](docs/release-notes/2.1.0.md#media-files-in-gedzip-archives-issue-5).
-- `GedzipAdapter.ExtractMedia`: unpacks those files into a folder, safely also for archives from someone else (#5). See [Media files in GEDZIP archives](docs/release-notes/2.1.0.md#media-files-in-gedzip-archives-issue-5).
+- `GedzipAdapter.CreateGedzipWithMedia`: writes a GEDZIP archive with the photos and documents the tree names, from folders (`GedzipMediaOptions.FromFolder`) or any other source, and reports each file (#5). See [Media files in GEDZIP archives](docs/release-notes/2.1.0.md#media-files-in-gedzip-archives).
+- `GedzipAdapter.ExtractMedia`: unpacks those files into a folder, safely also for archives from someone else (#5). See [Media files in GEDZIP archives](docs/release-notes/2.1.0.md#media-files-in-gedzip-archives).
 
 ### Changed
 
-- `GedcomImportOptions.ValueChecks` defaults to `OnAccess`: the date, time and age diagnostics are added when `GedcomDocument.Diagnostics` is first read, not during the read. Set `ValueChecks = GedcomValueChecks.Full` to restore the 2.0.0 behaviour. See [Changed defaults](docs/release-notes/2.1.0.md#changed-defaults).
-- A typed read shares repeated values (`PAGE`, `PLAC`, `SEX`, `GIVN`, `SURN`, `TYPE` and extension tags), so equal value texts may be one string instance: 6% less memory held and 5% less allocated on the benchmark file, with the small typed read 2.6% slower (kept by decision). See [Reading allocation](docs/release-notes/2.1.0.md#reading-allocation-21-plan-4).
-- `GedcomTreeContext` remembers which families the links of an individual with many `FAMS` or `FAMC` links name: after changing those links directly, call `UpdateIndividual` or `Refresh` before the next edit through the context. See [Tree context fixes](docs/release-notes/2.1.0.md#tree-context-fixes-issue-12).
+- `GedcomImportOptions.ValueChecks` defaults to `OnAccess`: the date, time and age diagnostics are added when `GedcomDocument.Diagnostics` is first read, not during the read. Set `ValueChecks = GedcomValueChecks.Full` to restore the 2.0.0 behaviour. See [Deferred value checks](docs/release-notes/2.1.0.md#deferred-value-checks).
+- A typed read shares repeated values (`PAGE`, `PLAC`, `SEX`, `GIVN`, `SURN`, `TYPE` and extension tags), so equal value texts may be one string instance: 6% less memory held and 5% less allocated on the benchmark file, with the small typed read 2.6% slower (kept by decision). See [Memory](docs/release-notes/2.1.0.md#memory).
+- `GedcomTreeContext` remembers which families the links of an individual with many `FAMS` or `FAMC` links name: after changing those links directly, call `UpdateIndividual` or `Refresh` before the next edit through the context. See [Tree context fixes](docs/release-notes/2.1.0.md#tree-context-fixes).
 
 ### Fixed
 
@@ -67,5 +71,6 @@ The first preview: the typed model, dates, diagnostics and `GedcomStructure` bes
 
 The 1.x releases (1.0.0 to 1.3.2) have no entries here; see the git tags `v1.0.0` to `v1.3.2` on [GitHub](https://github.com/tafallen/gedcom-vector/tags).
 
+[2.1.0]: https://github.com/tafallen/gedcom-vector/compare/v2.0.0...v2.1.0
 [2.0.0]: https://github.com/tafallen/gedcom-vector/compare/v2.0.0-preview.1...v2.0.0
 [2.0.0-preview.1]: https://github.com/tafallen/gedcom-vector/releases/tag/v2.0.0-preview.1

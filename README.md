@@ -12,11 +12,11 @@ Gedcom.Vector keeps every structure of a file, maps it into a full typed model o
 
 ---
 
-## 🧪 2.0 Status
+## 🧪 Status
 
-**2.0.0 is the current release.** Its only API is the `GedcomDocument` API; the 1.x types are gone. The last 1.x release, **`1.3.2`**, is still on NuGet for .NET 8, and so is the preview **`2.0.0-preview.1`**, which still had the 1.x reading, writing, context, builder and GEDZIP API.
+**2.1.0 is the current release.** Since 2.0.0 the only API is the `GedcomDocument` API; the 1.x types are gone. The last 1.x release, **`1.3.2`**, is still on NuGet for .NET 8, and so is the preview **`2.0.0-preview.1`**, which still had the 1.x reading, writing, context, builder and GEDZIP API.
 
-| | 1.3.2 | 2.0.0-preview.1 | 2.0.0 |
+| | 1.3.2 | 2.0.0-preview.1 | 2.0.0 and later |
 | :--- | :--- | :--- | :--- |
 | **Runtime** | .NET 8 | .NET 10, Native AOT and trimming compatible | .NET 10, Native AOT and trimming compatible |
 | **Import, export, `GedcomTreeContext`, `GedcomBuilder`, GEDZIP** | 1.x records (`GedcomParseResult`) | 1.x records (`GedcomParseResult`) | ✅ `GedcomDocument` |
@@ -25,6 +25,8 @@ Gedcom.Vector keeps every structure of a file, maps it into a full typed model o
 | **Dates** (four calendars, Julian Day sort ranges), times and ages | ❌ | ✅ | ✅ |
 | **Diagnostics** (line, record and tag path, never the value) | ❌ | Types only (38 codes) | ✅ 56 codes |
 | **Raw structures** (`GedcomStructure` with an exact text round trip) | ❌ | ✅ | ✅ |
+
+**Upgrading from 2.0.0?** 2.1.0 removes nothing from the API. The [2.1.0 release notes](docs/release-notes/2.1.0.md#moving-from-200) name the four things that behave differently.
 
 **Upgrading from 1.x?** The [release notes](docs/release-notes/2.0.0.md#moving-from-1x-to-20) map the 1.x API to its 2.0 replacements, and list what was removed and what behaves differently. The [changelog](CHANGELOG.md) sums them up.
 
@@ -38,6 +40,8 @@ Gedcom.Vector keeps every structure of a file, maps it into a full typed model o
 | **Lossless Reader**: every structure is kept, vendor (`_TAG`) and unknown ones verbatim. | **Incremental Mutability**: add, update, and delete without re-indexing the tree. | **GEDZIP (.gdz) Support**: read and write archives with their photos and documents. |
 | **Streaming 5.5.1 Writer**: about 1 KB allocated when writing the 4,000-person benchmark tree to a stream. | **Consistent Links**: adding records and editing families keep `FAMS` and `FAMC` in step. | **Encoding Auto-Detect**: UTF-8, UTF-16, ANSEL, Windows-1252, Latin-1, code page 437. |
 
+**New in 2.1:** add people and attach photos in one call each, pack those files into a GEDZIP archive and unpack them safely, hold about 6% less memory, and read large files on several threads if you choose to. See the [2.1.0 release notes](docs/release-notes/2.1.0.md).
+
 **New in 2.0:** a typed model with every GEDCOM 5.5.1 and 7.0 structure, calendar-aware dates that sort across calendars, structured diagnostics that are safe to log, and conversion between 5.5.1 and 7.0 that reports every change and loss.
 
 ---
@@ -47,10 +51,10 @@ Gedcom.Vector keeps every structure of a file, maps it into a full typed model o
 ### 1. Installation
 
 ```bash
-dotnet add package Gedcom.Vector --version 2.0.0
+dotnet add package Gedcom.Vector --version 2.1.0
 ```
 
-2.0.0 needs .NET 10. For .NET 8 and the 1.x API, use `1.3.2`.
+2.1.0 needs .NET 10. For .NET 8 and the 1.x API, use `1.3.2`.
 
 The package depends only on the `Microsoft.Extensions.*` abstractions (configuration, dependency injection, logging and options).
 
@@ -419,7 +423,7 @@ Set on `GedcomImportOptions`, in code or in the `GedcomImport` configuration sec
 | `MaxFileSizeBytes` | `long` | `104857600` (100 MB) | The largest GEDCOM file that is read, in bytes. A larger one gives a document with no records and one `FileTooLarge` (2006) diagnostic. |
 | `MaxDiagnostics` | `int` | `10000` | The most Info and Warning diagnostics kept per read. Errors and the `UndecodableText` (2007) warning are always kept. A `DiagnosticsTruncated` (9001) entry gives the number left out. |
 | `ValueChecks` | `GedcomValueChecks` | `OnAccess` | When the date, time and age checks run. `OnAccess` queues them during the read and runs them on the first read of `GedcomDocument.Diagnostics`, which then holds the same list as under `Full`; a read that never looks at the diagnostics parses no date, time or age, and the queued checks stay in memory until then. `Full` runs them during the read, as in 2.0.0. `None` never runs them and raises no diagnostics for those values (a value is still parsed on its first use). Reading the diagnostics for an Information log line runs the checks during the parse. |
-| `MaxDegreeOfParallelism` | `int` | `1` | How many threads read one file; it must be zero or positive. Reading in parallel is opt-in. `1` (the default) reads on the calling thread, as 2.0.0 did. `0` uses the processor count for a file of at least 3,000,000 bytes and reads a smaller file on the calling thread, which is faster for it. `n` uses at most `n` workers above the same size. The document and its diagnostics are the same whatever the setting. It helps very large files, most under server garbage collection, and costs more allocation (about 27% more) and a larger peak heap (about 77% on the 7.4 MB benchmark file); see [the 2.1.0 release notes](docs/release-notes/2.1.0.md#parallel-reading-21-plan-3). `ParseParallelAsync` reads each of its files on one thread whatever this is, since its files are the parallelism. |
+| `MaxDegreeOfParallelism` | `int` | `1` | How many threads read one file; it must be zero or positive. Reading in parallel is opt-in. `1` (the default) reads on the calling thread, as 2.0.0 did. `0` uses the processor count for a file of at least 3,000,000 bytes and reads a smaller file on the calling thread, which is faster for it. `n` uses at most `n` workers above the same size. The document and its diagnostics are the same whatever the setting. It helps very large files, most under server garbage collection, and costs more allocation (about 27% more) and a larger peak heap (about 77% on the 7.4 MB benchmark file); see [the 2.1.0 release notes](docs/release-notes/2.1.0.md#parallel-reading). `ParseParallelAsync` reads each of its files on one thread whatever this is, since its files are the parallelism. |
 
 `MaxFileSizeBytes` limits the text, not the memory. A file of very short lines can take 30 times its size or more as a document, so 100 MB of them needs over 3 GB. For files from untrusted sources, and above all for `.gdz` archives, set a limit not far above the largest file you expect, such as `10_000_000`.
 
@@ -484,7 +488,7 @@ gedcom-vector/
 │   ├── architecture.md        # Pipelines, model and design
 │   ├── performance_roadmap.md # Optimisation history and benchmarks
 │   ├── benchmarks/            # Benchmark history and investigations
-│   └── release-notes/         # 2.0.0 release notes
+│   └── release-notes/         # Release notes of 2.0.0 and 2.1.0
 ├── LICENSE
 └── README.md
 ```

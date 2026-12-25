@@ -1,6 +1,6 @@
 # Gedcom.Vector Architecture Guide
 
-This document describes the design principles, the reading and writing pipelines, and the performance-oriented implementation details of `Gedcom.Vector` 2.0. The full design is in [the 2.0 design spec](superpowers/specs/2026-11-21-gedcom-vector-2-0-design.md). The 1.x pipeline is gone; [the release notes](release-notes/2.0.0.md#moving-from-1x-to-20) map its types to the new ones.
+This document describes the design principles, the reading and writing pipelines, and the performance-oriented implementation details of `Gedcom.Vector` 2.1. The full design is in [the 2.0 design spec](superpowers/specs/2026-11-21-gedcom-vector-2-0-design.md). The 1.x pipeline is gone; [the release notes](release-notes/2.0.0.md#moving-from-1x-to-20) map its types to the new ones.
 
 ---
 

@@ -4,20 +4,20 @@ Status: draft for the user's review, 2026-12-20, with the builder check's answer
 
 ## 1. Intent
 
-The library's users are editing apps: people open a family tree, edit it and save. Opening allocates far more than the file's size, and the open document keeps much of it. Both cost: allocation slows the open (garbage collection took 38% of a read of a real 3.4 MB file), and what the document keeps is memory the app holds for as long as the file is open.
+The library's users are editing apps: people open a family tree, edit it and save. Opening allocates far more than the file's size, and the open document keeps much of it. Both cost: allocation slows the open, and what the document keeps is memory the app holds for as long as the file is open.
 
-An allocation profile of a read (2026-12-19; a sampled allocation listener plus a walk of the strings a read document holds) found, for a real 3.4 MB file that allocates 28.0 MB per read:
+An allocation profile of a read of the private file (2026-12-19; a sampled allocation listener plus a walk of the strings a read document holds) found four large items. Its figures are kept out of the repository. In order of size:
 
-| What | About | Share | Kept by the open document |
-|---|---|---|---|
-| Extensions (`GedcomStructure`, `GedcomExtension`, their arrays and lists) | 5.1 MB | 18% | yes |
-| Duplicate text: equal strings held as separate instances, mostly `SourceCitation.Page` (1.33 MB) and extension values (1.04 MB), then places, dates, name pieces and sex | 3.45 MB | 12% | yes |
-| The read's internal queues: pending pointers (1.5 MB), the record index dictionary, pending value checks | 3.3 MB | 12% | no |
-| One-item lists for given names and surnames | 0.8 MB | 3% | yes |
+| What | Kept by the open document |
+|---|---|
+| Extensions (`GedcomStructure`, `GedcomExtension`, their arrays and lists) | yes |
+| Duplicate text: equal strings held as separate instances, mostly `SourceCitation.Page` and extension values, then places, dates, name pieces and sex | yes |
+| The read's internal queues: pending pointers, the record index dictionary, pending value checks | no |
+| One-item lists for given names and surnames | yes |
 
-55% of the string memory the open document holds is duplicate text. The synthetic benchmark file overstates duplicate names and dates and has no extensions, so it understates the extension share; both files are measured (section 6).
+The synthetic benchmark file overstates duplicate names and dates and has no extensions, so it understates the extension share; both files are measured (section 6).
 
-Success: a read allocates markedly less (the two parts below target about 6.7 MB, 24%, on that file), the open document holds less (about 3.4 MB less there), and no read is slower.
+Success: a read allocates markedly less, the open document holds less, and no read is slower.
 
 ## 2. Goals, non-goals, anti-goals
 

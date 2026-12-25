@@ -19,7 +19,7 @@
 - New public model types: `namespace Gedcom.Vector.Model`, `public sealed class` (or `abstract` for bases), settable properties, `List<T>` collections initialised empty, XML docs on every public member naming the GEDCOM tag where there is one.
 - Diagnostics never contain payload values: messages may name tags, xrefs, line numbers and counts only (spec section 7: "never values").
 - Do not change 1.3.2 behaviour: `GedcomImportAdapter`, `StreamingGedcomParser`, `GedcomExportWriter` and the existing tests keep passing unchanged, except the shared reader factory extraction in Task 4.
-- The private file `C:\Users\tim\Downloads\Methven Ancestry.ged` is used only through the `GEDCOM_VECTOR_PRIVATE_CORPUS` environment variable (a list of file paths since the Plan 2 final fix wave; originally a directory), only locally, never copied, never printed; test failures report xrefs, tag paths and line numbers, never values.
+- The private file (path kept out of the repo) is used only through the `GEDCOM_VECTOR_PRIVATE_CORPUS` environment variable (a list of file paths since the Plan 2 final fix wave; originally a directory), only locally, never copied, never printed; test failures report xrefs, tag paths and line numbers, never values.
 - No em-dashes in any file, comment, commit message or doc.
 - Commits use conventional prefixes (`feat:`, `fix:`, `test:`, `build:`, `ci:`, `docs:`, `chore:`) and end with `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
 - Tests pass and the build is warning-free before every commit. Every regression found gets a test. Test names are PascalCase without underscores (CA1707).
@@ -242,7 +242,7 @@ Rules:
 - Produces (test helper): `PrivateCorpus.Files()` returns the `.ged` files listed in `GEDCOM_VECTOR_PRIVATE_CORPUS` (originally a directory; changed to an explicit file list in the final fix wave), or calls `Skip.If(true, ...)` when the variable is unset or empty. Failure messages from every corpus test name file name, line number, record xref and tag path only.
 
 - [ ] **Step 1: Write the tests**: `AccountsForEverySmokeLine` (`RecordLineAccounting = true`: every line 1..LineCount has exactly one disposition; `Structure` and `Folded` dispositions point at a structure reachable from the document; `Diagnostic` dispositions point at a diagnostic in the document), `[SkippableFact] AccountsForEveryPrivateCorpusLine` (same assertions, plus zero `Error` diagnostics; on failure report at most the first 20 offending line numbers with their disposition kind), `DiagnosticsNeverContainValues` (a file whose every value is the sentinel `PRIVATE-SENTINEL-7f3a` and that triggers every line-level code: no diagnostic `Message`, `RecordXref` or `TagPath` contains the sentinel).
-- [ ] **Step 2: Run** with the variable unset: the private test shows as Skipped. Then locally, once, set `GEDCOM_VECTOR_PRIVATE_CORPUS=C:\Users\tim\Downloads` and run only that test; record pass/fail and counts only. Fix any defect found with its own failing test first.
+- [ ] **Step 2: Run** with the variable unset: the private test shows as Skipped. Then locally, once, set `GEDCOM_VECTOR_PRIVATE_CORPUS=<folder of the private file>` and run only that test; record pass/fail and counts only. Fix any defect found with its own failing test first.
 - [ ] **Step 3: Add** `tests/corpus/private/` and `*.private.ged` to `.gitignore`.
 - [ ] **Step 4: Run** the suite and the Release build. Expected: PASS (one more Skipped in CI), zero warnings.
 - [ ] **Step 5: Commit** `test: account for every input line across the smoke and private corpora`
@@ -259,7 +259,7 @@ Rules:
 - `Compare-AotJit.ps1` adds the `--structures` run for every `.ged` corpus file (so 5 more comparisons on the smoke corpus).
 
 - [ ] **Step 1: Implement** the mode and the script change.
-- [ ] **Step 2: Run** `pwsh tools/Compare-AotJit.ps1 -Rid win-x64` (with the Visual Studio Installer directory on PATH). Expected: all comparisons match, no IL warnings. Then once with `-Corpus "C:\Users\tim\Downloads" -Include "Methven Ancestry.ged"`. Expected: match. Do not commit output.
+- [ ] **Step 2: Run** `pwsh tools/Compare-AotJit.ps1 -Rid win-x64` (with the Visual Studio Installer directory on PATH). Expected: all comparisons match, no IL warnings. Then once with `-Corpus "<folder of the private file>" -Include "<private file>"`. Expected: match. Do not commit output.
 - [ ] **Step 3: Build and test** the solution. Expected: zero warnings, all pass.
 - [ ] **Step 4: Commit** `ci: gate the new reading pipeline in the AOT comparison`
 

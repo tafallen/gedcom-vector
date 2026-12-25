@@ -21,7 +21,7 @@
 - Commits use conventional prefixes (`feat:`, `fix:`, `chore:`, `docs:`, `test:`, `ci:`, `build:`) and end with `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
 - Tests pass and the build is warning-free before every commit. Every regression found gets a test.
 - Work happens in the worktree `C:\repos\gedcom-vector-v2` on branch `feature/v2.0`. Do not push.
-- The private file `C:\Users\tim\Downloads\Methven Ancestry.ged` may be used for local runs only; never copy it into the repo, never print its content.
+- The private file (path kept out of the repo) may be used for local runs only; never copy it into the repo, never print its content.
 
 ## Measured starting point
 
@@ -152,7 +152,7 @@ Expected: `0 Warning(s)`, `0 Error(s)`; all existing tests pass (same count as o
 - [ ] **Step 9: Run locally**
 
 Run: `pwsh tools/Compare-AotJit.ps1 -Rid win-x64`
-Expected: every line `match`, exit code 0, no `IL` warnings. Then once, locally only: `pwsh tools/Compare-AotJit.ps1 -Rid win-x64 -Corpus "C:\Users\tim\Downloads"` restricted to the private file via a `-Include "Methven Ancestry.ged"` parameter. Expected: `match` for all three targets. Do not commit any output.
+Expected: every line `match`, exit code 0, no `IL` warnings. Then once, locally only: `pwsh tools/Compare-AotJit.ps1 -Rid win-x64 -Corpus "<folder of the private file>"` restricted to the private file via a `-Include "<private file>"` parameter. Expected: `match` for all three targets. Do not commit any output.
 
 - [ ] **Step 10: Add the `aot` job to `ci.yml`**: matrix `os: [ubuntu-latest, windows-latest]` with `rid: linux-x64` / `win-x64`, setup .NET 10.0.x, run `pwsh tools/Compare-AotJit.ps1 -Rid ${{ matrix.rid }}`. Upload `artifacts/` as a build artifact on failure.
 - [ ] **Step 11: Build and test the whole solution.** Expected: zero warnings, all tests pass.

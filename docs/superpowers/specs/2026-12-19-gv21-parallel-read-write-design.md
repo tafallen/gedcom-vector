@@ -4,11 +4,11 @@ Status: approved by the user, 2026-12-19. Reading shipped in 2.1 Plan 3 as opt-i
 
 ## 1. Intent
 
-The library's users are editing apps: people open a family tree file, add people, edit records, attach documents and images, and save. The waits they feel are opening and saving. Mapping on first use (#6) does not help them: the first screen needs the people and the families, which in a real file are 85% of the lines (a 6,600-record private file: `INDI` 77%, `OBJE` 13%, `FAM` 8%, the rest 2%).
+The library's users are editing apps: people open a family tree file, add people, edit records, attach documents and images, and save. The waits they feel are opening and saving. Mapping on first use (#6) does not help them: the first screen needs the people and the families, which in a real file are most of the lines.
 
 What does help: records are independent. Pointers are xref strings, checked after mapping against an index of xrefs and record kinds, so no record's mapping needs another record. A large file can therefore be read and written record by record on several cores and the results joined in file order.
 
-Files the size of the user's real one are in scope: the private file reads in about 65 ms, roughly seven times the benchmark file, so it is a "large file" here and small-file overhead (worker start-up, chunk sizing, merging) is a main concern, not an afterthought.
+Files the size of the user's real one are in scope: the private file takes several times as long to read as the benchmark file, so it is a "large file" here and small-file overhead (worker start-up, chunk sizing, merging) is a main concern, not an afterthought.
 
 Success: a large file opens and saves markedly faster on a multi-core machine (the expectation is 2 to 3 times on 16 cores; an estimate, to be measured), while the document, its diagnostics and the written bytes are exactly what a single-threaded run gives.
 

@@ -39,7 +39,7 @@ The desktop application's SQLite schema is derived from this model, so the model
 **Anti-goals (failure even if it "works"):**
 
 - Any input line that ends up nowhere (GV-03a).
-- The private corpus file (`Methven Ancestry.ged`, contains PII) or any of its content reaching the repository, CI logs or test output.
+- The private corpus file (contains PII) or any of its content reaching the repository, CI logs or test output.
 - Reflection or dynamic code anywhere in the library (breaks GV-06).
 - A benchmark regression beyond 10% hidden by changing the benchmark (GV-07).
 
@@ -285,7 +285,7 @@ Option `DowngradeStrategy`: `ReportAndDrop` (default, clean standard output) or 
 - 5.5.1 real-world exports from several programs: candidates are the GEDCOM 5.5 torture-test suite (TGC55), Gramps example files, and ArmidaleSoftware's MIT sample files. Same licensing rule. The plan's first corpus task is a license check with a recorded verdict per file.
 - Plan 7 note: the verdicts are in the licence table of `docs/superpowers/plans/2026-12-13-gv2-plan7-corpus-validation.md`; by its Ruling 1, anonymised real exports are downloaded, not committed.
 
-**Private corpus:** `Methven Ancestry.ged` (Ancestry.com export, 128,475 lines, 4,338 individuals, heavy `_APID`/`_OID` extensions and citations; real PII).
+**Private corpus:** one real family tree, with many vendor extensions and citations (real PII; its name, path and figures are kept out of the repo).
 
 - Never in the repo: located by environment variable `GEDCOM_VECTOR_PRIVATE_CORPUS`, a list of explicit file paths separated by the platform path separator (never a directory, so no other file is read by accident; Plan 2 ruling after a run read a second private file); a set but invalid entry fails the test, and failure output identifies files by index, never by name. `.gitignore` adds `tests/corpus/private/`, `*.private.ged`, and a guard test fails the build if any file under `tests/corpus/` is not listed in the public manifest.
 - Tests run locally only, as `[SkippableFact]`, skipped (visibly) when the variable is unset, so CI never sees it.

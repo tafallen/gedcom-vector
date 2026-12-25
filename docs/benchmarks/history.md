@@ -364,3 +364,16 @@ One row per benchmark per checkpoint, appended by `tools/Run-Benchmarks.ps1`. Th
 | 2026-12-20 | 6c89c8f | 2.1 Plan 4 (read allocation) | MeasureRoundTrip | 13.283 ms | 10,532,606 B | 1515.63/1468.75/468.75 | -5.5% |
 | 2026-12-20 | 6c89c8f | 2.1 Plan 4 (read allocation) | MeasureWritingDocument | 4.312 ms | 1,452,867 B | 140.63/140.63/140.63 | -1.6% |
 | 2026-12-20 | 6c89c8f | 2.1 Plan 4 (read allocation) | MeasureConvertingDocument | 23.464 ms | 17,456,256 B | 2156.25/1656.25/375 | -4.0% |
+| 2026-12-25 | c6dba6e | 2.1.0 release check | MeasureReadingLargeDocument | 176.778 ms | 120,024,467 B | 14000/13000/1000 | +6.0% |
+| 2026-12-25 | c6dba6e | 2.1.0 release check | MeasureParsingGedcomVector | 8.835 ms | 9,078,986 B | 1046.88/1015.63/312.5 | +2.3% |
+| 2026-12-25 | c6dba6e | 2.1.0 release check | MeasureExporting | 4.549 ms | 1,452,764 B | 140.63/140.63/140.63 | +5.3% |
+| 2026-12-25 | c6dba6e | 2.1.0 release check | MeasureExportingContext | 4.655 ms | 1,452,796 B | 117.19/117.19/117.19 | +8.5% |
+| 2026-12-25 | c6dba6e | 2.1.0 release check | QueryChildrenLinq | 9.418 us | 600 B | 0.06/0/0 | -2.2% |
+| 2026-12-25 | c6dba6e | 2.1.0 release check | QueryChildrenFluent | 15.47 ns | 64 B | 0.01/0/0 | -0.9% |
+| 2026-12-25 | c6dba6e | 2.1.0 release check | CreateTreeContext | 1.071 ms | 771,569 B | 105.47/103.52/25.39 | +1.9% |
+| 2026-12-25 | c6dba6e | 2.1.0 release check | MeasureReadingStructures | 4.748 ms | 5,634,956 B | 656.25/593.75/203.13 | +3.9% |
+| 2026-12-25 | c6dba6e | 2.1.0 release check | MeasureReadingDocument | 8.624 ms | 9,078,970 B | 1046.88/1015.63/312.5 | +0.3% |
+| 2026-12-25 | c6dba6e | 2.1.0 release check | MeasureReadingWithDiagnostics | 8.907 ms | 9,079,794 B | 1046.88/1015.63/312.5 | +2.8% |
+| 2026-12-25 | c6dba6e | 2.1.0 release check | MeasureRoundTrip | 14.221 ms | 10,532,163 B | 1515.63/1468.75/468.75 | +1.2% |
+| 2026-12-25 | c6dba6e | 2.1.0 release check | MeasureWritingDocument | 4.562 ms | 1,452,821 B | 140.63/140.63/140.63 | +4.1% |
+| 2026-12-25 | c6dba6e | 2.1.0 release check | MeasureConvertingDocument | 24.821 ms | 17,456,256 B | 2156.25/1656.25/375 | +1.5% |

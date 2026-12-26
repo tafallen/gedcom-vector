@@ -46,6 +46,12 @@ internal sealed class GedcomReadOptions
     /// </summary>
     public GedcomValueChecks ValueChecks { get; init; } = GedcomValueChecks.OnAccess;
 
+    /// <summary>
+    /// Gets the encoding the caller named (<see cref="GedcomEncodingDetector.TryResolve"/>), which wins over the header's
+    /// <c>CHAR</c>, or null (the default) to detect it.
+    /// </summary>
+    public GedcomEncodingResult? NamedEncoding { get; init; }
+
     /// <summary>Gets how many threads read one file: 1 (the default) is single-threaded, 0 is the processor count for a file of at least <see cref="ParallelThresholdBytes"/>, n is at most n workers for such a file; a smaller file is single-threaded either way.</summary>
     public int MaxDegreeOfParallelism { get; init; } = 1;
 

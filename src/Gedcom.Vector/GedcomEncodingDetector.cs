@@ -9,8 +9,8 @@ internal readonly record struct GedcomEncodingResult(Encoding? Encoding, bool Is
 
 /// <summary>
 /// Chooses the encoding of a GEDCOM file from its start: a byte order mark decides, then UTF-16 text without one (a file
-/// starts with <c>0</c> and a space), then the header's <c>CHAR</c> line; UTF-8 is the fallback. The first 4 KB are read,
-/// and up to 64 KB when the header is longer.
+/// starts with <c>0</c> and a space), then the encoding the caller named, if any, then the header's <c>CHAR</c> line;
+/// UTF-8 is the fallback. The first 4 KB are read, and up to 64 KB when the header is longer.
 /// </summary>
 internal static class GedcomEncodingDetector
 {
@@ -25,15 +25,90 @@ internal static class GedcomEncodingDetector
         Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
     }
 
-    /// <summary>Reads the start of <paramref name="stream"/>, which must be at its start, and sets it back there.</summary>
-    public static GedcomEncodingResult Detect(Stream stream)
+    /// <summary>
+    /// Finds the encoding a caller names: <c>ANSEL</c>, UTF-8 or the .NET name of an encoding with one byte per character
+    /// that includes ASCII and has a character for every byte. Case and surrounding spaces do not matter.
+    /// </summary>
+    /// <param name="name">The name.</param>
+    /// <param name="named">The encoding, or null when the name is refused or, being null or blank, names none.</param>
+    /// <returns>False when the name is refused.</returns>
+    public static bool TryResolve(string? name, out GedcomEncodingResult? named)
     {
-        var result = DetectFromStart(stream);
+        named = null;
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            return true;
+        }
+
+        name = name.Trim();
+        if (name.Equals("ANSEL", StringComparison.OrdinalIgnoreCase))
+        {
+            named = new GedcomEncodingResult(null, true, 0);
+            return true;
+        }
+
+        try
+        {
+            var encoding = Encoding.GetEncoding(name);
+            if (encoding is UTF8Encoding)
+            {
+                named = Utf8();
+            }
+            else if (encoding.IsSingleByte && HasACharacterForEveryByte(name))
+            {
+                named = new GedcomEncodingResult(encoding, false, 0);
+            }
+        }
+        catch (Exception ex) when (ex is ArgumentException or NotSupportedException)
+        {
+            // Not a name .NET knows, or one it no longer supports (UTF-7).
+        }
+
+        return named is not null;
+    }
+
+    // Whether every byte decodes to one character, the first 128 to ASCII. EBCDIC fails this, and US-ASCII, which would
+    // lose every accented letter without a diagnostic. An encoding that throws for a byte throws ArgumentException.
+    private static bool HasACharacterForEveryByte(string name)
+    {
+        var bytes = new byte[256];
+        for (var i = 0; i < bytes.Length; i++)
+        {
+            bytes[i] = (byte)i;
+        }
+
+        var text = Encoding.GetEncoding(name, EncoderFallback.ReplacementFallback, DecoderFallback.ExceptionFallback).GetString(bytes);
+        if (text.Length != bytes.Length || text.Contains('\uFFFD'))
+        {
+            return false;
+        }
+
+        for (var i = 0; i < 128; i++)
+        {
+            if (text[i] != i)
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /// <summary>Reads the start of <paramref name="stream"/>, which must be at its start, and sets it back there.</summary>
+    public static GedcomEncodingResult Detect(Stream stream) => Detect(stream, null);
+
+    /// <summary>
+    /// Reads the start of <paramref name="stream"/>, which must be at its start, and sets it back there.
+    /// <paramref name="named"/> wins over the header, but not over a byte order mark or UTF-16 text.
+    /// </summary>
+    public static GedcomEncodingResult Detect(Stream stream, GedcomEncodingResult? named)
+    {
+        var result = DetectFromStart(stream, named);
         stream.Position = 0;
         return result;
     }
 
-    private static GedcomEncodingResult DetectFromStart(Stream stream)
+    private static GedcomEncodingResult DetectFromStart(Stream stream, GedcomEncodingResult? named)
     {
         var buffer = new byte[HeaderScanLength];
         // One Read may return less than the window, which would hide the byte order mark or the CHAR line.
@@ -66,7 +141,7 @@ internal static class GedcomEncodingDetector
             return new GedcomEncodingResult(Encoding.BigEndianUnicode, false, 0);
         }
 
-        return DeclaredCharacterSet(stream, buffer, readLength) switch
+        return named ?? DeclaredCharacterSet(stream, buffer, readLength) switch
         {
             null or "UTF-8" or "UTF8" or "ASCII" => Utf8(),
             "ANSI" or "WINDOWS-1252" or "WINDOWS1252" or "CP1252" or "CP-1252" => new GedcomEncodingResult(Encoding.GetEncoding(1252), false, 0),

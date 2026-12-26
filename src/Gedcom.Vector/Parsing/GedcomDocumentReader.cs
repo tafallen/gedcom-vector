@@ -69,7 +69,7 @@ internal static class GedcomDocumentReader
         }
 
         options ??= new GedcomReadOptions();
-        var encoding = GedcomEncodingDetector.Detect(stream);
+        var encoding = GedcomEncodingDetector.Detect(stream, options.NamedEncoding);
         var diagnostics = collector ?? new DiagnosticBag(options.MaxDiagnostics);
         var before = diagnostics.Save();
 

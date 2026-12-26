@@ -6,6 +6,10 @@ Gedcom.Vector.GedcomTreeContext.AddSharedNote(Gedcom.Vector.Model.SharedNoteReco
 Gedcom.Vector.GedcomTreeContext.AddSource(Gedcom.Vector.Model.SourceRecord! source) -> void
 Gedcom.Vector.GedcomTreeContext.AddSubmitter(Gedcom.Vector.Model.SubmitterRecord! submitter) -> void
 Gedcom.Vector.GedcomTreeContext.CountLinksTo(string! xref) -> int
+Gedcom.Vector.GedcomTreeContext.DeleteRepository(string! xref) -> bool
+Gedcom.Vector.GedcomTreeContext.DeleteSharedNote(string! xref) -> bool
+Gedcom.Vector.GedcomTreeContext.DeleteSource(string! xref) -> bool
+Gedcom.Vector.GedcomTreeContext.DeleteSubmitter(string! xref) -> bool
 Gedcom.Vector.GedcomTreeContext.GetRepository(string! xref) -> Gedcom.Vector.Model.RepositoryRecord?
 Gedcom.Vector.GedcomTreeContext.GetSharedNote(string! xref) -> Gedcom.Vector.Model.SharedNoteRecord?
 Gedcom.Vector.GedcomTreeContext.GetSource(string! xref) -> Gedcom.Vector.Model.SourceRecord?

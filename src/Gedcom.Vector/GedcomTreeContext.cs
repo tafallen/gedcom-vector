@@ -712,19 +712,9 @@ public sealed class GedcomTreeContext
     public bool DeleteMultimedia(string xref)
     {
         ArgumentNullException.ThrowIfNull(xref);
-        if (!_multimedia.ContainsKey(xref))
+        if (!Delete(xref, Document.MultimediaOrNull, _multimedia))
         {
             return false;
-        }
-
-        _xrefNumbers.Note(xref); // as in DeleteIndividual
-        if (Remove(Document.Multimedia, xref) is { } successor)
-        {
-            _multimedia[xref] = successor;
-        }
-        else
-        {
-            _multimedia.Remove(xref);
         }
 
         new MediaLinkRemover(xref).Walk(Document);
@@ -829,6 +819,129 @@ public sealed class GedcomTreeContext
 
         Document.Submitters.Add(submitter);
         _submitters.Add(submitter.Xref, submitter);
+    }
+
+    /// <summary>
+    /// Removes a source, and every <see cref="SourceCitation"/> of it, wherever it is in the document. What is on a citation
+    /// goes with it: the page, the quoted text, the notes and the media links. Use <see cref="CountLinksTo"/> first to know
+    /// how many there are. When another source has the same xref, it takes the deleted one's place in lookups, without
+    /// citations.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// Other records stay, also those that only a removed link pointed to. Pointers in extensions stay too, and then point
+    /// to no record. The removed record is not changed; adding it again does not bring the links back.
+    /// </para>
+    /// <para>The call looks at the whole document.</para>
+    /// </remarks>
+    /// <param name="xref">The source's xref, including the <c>@</c> delimiters.</param>
+    /// <returns>
+    /// True when the record was removed; false, with nothing changed, when there is no source with that xref.
+    /// </returns>
+    /// <exception cref="ArgumentNullException"><paramref name="xref"/> is null.</exception>
+    public bool DeleteSource(string xref)
+    {
+        ArgumentNullException.ThrowIfNull(xref);
+        if (!Delete(xref, Document.SourcesOrNull, _sources))
+        {
+            return false;
+        }
+
+        new SourceLinkRemover(xref).Walk(Document);
+        return true;
+    }
+
+    /// <summary>
+    /// Removes a repository, and every <see cref="RepositoryCitation"/> of it on the sources, with its call numbers and
+    /// notes. The sources stay. Use <see cref="CountLinksTo"/> first to know how many there are. When another repository
+    /// has the same xref, it takes the deleted one's place in lookups, without citations.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// Other records stay, also those that only a removed link pointed to. Pointers in extensions stay too, and then point
+    /// to no record. The removed record is not changed; adding it again does not bring the links back.
+    /// </para>
+    /// <para>The call looks at the whole document.</para>
+    /// </remarks>
+    /// <param name="xref">The repository's xref, including the <c>@</c> delimiters.</param>
+    /// <returns>
+    /// True when the record was removed; false, with nothing changed, when there is no repository with that xref.
+    /// </returns>
+    /// <exception cref="ArgumentNullException"><paramref name="xref"/> is null.</exception>
+    public bool DeleteRepository(string xref)
+    {
+        ArgumentNullException.ThrowIfNull(xref);
+        if (!Delete(xref, Document.RepositoriesOrNull, _repositories))
+        {
+            return false;
+        }
+
+        new RepositoryLinkRemover(xref).Walk(Document);
+        return true;
+    }
+
+    /// <summary>
+    /// Removes a shared note, and every <see cref="NoteStructure"/> that points to it, wherever it is in the document,
+    /// <see cref="Header.Note"/> included. Use <see cref="CountLinksTo"/> first to know how many there are. When another
+    /// shared note has the same xref, it takes the deleted one's place in lookups, without links.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// Other records stay, also those that only a removed link pointed to. Pointers in extensions stay too, and then point
+    /// to no record. The removed record is not changed; adding it again does not bring the links back.
+    /// </para>
+    /// <para>The call looks at the whole document.</para>
+    /// </remarks>
+    /// <param name="xref">The shared note's xref, including the <c>@</c> delimiters.</param>
+    /// <returns>
+    /// True when the record was removed; false, with nothing changed, when there is no shared note with that xref.
+    /// </returns>
+    /// <exception cref="ArgumentNullException"><paramref name="xref"/> is null.</exception>
+    public bool DeleteSharedNote(string xref)
+    {
+        ArgumentNullException.ThrowIfNull(xref);
+        if (!Delete(xref, Document.SharedNotesOrNull, _sharedNotes))
+        {
+            return false;
+        }
+
+        new NoteLinkRemover(xref).Remove(Document);
+        return true;
+    }
+
+    /// <summary>
+    /// Removes a submitter, and every pointer to it: in <see cref="Individual.SubmitterXrefs"/>,
+    /// <see cref="Individual.AncestorInterestXrefs"/>, <see cref="Individual.DescendantInterestXrefs"/> and
+    /// <see cref="Family.SubmitterXrefs"/>. <see cref="Header.SubmitterXref"/> and
+    /// <see cref="SubmissionRecord.SubmitterXref"/> become null when they name it. When another submitter has the same xref,
+    /// it takes the deleted one's place in lookups, without links.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// GEDCOM 5.5.1 requires a submitter in the header. After deleting that one, set <see cref="Header.SubmitterXref"/> to
+    /// another before writing a 5.5.1 file.
+    /// </para>
+    /// <para>
+    /// Other records stay, also those that only a removed link pointed to. Pointers in extensions stay too, and then point
+    /// to no record. The removed record is not changed; adding it again does not bring the links back.
+    /// </para>
+    /// <para>The call looks at the whole document.</para>
+    /// </remarks>
+    /// <param name="xref">The submitter's xref, including the <c>@</c> delimiters.</param>
+    /// <returns>
+    /// True when the record was removed; false, with nothing changed, when there is no submitter with that xref.
+    /// </returns>
+    /// <exception cref="ArgumentNullException"><paramref name="xref"/> is null.</exception>
+    public bool DeleteSubmitter(string xref)
+    {
+        ArgumentNullException.ThrowIfNull(xref);
+        if (!Delete(xref, Document.SubmittersOrNull, _submitters))
+        {
+            return false;
+        }
+
+        new SubmitterLinkRemover(xref).Remove(Document);
+        return true;
     }
 
     private static bool IsUsable([NotNullWhen(true)] string? xref) => !string.IsNullOrEmpty(xref) && xref != VoidPointer;
@@ -1144,6 +1257,29 @@ public sealed class GedcomTreeContext
         if (duplicate >= 0)
         {
             records.RemoveAt(duplicate);
+        }
+
+        return true;
+    }
+
+    // Removes the first record with the xref from the list and the index, where the next one with it takes its place.
+    // False, with nothing changed, when the index has none. The links to it are the caller's job.
+    private bool Delete<T>(string xref, List<T>? records, Dictionary<string, T> index)
+        where T : GedcomRecord
+    {
+        if (records is null || !index.ContainsKey(xref))
+        {
+            return false;
+        }
+
+        _xrefNumbers.Note(xref); // as in DeleteIndividual
+        if (Remove(records, xref) is { } successor)
+        {
+            index[xref] = successor;
+        }
+        else
+        {
+            index.Remove(xref);
         }
 
         return true;

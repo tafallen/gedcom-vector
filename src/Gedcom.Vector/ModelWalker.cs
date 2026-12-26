@@ -6,12 +6,12 @@ using Gedcom.Vector.Model;
 namespace Gedcom.Vector;
 
 /// <summary>
-/// Walks the typed model of a document and shows a derived class every record xref, every pointer and every list of media
-/// links in it, extensions included.
+/// Walks the typed model of a document and shows a derived class every record xref, every pointer and every list of links
+/// in it, extensions included.
 /// </summary>
 /// <remarks>
 /// It walks the model rather than the written file, so that it also works for a document that cannot be written yet. A
-/// pointer or a list of media links added to the model has to be added here; tests find one that is missing.
+/// pointer or a list of links added to the model has to be added here; tests find one that is missing.
 /// </remarks>
 internal abstract class ModelWalker
 {
@@ -30,6 +30,29 @@ internal abstract class ModelWalker
 
     /// <summary>Called for every list of media links that exists, before its links are walked. It may change the list.</summary>
     protected virtual void VisitMedia(List<MultimediaLink> links)
+    {
+    }
+
+    /// <summary>Called for every list of source citations that exists, before the walk looks at its items. It can remove some.</summary>
+    protected virtual void VisitCitations(List<SourceCitation> citations)
+    {
+    }
+
+    /// <summary>Called for every list of repository citations that exists, before the walk looks at its items. It can remove some.</summary>
+    protected virtual void VisitRepositoryCitations(List<RepositoryCitation> citations)
+    {
+    }
+
+    /// <summary>Called for every list of notes that exists, before the walk looks at its items. It can remove some.</summary>
+    protected virtual void VisitNotes(List<NoteStructure> notes)
+    {
+    }
+
+    /// <summary>
+    /// Called for every list of pointers to submitters that exists, those of ancestor and descendant interest included,
+    /// before the walk looks at its items. It can remove some.
+    /// </summary>
+    protected virtual void VisitSubmitters(List<string> xrefs)
     {
     }
 
@@ -111,9 +134,9 @@ internal abstract class ModelWalker
         WalkRecord(individual);
         WalkCitations(individual);
         WalkMedia(individual);
-        WalkPointers(individual.SubmitterXrefsOrNull);
-        WalkPointers(individual.AncestorInterestXrefsOrNull);
-        WalkPointers(individual.DescendantInterestXrefsOrNull);
+        WalkSubmitters(individual.SubmitterXrefsOrNull);
+        WalkSubmitters(individual.AncestorInterestXrefsOrNull);
+        WalkSubmitters(individual.DescendantInterestXrefsOrNull);
         WalkAssociations(individual.AssociationsOrNull);
         WalkOrdinances(individual.LdsOrdinancesOrNull);
         WalkNonEvents(individual.NonEventsOrNull);
@@ -163,7 +186,7 @@ internal abstract class ModelWalker
             WalkReference(child);
         }
 
-        WalkPointers(family.SubmitterXrefsOrNull);
+        WalkSubmitters(family.SubmitterXrefsOrNull);
         WalkAssociations(family.AssociationsOrNull);
         WalkOrdinances(family.LdsSpouseSealingsOrNull);
         WalkNonEvents(family.NonEventsOrNull);
@@ -193,7 +216,13 @@ internal abstract class ModelWalker
             WalkPlace(item?.Place);
         }
 
-        foreach (var citation in Items(source?.RepositoryCitationsOrNull))
+        var citations = source?.RepositoryCitationsOrNull;
+        if (citations is not null)
+        {
+            VisitRepositoryCitations(citations);
+        }
+
+        foreach (var citation in Items(citations))
         {
             WalkElement(citation);
             VisitPointer(citation?.RepositoryXref);
@@ -318,7 +347,13 @@ internal abstract class ModelWalker
 
     private void WalkNotes(INoteOwner? owner)
     {
-        foreach (var note in Items(owner?.NotesOrNull))
+        var notes = owner?.NotesOrNull;
+        if (notes is not null)
+        {
+            VisitNotes(notes);
+        }
+
+        foreach (var note in Items(notes))
         {
             WalkNote(note);
         }
@@ -334,7 +369,13 @@ internal abstract class ModelWalker
 
     private void WalkCitations(ICitationOwner? owner)
     {
-        foreach (var citation in Items(owner?.CitationsOrNull))
+        var citations = owner?.CitationsOrNull;
+        if (citations is not null)
+        {
+            VisitCitations(citations);
+        }
+
+        foreach (var citation in Items(citations))
         {
             WalkElement(citation);
             VisitPointer(citation?.SourceXref);
@@ -374,8 +415,13 @@ internal abstract class ModelWalker
         }
     }
 
-    private void WalkPointers(List<string>? xrefs)
+    private void WalkSubmitters(List<string>? xrefs)
     {
+        if (xrefs is not null)
+        {
+            VisitSubmitters(xrefs);
+        }
+
         foreach (var xref in Items(xrefs))
         {
             VisitPointer(xref);

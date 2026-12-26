@@ -11,7 +11,7 @@ namespace Gedcom.Vector;
 /// <summary>
 /// An index over a <see cref="GedcomDocument"/> for looking up records and relatives, for adding, replacing and
 /// deleting individuals and families while the links between them stay consistent, and for adding and
-/// deleting multimedia records.
+/// deleting multimedia records, sources, repositories, shared notes and submitters.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -56,7 +56,12 @@ public sealed class GedcomTreeContext
     private Dictionary<string, FamilyNode> _families;
     private Dictionary<string, MultimediaRecord> _multimedia;
 
-    // Sources, repositories, shared notes, submitters, the submission and extension records.
+    private Dictionary<string, SourceRecord> _sources;
+    private Dictionary<string, RepositoryRecord> _repositories;
+    private Dictionary<string, SharedNoteRecord> _sharedNotes;
+    private Dictionary<string, SubmitterRecord> _submitters;
+
+    // The submission and extension records.
     private Dictionary<string, GedcomElement> _others;
     private int _nextOrder;
 
@@ -81,7 +86,8 @@ public sealed class GedcomTreeContext
     /// Indexes the whole document again, so that queries see the changes made directly to it. It does not change the
     /// document: links that a direct change left inconsistent stay so.
     /// </summary>
-    [MemberNotNull(nameof(_people), nameof(_families), nameof(_multimedia), nameof(_others))]
+    [MemberNotNull(nameof(_people), nameof(_families), nameof(_multimedia), nameof(_sources), nameof(_repositories))]
+    [MemberNotNull(nameof(_sharedNotes), nameof(_submitters), nameof(_others))]
     public void Refresh()
     {
         _xrefsScanned = false;
@@ -106,21 +112,12 @@ public sealed class GedcomTreeContext
             }
         }
 
-        var multimedia = Document.MultimediaOrNull ?? [];
-        _multimedia = new Dictionary<string, MultimediaRecord>(multimedia.Count, StringComparer.Ordinal);
-        foreach (var record in multimedia)
-        {
-            if (IsUsable(record.Xref))
-            {
-                _multimedia.TryAdd(record.Xref, record);
-            }
-        }
-
+        _multimedia = Index(Document.MultimediaOrNull);
+        _sources = Index(Document.SourcesOrNull);
+        _repositories = Index(Document.RepositoriesOrNull);
+        _sharedNotes = Index(Document.SharedNotesOrNull);
+        _submitters = Index(Document.SubmittersOrNull);
         _others = new Dictionary<string, GedcomElement>(StringComparer.Ordinal);
-        IndexOthers(Document.SourcesOrNull);
-        IndexOthers(Document.RepositoriesOrNull);
-        IndexOthers(Document.SharedNotesOrNull);
-        IndexOthers(Document.SubmittersOrNull);
         IndexOther(Document.Submission?.Xref, Document.Submission);
         foreach (var extension in Document.ExtensionRecordsOrNull ?? [])
         {
@@ -153,6 +150,42 @@ public sealed class GedcomTreeContext
     {
         ArgumentNullException.ThrowIfNull(xref);
         return _multimedia.GetValueOrDefault(xref);
+    }
+
+    /// <summary>Gets the source with the given xref, or null when there is none.</summary>
+    /// <param name="xref">The xref, including the <c>@</c> delimiters (for example <c>@S1@</c>).</param>
+    /// <exception cref="ArgumentNullException"><paramref name="xref"/> is null.</exception>
+    public SourceRecord? GetSource(string xref)
+    {
+        ArgumentNullException.ThrowIfNull(xref);
+        return _sources.GetValueOrDefault(xref);
+    }
+
+    /// <summary>Gets the repository with the given xref, or null when there is none.</summary>
+    /// <param name="xref">The xref, including the <c>@</c> delimiters (for example <c>@R1@</c>).</param>
+    /// <exception cref="ArgumentNullException"><paramref name="xref"/> is null.</exception>
+    public RepositoryRecord? GetRepository(string xref)
+    {
+        ArgumentNullException.ThrowIfNull(xref);
+        return _repositories.GetValueOrDefault(xref);
+    }
+
+    /// <summary>Gets the shared note with the given xref, or null when there is none.</summary>
+    /// <param name="xref">The xref, including the <c>@</c> delimiters (for example <c>@N1@</c>).</param>
+    /// <exception cref="ArgumentNullException"><paramref name="xref"/> is null.</exception>
+    public SharedNoteRecord? GetSharedNote(string xref)
+    {
+        ArgumentNullException.ThrowIfNull(xref);
+        return _sharedNotes.GetValueOrDefault(xref);
+    }
+
+    /// <summary>Gets the submitter with the given xref, or null when there is none.</summary>
+    /// <param name="xref">The xref, including the <c>@</c> delimiters (for example <c>@U1@</c>).</param>
+    /// <exception cref="ArgumentNullException"><paramref name="xref"/> is null.</exception>
+    public SubmitterRecord? GetSubmitter(string xref)
+    {
+        ArgumentNullException.ThrowIfNull(xref);
+        return _submitters.GetValueOrDefault(xref);
     }
 
     /// <summary>
@@ -666,6 +699,106 @@ public sealed class GedcomTreeContext
         return true;
     }
 
+    /// <summary>Adds a source to the end of the document's list. Links that already name its xref then point to it.</summary>
+    /// <remarks>
+    /// No link is added. To cite the source, add a <see cref="SourceCitation"/> with its xref to a <c>Citations</c> list, such as
+    /// <see cref="Individual.Citations"/>, or that of a name, an event or a family.
+    /// The record can be edited in place, without a call to the context, as long as its xref stays the same.
+    /// </remarks>
+    /// <param name="source">The record to add.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="source"/> is null.</exception>
+    /// <exception cref="ArgumentException">
+    /// The xref is empty or <c>@VOID@</c>, or a record of any type already has it.
+    /// </exception>
+    public void AddSource(SourceRecord source)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        ThrowIfCannotAdd(source.Xref, nameof(source));
+
+        if (_xrefsScanned)
+        {
+            _xrefNumbers.WalkSource(source);
+        }
+
+        Document.Sources.Add(source);
+        _sources.Add(source.Xref, source);
+    }
+
+    /// <summary>Adds a repository, such as an archive or a library, to the end of the document's list. Links that already name its xref then point to it.</summary>
+    /// <remarks>
+    /// No link is added. To say that the repository holds a source, add a <see cref="RepositoryCitation"/> with its xref to
+    /// <see cref="SourceRecord.RepositoryCitations"/>.
+    /// The record can be edited in place, without a call to the context, as long as its xref stays the same.
+    /// </remarks>
+    /// <param name="repository">The record to add.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="repository"/> is null.</exception>
+    /// <exception cref="ArgumentException">
+    /// The xref is empty or <c>@VOID@</c>, or a record of any type already has it.
+    /// </exception>
+    public void AddRepository(RepositoryRecord repository)
+    {
+        ArgumentNullException.ThrowIfNull(repository);
+        ThrowIfCannotAdd(repository.Xref, nameof(repository));
+
+        if (_xrefsScanned)
+        {
+            _xrefNumbers.WalkRepository(repository);
+        }
+
+        Document.Repositories.Add(repository);
+        _repositories.Add(repository.Xref, repository);
+    }
+
+    /// <summary>Adds a shared note to the end of the document's list. Links that already name its xref then point to it.</summary>
+    /// <remarks>
+    /// No link is added. To show the note on a record, an event or a citation, add a <see cref="NoteStructure"/> with its xref
+    /// in <see cref="NoteStructure.SharedNoteXref"/> to the <c>Notes</c> list there, such as <see cref="GedcomRecord.Notes"/>.
+    /// The record can be edited in place, without a call to the context, as long as its xref stays the same.
+    /// </remarks>
+    /// <param name="sharedNote">The record to add.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="sharedNote"/> is null.</exception>
+    /// <exception cref="ArgumentException">
+    /// The xref is empty or <c>@VOID@</c>, or a record of any type already has it.
+    /// </exception>
+    public void AddSharedNote(SharedNoteRecord sharedNote)
+    {
+        ArgumentNullException.ThrowIfNull(sharedNote);
+        ThrowIfCannotAdd(sharedNote.Xref, nameof(sharedNote));
+
+        if (_xrefsScanned)
+        {
+            _xrefNumbers.WalkSharedNote(sharedNote);
+        }
+
+        Document.SharedNotes.Add(sharedNote);
+        _sharedNotes.Add(sharedNote.Xref, sharedNote);
+    }
+
+    /// <summary>Adds a submitter to the end of the document's list. Links that already name its xref then point to it.</summary>
+    /// <remarks>
+    /// No link is added. To name the submitter, set <see cref="Header.SubmitterXref"/>, or add its xref to
+    /// <see cref="Individual.SubmitterXrefs"/> or <see cref="Family.SubmitterXrefs"/>.
+    /// The record can be edited in place, without a call to the context, as long as its xref stays the same.
+    /// </remarks>
+    /// <param name="submitter">The record to add.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="submitter"/> is null.</exception>
+    /// <exception cref="ArgumentException">
+    /// The xref is empty or <c>@VOID@</c>, or a record of any type already has it.
+    /// </exception>
+    public void AddSubmitter(SubmitterRecord submitter)
+    {
+        ArgumentNullException.ThrowIfNull(submitter);
+        ThrowIfCannotAdd(submitter.Xref, nameof(submitter));
+
+        if (_xrefsScanned)
+        {
+            _xrefNumbers.WalkSubmitter(submitter);
+        }
+
+        Document.Submitters.Add(submitter);
+        _submitters.Add(submitter.Xref, submitter);
+    }
+
     private static bool IsUsable([NotNullWhen(true)] string? xref) => !string.IsNullOrEmpty(xref) && xref != VoidPointer;
 
     // Names an xref in a message only when it is one: anything else could be record data.
@@ -744,6 +877,10 @@ public sealed class GedcomTreeContext
     {
         var record = Earlier(FindPerson(xref)?.Record, _families.GetValueOrDefault(xref)?.Record);
         record = Earlier(record, _multimedia.GetValueOrDefault(xref));
+        record = Earlier(record, _sources.GetValueOrDefault(xref));
+        record = Earlier(record, _repositories.GetValueOrDefault(xref));
+        record = Earlier(record, _sharedNotes.GetValueOrDefault(xref));
+        record = Earlier(record, _submitters.GetValueOrDefault(xref));
         return Earlier(record, _others.GetValueOrDefault(xref));
     }
 
@@ -757,19 +894,20 @@ public sealed class GedcomTreeContext
         return (second.SourceOrder ?? int.MaxValue) < (first.SourceOrder ?? int.MaxValue) ? second : first;
     }
 
-    private void IndexOthers<T>(List<T>? records)
+    // The records by xref; of several with the same xref, the first.
+    private static Dictionary<string, T> Index<T>(List<T>? records)
         where T : GedcomRecord
     {
-        if (records is null)
+        var index = new Dictionary<string, T>(records?.Count ?? 0, StringComparer.Ordinal);
+        foreach (var record in records ?? [])
         {
-            return;
+            if (IsUsable(record.Xref))
+            {
+                index.TryAdd(record.Xref, record);
+            }
         }
 
-        _others.EnsureCapacity(_others.Count + records.Count);
-        foreach (var record in records)
-        {
-            IndexOther(record.Xref, record);
-        }
+        return index;
     }
 
     private void IndexOther(string? xref, GedcomElement? record)

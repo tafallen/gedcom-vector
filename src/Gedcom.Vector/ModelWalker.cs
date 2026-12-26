@@ -48,15 +48,12 @@ internal abstract class ModelWalker
 
         foreach (var repository in Items(document.RepositoriesOrNull))
         {
-            WalkRecord(repository);
-            WalkElement(repository?.Address);
+            WalkRepository(repository);
         }
 
         foreach (var note in Items(document.SharedNotesOrNull))
         {
-            WalkRecord(note);
-            WalkElements(note?.TranslationsOrNull);
-            WalkCitations(note);
+            WalkSharedNote(note);
         }
 
         foreach (var multimedia in Items(document.MultimediaOrNull))
@@ -66,9 +63,7 @@ internal abstract class ModelWalker
 
         foreach (var submitter in Items(document.SubmittersOrNull))
         {
-            WalkRecord(submitter);
-            WalkElement(submitter?.Address);
-            WalkMedia(submitter);
+            WalkSubmitter(submitter);
         }
 
         WalkRecord(document.Submission);
@@ -178,7 +173,8 @@ internal abstract class ModelWalker
         WalkCitations(multimedia);
     }
 
-    private void WalkSource(SourceRecord? source)
+    /// <summary>Walks one source.</summary>
+    public void WalkSource(SourceRecord? source)
     {
         WalkRecord(source);
         WalkMedia(source);
@@ -198,6 +194,29 @@ internal abstract class ModelWalker
             WalkElements(citation?.CallNumbersOrNull);
             WalkNotes(citation);
         }
+    }
+
+    /// <summary>Walks one repository.</summary>
+    public void WalkRepository(RepositoryRecord? repository)
+    {
+        WalkRecord(repository);
+        WalkElement(repository?.Address);
+    }
+
+    /// <summary>Walks one shared note.</summary>
+    public void WalkSharedNote(SharedNoteRecord? note)
+    {
+        WalkRecord(note);
+        WalkElements(note?.TranslationsOrNull);
+        WalkCitations(note);
+    }
+
+    /// <summary>Walks one submitter.</summary>
+    public void WalkSubmitter(SubmitterRecord? submitter)
+    {
+        WalkRecord(submitter);
+        WalkElement(submitter?.Address);
+        WalkMedia(submitter);
     }
 
     // What every record has.

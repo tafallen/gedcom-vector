@@ -1,3 +1,11 @@
 #nullable enable
 Gedcom.Vector.GedcomImportOptions.EncodingName.get -> string?
 Gedcom.Vector.GedcomImportOptions.EncodingName.set -> void
+Gedcom.Vector.GedcomTreeContext.AddRepository(Gedcom.Vector.Model.RepositoryRecord! repository) -> void
+Gedcom.Vector.GedcomTreeContext.AddSharedNote(Gedcom.Vector.Model.SharedNoteRecord! sharedNote) -> void
+Gedcom.Vector.GedcomTreeContext.AddSource(Gedcom.Vector.Model.SourceRecord! source) -> void
+Gedcom.Vector.GedcomTreeContext.AddSubmitter(Gedcom.Vector.Model.SubmitterRecord! submitter) -> void
+Gedcom.Vector.GedcomTreeContext.GetRepository(string! xref) -> Gedcom.Vector.Model.RepositoryRecord?
+Gedcom.Vector.GedcomTreeContext.GetSharedNote(string! xref) -> Gedcom.Vector.Model.SharedNoteRecord?
+Gedcom.Vector.GedcomTreeContext.GetSource(string! xref) -> Gedcom.Vector.Model.SourceRecord?
+Gedcom.Vector.GedcomTreeContext.GetSubmitter(string! xref) -> Gedcom.Vector.Model.SubmitterRecord?

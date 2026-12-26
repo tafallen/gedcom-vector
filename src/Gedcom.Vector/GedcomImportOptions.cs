@@ -74,7 +74,9 @@ public class GedcomImportOptions
     /// <para>
     /// Name an encoding for one file, with an adapter of its own, not for every file: a UTF-8 file without a byte order
     /// mark is misread under any other name. A file with a byte order mark, or in UTF-16, is still read as what it is.
-    /// A wrong name gives wrong letters without a diagnostic, so show some of the names before saving. The document is
+    /// A wrong name gives wrong letters, usually without a diagnostic, so show some of the names before saving. Under
+    /// <c>UTF-8</c>, bytes that are not valid UTF-8 are read as Windows-1252, with one
+    /// <see cref="Diagnostics.GedcomDiagnosticCode.UndecodableText"/> warning, as for any UTF-8 file. The document is
     /// written in UTF-8 as always, which repairs the file; <see cref="Model.Header.CharacterSet"/> keeps what it declared.
     /// </para>
     /// </remarks>

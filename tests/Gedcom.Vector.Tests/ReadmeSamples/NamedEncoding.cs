@@ -16,7 +16,7 @@ internal static class NamedEncoding
         var document = importer.Parse(input);
         Console.WriteLine(document.Individuals[0].Names[0].Surname); // show some names before you save
 
-        using var repaired = File.Create("repaired.ged"); // written in UTF-8, so any program reads it
+        using var repaired = File.Create("repaired.ged"); // written in UTF-8, and declared as UTF-8
         new GedcomExportWriter().Write(document, repaired);
     }
 }

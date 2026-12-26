@@ -11,6 +11,7 @@ using Gedcom.Vector.Writing;
 
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 
 // Nothing this app prints holds a value of the input, a name or a path. It prints counts, line numbers, record indexes,
@@ -396,8 +397,29 @@ static int RunModel(string input, string output)
     }
 
     AppendLine(summary, "PackMedia", packMedia);
+
+    string namedEncoding = "failed";
+    try
+    {
+        namedEncoding = ReadsNamedEncoding() ? "ok" : "failed";
+    }
+    catch (Exception ex)
+    {
+        Fail(ExitSelfCheck, "Reading a named encoding failed", ex);
+    }
+
+    AppendLine(summary, "NamedEncoding", namedEncoding);
     Print(summary);
-    return roundTrip == "ok" && addPeople == "ok" && packMedia == "ok" ? ExitOk : ExitSelfCheck;
+    return roundTrip == "ok" && addPeople == "ok" && packMedia == "ok" && namedEncoding == "ok" ? ExitOk : ExitSelfCheck;
+}
+
+// Reads an invented Windows-1250 name (0xC8 and 0xE8 are C and c with a caron) from a file that declares ANSI.
+static bool ReadsNamedEncoding()
+{
+    using var stream = new MemoryStream(Encoding.Latin1.GetBytes("0 HEAD\n1 CHAR ANSI\n0 @I1@ INDI\n1 NAME A /\u00C8erni\u00E8/\n0 TRLR\n"));
+    var options = Options.Create(new GedcomImportOptions { EncodingName = "windows-1250" });
+    var document = new GedcomImportAdapter(NullLogger<GedcomImportAdapter>.Instance, options).Parse(stream);
+    return document.Individuals is [{ Names: [{ Surname: "\u010Cerni\u010D" }] }];
 }
 
 // Packs two invented files, one of them under a new name, and unpacks them into a temporary folder.

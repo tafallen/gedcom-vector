@@ -124,6 +124,25 @@ using var upload = File.OpenRead("family.ged");
 Console.WriteLine(exporter.WriteToString(importer.Parse(upload)));
 ```
 
+**Names look wrong?** Some files declare the wrong character set, such as Windows-1250 text (Central European) under `ANSI`, where `Černič` is read as `Èerniè`. Nothing in the file says so. When a user sees it, read the file again with its encoding named (from 2.2):
+
+```csharp
+using Gedcom.Vector;
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
+
+// An adapter for this one file, not for every file
+var options = Options.Create(new GedcomImportOptions { EncodingName = "windows-1250" });
+var importer = new GedcomImportAdapter(NullLogger<GedcomImportAdapter>.Instance, options);
+
+using var input = File.OpenRead("central_european.ged");
+var document = importer.Parse(input);
+Console.WriteLine(document.Individuals[0].Names[0].Surname); // show some names before you save
+
+using var repaired = File.Create("repaired.ged"); // written in UTF-8, so any program reads it
+new GedcomExportWriter().Write(document, repaired);
+```
+
 ---
 
 ### 3. GEDZIP Container Support (`.gdz`)
@@ -399,7 +418,7 @@ dotnet run -c Release --project tests/Gedcom.Vector.Benchmarks -- --alloc-report
 
 ### Character Encoding Detection
 
-`GedcomEncodingDetector` reads the first 4 KB of the file, and up to 64 KB when the header is longer. A byte order mark (BOM) decides, whatever `CHAR` says: UTF-8, UTF-16 LE or UTF-16 BE. Without one, a file that starts with `0` and a space in UTF-16 is read as UTF-16 LE or BE. Otherwise the header's own `CHAR` line decides; header lines may end in CR, LF or both:
+`GedcomEncodingDetector` reads the first 4 KB of the file, and up to 64 KB when the header is longer. A byte order mark (BOM) decides, whatever `CHAR` says: UTF-8, UTF-16 LE or UTF-16 BE. Without one, a file that starts with `0` and a space in UTF-16 is read as UTF-16 LE or BE. Then the encoding that [`EncodingName`](#configuration-options) names, if it is set, decides. Otherwise the header's own `CHAR` line does; header lines may end in CR, LF or both:
 
 | Declared `CHAR` value, in any case | Decoder Used | Notes |
 | :--- | :--- | :--- |
@@ -416,7 +435,7 @@ Text that cannot be decoded gives one `UndecodableText` (2007) warning per file,
 
 ### Configuration Options
 
-Set on `GedcomImportOptions`, in code or in the `GedcomImport` configuration section. `MaxFileSizeBytes` and `MaxDiagnostics` must be positive, and `MaxDegreeOfParallelism` zero or positive.
+Set on `GedcomImportOptions`, in code or in the `GedcomImport` configuration section. `MaxFileSizeBytes` and `MaxDiagnostics` must be positive, `MaxDegreeOfParallelism` zero or positive, and `EncodingName` a supported name or blank.
 
 | Option | Type | Default | Description |
 | :--- | :--- | :--- | :--- |
@@ -424,6 +443,7 @@ Set on `GedcomImportOptions`, in code or in the `GedcomImport` configuration sec
 | `MaxDiagnostics` | `int` | `10000` | The most Info and Warning diagnostics kept per read. Errors and the `UndecodableText` (2007) warning are always kept. A `DiagnosticsTruncated` (9001) entry gives the number left out. |
 | `ValueChecks` | `GedcomValueChecks` | `OnAccess` | When the date, time and age checks run. `OnAccess` queues them during the read and runs them on the first read of `GedcomDocument.Diagnostics`, which then holds the same list as under `Full`; a read that never looks at the diagnostics parses no date, time or age, and the queued checks stay in memory until then. `Full` runs them during the read, as in 2.0.0. `None` never runs them and raises no diagnostics for those values (a value is still parsed on its first use). Reading the diagnostics for an Information log line runs the checks during the parse. |
 | `MaxDegreeOfParallelism` | `int` | `1` | How many threads read one file; it must be zero or positive. Reading in parallel is opt-in. `1` (the default) reads on the calling thread, as 2.0.0 did. `0` uses the processor count for a file of at least 3,000,000 bytes and reads a smaller file on the calling thread, which is faster for it. `n` uses at most `n` workers above the same size. The document and its diagnostics are the same whatever the setting. It helps very large files, most under server garbage collection, and costs more allocation (about 27% more) and a larger peak heap (about 77% on the 7.4 MB benchmark file); see [the 2.1.0 release notes](docs/release-notes/2.1.0.md#parallel-reading). `ParseParallelAsync` reads each of its files on one thread whatever this is, since its files are the parallelism. |
+| `EncodingName` | `string?` | `null` | The encoding to read a file with, whatever its `CHAR` line declares: `ANSEL`, `UTF-8`, or the .NET name of an encoding with one byte per character that includes ASCII, such as `windows-1250`, `iso-8859-2` or `ibm852`. Null or blank detects it. A file with a byte order mark, or in UTF-16, is still read as what it is. Set it for one file, not for all: other UTF-8 files would be misread. A wrong name gives wrong letters without a diagnostic. See [the 2.2.0 release notes](docs/release-notes/2.2.0.md#naming-the-encoding-of-a-file). |
 
 `MaxFileSizeBytes` limits the text, not the memory. A file of very short lines can take 30 times its size or more as a document, so 100 MB of them needs over 3 GB. For files from untrusted sources, and above all for `.gdz` archives, set a limit not far above the largest file you expect, such as `10_000_000`.
 
@@ -488,7 +508,7 @@ gedcom-vector/
 │   ├── architecture.md        # Pipelines, model and design
 │   ├── performance_roadmap.md # Optimisation history and benchmarks
 │   ├── benchmarks/            # Benchmark history and investigations
-│   └── release-notes/         # Release notes of 2.0.0 and 2.1.0
+│   └── release-notes/         # Release notes of each 2.x release
 ├── LICENSE
 └── README.md
 ```

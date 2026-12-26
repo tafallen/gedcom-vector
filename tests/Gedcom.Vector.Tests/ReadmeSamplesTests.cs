@@ -1,4 +1,5 @@
 using System.IO.Compression;
+using System.Text;
 using Gedcom.Vector.Gedzip;
 using Gedcom.Vector.Model;
 using Xunit;
@@ -29,7 +30,7 @@ public class ReadmeSamplesTests
 
     // In README order.
     private static readonly string[] SampleNames =
-        ["ImportAndExport", "DependencyInjection", "Gedzip", "TreeContext", "Builder", "Dates", "RawStructures"];
+        ["ImportAndExport", "DependencyInjection", "NamedEncoding", "Gedzip", "TreeContext", "Builder", "Dates", "RawStructures"];
 
     private static string Root { get; } = Path.GetFullPath(Path.Combine(CorpusPaths.Smoke, "..", "..", ".."));
 
@@ -61,6 +62,20 @@ public class ReadmeSamplesTests
     [Fact]
     public void DependencyInjectionRuns() => InTemporaryDirectory(() =>
         Assert.Equal(File.ReadAllText("family.ged") + "\n", Capture(ReadmeSamples.DependencyInjection.Run)));
+
+    [Fact]
+    public void NamedEncodingRuns() => InTemporaryDirectory(() =>
+    {
+        Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
+        File.WriteAllText(
+            "central_european.ged",
+            "0 HEAD\n1 GEDC\n2 VERS 5.5.1\n1 CHAR ANSI\n0 @I1@ INDI\n1 NAME Živa /Černič/\n0 TRLR\n",
+            Encoding.GetEncoding(1250));
+
+        Assert.Equal("Černič\n", Capture(ReadmeSamples.NamedEncoding.Run));
+
+        Assert.Equal("Černič", Read("repaired.ged").Individuals[0].Names[0].Surname);
+    });
 
     [Fact]
     public void GedzipRuns() => InTemporaryDirectory(() =>

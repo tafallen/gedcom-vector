@@ -4,6 +4,10 @@ All notable changes to Gedcom.Vector are recorded here. The format is based on [
 
 ## [Unreleased]
 
+### Added
+
+- `GedcomImportOptions.EncodingName`: names the encoding of a file whose header declares the wrong one, such as Windows-1250 text under `ANSI` or `ANSEL` (#1). See [Naming the encoding of a file](docs/release-notes/2.2.0.md#naming-the-encoding-of-a-file).
+
 ## [2.1.0] - 2026-12-25
 
 Changes since 2.0.0. Nothing was removed from the public API.

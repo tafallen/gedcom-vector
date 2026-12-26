@@ -115,6 +115,8 @@ public class ReadmeSamplesTests
         Assert.DoesNotContain("@I1@", output, StringComparison.Ordinal);
         Assert.Contains("\n0 @F1@ FAM\n1 WIFE @I2@\n1 CHIL @I3@\n1 CHIL @I4@\n", output, StringComparison.Ordinal);
         Assert.Contains("\n0 @I4@ INDI\n1 NAME Alice /Doe/\n1 FAMC @F1@\n", output, StringComparison.Ordinal);
+        Assert.Contains("\n1 SOUR @S1@\n2 PAGE 12\n", output, StringComparison.Ordinal);
+        Assert.Contains("\n0 @S1@ SOUR\n1 TITL Parish register\n", output, StringComparison.Ordinal);
     });
 
     [Fact]

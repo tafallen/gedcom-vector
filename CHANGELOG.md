@@ -7,6 +7,9 @@ All notable changes to Gedcom.Vector are recorded here. The format is based on [
 ### Added
 
 - `GedcomImportOptions.EncodingName`: names the encoding of a file whose header declares the wrong one, such as Windows-1250 text under `ANSI` or `ANSEL` (#1). See [Naming the encoding of a file](docs/release-notes/2.2.0.md#naming-the-encoding-of-a-file).
+- `GedcomTreeContext.GetSource`, `GetRepository`, `GetSharedNote`, `GetSubmitter`, and `AddSource`, `AddRepository`, `AddSharedNote`, `AddSubmitter`: find and add these records without `Refresh` (#23). See [Sources, repositories, notes and submitters](docs/release-notes/2.2.0.md#sources-repositories-notes-and-submitters).
+- `GedcomTreeContext.DeleteSource`, `DeleteRepository`, `DeleteSharedNote`, `DeleteSubmitter`: remove the record and every link to it (#23). See [Sources, repositories, notes and submitters](docs/release-notes/2.2.0.md#sources-repositories-notes-and-submitters).
+- `GedcomTreeContext.CountLinksTo`: the number of links to a record, to ask a user before a delete (#23). See [Sources, repositories, notes and submitters](docs/release-notes/2.2.0.md#sources-repositories-notes-and-submitters).
 
 ## [2.1.0] - 2026-12-25
 

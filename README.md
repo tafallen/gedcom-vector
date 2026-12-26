@@ -232,6 +232,10 @@ photo.Files.Add(new MultimediaFile { Path = "alice.jpg", Format = "image/jpeg" }
 tree.AddMultimedia(photo);
 alice.Media.Add(new MultimediaLink { MultimediaXref = photo.Xref });
 
+var register = new SourceRecord { Xref = tree.NewXref<SourceRecord>(), Title = "Parish register" };
+tree.AddSource(register);
+alice.Citations.Add(new SourceCitation { SourceXref = register.Xref, Page = "12" });
+
 tree.DeleteIndividual("@I1@"); // the family stays, without its husband
 
 // 3. The edited document, ready to write
@@ -243,6 +247,8 @@ Relationships cover every family, so an adopted child can have two sets of paren
 `NewXref<TRecord>()` gives an xref that no record has and no pointer names, not even one left over from a deleted record. `AddChild` adds the child at the end of the family and returns its `FAMC` link, on which you can set `Pedigree`. To give the child another place, move its reference in `family.Children` and call `UpdateFamily`.
 
 `AddMultimedia` adds a photo or document that queries see at once. Link it with a `MultimediaLink` in the `Media` list of an individual, family, source, submitter or citation, or of an event (`birth.Detail.Media`). `DeleteMultimedia` removes the record and every link to it in the document; pointers in extensions stay. The document holds the path of the file, not the file; [GEDZIP archives](#3-gedzip-container-support-gdz) hold both.
+
+`AddSource`, `AddRepository`, `AddSharedNote` and `AddSubmitter` work in the same way, with `GetSource` and `DeleteSource` and so on for each. A delete also removes every link to the record, and what is on it: `DeleteSource` takes the citations with their pages, quoted texts, notes and media links. Ask first with `CountLinksTo(xref)`, which gives the number of links.
 
 The index is a snapshot, so queries return the old results after a direct change to the document until you tell the context:
 

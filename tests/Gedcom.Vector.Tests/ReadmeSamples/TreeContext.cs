@@ -37,6 +37,10 @@ internal static class TreeContext
         tree.AddMultimedia(photo);
         alice.Media.Add(new MultimediaLink { MultimediaXref = photo.Xref });
 
+        var register = new SourceRecord { Xref = tree.NewXref<SourceRecord>(), Title = "Parish register" };
+        tree.AddSource(register);
+        alice.Citations.Add(new SourceCitation { SourceXref = register.Xref, Page = "12" });
+
         tree.DeleteIndividual("@I1@"); // the family stays, without its husband
 
         // 3. The edited document, ready to write

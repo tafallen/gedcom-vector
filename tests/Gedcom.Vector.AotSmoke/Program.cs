@@ -456,7 +456,8 @@ static bool PacksMedia()
     }
 }
 
-// Adds a parent, a family and a child through the tree context, each with a new xref, and then adds and deletes a photo.
+// Adds a parent, a family and a child through the tree context, each with a new xref, and then adds and deletes a photo
+// and a source.
 static bool AddsPeople(GedcomDocument document)
 {
     var tree = document.ToContext();
@@ -475,8 +476,17 @@ static bool AddsPeople(GedcomDocument document)
     var photo = new MultimediaRecord { Xref = tree.NewXref<MultimediaRecord>() };
     tree.AddMultimedia(photo);
     child.Media.Add(new MultimediaLink { MultimediaXref = photo.Xref });
-    return tree.MediaFor(child.Xref) is [var shown] && ReferenceEquals(shown, photo)
-        && tree.DeleteMultimedia(photo.Xref) && child.Media.Count == 0;
+    if (tree.MediaFor(child.Xref) is not [var shown] || !ReferenceEquals(shown, photo)
+        || !tree.DeleteMultimedia(photo.Xref) || child.Media.Count != 0)
+    {
+        return false;
+    }
+
+    var source = new SourceRecord { Xref = tree.NewXref<SourceRecord>() };
+    tree.AddSource(source);
+    child.Citations.Add(new SourceCitation { SourceXref = source.Xref });
+    return ReferenceEquals(tree.GetSource(source.Xref), source) && tree.CountLinksTo(source.Xref) == 1
+        && tree.DeleteSource(source.Xref) && child.Citations.Count == 0 && tree.CountLinksTo(source.Xref) == 0;
 }
 
 static FileStream OpenInput(string path) => new(path, FileMode.Open, FileAccess.Read, FileShare.Read);

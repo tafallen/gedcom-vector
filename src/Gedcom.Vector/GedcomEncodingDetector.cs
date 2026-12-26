@@ -14,6 +14,9 @@ internal readonly record struct GedcomEncodingResult(Encoding? Encoding, bool Is
 /// </summary>
 internal static class GedcomEncodingDetector
 {
+    /// <summary>What <see cref="TryResolve"/> accepts, as the end of an error message.</summary>
+    public const string AcceptedNames = "ANSEL, UTF-8 or the .NET name of an encoding with one byte per character, such as windows-1250.";
+
     // The header is at the start of the file and, unless the file is UTF-16, its lines up to CHAR can be read as ASCII
     // whatever encoding CHAR goes on to declare.
     private const int HeaderScanLength = 4096;

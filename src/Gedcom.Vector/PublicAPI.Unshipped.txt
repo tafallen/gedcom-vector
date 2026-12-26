@@ -1,1 +1,3 @@
 #nullable enable
+Gedcom.Vector.GedcomImportOptions.EncodingName.get -> string?
+Gedcom.Vector.GedcomImportOptions.EncodingName.set -> void

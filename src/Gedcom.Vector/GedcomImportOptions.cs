@@ -58,4 +58,25 @@ public class GedcomImportOptions
     /// <see cref="IGedcomImportAdapter.ParseParallelAsync"/> reads each of its files with one thread, whatever this is.
     /// </remarks>
     public int MaxDegreeOfParallelism { get; set; } = 1;
+
+    /// <summary>
+    /// Gets or sets the encoding to read a file with, whatever its header declares; null, the default, or a blank name
+    /// detects it. Use it to read a file again whose names look wrong, such as Windows-1250 text in a file that
+    /// declares <c>ANSI</c>.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// The name is <c>ANSEL</c>, <c>UTF-8</c> or the .NET name of an encoding with one byte per character that includes
+    /// ASCII, such as <c>windows-1250</c>, <c>iso-8859-2</c> or <c>ibm852</c>; case does not matter. Any other name is
+    /// refused when the adapter is created, or at startup with
+    /// <see cref="GedcomServiceCollectionExtensions.AddGedcomImport(Microsoft.Extensions.DependencyInjection.IServiceCollection, Microsoft.Extensions.Configuration.IConfiguration)"/>.
+    /// </para>
+    /// <para>
+    /// Name an encoding for one file, with an adapter of its own, not for every file: a UTF-8 file without a byte order
+    /// mark is misread under any other name. A file with a byte order mark, or in UTF-16, is still read as what it is.
+    /// A wrong name gives wrong letters without a diagnostic, so show some of the names before saving. The document is
+    /// written in UTF-8 as always, which repairs the file; <see cref="Model.Header.CharacterSet"/> keeps what it declared.
+    /// </para>
+    /// </remarks>
+    public string? EncodingName { get; set; }
 }

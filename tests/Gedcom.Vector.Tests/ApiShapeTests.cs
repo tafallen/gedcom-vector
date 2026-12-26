@@ -65,7 +65,7 @@ public class ApiShapeTests
         var properties = typeof(GedcomImportOptions).GetProperties(BindingFlags.Public | BindingFlags.Instance);
 
         Assert.Equal(
-            ["MaxDegreeOfParallelism", "MaxDiagnostics", "MaxFileSizeBytes", "ValueChecks"],
+            ["EncodingName", "MaxDegreeOfParallelism", "MaxDiagnostics", "MaxFileSizeBytes", "ValueChecks"],
             properties.Select(p => p.Name).Order(StringComparer.Ordinal));
         Assert.All(properties, p => Assert.NotNull(p.SetMethod));
         Assert.Equal(typeof(GedcomValueChecks), typeof(GedcomImportOptions).GetProperty("ValueChecks")!.PropertyType);

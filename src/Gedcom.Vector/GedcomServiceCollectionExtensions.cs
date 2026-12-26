@@ -50,6 +50,7 @@ public static class GedcomServiceCollectionExtensions
             .Validate(o => o.MaxFileSizeBytes > 0, "GedcomImport:MaxFileSizeBytes must be a positive number of bytes.")
             .Validate(o => o.MaxDiagnostics > 0, "GedcomImport:MaxDiagnostics must be a positive number.")
             .Validate(o => o.MaxDegreeOfParallelism >= 0, "GedcomImport:MaxDegreeOfParallelism must be zero or a positive number.")
+            .Validate(o => GedcomEncodingDetector.TryResolve(o.EncodingName, out _), "GedcomImport:EncodingName must be " + GedcomEncodingDetector.AcceptedNames)
             .ValidateOnStart();
 
         // Built here, not by the container: without logging it would pick the parameterless constructor and ignore the options.

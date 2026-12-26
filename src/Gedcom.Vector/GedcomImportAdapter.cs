@@ -32,7 +32,8 @@ public sealed partial class GedcomImportAdapter : IGedcomImportAdapter
     /// </summary>
     /// <param name="logger">The logger instance.</param>
     /// <param name="options">The configuration options.</param>
-    /// <exception cref="ArgumentOutOfRangeException"><see cref="GedcomImportOptions.MaxDiagnostics"/> is below 1.</exception>
+    /// <exception cref="ArgumentOutOfRangeException"><see cref="GedcomImportOptions.MaxDiagnostics"/> is below 1, or <see cref="GedcomImportOptions.MaxDegreeOfParallelism"/> is negative.</exception>
+    /// <exception cref="ArgumentException"><see cref="GedcomImportOptions.EncodingName"/> names no encoding this library reads.</exception>
     public GedcomImportAdapter(ILogger<GedcomImportAdapter> logger, IOptions<GedcomImportOptions> options)
     {
         _logger = logger ?? NullLogger<GedcomImportAdapter>.Instance;
@@ -47,14 +48,23 @@ public sealed partial class GedcomImportAdapter : IGedcomImportAdapter
             throw new ArgumentOutOfRangeException(nameof(options), "GedcomImportOptions.MaxDegreeOfParallelism must be zero or a positive number.");
         }
 
+        if (!GedcomEncodingDetector.TryResolve(_options.EncodingName, out var namedEncoding))
+        {
+            throw new ArgumentException(
+                "GedcomImportOptions.EncodingName '" + _options.EncodingName + "' is not an encoding this library reads. Use " + GedcomEncodingDetector.AcceptedNames,
+                nameof(options));
+        }
+
         _readOptions = new GedcomReadOptions
         {
+            NamedEncoding = namedEncoding,
             MaxDiagnostics = _options.MaxDiagnostics,
             ValueChecks = _options.ValueChecks,
             MaxDegreeOfParallelism = _options.MaxDegreeOfParallelism,
         };
         _perFileReadOptions = new GedcomReadOptions
         {
+            NamedEncoding = namedEncoding,
             MaxDiagnostics = _options.MaxDiagnostics,
             ValueChecks = _options.ValueChecks,
             MaxDegreeOfParallelism = 1,

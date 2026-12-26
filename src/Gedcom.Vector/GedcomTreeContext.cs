@@ -301,6 +301,38 @@ public sealed class GedcomTreeContext
     }
 
     /// <summary>
+    /// Counts the pointers in the document to the record with the given xref, of any type. For a source, a repository, a
+    /// shared note, a submitter or a multimedia record, that is how many links deleting it takes away or clears, so that
+    /// an application can ask its user first.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// For an individual or a family it also counts the pointers that deleting it leaves in place, such as associations.
+    /// Pointers in extensions are not counted, because no delete removes them. A link inside another counts too, such as a
+    /// citation in a note on a citation.
+    /// </para>
+    /// <para>
+    /// Pointers to an xref that no record has are counted as well. The call looks at the whole document and changes
+    /// nothing. It sees links changed directly without <see cref="Refresh"/>.
+    /// </para>
+    /// </remarks>
+    /// <param name="xref">The xref, including the <c>@</c> delimiters.</param>
+    /// <returns>The number of pointers; 0 for <c>@VOID@</c>, which points to no record.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="xref"/> is null.</exception>
+    public int CountLinksTo(string xref)
+    {
+        ArgumentNullException.ThrowIfNull(xref);
+        if (!IsUsable(xref))
+        {
+            return 0;
+        }
+
+        var counter = new LinkCounter(xref);
+        counter.Walk(Document);
+        return counter.Count;
+    }
+
+    /// <summary>
     /// Gives an xref for a new record: a letter for the type and a number, such as <c>@I12@</c>. It is valid in GEDCOM
     /// 5.5.1 and 7.0, no record has it and no pointer names it, and this context never gives it again, whether it is used
     /// or not.

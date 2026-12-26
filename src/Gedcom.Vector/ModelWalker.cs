@@ -22,6 +22,12 @@ internal abstract class ModelWalker
     {
     }
 
+    /// <summary>
+    /// Called for every pointer of the typed model, so not for a record's own xref or for anything in an extension. It
+    /// calls <see cref="VisitXref"/>.
+    /// </summary>
+    protected virtual void VisitPointer(string? pointer) => VisitXref(pointer);
+
     /// <summary>Called for every list of media links that exists, before its links are walked. It may change the list.</summary>
     protected virtual void VisitMedia(List<MultimediaLink> links)
     {
@@ -67,7 +73,7 @@ internal abstract class ModelWalker
         }
 
         WalkRecord(document.Submission);
-        VisitXref(document.Submission?.SubmitterXref);
+        VisitPointer(document.Submission?.SubmitterXref);
         foreach (var extension in Items(document.ExtensionRecordsOrNull))
         {
             WalkElement(extension);
@@ -83,8 +89,8 @@ internal abstract class ModelWalker
     private void WalkHeader(Header? header)
     {
         WalkElement(header);
-        VisitXref(header?.SubmitterXref);
-        VisitXref(header?.SubmissionXref);
+        VisitPointer(header?.SubmitterXref);
+        VisitPointer(header?.SubmissionXref);
         WalkNote(header?.Note);
         WalkElement(header?.Format);
         WalkElement(header?.Format?.Form);
@@ -117,7 +123,7 @@ internal abstract class ModelWalker
         WalkEvents(individual.EventsOrNull);
         foreach (var item in Items(individual.EventsOrNull))
         {
-            VisitXref(item?.FamilyXref);
+            VisitPointer(item?.FamilyXref);
         }
 
         foreach (var alias in Items(individual.AliasesOrNull))
@@ -190,7 +196,7 @@ internal abstract class ModelWalker
         foreach (var citation in Items(source?.RepositoryCitationsOrNull))
         {
             WalkElement(citation);
-            VisitXref(citation?.RepositoryXref);
+            VisitPointer(citation?.RepositoryXref);
             WalkElements(citation?.CallNumbersOrNull);
             WalkNotes(citation);
         }
@@ -266,7 +272,7 @@ internal abstract class ModelWalker
         foreach (var ordinance in Items(ordinances))
         {
             WalkElement(ordinance);
-            VisitXref(ordinance?.FamilyXref);
+            VisitPointer(ordinance?.FamilyXref);
             WalkPlace(ordinance?.Place);
             WalkNotes(ordinance);
             WalkCitations(ordinance);
@@ -278,7 +284,7 @@ internal abstract class ModelWalker
         foreach (var association in Items(associations))
         {
             WalkElement(association);
-            VisitXref(association?.IndividualXref);
+            VisitPointer(association?.IndividualXref);
             WalkNotes(association);
             WalkCitations(association);
         }
@@ -290,7 +296,7 @@ internal abstract class ModelWalker
         foreach (var link in Items(links))
         {
             WalkElement(link);
-            VisitXref(link?.FamilyXref);
+            VisitPointer(link?.FamilyXref);
             WalkNotes(link);
         }
     }
@@ -298,7 +304,7 @@ internal abstract class ModelWalker
     private void WalkReference(IndividualReference? reference)
     {
         WalkElement(reference);
-        VisitXref(reference?.Xref);
+        VisitPointer(reference?.Xref);
     }
 
     private void WalkPlace(Place? place)
@@ -321,7 +327,7 @@ internal abstract class ModelWalker
     private void WalkNote(NoteStructure? note)
     {
         WalkElement(note);
-        VisitXref(note?.SharedNoteXref);
+        VisitPointer(note?.SharedNoteXref);
         WalkElements(note?.TranslationsOrNull);
         WalkCitations(note);
     }
@@ -331,7 +337,7 @@ internal abstract class ModelWalker
         foreach (var citation in Items(owner?.CitationsOrNull))
         {
             WalkElement(citation);
-            VisitXref(citation?.SourceXref);
+            VisitPointer(citation?.SourceXref);
             WalkElements(citation?.InlineTextsOrNull);
             WalkElement(citation?.EventCited);
             WalkElement(citation?.Data);
@@ -353,7 +359,7 @@ internal abstract class ModelWalker
         foreach (var link in Items(links))
         {
             WalkElement(link);
-            VisitXref(link?.MultimediaXref);
+            VisitPointer(link?.MultimediaXref);
             WalkElement(link?.Crop);
             WalkFiles(link?.Embedded?.FilesOrNull);
         }
@@ -372,7 +378,7 @@ internal abstract class ModelWalker
     {
         foreach (var xref in Items(xrefs))
         {
-            VisitXref(xref);
+            VisitPointer(xref);
         }
     }
 

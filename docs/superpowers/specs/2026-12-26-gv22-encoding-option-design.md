@@ -1,6 +1,6 @@
 # Naming the encoding of a file (2.2)
 
-Issue: https://github.com/tafallen/gedcom-vector/issues/1. Status: awaiting approval.
+Issue: https://github.com/tafallen/gedcom-vector/issues/1. Status: approved.
 
 ## Why
 

@@ -397,6 +397,38 @@ public class GedcomSourceContextTests
         Assert.DoesNotContain("@U1@", Text(tree.Document, GedcomSpecVersion.Gedcom551), StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void AnotherHeaderSubmitterAfterADeleteRoundTrips()
+    {
+        var document = Tree().Document;
+        document.Submitters.Add(new SubmitterRecord { Xref = "@U9@", Name = "Header" });
+        document.Header.SubmitterXref = "@U9@";
+        var start = Reopen(Text(document, GedcomSpecVersion.Gedcom551));
+        var writeCodes = WriteCodes(start, GedcomSpecVersion.Gedcom551);
+        var tree = start.ToContext();
+        tree.DeleteSubmitter("@U9@");
+        tree.AddSubmitter(new SubmitterRecord { Xref = "@U10@", Name = "Next" });
+        start.Header.SubmitterXref = "@U10@";
+        var reopened = Reopen(Text(start, GedcomSpecVersion.Gedcom551));
+
+        Assert.Equal(writeCodes, WriteCodes(start, GedcomSpecVersion.Gedcom551));
+        Assert.Equal(start.Diagnostics.Select(d => d.Code), reopened.Diagnostics.Select(d => d.Code));
+        Assert.Equal("@U10@", reopened.Header.SubmitterXref);
+        Assert.Equal("Next", Assert.Single(reopened.Submitters).Name);
+    }
+
+    [Fact]
+    public void DeleteDoesNotChangeTheRemovedRecord()
+    {
+        var tree = Tree();
+        var source = new SourceRecord { Xref = "@S1@" };
+        source.Notes.Add(new NoteStructure { Text = "See", Citations = { Citation("@S1@") } });
+        tree.AddSource(source);
+        tree.DeleteSource("@S1@");
+
+        Assert.Equal("@S1@", Assert.Single(Assert.Single(source.Notes).Citations).SourceXref);
+    }
+
     [Theory]
     [MemberData(nameof(KindNames))]
     public void DeleteOfNoRecordChangesNothing(string name)

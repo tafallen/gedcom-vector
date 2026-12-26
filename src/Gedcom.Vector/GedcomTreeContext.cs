@@ -312,7 +312,8 @@ public sealed class GedcomTreeContext
     /// citation in a note on a citation.
     /// </para>
     /// <para>
-    /// Pointers to an xref that no record has are counted as well. The call looks at the whole document and changes
+    /// Pointers are counted by xref only. So those to an xref that no record has count as well, and when records of
+    /// different types share an xref, in a malformed file, the pointers to all of them do. The call looks at the whole document and changes
     /// nothing. It sees links changed directly without <see cref="Refresh"/>.
     /// </para>
     /// </remarks>

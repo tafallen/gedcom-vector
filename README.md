@@ -248,7 +248,7 @@ Relationships cover every family, so an adopted child can have two sets of paren
 
 `AddMultimedia` adds a photo or document that queries see at once. Link it with a `MultimediaLink` in the `Media` list of an individual, family, source, submitter or citation, or of an event (`birth.Detail.Media`). `DeleteMultimedia` removes the record and every link to it in the document; pointers in extensions stay. The document holds the path of the file, not the file; [GEDZIP archives](#3-gedzip-container-support-gdz) hold both.
 
-`AddSource`, `AddRepository`, `AddSharedNote` and `AddSubmitter` work in the same way, with `GetSource` and `DeleteSource` and so on for each. A delete also removes every link to the record, and what is on it: `DeleteSource` takes the citations with their pages, quoted texts, notes and media links. Ask first with `CountLinksTo(xref)`, which gives the number of links.
+`AddSource`, `AddRepository`, `AddSharedNote` and `AddSubmitter` work in the same way, with `GetSource` and `DeleteSource` and so on for each. A delete also removes every link to the record, and what is on it: `DeleteSource` takes the citations with their pages, quoted texts, notes and media links. Ask first with `CountLinksTo(xref)`, which gives the number of links. Pointers in extensions stay. After deleting the submitter that the header names, set `Header.SubmitterXref` to another before writing 5.5.1, which requires one.
 
 The index is a snapshot, so queries return the old results after a direct change to the document until you tell the context:
 

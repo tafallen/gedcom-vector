@@ -1,6 +1,6 @@
 # Sources, repositories, shared notes and submitters on the tree context: design
 
-Date: 2026-12-26. Status: waiting for the maintainer's approval. Issue: [#23](https://github.com/tafallen/gedcom-vector/issues/23). Follows `2026-12-24-gv21-multimedia-context-design.md`.
+Date: 2026-12-26. Status: approved by the maintainer. Issue: [#23](https://github.com/tafallen/gedcom-vector/issues/23). Follows `2026-12-24-gv21-multimedia-context-design.md`.
 
 ## Why
 

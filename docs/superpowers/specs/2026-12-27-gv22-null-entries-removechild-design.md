@@ -1,6 +1,6 @@
 # Null entries in a save, and RemoveChild: design
 
-Date: 2026-12-27. Status: proposed. Issues: [#25](https://github.com/tafallen/gedcom-vector/issues/25) (null entries) and [#24](https://github.com/tafallen/gedcom-vector/issues/24) (`RemoveChild`). Two separate changes for 2.2, in one document because both are small.
+Date: 2026-12-27. Status: approved 2026-12-27. Issues: [#25](https://github.com/tafallen/gedcom-vector/issues/25) (null entries) and [#24](https://github.com/tafallen/gedcom-vector/issues/24) (`RemoveChild`). Two separate changes for 2.2, in one document because both are small.
 
 ## Why
 

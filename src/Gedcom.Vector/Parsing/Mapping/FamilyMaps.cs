@@ -167,7 +167,8 @@ internal static class FamilyMaps
         LdsMaps.CheckSpouseSealingKinds(family, context);
     }
 
-    // The family's events share one list; each tag's rule writes the events of its kind, in list order.
+    // The family's events share one list; each tag's rule writes the events of its kind, in list order. CheckKinds has
+    // refused a null entry by then, and these loops run once per tag, so they do not check again (WriteContext.Entry).
     private static void WriteEvents(Family family, WriteScope scope, FamilyEventKind kind)
     {
         if (family.EventsOrNull is not { } events)
@@ -177,7 +178,7 @@ internal static class FamilyMaps
 
         for (var i = 0; i < events.Count; i++)
         {
-            var familyEvent = scope.Context.Entry(events, i, family, nameof(family.Events));
+            var familyEvent = events[i];
             if (familyEvent.Kind == kind)
             {
                 scope.ListElement(events, i, familyEvent.Value, FamilyEventMap);
@@ -195,7 +196,7 @@ internal static class FamilyMaps
 
         for (var i = 0; i < attributes.Count; i++)
         {
-            var attribute = scope.Context.Entry(attributes, i, family, nameof(family.Attributes));
+            var attribute = attributes[i];
             if (attribute.Kind == kind)
             {
                 scope.ListElement(attributes, i, attribute.Value, FamilyAttributeMap);

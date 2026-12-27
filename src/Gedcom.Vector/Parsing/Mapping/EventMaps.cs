@@ -220,7 +220,8 @@ internal static class EventMaps
         LdsMaps.CheckIndividualKinds(individual, context);
     }
 
-    // The individual's events share one list; each tag's rule writes the events of its kind, in list order.
+    // The individual's events share one list; each tag's rule writes the events of its kind, in list order. CheckKinds has
+    // refused a null entry by then, and these loops run once per tag, so they do not check again (WriteContext.Entry).
     private static void WriteEvents(Individual individual, WriteScope scope, IndividualEventKind kind)
     {
         if (individual.EventsOrNull is not { } events)
@@ -230,7 +231,7 @@ internal static class EventMaps
 
         for (var i = 0; i < events.Count; i++)
         {
-            var individualEvent = scope.Context.Entry(events, i, individual, nameof(individual.Events));
+            var individualEvent = events[i];
             if (individualEvent.Kind == kind)
             {
                 scope.ListElement(events, i, individualEvent.Value, IndividualEventMap);
@@ -248,7 +249,7 @@ internal static class EventMaps
 
         for (var i = 0; i < attributes.Count; i++)
         {
-            var attribute = scope.Context.Entry(attributes, i, individual, nameof(individual.Attributes));
+            var attribute = attributes[i];
             if (attribute.Kind == kind)
             {
                 scope.ListElement(attributes, i, attribute.Value, IndividualAttributeMap);

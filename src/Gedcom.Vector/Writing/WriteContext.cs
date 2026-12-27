@@ -210,7 +210,7 @@ internal sealed class WriteContext : ILineWriterObserver, IDisposable
     /// <summary>
     /// Returns the entry at <paramref name="index"/> of <paramref name="list"/>, which is the property
     /// <paramref name="member"/> of <paramref name="owner"/>. Every loop of a write over a list of model objects reads its
-    /// entries here, so that a null one is refused with its place and never lost.
+    /// entries here, or runs after a check that did, so that a null one is refused with its place and never lost.
     /// </summary>
     /// <exception cref="InvalidOperationException">The entry is null.</exception>
     internal T Entry<T>(List<T> list, int index, object owner, string member)

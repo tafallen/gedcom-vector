@@ -112,7 +112,7 @@ internal static class LdsMaps
     }
 
     // The individual's ordinances share one list; each tag's rule writes the ordinances of its kind, in list order. The
-    // 7.0 INIL has a map of its own.
+    // 7.0 INIL has a map of its own. CheckIndividualKinds has refused a null entry by then.
     private static void WriteOrdinances(Individual individual, WriteScope scope, LdsOrdinanceKind kind)
     {
         if (individual.LdsOrdinancesOrNull is not { } ordinances)
@@ -122,7 +122,7 @@ internal static class LdsMaps
 
         for (var i = 0; i < ordinances.Count; i++)
         {
-            var ordinance = scope.Context.Entry(ordinances, i, individual, nameof(individual.LdsOrdinances));
+            var ordinance = ordinances[i];
             if (ordinance.Kind == kind)
             {
                 scope.ListElement(ordinances, i, null, kind == LdsOrdinanceKind.Inil ? InitiatoryMap : OrdinanceMap);

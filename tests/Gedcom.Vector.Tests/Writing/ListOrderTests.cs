@@ -169,13 +169,13 @@ public class ListOrderTests
     }
 
     [Fact]
-    public void ANullRecordIsSkipped()
+    public void ANullRecordThrows()
     {
         var document = Parse();
         document.Individuals.Reverse();
         document.Individuals.Insert(1, null!);
 
-        Assert.Equal(["@I3@", "@I2@", "@I1@"], Reread(document).Individuals.Select(i => i.Xref));
+        Assert.Equal("GedcomDocument.Individuals has a null entry at index 1.", Assert.Throws<InvalidOperationException>(() => Reread(document)).Message);
     }
 
     [Fact]

@@ -69,19 +69,20 @@ internal static class LdsMaps
             .AddCitations(versions);
 
     /// <summary>
-    /// Reports each of an individual's <paramref name="ordinances"/> that no individual rule writes: the family's
+    /// Reports each ordinance of <paramref name="individual"/> that no individual rule writes: the family's
     /// <c>SLGS</c>, and a kind that is not a member of the enumeration. A 7.0 <c>INIL</c> in a 5.5.1 write is not reported
     /// here: its rule is probed, which raises <see cref="GedcomDiagnosticCode.NotWrittenInVersion"/>.
     /// </summary>
-    internal static void CheckIndividualKinds(List<LdsOrdinance>? ordinances, WriteContext context)
+    internal static void CheckIndividualKinds(Individual individual, WriteContext context)
     {
-        if (ordinances is null)
+        if (individual.LdsOrdinancesOrNull is not { } ordinances)
         {
             return;
         }
 
-        foreach (var ordinance in ordinances)
+        for (var i = 0; i < ordinances.Count; i++)
         {
+            var ordinance = context.Entry(ordinances, i, individual, nameof(individual.LdsOrdinances));
             if (ordinance.Kind is not (LdsOrdinanceKind.Bapl or LdsOrdinanceKind.Conl or LdsOrdinanceKind.Endl or LdsOrdinanceKind.Inil or LdsOrdinanceKind.Slgc))
             {
                 context.ReportNotWritable("LdsOrdinance.Kind");
@@ -90,18 +91,19 @@ internal static class LdsMaps
     }
 
     /// <summary>
-    /// Reports each of a family's <paramref name="sealings"/> whose kind is lost, since every one is written as
+    /// Reports each spouse sealing of <paramref name="family"/> whose kind is lost, since every one is written as
     /// <c>SLGS</c>. The default kind (<c>BAPL</c>) cannot be told apart from one that was not set, so it is not reported.
     /// </summary>
-    internal static void CheckSpouseSealingKinds(List<LdsOrdinance>? sealings, WriteContext context)
+    internal static void CheckSpouseSealingKinds(Family family, WriteContext context)
     {
-        if (sealings is null)
+        if (family.LdsSpouseSealingsOrNull is not { } sealings)
         {
             return;
         }
 
-        foreach (var sealing in sealings)
+        for (var i = 0; i < sealings.Count; i++)
         {
+            var sealing = context.Entry(sealings, i, family, nameof(family.LdsSpouseSealings));
             if (sealing.Kind is not (LdsOrdinanceKind.Slgs or default(LdsOrdinanceKind)))
             {
                 context.ReportNotWritable("LdsOrdinance.Kind");
@@ -120,7 +122,7 @@ internal static class LdsMaps
 
         for (var i = 0; i < ordinances.Count; i++)
         {
-            var ordinance = ordinances[i];
+            var ordinance = scope.Context.Entry(ordinances, i, individual, nameof(individual.LdsOrdinances));
             if (ordinance.Kind == kind)
             {
                 scope.ListElement(ordinances, i, null, kind == LdsOrdinanceKind.Inil ? InitiatoryMap : OrdinanceMap);

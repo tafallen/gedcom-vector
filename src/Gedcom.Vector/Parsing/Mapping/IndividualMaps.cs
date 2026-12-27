@@ -118,7 +118,7 @@ internal static class IndividualMaps
         }, single: true, write: static (individual, scope) => scope.Enum(individual.Restriction))
         .Add("NAME", "INDI-NAME", GedcomVersions.Both, static (individual, child, scope) =>
             individual.Names.Add(scope.Context.Element(child, scope, new PersonalName { Value = child.Value }, NameMap)),
-            write: static (individual, scope) => scope.Elements(individual.NamesOrNull, NameMap, static name => name.Value))
+            write: static (individual, scope) => scope.Elements(individual.NamesOrNull, individual, nameof(individual.Names), NameMap, static name => name.Value))
         .Add("SEX", "SEX", GedcomVersions.Both, static (individual, child, scope) =>
         {
             if (scope.Context.Leaf(child, individual, scope))
@@ -131,13 +131,13 @@ internal static class IndividualMaps
             scope.Context.Pointer(child, scope);
             individual.ChildOfFamilies.Add(scope.Context.Element(child, scope, new ChildFamilyLink { FamilyXref = child.Value }, ChildFamilyLinkMap));
         }, pointer: PointerShape.Required, target: RecordKind.Family,
-            write: static (individual, scope) => scope.Elements(individual.ChildOfFamiliesOrNull, ChildFamilyLinkMap, static link => link.FamilyXref, isPointer: true))
+            write: static (individual, scope) => scope.Elements(individual.ChildOfFamiliesOrNull, individual, nameof(individual.ChildOfFamilies), ChildFamilyLinkMap, static link => link.FamilyXref, isPointer: true))
         .Add("FAMS", "FAMS", GedcomVersions.Both, static (individual, child, scope) =>
         {
             scope.Context.Pointer(child, scope);
             individual.SpouseOfFamilies.Add(scope.Context.Element(child, scope, new SpouseFamilyLink { FamilyXref = child.Value }, SpouseFamilyLinkMap));
         }, pointer: PointerShape.Required, target: RecordKind.Family,
-            write: static (individual, scope) => scope.Elements(individual.SpouseOfFamiliesOrNull, SpouseFamilyLinkMap, static link => link.FamilyXref, isPointer: true))
+            write: static (individual, scope) => scope.Elements(individual.SpouseOfFamiliesOrNull, individual, nameof(individual.SpouseOfFamilies), SpouseFamilyLinkMap, static link => link.FamilyXref, isPointer: true))
         .Add("SUBM", "SUBM", GedcomVersions.Both, static (individual, child, scope) =>
             MapSubmitterPointer(individual.SubmitterXrefs, individual, child, scope), pointer: PointerShape.Required, target: RecordKind.Submitter,
             write: static (individual, scope) => scope.Pointers(individual.SubmitterXrefsOrNull))
@@ -146,13 +146,13 @@ internal static class IndividualMaps
             scope.Context.Pointer(child, scope);
             individual.Associations.Add(scope.Context.Element(child, scope, new Association { IndividualXref = child.Value }, AssociationMap));
         }, pointer: PointerShape.Required, target: RecordKind.Individual,
-            write: static (individual, scope) => scope.Elements(individual.AssociationsOrNull, AssociationMap, static association => association.IndividualXref, isPointer: true))
+            write: static (individual, scope) => scope.Elements(individual.AssociationsOrNull, individual, nameof(individual.Associations), AssociationMap, static association => association.IndividualXref, isPointer: true))
         .Add("ALIA", "ALIA", GedcomVersions.Both, static (individual, child, scope) =>
         {
             scope.Context.Pointer(child, scope);
             individual.Aliases.Add(scope.Context.Element(child, scope, new IndividualReference { Xref = child.Value }, IndividualReferenceMap));
         }, pointer: PointerShape.Required, target: RecordKind.Individual,
-            write: static (individual, scope) => scope.Elements(individual.AliasesOrNull, IndividualReferenceMap, static alias => alias.Xref, isPointer: true))
+            write: static (individual, scope) => scope.Elements(individual.AliasesOrNull, individual, nameof(individual.Aliases), IndividualReferenceMap, static alias => alias.Xref, isPointer: true))
         .Add("ANCI", "ANCI", GedcomVersions.Both, static (individual, child, scope) =>
             MapSubmitterPointer(individual.AncestorInterestXrefs, individual, child, scope), pointer: PointerShape.Required, target: RecordKind.Submitter,
             write: static (individual, scope) => scope.Pointers(individual.AncestorInterestXrefsOrNull))
@@ -197,7 +197,7 @@ internal static class IndividualMaps
 
         for (var i = 0; i < variants.Count; i++)
         {
-            var variant = variants[i];
+            var variant = scope.Context.Entry(variants, i, name, nameof(name.Translations));
             if (variant.Kind == kind)
             {
                 scope.ListElement(variants, i, variant.Value, NameVariantMap);

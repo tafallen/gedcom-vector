@@ -16,7 +16,7 @@ internal static class SharedNoteMaps
         .Add("TRAN", "NOTE-TRAN", GedcomVersions.V70, static (note, child, scope) =>
             note.Translations.Add(scope.Context.Element(child, scope, new NoteTranslation { Text = child.Value }, NoteCitationMediaMaps.NoteTranslationMap)),
             under: ["record-SNOTE"],
-            write: static (note, scope) => scope.Elements(note.TranslationsOrNull, NoteCitationMediaMaps.NoteTranslationMap, static translation => translation.Text))
+            write: static (note, scope) => scope.Elements(note.TranslationsOrNull, note, nameof(note.Translations), NoteCitationMediaMaps.NoteTranslationMap, static translation => translation.Text))
         .AddCitations(GedcomVersions.V70, ["record-SNOTE"])
         .AddCitations(GedcomVersions.V551, ["g551-record-NOTE"])
         .AddRecordRules("record-SNOTE")

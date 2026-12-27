@@ -50,7 +50,7 @@ internal static class PlaceMaps
         .Add("EXID", "EXID", GedcomVersions.V70, static (place, child, scope) =>
             place.ExternalIds.Add(scope.Context.Element(
                 child, scope, new Identifier { Kind = IdentifierKind.Exid, Value = child.Value }, CommonMaps.IdentifierMap)),
-            write: static (place, scope) => scope.Elements(place.ExternalIdsOrNull, CommonMaps.IdentifierMap, static identifier => identifier.Value))
+            write: static (place, scope) => scope.Elements(place.ExternalIdsOrNull, place, nameof(place.ExternalIds), CommonMaps.IdentifierMap, static identifier => identifier.Value))
         .AddNotes();
 
     // The place's variants share one list; each tag's rule writes the variants of its kind, in list order.
@@ -63,7 +63,7 @@ internal static class PlaceMaps
 
         for (var i = 0; i < variants.Count; i++)
         {
-            var variant = variants[i];
+            var variant = scope.Context.Entry(variants, i, place, nameof(place.Translations));
             if (variant.Kind == kind)
             {
                 scope.ListElement(variants, i, variant.Name, PlaceVariantMap);

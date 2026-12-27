@@ -50,19 +50,19 @@ internal static class RecordMaps
         .Add("FAM", "record-FAM", GedcomVersions.Both, static (document, record, scope) =>
             document.Families.Add(scope.Context.MapRecord(record, scope, new Family(), FamilyMaps.FamilyMap, RecordKind.Family)),
             pointer: PointerShape.Empty, takesXref: true,
-            write: static (document, scope) => scope.Records(document.FamiliesOrNull, FamilyMaps.FamilyMap))
+            write: static (document, scope) => scope.Records(document.FamiliesOrNull, document, nameof(document.Families), FamilyMaps.FamilyMap))
         .Add("INDI", "record-INDI", GedcomVersions.Both, static (document, record, scope) =>
             document.Individuals.Add(scope.Context.MapRecord(record, scope, new Individual(), IndividualMaps.IndividualMap, RecordKind.Individual)),
             pointer: PointerShape.Empty, takesXref: true,
-            write: static (document, scope) => scope.Records(document.IndividualsOrNull, IndividualMaps.IndividualMap))
+            write: static (document, scope) => scope.Records(document.IndividualsOrNull, document, nameof(document.Individuals), IndividualMaps.IndividualMap))
         .Add("OBJE", "record-OBJE", GedcomVersions.Both, static (document, record, scope) =>
             document.Multimedia.Add(scope.Context.MapRecord(record, scope, new MultimediaRecord(), MultimediaMaps.MultimediaMap, RecordKind.Multimedia)),
             pointer: PointerShape.Empty, takesXref: true,
-            write: static (document, scope) => scope.Records(document.MultimediaOrNull, MultimediaMaps.MultimediaMap))
+            write: static (document, scope) => scope.Records(document.MultimediaOrNull, document, nameof(document.Multimedia), MultimediaMaps.MultimediaMap))
         .Add("REPO", "record-REPO", GedcomVersions.Both, static (document, record, scope) =>
             document.Repositories.Add(scope.Context.MapRecord(record, scope, new RepositoryRecord(), RepositoryMap, RecordKind.Repository)),
             pointer: PointerShape.Empty, takesXref: true,
-            write: static (document, scope) => scope.Records(document.RepositoriesOrNull, RepositoryMap))
+            write: static (document, scope) => scope.Records(document.RepositoriesOrNull, document, nameof(document.Repositories), RepositoryMap))
         .Add("SNOTE", "record-SNOTE", GedcomVersions.V70, static (document, record, scope) =>
             document.SharedNotes.Add(scope.Context.MapRecord(record, scope, new SharedNoteRecord { Text = record.Value }, SharedNoteMaps.SharedNoteMap, RecordKind.SharedNote)),
             takesXref: true,
@@ -70,11 +70,11 @@ internal static class RecordMaps
         .Add("SOUR", "record-SOUR", GedcomVersions.Both, static (document, record, scope) =>
             document.Sources.Add(scope.Context.MapRecord(record, scope, new SourceRecord(), SourceMaps.SourceRecordMap, RecordKind.Source)),
             pointer: PointerShape.Empty, takesXref: true,
-            write: static (document, scope) => scope.Records(document.SourcesOrNull, SourceMaps.SourceRecordMap))
+            write: static (document, scope) => scope.Records(document.SourcesOrNull, document, nameof(document.Sources), SourceMaps.SourceRecordMap))
         .Add("SUBM", "record-SUBM", GedcomVersions.Both, static (document, record, scope) =>
             document.Submitters.Add(scope.Context.MapRecord(record, scope, new SubmitterRecord(), SubmitterMap, RecordKind.Submitter)),
             pointer: PointerShape.Empty, takesXref: true,
-            write: static (document, scope) => scope.Records(document.SubmittersOrNull, SubmitterMap))
+            write: static (document, scope) => scope.Records(document.SubmittersOrNull, document, nameof(document.Submitters), SubmitterMap))
         .Add("TRLR", "TRLR", GedcomVersions.Both, MapTrailer, single: true, pointer: PointerShape.Empty, write: PlacedByDocumentWriter)
         .Add("NOTE", "g551-record-NOTE", GedcomVersions.V551, static (document, record, scope) =>
             document.SharedNotes.Add(scope.Context.MapRecord(record, scope, new SharedNoteRecord { Text = record.Value }, SharedNoteMaps.SharedNoteMap, RecordKind.SharedNote)),
@@ -207,7 +207,7 @@ internal static class RecordMaps
 
         for (var i = 0; i < identifiers.Count; i++)
         {
-            var identifier = identifiers[i];
+            var identifier = scope.Context.Entry(identifiers, i, record, nameof(record.Identifiers));
             if (identifier.Kind == kind)
             {
                 scope.ListElement(identifiers, i, identifier.Value, CommonMaps.IdentifierMap);
@@ -226,7 +226,7 @@ internal static class RecordMaps
 
     // The shared notes carry their text on the record line; the version's rule (7.0 SNOTE, 5.5.1 NOTE) writes them.
     private static void WriteSharedNotes(GedcomDocument document, WriteScope scope) =>
-        scope.Records(document.SharedNotesOrNull, SharedNoteMaps.SharedNoteMap, static note => note.Text);
+        scope.Records(document.SharedNotesOrNull, document, nameof(document.SharedNotes), SharedNoteMaps.SharedNoteMap, static note => note.Text);
 
     // TRLR holds nothing. A payload or an xref is rejected by its rule; one with substructures is kept whole here, so
     // nothing is lost.

@@ -27,7 +27,7 @@ public interface IGedcomExportWriter
     /// <exception cref="ArgumentNullException"><paramref name="document"/> or <paramref name="output"/> is null.</exception>
     /// <exception cref="ArgumentException"><paramref name="options"/> asks for UTF-16 with GEDCOM 7.0, or the <see cref="GedcomDocument.SourceVersion"/> of <paramref name="document"/> is not a defined version; nothing is written.</exception>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="options"/> holds a value that <see cref="GedcomWriteOptions"/> does not allow.</exception>
-    /// <exception cref="InvalidOperationException">A structure cannot be written as GEDCOM text, for example because its tag or xref is malformed, or a model element built in code is nested below level 100.</exception>
+    /// <exception cref="InvalidOperationException">A structure cannot be written as GEDCOM text, for example because its tag or xref is malformed, a model element built in code is nested below level 100, or a list of the document has a null entry (lists of strings may have them).</exception>
     GedcomWriteResult Write(GedcomDocument document, Stream output, GedcomWriteOptions? options = null);
 
     /// <summary>
@@ -53,7 +53,7 @@ public interface IGedcomExportWriter
     /// <exception cref="ArgumentNullException"><paramref name="document"/> or <paramref name="output"/> is null.</exception>
     /// <exception cref="ArgumentException"><paramref name="options"/> asks for UTF-16 with GEDCOM 7.0, or the <see cref="GedcomDocument.SourceVersion"/> of <paramref name="document"/> is not a defined version; nothing is written.</exception>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="options"/> holds a value that <see cref="GedcomWriteOptions"/> does not allow.</exception>
-    /// <exception cref="InvalidOperationException">A structure cannot be written as GEDCOM text, for example because its tag or xref is malformed, or a model element built in code is nested below level 100.</exception>
+    /// <exception cref="InvalidOperationException">A structure cannot be written as GEDCOM text, for example because its tag or xref is malformed, a model element built in code is nested below level 100, or a list of the document has a null entry (lists of strings may have them).</exception>
     /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was cancelled.</exception>
     Task<GedcomWriteResult> WriteAsync(GedcomDocument document, Stream output, GedcomWriteOptions? options = null, CancellationToken cancellationToken = default);
 
@@ -64,7 +64,7 @@ public interface IGedcomExportWriter
     /// <returns>The GEDCOM text.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="document"/> is null.</exception>
     /// <exception cref="ArgumentException">The <see cref="GedcomDocument.SourceVersion"/> of <paramref name="document"/> is not a defined version.</exception>
-    /// <exception cref="InvalidOperationException">A structure cannot be written as GEDCOM text, for example because its tag or xref is malformed, or a model element built in code is nested below level 100.</exception>
+    /// <exception cref="InvalidOperationException">A structure cannot be written as GEDCOM text, for example because its tag or xref is malformed, a model element built in code is nested below level 100, or a list of the document has a null entry (lists of strings may have them).</exception>
     string WriteToString(GedcomDocument document);
 
     /// <summary>
@@ -76,7 +76,7 @@ public interface IGedcomExportWriter
     /// <exception cref="ArgumentNullException"><paramref name="document"/> is null.</exception>
     /// <exception cref="ArgumentException"><paramref name="options"/> asks for UTF-16 with GEDCOM 7.0, or the <see cref="GedcomDocument.SourceVersion"/> of <paramref name="document"/> is not a defined version; nothing is written.</exception>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="options"/> holds a value that <see cref="GedcomWriteOptions"/> does not allow.</exception>
-    /// <exception cref="InvalidOperationException">A structure cannot be written as GEDCOM text, for example because its tag or xref is malformed, or a model element built in code is nested below level 100.</exception>
+    /// <exception cref="InvalidOperationException">A structure cannot be written as GEDCOM text, for example because its tag or xref is malformed, a model element built in code is nested below level 100, or a list of the document has a null entry (lists of strings may have them).</exception>
     string WriteToString(GedcomDocument document, GedcomWriteOptions? options);
 
     /// <summary>
@@ -93,6 +93,6 @@ public interface IGedcomExportWriter
     /// <exception cref="ArgumentNullException"><paramref name="document"/> is null.</exception>
     /// <exception cref="ArgumentException"><paramref name="options"/> asks for UTF-16 with GEDCOM 7.0, or the <see cref="GedcomDocument.SourceVersion"/> of <paramref name="document"/> is not a defined version; nothing is written.</exception>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="options"/> holds a value that <see cref="GedcomWriteOptions"/> does not allow.</exception>
-    /// <exception cref="InvalidOperationException">A structure cannot be written as GEDCOM text, for example because its tag or xref is malformed, or a model element built in code is nested below level 100.</exception>
+    /// <exception cref="InvalidOperationException">A structure cannot be written as GEDCOM text, for example because its tag or xref is malformed, a model element built in code is nested below level 100, or a list of the document has a null entry (lists of strings may have them).</exception>
     string WriteToString(GedcomDocument document, GedcomWriteOptions? options, out GedcomWriteResult result);
 }

@@ -160,7 +160,8 @@ internal readonly struct WriteScope
 
     /// <summary>
     /// Queues the element at <paramref name="index"/> of <paramref name="elements"/> as <see cref="Element"/> does, to be
-    /// written in list order among those of the list that are queued, by this rule or another. Null queues nothing.
+    /// written in list order among those of the list that are queued, by this rule or another. The caller reads the element with
+    /// <see cref="WriteContext.Entry"/>, which refuses a null.
     /// </summary>
     /// <param name="elements">The list.</param>
     /// <param name="index">The element's index.</param>
@@ -176,8 +177,12 @@ internal readonly struct WriteScope
         where TElement : GedcomElement =>
         Queue(elements[index], value, map, isPointer, xref: null, EnterList(elements, oneRule), index);
 
-    /// <summary>Queues every element of <paramref name="elements"/>, each with no value on its line.</summary>
-    public void Elements<TElement>(List<TElement>? elements, StructureMap<TElement> map)
+    /// <summary>
+    /// Queues every element of <paramref name="elements"/>, each with no value on its line. The list is the property
+    /// <paramref name="member"/> of <paramref name="owner"/>, for the exception a null entry throws
+    /// (<see cref="WriteContext.Entry"/>).
+    /// </summary>
+    public void Elements<TElement>(List<TElement>? elements, object owner, string member, StructureMap<TElement> map)
         where TElement : GedcomElement
     {
         if (elements is null)
@@ -188,12 +193,12 @@ internal readonly struct WriteScope
         var listId = EnterList(elements, oneRule: true);
         for (var i = 0; i < elements.Count; i++)
         {
-            Queue(elements[i], null, map, isPointer: false, xref: null, listId, i);
+            Queue(_context.Entry(elements, i, owner, member), null, map, isPointer: false, xref: null, listId, i);
         }
     }
 
-    /// <summary>Queues every element of <paramref name="elements"/>, each with the value <paramref name="value"/> gives it (a static lambda).</summary>
-    public void Elements<TElement>(List<TElement>? elements, StructureMap<TElement> map, Func<TElement, string?> value, bool isPointer = false)
+    /// <summary>Queues every element of <paramref name="elements"/>, each with the value <paramref name="value"/> gives it (a static lambda); a null entry throws.</summary>
+    public void Elements<TElement>(List<TElement>? elements, object owner, string member, StructureMap<TElement> map, Func<TElement, string?> value, bool isPointer = false)
         where TElement : GedcomElement
     {
         if (elements is null)
@@ -204,7 +209,8 @@ internal readonly struct WriteScope
         var listId = EnterList(elements, oneRule: true);
         for (var i = 0; i < elements.Count; i++)
         {
-            Queue(elements[i], value(elements[i]), map, isPointer, xref: null, listId, i);
+            var element = _context.Entry(elements, i, owner, member);
+            Queue(element, value(element), map, isPointer, xref: null, listId, i);
         }
     }
 
@@ -216,8 +222,8 @@ internal readonly struct WriteScope
         where TRecord : GedcomRecord =>
         Queue(record, value, map, isPointer: false, XrefOf(record), listId: 0, listIndex: 0);
 
-    /// <summary>Queues every record of <paramref name="records"/>, each with the value <paramref name="value"/> gives it (a static lambda), if any.</summary>
-    public void Records<TRecord>(List<TRecord>? records, StructureMap<TRecord> map, Func<TRecord, string?>? value = null)
+    /// <summary>Queues every record of <paramref name="records"/>, each with the value <paramref name="value"/> gives it (a static lambda), if any; a null entry throws.</summary>
+    public void Records<TRecord>(List<TRecord>? records, object owner, string member, StructureMap<TRecord> map, Func<TRecord, string?>? value = null)
         where TRecord : GedcomRecord
     {
         if (records is null)
@@ -228,7 +234,8 @@ internal readonly struct WriteScope
         var listId = EnterList(records, oneRule: true);
         for (var i = 0; i < records.Count; i++)
         {
-            Queue(records[i], value?.Invoke(records[i]), map, isPointer: false, XrefOf(records[i]), listId, i);
+            var record = _context.Entry(records, i, owner, member);
+            Queue(record, value?.Invoke(record), map, isPointer: false, XrefOf(record), listId, i);
         }
     }
 

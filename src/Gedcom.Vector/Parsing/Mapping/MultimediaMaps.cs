@@ -20,7 +20,7 @@ internal static class MultimediaMaps
         write: static (multimedia, scope) => scope.Enum(multimedia.Restriction))
         .Add("FILE", "FILE", GedcomVersions.Both, static (multimedia, child, scope) =>
             multimedia.Files.Add(scope.Context.Element(child, scope, new MultimediaFile { Path = child.Value }, NoteCitationMediaMaps.FileMap)),
-            write: static (multimedia, scope) => scope.Elements(multimedia.FilesOrNull, NoteCitationMediaMaps.FileMap, static file => file.Path))
+            write: static (multimedia, scope) => scope.Elements(multimedia.FilesOrNull, multimedia, nameof(multimedia.Files), NoteCitationMediaMaps.FileMap, static file => file.Path))
         .AddCitations()
         .AddRecordRules("record-OBJE")
         .MoveMisplaced(MisplacedMedia.FindInRecord, static (multimedia, record, misplaced, context) =>

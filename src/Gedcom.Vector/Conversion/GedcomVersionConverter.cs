@@ -52,7 +52,7 @@ public static class GedcomVersionConverter
     /// <exception cref="ArgumentOutOfRangeException">
     /// <paramref name="target"/> or <paramref name="strategy"/> is not a member of its enumeration.
     /// </exception>
-    /// <exception cref="InvalidOperationException">A structure of the document cannot be written as GEDCOM text, or a model element built in code is nested below level 100.</exception>
+    /// <exception cref="InvalidOperationException">A structure of the document cannot be written as GEDCOM text, a model element built in code is nested below level 100, or a list of the document has a null entry (lists of strings may have them).</exception>
     public static ConversionResult Convert(GedcomDocument document, GedcomSpecVersion target, DowngradeStrategy strategy = DowngradeStrategy.ReportAndDrop)
     {
         ArgumentNullException.ThrowIfNull(document);

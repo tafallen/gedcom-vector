@@ -61,7 +61,7 @@ internal static class NoteCitationMediaMaps
         .Add("TRAN", "NOTE-TRAN", GedcomVersions.V70, static (note, child, scope) =>
             note.Translations.Add(scope.Context.Element(child, scope, new NoteTranslation { Text = child.Value }, NoteTranslationMap)),
             under: ["NOTE"],
-            write: static (note, scope) => scope.Elements(note.TranslationsOrNull, NoteTranslationMap, static translation => translation.Text))
+            write: static (note, scope) => scope.Elements(note.TranslationsOrNull, note, nameof(note.Translations), NoteTranslationMap, static translation => translation.Text))
         .AddCitations(GedcomVersions.V70, ["NOTE"])
         .CheckWrite(static (note, _, context) =>
         {
@@ -83,7 +83,7 @@ internal static class NoteCitationMediaMaps
             write: static (data, scope) => CommonMaps.WriteDate(scope, data.Date, GedcomVersions.V70, GedcomVersions.V70))
         .Add("TEXT", "TEXT", GedcomVersions.Both, static (data, child, scope) =>
             data.Texts.Add(scope.Context.Element(child, scope, new SourceText { Text = child.Value }, SourceTextMap)),
-            write: static (data, scope) => scope.Elements(data.TextsOrNull, SourceTextMap, static text => text.Text));
+            write: static (data, scope) => scope.Elements(data.TextsOrNull, data, nameof(data.Texts), SourceTextMap, static text => text.Text));
 
     /// <summary>
     /// The 7.0 <c>PHRASE</c> of an enumerated scalar, read through <see cref="MapContext.Scalar{TParts}"/>: serves
@@ -153,7 +153,7 @@ internal static class NoteCitationMediaMaps
         .AddNotes()
         .Add("TEXT", "TEXT", GedcomVersions.V551, static (citation, child, scope) =>
             citation.InlineTexts.Add(scope.Context.Element(child, scope, new SourceText { Text = child.Value }, SourceTextMap)),
-            write: static (citation, scope) => scope.Elements(citation.InlineTextsOrNull, SourceTextMap, static text => text.Text));
+            write: static (citation, scope) => scope.Elements(citation.InlineTextsOrNull, citation, nameof(citation.InlineTexts), SourceTextMap, static text => text.Text));
 
     /// <summary>The children of the 7.0 <c>CROP</c>: <c>TOP</c>, <c>LEFT</c>, <c>HEIGHT</c> and <c>WIDTH</c>, integers (Ruling 4).</summary>
     internal static readonly StructureMap<Crop> CropMap = new StructureMap<Crop>("CROP")
@@ -182,7 +182,7 @@ internal static class NoteCitationMediaMaps
         .AddText("TITL", "TITL", GedcomVersions.Both, static file => file.Title, static (file, value) => file.Title = value)
         .Add("TRAN", "FILE-TRAN", GedcomVersions.V70, static (file, child, scope) =>
             file.Translations.Add(scope.Context.Element(child, scope, new MultimediaFileTranslation { Path = child.Value }, FileTranslationMap)),
-            write: static (file, scope) => scope.Elements(file.TranslationsOrNull, FileTranslationMap, static translation => translation.Path));
+            write: static (file, scope) => scope.Elements(file.TranslationsOrNull, file, nameof(file.Translations), FileTranslationMap, static translation => translation.Path));
 
     /// <summary>
     /// The substructures of a scalar that carries a medium, read through <see cref="MapContext.Scalar{TParts}"/>: serves
@@ -225,7 +225,7 @@ internal static class NoteCitationMediaMaps
         .Add("FILE", "FILE", GedcomVersions.V551, static (link, child, scope) =>
             (link.Embedded ??= new EmbeddedMultimedia()).Files.Add(
                 scope.Context.Element(child, scope, new MultimediaFile { Path = child.Value }, FileMap)),
-            write: static (link, scope) => scope.Elements(link.Embedded?.FilesOrNull, FileMap, static file => file.Path))
+            write: static (link, scope) => scope.Elements(link.Embedded?.FilesOrNull, (object?)link.Embedded ?? link, nameof(EmbeddedMultimedia.Files), FileMap, static file => file.Path))
         .MoveMisplaced(MisplacedMedia.FindInLink, static (link, structure, misplaced, context) =>
             MisplacedMedia.MapInto(link.Embedded!.Files[0], structure, misplaced, context));
 
@@ -492,7 +492,7 @@ internal static class NoteCitationMediaMaps
 
             for (var i = 0; i < notes.Count; i++)
             {
-                var note = notes[i];
+                var note = scope.Context.Entry(notes, i, owner, nameof(owner.Notes));
                 if (note.SharedNoteXref is null)
                 {
                     scope.ListElement(notes, i, note.Text, NoteMap);
@@ -510,7 +510,7 @@ internal static class NoteCitationMediaMaps
 
             for (var i = 0; i < notes.Count; i++)
             {
-                var note = notes[i];
+                var note = scope.Context.Entry(notes, i, owner, nameof(owner.Notes));
                 if (note.SharedNoteXref is { } xref)
                 {
                     scope.ListElement(notes, i, xref, NoteMap, isPointer: true);
@@ -528,7 +528,7 @@ internal static class NoteCitationMediaMaps
 
             for (var i = 0; i < notes.Count; i++)
             {
-                var note = notes[i];
+                var note = scope.Context.Entry(notes, i, owner, nameof(owner.Notes));
                 scope.ListElement(notes, i, note.SharedNoteXref ?? note.Text, NoteMap, isPointer: note.SharedNoteXref is not null, oneRule: true);
             }
         };
@@ -550,7 +550,7 @@ internal static class NoteCitationMediaMaps
 
             for (var i = 0; i < citations.Count; i++)
             {
-                var citation = citations[i];
+                var citation = scope.Context.Entry(citations, i, owner, nameof(owner.Citations));
                 if (citation.SourceXref is { } xref)
                 {
                     scope.ListElement(citations, i, xref, CitationMap, isPointer: true, oneRule: true);
@@ -572,7 +572,7 @@ internal static class NoteCitationMediaMaps
 
             for (var i = 0; i < citations.Count; i++)
             {
-                var citation = citations[i];
+                var citation = scope.Context.Entry(citations, i, owner, nameof(owner.Citations));
                 scope.ListElement(citations, i, citation.SourceXref ?? citation.InlineDescription, CitationMap, isPointer: citation.SourceXref is not null, oneRule: true);
             }
         };
@@ -593,7 +593,7 @@ internal static class NoteCitationMediaMaps
 
             for (var i = 0; i < links.Count; i++)
             {
-                var link = links[i];
+                var link = scope.Context.Entry(links, i, owner, nameof(owner.Media));
                 if (link.MultimediaXref is { } xref)
                 {
                     scope.ListElement(links, i, xref, MediaLinkMap, isPointer: true, oneRule: true);
@@ -615,7 +615,7 @@ internal static class NoteCitationMediaMaps
 
             for (var i = 0; i < links.Count; i++)
             {
-                var link = links[i];
+                var link = scope.Context.Entry(links, i, owner, nameof(owner.Media));
                 scope.ListElement(links, i, link.MultimediaXref, MediaLinkMap, isPointer: link.MultimediaXref is not null, oneRule: true);
             }
         };

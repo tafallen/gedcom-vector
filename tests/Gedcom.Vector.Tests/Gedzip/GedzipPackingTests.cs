@@ -256,7 +256,7 @@ public class GedzipPackingTests
         document.Multimedia[2].Files.Insert(0, null!);
         document.Multimedia[2].Files[1].Translations.Insert(0, null!);
 
-        // The real writer does not take null entries, so another one stands in.
+        // The real writer throws for null entries, so another one stands in.
         var result = GedzipAdapter.CreateGedzipWithMedia(document, stub, new MemoryStream(), Source([("a.jpg", "a"), ("/x/b.jpg", "b")], []));
 
         Assert.Equal([GedzipMediaStatus.Packed, GedzipMediaStatus.Renamed], result.Media.Select(item => item.Status));

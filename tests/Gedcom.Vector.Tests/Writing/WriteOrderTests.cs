@@ -39,9 +39,9 @@ public class WriteOrderTests
         fourth.NotWritten("E");
     }
 
-    private static void WriteSubs(Probe probe, WriteScope scope) => scope.Elements(probe.SubsOrNull, ProbeMap);
+    private static void WriteSubs(Probe probe, WriteScope scope) => scope.Elements(probe.SubsOrNull, probe, nameof(probe.Subs), ProbeMap);
 
-    private static void WriteItems(Probe probe, WriteScope scope) => scope.Elements(probe.ItemsOrNull, ProbeMap, static item => item.Name);
+    private static void WriteItems(Probe probe, WriteScope scope) => scope.Elements(probe.ItemsOrNull, probe, nameof(probe.Items), ProbeMap, static item => item.Name);
 
     private sealed class Probe : GedcomElement
     {

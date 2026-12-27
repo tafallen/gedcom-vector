@@ -1,3 +1,5 @@
+using System.Globalization;
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Text;
 using Gedcom.Vector.Diagnostics;
@@ -205,33 +207,44 @@ internal sealed class WriteContext : ILineWriterObserver, IDisposable
         where TElement : GedcomElement =>
         _queues[level].Enter(list, ReadOnlySpan<GedcomElement?>.CastUp<TElement>(CollectionsMarshal.AsSpan(list)), oneRule);
 
-    /// <summary>Queues <paramref name="extensions"/> among the children at <paramref name="level"/>.</summary>
-    internal void EnqueueExtensions(List<GedcomExtension>? extensions, int level)
+    /// <summary>
+    /// Returns the entry at <paramref name="index"/> of <paramref name="list"/>, which is the property
+    /// <paramref name="member"/> of <paramref name="owner"/>. Every loop of a write over a list of model objects reads its
+    /// entries here, so that a null one is refused with its place and never lost.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">The entry is null.</exception>
+    internal T Entry<T>(List<T> list, int index, object owner, string member)
+        where T : class => list[index] ?? throw NullEntry(owner, member, index);
+
+    /// <summary>Queues the extensions of <paramref name="element"/> among its children at <paramref name="level"/>.</summary>
+    internal void EnqueueExtensions(GedcomElement element, int level)
     {
-        if (extensions is null)
+        if (element.ExtensionsOrNull is not { } extensions)
         {
             return;
         }
 
-        foreach (var extension in extensions)
+        for (var i = 0; i < extensions.Count; i++)
         {
+            var extension = Entry(extensions, i, element, nameof(element.Extensions));
             Enqueue(level, WriteItem.ForExtension(extension.Structure, extension.SourceOrder));
         }
     }
 
     /// <summary>
-    /// Queues the level-0 <paramref name="records"/>, except a kept <c>HEAD</c> or <c>TRLR</c>: the document writer
+    /// Queues the extension records of <paramref name="document"/>, except a kept <c>HEAD</c> or <c>TRLR</c>: the document writer
     /// writes one header first and one trailer last (Ruling 6).
     /// </summary>
-    internal void EnqueueExtensionRecords(List<ExtensionRecord>? records)
+    internal void EnqueueExtensionRecords(GedcomDocument document)
     {
-        if (records is null)
+        if (document.ExtensionRecordsOrNull is not { } records)
         {
             return;
         }
 
-        foreach (var record in records)
+        for (var i = 0; i < records.Count; i++)
         {
+            var record = Entry(records, i, document, nameof(document.ExtensionRecords));
             if (!IsHeaderOrTrailer(record.Structure))
             {
                 Enqueue(0, WriteItem.ForExtension(record.Structure, record.SourceOrder));
@@ -332,6 +345,22 @@ internal sealed class WriteContext : ILineWriterObserver, IDisposable
         {
             queue.Dispose();
         }
+    }
+
+    // Not inlined, so that Entry stays small. The lists of an event's Detail are reached through the event.
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private InvalidOperationException NullEntry(object owner, string member, int index)
+    {
+        var type = owner is IEventDetailOwner && member != nameof(GedcomElement.Extensions) ? nameof(EventDetail) : owner.GetType().Name;
+        var place = "";
+        if (owner is not GedcomDocument)
+        {
+            var under = _path.Count > 1 ? " under " + BuildPath(null) : "";
+            var record = _recordXref is null ? "" : " in record " + _recordXref;
+            place = under.Length + record.Length > 0 ? "," + under + record : "";
+        }
+
+        return new InvalidOperationException(type + "." + member + " has a null entry at index " + index.ToString(CultureInfo.InvariantCulture) + place + ".");
     }
 
     private static bool IsWritableXref(string xref, int level) =>
@@ -462,7 +491,11 @@ internal sealed class WriteContext : ILineWriterObserver, IDisposable
         var children = structure.ChildSpan;
         for (var i = children.Length - 1; i >= 0; i--)
         {
-            work.Push(children[i]);
+            // The line writer reports a null child, with its path.
+            if (children[i] is { } child)
+            {
+                work.Push(child);
+            }
         }
     }
 

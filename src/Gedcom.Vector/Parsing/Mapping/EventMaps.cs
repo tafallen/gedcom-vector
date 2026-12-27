@@ -119,7 +119,7 @@ internal static class EventMaps
             .Add("NO", "NO", GedcomVersions.V70, static (individual, child, scope) =>
                 individual.NonEvents.Add(scope.Context.Element(
                     child, scope, new NonEvent { Kind = scope.Context.Enum<EventAttributeType>(child) }, NonEventMap)),
-                write: static (individual, scope) => scope.Elements(individual.NonEventsOrNull, NonEventMap, static nonEvent => nonEvent.Kind.Raw))
+                write: static (individual, scope) => scope.Elements(individual.NonEventsOrNull, individual, nameof(individual.NonEvents), NonEventMap, static nonEvent => nonEvent.Kind.Raw))
             .CheckWrite(CheckKinds);
 
     /// <summary>
@@ -195,8 +195,9 @@ internal static class EventMaps
     {
         if (individual.EventsOrNull is { } events)
         {
-            foreach (var individualEvent in events)
+            for (var i = 0; i < events.Count; i++)
             {
+                var individualEvent = context.Entry(events, i, individual, nameof(individual.Events));
                 if ((uint)individualEvent.Kind > (uint)IndividualEventKind.Event)
                 {
                     context.ReportNotWritable("IndividualEvent.Kind");
@@ -206,8 +207,9 @@ internal static class EventMaps
 
         if (individual.AttributesOrNull is { } attributes)
         {
-            foreach (var attribute in attributes)
+            for (var i = 0; i < attributes.Count; i++)
             {
+                var attribute = context.Entry(attributes, i, individual, nameof(individual.Attributes));
                 if ((uint)attribute.Kind > (uint)IndividualAttributeKind.Fact)
                 {
                     context.ReportNotWritable("IndividualAttributeStructure.Kind");
@@ -215,7 +217,7 @@ internal static class EventMaps
             }
         }
 
-        LdsMaps.CheckIndividualKinds(individual.LdsOrdinancesOrNull, context);
+        LdsMaps.CheckIndividualKinds(individual, context);
     }
 
     // The individual's events share one list; each tag's rule writes the events of its kind, in list order.
@@ -228,7 +230,7 @@ internal static class EventMaps
 
         for (var i = 0; i < events.Count; i++)
         {
-            var individualEvent = events[i];
+            var individualEvent = scope.Context.Entry(events, i, individual, nameof(individual.Events));
             if (individualEvent.Kind == kind)
             {
                 scope.ListElement(events, i, individualEvent.Value, IndividualEventMap);
@@ -246,7 +248,7 @@ internal static class EventMaps
 
         for (var i = 0; i < attributes.Count; i++)
         {
-            var attribute = attributes[i];
+            var attribute = scope.Context.Entry(attributes, i, individual, nameof(individual.Attributes));
             if (attribute.Kind == kind)
             {
                 scope.ListElement(attributes, i, attribute.Value, IndividualAttributeMap);
@@ -336,7 +338,7 @@ internal static class EventMaps
         internal static readonly ChildWriter<T> WriteRestriction = static (owner, scope) => scope.Enum(owner.Detail.Restriction);
 
         internal static readonly ChildWriter<T> WriteAssociations = static (owner, scope) =>
-            scope.Elements(owner.Detail.AssociationsOrNull, IndividualMaps.AssociationMap, static association => association.IndividualXref, isPointer: true);
+            scope.Elements(owner.Detail.AssociationsOrNull, owner.Detail, nameof(owner.Detail.Associations), IndividualMaps.AssociationMap, static association => association.IndividualXref, isPointer: true);
 
         internal static readonly ChildWriter<T> WriteUids = static (owner, scope) => scope.Texts(owner.Detail.UidsOrNull);
 

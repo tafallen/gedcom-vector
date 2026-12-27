@@ -78,7 +78,7 @@ public static class GedzipAdapter
     /// </exception>
     /// <exception cref="ArgumentException">The <see cref="GedcomDocument.SourceVersion"/> of <paramref name="document"/> is not a defined version; nothing is written.</exception>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="strategy"/> is not a member of <see cref="DowngradeStrategy"/>.</exception>
-    /// <exception cref="InvalidOperationException">A structure cannot be written as GEDCOM text, for example because its tag or xref is malformed, or a model element built in code is nested below level 100.</exception>
+    /// <exception cref="InvalidOperationException">A structure cannot be written as GEDCOM text, for example because its tag or xref is malformed, a model element built in code is nested below level 100, or a list of the document has a null entry (lists of strings may have them).</exception>
     public static GedcomWriteResult CreateGedzip(
         GedcomDocument document,
         IGedcomExportWriter exportWriter,
@@ -134,7 +134,7 @@ public static class GedzipAdapter
     /// </exception>
     /// <exception cref="ArgumentException">The <see cref="GedcomDocument.SourceVersion"/> of <paramref name="document"/> is not a defined version; nothing is written.</exception>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="strategy"/> is not a member of <see cref="DowngradeStrategy"/>; nothing is written.</exception>
-    /// <exception cref="InvalidOperationException">A structure cannot be written as GEDCOM text, for example because its tag or xref is malformed, or a model element built in code is nested below level 100.</exception>
+    /// <exception cref="InvalidOperationException">A structure cannot be written as GEDCOM text, for example because its tag or xref is malformed, a model element built in code is nested below level 100, or a list of the document has a null entry (lists of strings may have them).</exception>
     public static GedzipWriteResult CreateGedzipWithMedia(
         GedcomDocument document,
         IGedcomExportWriter exportWriter,

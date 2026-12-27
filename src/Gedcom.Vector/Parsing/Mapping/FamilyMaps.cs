@@ -71,7 +71,7 @@ internal static class FamilyMaps
         .Add("NO", "NO", GedcomVersions.V70, static (family, child, scope) =>
             family.NonEvents.Add(scope.Context.Element(
                 child, scope, new NonEvent { Kind = scope.Context.Enum<EventAttributeType>(child) }, EventMaps.NonEventMap)),
-            write: static (family, scope) => scope.Elements(family.NonEventsOrNull, EventMaps.NonEventMap, static nonEvent => nonEvent.Kind.Raw))
+            write: static (family, scope) => scope.Elements(family.NonEventsOrNull, family, nameof(family.NonEvents), EventMaps.NonEventMap, static nonEvent => nonEvent.Kind.Raw))
         .Add("HUSB", "FAM-HUSB", GedcomVersions.Both, static (family, child, scope) =>
         {
             scope.Context.Pointer(child, scope);
@@ -89,19 +89,19 @@ internal static class FamilyMaps
             scope.Context.Pointer(child, scope);
             family.Children.Add(scope.Context.Element(child, scope, new IndividualReference { Xref = child.Value }, IndividualMaps.IndividualReferenceMap));
         }, pointer: PointerShape.Required, target: RecordKind.Individual,
-            write: static (family, scope) => scope.Elements(family.ChildrenOrNull, IndividualMaps.IndividualReferenceMap, static child => child.Xref, isPointer: true))
+            write: static (family, scope) => scope.Elements(family.ChildrenOrNull, family, nameof(family.Children), IndividualMaps.IndividualReferenceMap, static child => child.Xref, isPointer: true))
         .Add("ASSO", "ASSO", GedcomVersions.V70, static (family, child, scope) =>
         {
             scope.Context.Pointer(child, scope);
             family.Associations.Add(scope.Context.Element(child, scope, new Association { IndividualXref = child.Value }, IndividualMaps.AssociationMap));
         }, pointer: PointerShape.Required, target: RecordKind.Individual,
-            write: static (family, scope) => scope.Elements(family.AssociationsOrNull, IndividualMaps.AssociationMap, static association => association.IndividualXref, isPointer: true))
+            write: static (family, scope) => scope.Elements(family.AssociationsOrNull, family, nameof(family.Associations), IndividualMaps.AssociationMap, static association => association.IndividualXref, isPointer: true))
         .Add("SUBM", "SUBM", GedcomVersions.Both, static (family, child, scope) =>
             IndividualMaps.MapSubmitterPointer(family.SubmitterXrefs, family, child, scope), pointer: PointerShape.Required, target: RecordKind.Submitter,
             write: static (family, scope) => scope.Pointers(family.SubmitterXrefsOrNull))
         .Add("SLGS", "SLGS", GedcomVersions.Both, static (family, child, scope) =>
             LdsMaps.MapOrdinance(family.LdsSpouseSealings, child, scope, LdsOrdinanceKind.Slgs), pointer: PointerShape.Empty,
-            write: static (family, scope) => scope.Elements(family.LdsSpouseSealingsOrNull, LdsMaps.OrdinanceMap))
+            write: static (family, scope) => scope.Elements(family.LdsSpouseSealingsOrNull, family, nameof(family.LdsSpouseSealings), LdsMaps.OrdinanceMap))
         .AddCitations()
         .AddMediaLinks()
         .AddRecordRules("record-FAM")
@@ -142,8 +142,9 @@ internal static class FamilyMaps
     {
         if (family.EventsOrNull is { } events)
         {
-            foreach (var familyEvent in events)
+            for (var i = 0; i < events.Count; i++)
             {
+                var familyEvent = context.Entry(events, i, family, nameof(family.Events));
                 if ((uint)familyEvent.Kind > (uint)FamilyEventKind.Event)
                 {
                     context.ReportNotWritable("FamilyEvent.Kind");
@@ -153,8 +154,9 @@ internal static class FamilyMaps
 
         if (family.AttributesOrNull is { } attributes)
         {
-            foreach (var attribute in attributes)
+            for (var i = 0; i < attributes.Count; i++)
             {
+                var attribute = context.Entry(attributes, i, family, nameof(family.Attributes));
                 if ((uint)attribute.Kind > (uint)FamilyAttributeKind.Fact)
                 {
                     context.ReportNotWritable("FamilyAttributeStructure.Kind");
@@ -162,7 +164,7 @@ internal static class FamilyMaps
             }
         }
 
-        LdsMaps.CheckSpouseSealingKinds(family.LdsSpouseSealingsOrNull, context);
+        LdsMaps.CheckSpouseSealingKinds(family, context);
     }
 
     // The family's events share one list; each tag's rule writes the events of its kind, in list order.
@@ -175,7 +177,7 @@ internal static class FamilyMaps
 
         for (var i = 0; i < events.Count; i++)
         {
-            var familyEvent = events[i];
+            var familyEvent = scope.Context.Entry(events, i, family, nameof(family.Events));
             if (familyEvent.Kind == kind)
             {
                 scope.ListElement(events, i, familyEvent.Value, FamilyEventMap);
@@ -193,7 +195,7 @@ internal static class FamilyMaps
 
         for (var i = 0; i < attributes.Count; i++)
         {
-            var attribute = attributes[i];
+            var attribute = scope.Context.Entry(attributes, i, family, nameof(family.Attributes));
             if (attribute.Kind == kind)
             {
                 scope.ListElement(attributes, i, attribute.Value, FamilyAttributeMap);

@@ -72,7 +72,7 @@ internal static class SourceMaps
             }
 
             data.Events.Add(scope.Context.Element(child, scope, recorded, DataEventMap));
-        }, write: static (data, scope) => scope.Elements(data.EventsOrNull, DataEventMap, JoinTypes))
+        }, write: static (data, scope) => scope.Elements(data.EventsOrNull, data, nameof(data.Events), DataEventMap, JoinTypes))
         .AddText("AGNC", "AGNC", GedcomVersions.Both, static data => data.Agency, static (data, value) => data.Agency = value)
         .AddNotes();
 
@@ -85,7 +85,7 @@ internal static class SourceMaps
     internal static readonly StructureMap<RepositoryCitation> RepositoryCitationMap = new StructureMap<RepositoryCitation>("REPO")
         .Add("CALN", "CALN", GedcomVersions.Both, static (citation, child, scope) =>
             citation.CallNumbers.Add(scope.Context.Element(child, scope, new CallNumber { Value = child.Value }, CallNumberMap)),
-            write: static (citation, scope) => scope.Elements(citation.CallNumbersOrNull, CallNumberMap, static callNumber => callNumber.Value))
+            write: static (citation, scope) => scope.Elements(citation.CallNumbersOrNull, citation, nameof(citation.CallNumbers), CallNumberMap, static callNumber => callNumber.Value))
         .AddNotes();
 
     /// <summary>
@@ -134,7 +134,7 @@ internal static class SourceMaps
 
         for (var i = 0; i < citations.Count; i++)
         {
-            var citation = citations[i];
+            var citation = scope.Context.Entry(citations, i, source, nameof(source.RepositoryCitations));
             if (citation.RepositoryXref is { } xref)
             {
                 scope.ListElement(citations, i, xref, RepositoryCitationMap, isPointer: true, oneRule: true);
@@ -156,7 +156,7 @@ internal static class SourceMaps
 
         for (var i = 0; i < citations.Count; i++)
         {
-            var citation = citations[i];
+            var citation = scope.Context.Entry(citations, i, source, nameof(source.RepositoryCitations));
             scope.ListElement(citations, i, citation.RepositoryXref, RepositoryCitationMap, isPointer: citation.RepositoryXref is not null, oneRule: true);
         }
     }

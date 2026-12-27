@@ -45,7 +45,7 @@ internal static class GedcomDocumentWriter
     /// <see cref="GedcomWriteOptions.Encoding"/>, or a 5.5.1
     /// <see cref="GedcomWriteOptions.MaxLineLength"/> that is neither 0 nor at least 32 (parameter <c>options</c>).
     /// </exception>
-    /// <exception cref="InvalidOperationException">A structure cannot be written as GEDCOM text (Ruling 9), or a model element is nested below level 100 (Plan 6b Ruling 6).</exception>
+    /// <exception cref="InvalidOperationException">A structure cannot be written as GEDCOM text (Ruling 9), a model element is nested below level 100 (Plan 6b Ruling 6), or a list of the document has a null entry (lists of strings may have them).</exception>
     public static GedcomWriteResult Write(GedcomDocument document, Stream stream, GedcomWriteOptions? options = null)
     {
         ArgumentNullException.ThrowIfNull(document);
@@ -90,7 +90,7 @@ internal static class GedcomDocumentWriter
     /// <see cref="GedcomWriteOptions.Encoding"/>, or a 5.5.1
     /// <see cref="GedcomWriteOptions.MaxLineLength"/> that is neither 0 nor at least 32 (parameter <c>options</c>).
     /// </exception>
-    /// <exception cref="InvalidOperationException">A structure cannot be written as GEDCOM text (Ruling 9), or a model element is nested below level 100 (Plan 6b Ruling 6).</exception>
+    /// <exception cref="InvalidOperationException">A structure cannot be written as GEDCOM text (Ruling 9), a model element is nested below level 100 (Plan 6b Ruling 6), or a list of the document has a null entry (lists of strings may have them).</exception>
     public static string WriteToString(GedcomDocument document, GedcomWriteOptions? options, out GedcomWriteResult result, bool checkXrefs = true, DiagnosticBag? collector = null)
     {
         ArgumentNullException.ThrowIfNull(document);
@@ -131,9 +131,9 @@ internal static class GedcomDocumentWriter
         var headerSeen = false;
         GedcomStructure? header = null;
         GedcomStructure? trailer = null;
-        foreach (var record in records)
+        for (var i = 0; i < records.Count; i++)
         {
-            var structure = record.Structure;
+            var structure = context.Entry(records, i, document, nameof(document.ExtensionRecords)).Structure;
             if (!WriteContext.IsHeaderOrTrailer(structure))
             {
                 continue;

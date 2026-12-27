@@ -244,6 +244,11 @@ internal static class HeaderMaps
     private static void WriteSchema(Header header, WriteScope scope)
     {
         var declared = header.SchemaOrNull;
+        for (var i = 0; i < declared?.Count; i++)
+        {
+            scope.Context.Entry(declared, i, header, nameof(header.Schema));
+        }
+
         var uris = scope.Context.ExtensionUris;
         var any = declared is { Count: > 0 };
         for (var i = 0; !any && i < uris.Count; i++)

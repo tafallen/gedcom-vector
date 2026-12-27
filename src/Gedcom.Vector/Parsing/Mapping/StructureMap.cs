@@ -535,11 +535,11 @@ internal sealed class StructureMap<T> : StructureMap
 
         if (parent is GedcomElement element)
         {
-            context.EnqueueExtensions(element.ExtensionsOrNull, level);
+            context.EnqueueExtensions(element, level);
         }
         else if (parent is GedcomDocument document)
         {
-            context.EnqueueExtensionRecords(document.ExtensionRecordsOrNull);
+            context.EnqueueExtensionRecords(document);
         }
 
         context.FlushQueue(level);

@@ -1,4 +1,5 @@
 using System.Buffers;
+using System.Globalization;
 using System.Text;
 using Gedcom.Vector.Model;
 using Gedcom.Vector.Parsing;
@@ -191,7 +192,13 @@ internal sealed class GedcomLineWriter : IDisposable
             var children = node.ChildSpan;
             for (var i = children.Length - 1; i >= 0; i--)
             {
-                stack.Push((children[i], nodeLevel + 1));
+                if (children[i] is not { } child)
+                {
+                    throw new InvalidOperationException(
+                        "GedcomStructure.Children has a null entry at index " + i.ToString(CultureInfo.InvariantCulture) + ", at " + new StructurePathFinder(structure).Find(node) + ".");
+                }
+
+                stack.Push((child, nodeLevel + 1));
             }
         }
 

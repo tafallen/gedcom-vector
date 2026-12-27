@@ -165,6 +165,20 @@ public class GedcomRemoveChildTests
     }
 
     [Fact]
+    public void ALaterUpdateFamilyLinksARemovedChildAgain()
+    {
+        var tree = WithFamilies(20);
+        var child = tree.GetIndividual("@I3@")!;
+        tree.AddChild(Family(tree), child);
+        tree.UpdateFamily(Family(tree)); // the context now keeps a set of the links
+        tree.RemoveChild(Family(tree), child);
+
+        Family(tree).Children.Add(new IndividualReference { Xref = "@I3@" });
+        tree.UpdateFamily(Family(tree));
+        Assert.Single(child.ChildOfFamilies, link => link.FamilyXref == "@F1@");
+    }
+
+    [Fact]
     public void RemoveChildClearsAStaleIndex()
     {
         var tree = Couple();

@@ -409,8 +409,20 @@ static int RunModel(string input, string output)
     }
 
     AppendLine(summary, "NamedEncoding", namedEncoding);
+
+    string nullEntry = "failed";
+    try
+    {
+        nullEntry = NamesANullEntry() ? "ok" : "failed";
+    }
+    catch (Exception ex)
+    {
+        Fail(ExitSelfCheck, "Naming a null entry failed", ex);
+    }
+
+    AppendLine(summary, "NullEntry", nullEntry);
     Print(summary);
-    return roundTrip == "ok" && addPeople == "ok" && packMedia == "ok" && namedEncoding == "ok" ? ExitOk : ExitSelfCheck;
+    return roundTrip == "ok" && addPeople == "ok" && packMedia == "ok" && namedEncoding == "ok" && nullEntry == "ok" ? ExitOk : ExitSelfCheck;
 }
 
 // Reads an invented Windows-1250 name (0xC8 and 0xE8 are C and c with a caron) from a file that declares ANSI.
@@ -473,6 +485,12 @@ static bool AddsPeople(GedcomDocument document)
         return false;
     }
 
+    if (!tree.RemoveChild(family, child) || tree.ChildrenOf(parent).Count != 0 || tree.RemoveChild(family, child))
+    {
+        return false;
+    }
+
+    tree.AddChild(family, child);
     var photo = new MultimediaRecord { Xref = tree.NewXref<MultimediaRecord>() };
     tree.AddMultimedia(photo);
     child.Media.Add(new MultimediaLink { MultimediaXref = photo.Xref });
@@ -487,6 +505,21 @@ static bool AddsPeople(GedcomDocument document)
     child.Citations.Add(new SourceCitation { SourceXref = source.Xref });
     return ReferenceEquals(tree.GetSource(source.Xref), source) && tree.CountLinksTo(source.Xref) == 1
         && tree.DeleteSource(source.Xref) && child.Citations.Count == 0 && tree.CountLinksTo(source.Xref) == 0;
+}
+
+// The message has the name of the type that holds the list, which must survive trimming.
+static bool NamesANullEntry()
+{
+    var document = new GedcomDocument { Multimedia = { new MultimediaRecord { Xref = "@O1@", Files = { null! } } } };
+    try
+    {
+        new GedcomExportWriter().WriteToString(document);
+        return false;
+    }
+    catch (InvalidOperationException ex)
+    {
+        return ex.Message == "MultimediaRecord.Files has a null entry at index 0, in record @O1@.";
+    }
 }
 
 static FileStream OpenInput(string path) => new(path, FileMode.Open, FileAccess.Read, FileShare.Read);

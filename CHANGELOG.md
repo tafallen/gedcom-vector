@@ -10,6 +10,11 @@ All notable changes to Gedcom.Vector are recorded here. The format is based on [
 - `GedcomTreeContext.GetSource`, `GetRepository`, `GetSharedNote`, `GetSubmitter`, and `AddSource`, `AddRepository`, `AddSharedNote`, `AddSubmitter`: find and add these records without `Refresh` (#23). See [Sources, repositories, notes and submitters](docs/release-notes/2.2.0.md#sources-repositories-notes-and-submitters).
 - `GedcomTreeContext.DeleteSource`, `DeleteRepository`, `DeleteSharedNote`, `DeleteSubmitter`: remove the record and every link to it (#23). See [Sources, repositories, notes and submitters](docs/release-notes/2.2.0.md#sources-repositories-notes-and-submitters).
 - `GedcomTreeContext.CountLinksTo`: the number of links to a record, to ask a user before a delete (#23). See [Sources, repositories, notes and submitters](docs/release-notes/2.2.0.md#sources-repositories-notes-and-submitters).
+- `GedcomTreeContext.RemoveChild`: takes a child out of a family with the links in both directions, the reverse of `AddChild` (#24). See [Removing a child from a family](docs/release-notes/2.2.0.md#removing-a-child-from-a-family).
+
+### Changed
+
+- A save of a document with a null entry in a list throws `InvalidOperationException` with the list, the index and the record, where it threw `NullReferenceException` (#25). A null in `Individuals`, `Families`, `Sources`, `Repositories`, `Multimedia` or `Submitters`, which was left out without a word, now throws too. Lists of strings may still have them. See [Null entries in lists](docs/release-notes/2.2.0.md#null-entries-in-lists).
 
 ## [2.1.0] - 2026-12-25
 

@@ -244,7 +244,7 @@ Console.WriteLine(new GedcomExportWriter().WriteToString(tree.Document));
 
 Relationships cover every family, so an adopted child can have two sets of parents. Individuals and families can be added in either order: `AddIndividual` and `AddFamily` add the missing `FAMS` and `FAMC` links. `DeleteIndividual` also removes the deleted record's own `FAMS` and `FAMC` links to the families it was in, so the same object can be added again.
 
-`NewXref<TRecord>()` gives an xref that no record has and no pointer names, not even one left over from a deleted record. `AddChild` adds the child at the end of the family and returns its `FAMC` link, on which you can set `Pedigree`. To give the child another place, move its reference in `family.Children` and call `UpdateFamily`.
+`NewXref<TRecord>()` gives an xref that no record has and no pointer names, not even one left over from a deleted record. `AddChild` adds the child at the end of the family and returns its `FAMC` link, on which you can set `Pedigree`. To give the child another place, move its reference in `family.Children` and call `UpdateFamily`. `RemoveChild` takes a child out of the family again: the links on both sides go, with the pedigree and notes on them, and both records stay.
 
 `AddMultimedia` adds a photo or document that queries see at once. Link it with a `MultimediaLink` in the `Media` list of an individual, family, source, submitter or citation, or of an event (`birth.Detail.Media`). `DeleteMultimedia` removes the record and every link to it in the document; pointers in extensions stay. The document holds the path of the file, not the file; [GEDZIP archives](#3-gedzip-container-support-gdz) hold both.
 

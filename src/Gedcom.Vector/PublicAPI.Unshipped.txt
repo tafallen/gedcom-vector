@@ -14,3 +14,4 @@ Gedcom.Vector.GedcomTreeContext.GetRepository(string! xref) -> Gedcom.Vector.Mod
 Gedcom.Vector.GedcomTreeContext.GetSharedNote(string! xref) -> Gedcom.Vector.Model.SharedNoteRecord?
 Gedcom.Vector.GedcomTreeContext.GetSource(string! xref) -> Gedcom.Vector.Model.SourceRecord?
 Gedcom.Vector.GedcomTreeContext.GetSubmitter(string! xref) -> Gedcom.Vector.Model.SubmitterRecord?
+Gedcom.Vector.GedcomTreeContext.RemoveChild(Gedcom.Vector.Model.Family! family, Gedcom.Vector.Model.Individual! child) -> bool

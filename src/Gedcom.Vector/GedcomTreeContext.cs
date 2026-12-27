@@ -574,15 +574,7 @@ public sealed class GedcomTreeContext
     {
         ArgumentNullException.ThrowIfNull(family);
         ArgumentNullException.ThrowIfNull(child);
-        if (!IsUsable(family.Xref) || !_families.TryGetValue(family.Xref, out var node))
-        {
-            throw new KeyNotFoundException($"There is no family with the xref {Describe(family.Xref)}.");
-        }
-
-        if (FindPerson(child.Xref) is not { Record: { } individual } person)
-        {
-            throw new KeyNotFoundException($"There is no individual with the xref {Describe(child.Xref)}.");
-        }
+        var (node, person, individual) = FindFamilyAndChild(family, child);
 
         // The record too, because its spouses can have been changed directly.
         var record = node.Record;
@@ -613,6 +605,44 @@ public sealed class GedcomTreeContext
         }
 
         return link;
+    }
+
+    /// <summary>
+    /// Takes a child out of a family, the reverse of <see cref="AddChild"/>: every reference to the individual in
+    /// <see cref="Family.Children"/> and every <c>FAMC</c> link to the family in <see cref="Individual.ChildOfFamilies"/>,
+    /// also when only one side has one. What is on them goes too: the phrase of the reference, and the pedigree, status
+    /// and notes of the link.
+    /// </summary>
+    /// <remarks>
+    /// Both records stay, and so do other pointers from the individual to the family: a <c>FAMS</c> link, and the
+    /// <c>FAMC</c> of a birth, an adoption or an LDS sealing. Only this child is taken out: after any other direct change
+    /// to the family's members, call <see cref="UpdateFamily"/>.
+    /// </remarks>
+    /// <param name="family">The family, looked up by its <see cref="GedcomRecord.Xref"/>. The record in the document is changed.</param>
+    /// <param name="child">The child, looked up by its <see cref="GedcomRecord.Xref"/>. The record in the document is changed.</param>
+    /// <returns>True when the child was removed; false, with nothing changed, when the individual was no child of the family.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="family"/> or <paramref name="child"/> is null.</exception>
+    /// <exception cref="KeyNotFoundException">The document has no family or no individual with the xref.</exception>
+    public bool RemoveChild(Family family, Individual child)
+    {
+        ArgumentNullException.ThrowIfNull(family);
+        ArgumentNullException.ThrowIfNull(child);
+        var (node, person, individual) = FindFamilyAndChild(family, child);
+        var familyXref = family.Xref;
+        var childXref = child.Xref;
+        var removed = node.Record.ChildrenOrNull?.RemoveAll(reference => reference?.Xref == childXref) > 0;
+
+        // Not RemoveLinks: the set of xrefs that it looks in does not have a link that was added directly.
+        removed |= individual.ChildOfFamiliesOrNull?.RemoveAll(link => link?.FamilyXref == familyXref) > 0;
+        person.ChildLinks?.Remove(familyXref);
+        if (person.AsChild.Contains(node))
+        {
+            person.AsChild.Remove(node);
+            node.ChildNodes = Array.FindAll(node.ChildNodes, other => other != person);
+            removed = true;
+        }
+
+        return removed;
     }
 
     /// <summary>
@@ -1013,6 +1043,22 @@ public sealed class GedcomTreeContext
         {
             throw new ArgumentException($"A record with the xref {Describe(xref)} already exists.", parameterName);
         }
+    }
+
+    // What AddChild and RemoveChild change, by the xrefs.
+    private (FamilyNode Node, PersonNode Person, Individual Individual) FindFamilyAndChild(Family family, Individual child)
+    {
+        if (!IsUsable(family.Xref) || !_families.TryGetValue(family.Xref, out var node))
+        {
+            throw new KeyNotFoundException($"There is no family with the xref {Describe(family.Xref)}.");
+        }
+
+        if (FindPerson(child.Xref) is not { Record: { } individual } person)
+        {
+            throw new KeyNotFoundException($"There is no individual with the xref {Describe(child.Xref)}.");
+        }
+
+        return (node, person, individual);
     }
 
     private PersonNode? FindPerson(string? xref) =>

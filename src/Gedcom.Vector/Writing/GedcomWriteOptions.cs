@@ -35,11 +35,12 @@ public sealed class GedcomWriteOptions
     public GedcomLineEnding LineEnding { get; init; } = GedcomLineEnding.CrLf;
 
     /// <summary>
-    /// Gets the longest 5.5.1 line, terminator excluded, before a value is folded with <c>CONC</c>; 255 by default, at
-    /// least 32, or 0 for no folding. A 5.5.1 write with any other value throws
+    /// Gets the longest 5.5.1 line, terminator excluded, before a value is folded with <c>CONC</c>; at least 32, or 0 for
+    /// no folding. The default, 253, is the most that 5.5.1 allows with CRLF: its limit of 255 characters counts the
+    /// terminator. A 5.5.1 write with any other value throws
     /// <see cref="ArgumentOutOfRangeException"/>. GEDCOM 7.0 is never folded, so a 7.0 write ignores it.
     /// </summary>
-    public int MaxLineLength { get; init; } = 255;
+    public int MaxLineLength { get; init; } = 253;
 
     /// <summary>
     /// Gets the output encoding; UTF-8 without a byte-order mark by default. UTF-16 with GEDCOM 7.0 throws

@@ -173,6 +173,30 @@ public class GedcomExportWriterTests
         Assert.Equal(0, output.Length);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task TheBufferIsSentInPieces(bool useAsync)
+    {
+        var bytes = new byte[(3 * SegmentedWriteBuffer.MaxWriteLength) + 5];
+        new Random(1).NextBytes(bytes);
+        using var buffer = new SegmentedWriteBuffer(SegmentedWriteBuffer.DefaultSegmentLength);
+        buffer.Write(bytes);
+        using var output = new WriteLengthsStream();
+
+        if (useAsync)
+        {
+            await buffer.WriteToAsync(output, CancellationToken.None);
+        }
+        else
+        {
+            buffer.WriteTo(output);
+        }
+
+        Assert.Equal(bytes, output.ToArray());
+        Assert.Equal([.. Enumerable.Repeat(SegmentedWriteBuffer.MaxWriteLength, 3), 5], output.Lengths);
+    }
+
     [Fact]
     public async Task NullArgumentsThrow()
     {
@@ -279,6 +303,17 @@ public class GedcomExportWriterTests
         {
             Disposed = true;
             base.Dispose(disposing);
+        }
+    }
+
+    private sealed class WriteLengthsStream : MemoryStream
+    {
+        public List<int> Lengths { get; } = [];
+
+        public override void Write(byte[] buffer, int offset, int count)
+        {
+            Lengths.Add(count);
+            base.Write(buffer, offset, count);
         }
     }
 

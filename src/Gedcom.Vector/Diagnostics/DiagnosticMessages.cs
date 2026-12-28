@@ -48,7 +48,7 @@ internal static class DiagnosticMessages
         GedcomDiagnosticCode.NotWrittenInVersion => (GedcomDiagnosticSeverity.Warning, TagPlaceholder + " holds content this GEDCOM version cannot hold here; it was not written."),
         GedcomDiagnosticCode.PointerFlagOnText => (GedcomDiagnosticSeverity.Warning, TagPlaceholder + " has its pointer flag set, but its value is not a pointer; it was written as text."),
         GedcomDiagnosticCode.LineLengthExceeded => (GedcomDiagnosticSeverity.Info, "A line of " + TagPlaceholder + " could not be folded within the maximum line length and was written longer."),
-        GedcomDiagnosticCode.ContentNotWritable => (GedcomDiagnosticSeverity.Warning, "The model member " + TagPlaceholder + " holds content that this GEDCOM version cannot write as it stands; it was not written."),
+        GedcomDiagnosticCode.ContentNotWritable => (GedcomDiagnosticSeverity.Warning, "The model member " + TagPlaceholder + " holds a value that this GEDCOM version cannot write as it stands; that value was not written."),
         GedcomDiagnosticCode.RepeatedHeaderOrTrailer => (GedcomDiagnosticSeverity.Warning, "A repeated " + TagPlaceholder + " was not written; a file holds one header and one trailer."),
         GedcomDiagnosticCode.InvalidXref => (GedcomDiagnosticSeverity.Warning, "A cross-reference identifier in " + TagPlaceholder + " is not allowed in GEDCOM 7.0; it was written unchanged."),
         GedcomDiagnosticCode.NotInTargetVersion => (GedcomDiagnosticSeverity.Warning, TagPlaceholder + " is not defined here in the target GEDCOM version; it was dropped with its substructures."),

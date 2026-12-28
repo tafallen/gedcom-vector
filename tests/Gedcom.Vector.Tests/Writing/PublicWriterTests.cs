@@ -353,6 +353,22 @@ public class PublicWriterTests
         Assert.Equal(xref, diagnostic.RecordXref);
         Assert.Equal(path, diagnostic.TagPath);
         Assert.Equal("LdsOrdinance.Kind", Member(diagnostic));
+
+        // The sealing itself was written.
+        Assert.EndsWith("that value was not written.", diagnostic.Message, StringComparison.Ordinal);
+    }
+
+    // 5.5.1 counts the line terminator in its 255 characters.
+    [Theory]
+    [InlineData(GedcomLineEnding.CrLf, 255)]
+    [InlineData(GedcomLineEnding.Lf, 254)]
+    public void ADefault551LineHasAtMost255CharactersWithItsTerminator(GedcomLineEnding ending, int longest)
+    {
+        var document = Read(Head(GedcomSpecVersion.Gedcom551) + "0 @N1@ NOTE " + new string('x', 1000) + "\n0 TRLR\n");
+
+        var text = GedcomDocumentWriter.WriteToString(document, new GedcomWriteOptions { LineEnding = ending }, out _);
+
+        Assert.Equal(longest, text.Split('\n').Max(line => line.Length + 1));
     }
 
     // The member name the ContentNotWritable message carries: the text between "member " and " holds".

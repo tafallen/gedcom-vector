@@ -155,8 +155,9 @@ public enum GedcomDiagnosticCode
     LineLengthExceeded = 4004,
 
     /// <summary>
-    /// A model member set in code holds content that no rule of the written GEDCOM version can write as it stands (for
-    /// example a status date without a status, or a medium without a format); it was not written (Warning).
+    /// A model member set in code holds a value that no rule of the written GEDCOM version can write as it stands (for
+    /// example a status date without a status, a medium without a format, or another kind on a spouse sealing, which is
+    /// written as <c>SLGS</c>); that value was not written (Warning).
     /// </summary>
     ContentNotWritable = 4005,
 

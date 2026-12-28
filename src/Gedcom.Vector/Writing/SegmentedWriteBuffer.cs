@@ -11,6 +11,9 @@ internal sealed class SegmentedWriteBuffer(int maxSegmentLength) : Stream
     /// <summary>The usual segment length, 64 MB.</summary>
     internal const int DefaultSegmentLength = 64 * 1024 * 1024;
 
+    /// <summary>The most bytes handed to the output in one write, 1 MB.</summary>
+    internal const int MaxWriteLength = 1024 * 1024;
+
     private readonly List<MemoryStream> _segments = [];
 
     public override bool CanRead => false;
@@ -33,7 +36,13 @@ internal sealed class SegmentedWriteBuffer(int maxSegmentLength) : Stream
     {
         foreach (var segment in _segments)
         {
-            segment.WriteTo(output);
+            var bytes = segment.GetBuffer().AsSpan(0, (int)segment.Length);
+            while (!bytes.IsEmpty)
+            {
+                var count = Math.Min(bytes.Length, MaxWriteLength);
+                output.Write(bytes[..count]);
+                bytes = bytes[count..];
+            }
         }
     }
 
@@ -44,9 +53,14 @@ internal sealed class SegmentedWriteBuffer(int maxSegmentLength) : Stream
     {
         foreach (var segment in _segments)
         {
-            cancellationToken.ThrowIfCancellationRequested();
-            segment.Position = 0;
-            await segment.CopyToAsync(output, cancellationToken).ConfigureAwait(false);
+            var bytes = segment.GetBuffer().AsMemory(0, (int)segment.Length);
+            while (!bytes.IsEmpty)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                var count = Math.Min(bytes.Length, MaxWriteLength);
+                await output.WriteAsync(bytes[..count], cancellationToken).ConfigureAwait(false);
+                bytes = bytes[count..];
+            }
         }
     }
 

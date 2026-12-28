@@ -35,8 +35,8 @@ public interface IGedcomExportWriter
     /// those of <see cref="Write"/>. The write into memory is synchronous work on the calling thread.
     /// </summary>
     /// <remarks>
-    /// The whole output is held in memory until it is copied, and takes up to about three times its size while a buffer
-    /// grows; <see cref="Write"/> needs far less for 5.5.1. Output over 64 MB is split over several buffers, so one too
+    /// The whole output is held in memory until it is copied, and takes up to about three times its size for 5.5.1 and five
+    /// times for 7.0 while the buffers grow; <see cref="Write"/> needs far less for 5.5.1. Output over 64 MB is split over several buffers, so one too
     /// large for a <see cref="MemoryStream"/> (about 2 GB) is written the same way, given enough memory.
     /// </remarks>
     /// <param name="document">The document; it is not changed, even when the write converts it.</param>

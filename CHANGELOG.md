@@ -17,6 +17,16 @@ Changes since 2.1.0. Nothing was removed from the public API.
 ### Changed
 
 - A save of a document with a null entry in a list throws `InvalidOperationException` with the list, the index and the record, where it threw `NullReferenceException` (#25). A null in `Individuals`, `Families`, `Sources`, `Repositories`, `Multimedia` or `Submitters`, which was left out without a word, now throws too. Lists of strings may still have them. See [Null entries in lists](docs/release-notes/2.2.0.md#null-entries-in-lists).
+- `GedcomWriteOptions.MaxLineLength` defaults to 253, not 255: 5.5.1 counts the line end in its limit of 255 (#11). See [Smaller changes](docs/release-notes/2.2.0.md#smaller-changes).
+- A conversion to 5.5.1 no longer writes structures at places where 5.5.1 does not allow them, such as a `MAP` under the place of an ordinance. They follow the `DowngradeStrategy` (#9). See [Conversion to 5.5.1](docs/release-notes/2.2.0.md#conversion-to-551).
+- The messages of the diagnostics 2006 and 4005 say what happened to the data (#10, #11).
+
+### Fixed
+
+- An error or warning that is stored after `MaxDiagnostics` is reached has its tag path again (#13).
+- A write to a stream passes a large document on in pieces of at most 1 MB (#11).
+- An xref with a space ends the line's xref only before what can be a tag, so words of a text are no longer taken for one (#14). See [Smaller changes](docs/release-notes/2.2.0.md#smaller-changes).
+- A misplaced `TYPE` beside a `MEDI` in a 7.0 file is written as `_TYPE` in a conversion to 5.5.1, where the two tags mean the same (#14).
 
 ## [2.1.0] - 2026-12-25
 

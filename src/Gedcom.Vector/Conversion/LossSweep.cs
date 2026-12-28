@@ -66,7 +66,7 @@ internal static class LossSweep
         {
             if (!MappingRegistry.Covers(parentTypeId, node.Tag, versions, out var rule)
                 || StructureMap.IsWrongShape(rule.Pointer, node)
-                || (versions == GedcomVersions.V551 && IsUnderPlainParent(parentTypeId, ancestors)))
+                || IsUnderPlainParent(parentTypeId, versions, ancestors))
             {
                 return Lose(session, node, path, recordXref);
             }
@@ -105,12 +105,12 @@ internal static class LossSweep
         }
     }
 
-    // Whether 5.5.1 has nothing under the last of the ancestors at its place, though the rules, which know a structure by
+    // Whether the target is 5.5.1 and has nothing under the last of the ancestors at its place, though the rules, which know a structure by
     // its type and not its place, have: the PLAC of an ordinance and of a source's events, any exact date but that of a
     // CHAN and the header's, and the OBJE that is a link to a record.
-    private static bool IsUnderPlainParent(string parentTypeId, List<GedcomStructure> ancestors)
+    private static bool IsUnderPlainParent(string parentTypeId, GedcomVersions versions, List<GedcomStructure> ancestors)
     {
-        if (ancestors.Count < 2)
+        if (versions != GedcomVersions.V551 || ancestors.Count < 2)
         {
             return false;
         }
@@ -212,7 +212,7 @@ internal static class LossSweep
         List<string> path,
         string? recordXref)
     {
-        var covered = MappingRegistry.Covers(parentTypeId, node.Tag, versions, out var rule);
+        var covered = MappingRegistry.Covers(parentTypeId, node.Tag, versions, out var rule) && !IsUnderPlainParent(parentTypeId, versions, ancestors);
         var isExtra = covered && parentHasOne && rule!.Single;
         if (covered && StructureMap.IsWrongShape(rule!.Pointer, node))
         {

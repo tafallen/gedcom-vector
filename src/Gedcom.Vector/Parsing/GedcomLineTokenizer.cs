@@ -90,7 +90,7 @@ internal static class GedcomLineTokenizer
 {
     private const int MaxLevelDigits = 3;
 
-    // The shortest standard tags have three characters. A shorter word, such as I, is more likely one of a text.
+    // The shortest tag that need not be a standard or an extension one. A shorter word, such as I, is more likely one of a text.
     private const int MinOtherTagLength = 3;
 
     public static GedcomLine Tokenize(ReadOnlySpan<char> line)

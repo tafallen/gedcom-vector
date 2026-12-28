@@ -66,6 +66,18 @@ public class PlainIn551ConversionTests
         Assert.Empty(report.Entries);
     }
 
+    // The change of version is no reason to drop what the source had as an extension already.
+    [Theory]
+    [InlineData("0 @I1@ INDI\n1 OBJE @O1@\n2 FILE a.jpg\n2 FORM jpg\n2 NOTE hello\n", "0 @I1@ INDI\n1 OBJE @O1@\n2 _FILE a.jpg\n2 _FORM jpg\n2 _NOTE hello\n")]
+    [InlineData("0 @I1@ INDI\n1 BAPL\n2 PLAC Here\n3 FONE x\n4 TYPE y\n3 ROMN r\n", "0 @I1@ INDI\n1 BAPL\n2 PLAC Here\n3 _FONE x\n4 TYPE y\n3 _ROMN r\n")]
+    public void AnExtensionOfTheSourceStaysOne(string lines, string expected)
+    {
+        var (output, report) = Convert(Head70 + lines + "0 TRLR\n", GedcomSpecVersion.Gedcom551);
+
+        Assert.EndsWith(expected + "0 TRLR\n", output, StringComparison.Ordinal);
+        Assert.All(report.Entries, e => Assert.Equal(ConversionAction.KeptAsExtension, e.Action));
+    }
+
     // Only a conversion: a 5.5.1 file that has them is read and written as it was.
     [Fact]
     public void ACopyOfA551DocumentKeepsThem()

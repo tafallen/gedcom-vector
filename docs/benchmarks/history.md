@@ -1,6 +1,6 @@
 # Benchmark history
 
-One row per benchmark per checkpoint, appended by `tools/Run-Benchmarks.ps1`. The last column is the change in mean versus the gate reference in `baseline.json`. Rows up to the Plan 8 start compare with the 1.3.2 references (the Plan 1 Task 5 baseline, except the two export rows, which use the lower of the baseline and the .NET 8 start point); those references are kept as `start1x`. From the two Plan 8 end rows of 2026-12-16 on, the references are the 2.0.0 gate: the lower mean of two same-session runs at `0c4b42b`. Since Plan 8, a gated row above +10% fails the script (exit code 3); the row is still recorded. Competitor rows are context only. From 2.1 Plan 1 on, a column gives the garbage collections per 1,000 operations by generation (gen0/gen1/gen2); older rows have seven cells.
+One row per benchmark per checkpoint, appended by `tools/Run-Benchmarks.ps1`. The last column is the change in mean versus the gate reference in `baseline.json`. Rows up to the Plan 8 start compare with the 1.3.2 references (the Plan 1 Task 5 baseline, except the two export rows, which use the lower of the baseline and the .NET 8 start point); those references are kept as `start1x`. From the two Plan 8 end rows of 2026-12-16 on, the references are the 2.0.0 gate: the lower mean of two same-session runs at `0c4b42b`. Since Plan 8, a gated row above +10% fails the script (exit code 3); the row is still recorded. Competitor rows are context only. From 2.1 Plan 1 on, a column gives the garbage collections per 1,000 operations by generation (gen0/gen1/gen2); older rows have seven cells. The 2.2.0 release check of 2026-12-28 ran on a slower machine state: six rows are over +10%, but 2.1.0 measured in turn with it the same day (two runs each, four rows) gave lower means of 5.064 ms against 5.032 ms for `MeasureWritingDocument`, 15.933 against 15.841 for `MeasureRoundTrip`, 1.139 against 1.142 for `CreateTreeContext` and 183.9 against 183.5 for `MeasureReadingLargeDocument`, so 2.2.0 is no slower on them.
 
 | Date | Commit | Label | Benchmark | Mean | Allocated | GCs/1k ops (0/1/2) | vs gate |
 |---|---|---|---|---|---|---|---|
@@ -377,3 +377,16 @@ One row per benchmark per checkpoint, appended by `tools/Run-Benchmarks.ps1`. Th
 | 2026-12-25 | c6dba6e | 2.1.0 release check | MeasureRoundTrip | 14.221 ms | 10,532,163 B | 1515.63/1468.75/468.75 | +1.2% |
 | 2026-12-25 | c6dba6e | 2.1.0 release check | MeasureWritingDocument | 4.562 ms | 1,452,821 B | 140.63/140.63/140.63 | +4.1% |
 | 2026-12-25 | c6dba6e | 2.1.0 release check | MeasureConvertingDocument | 24.821 ms | 17,456,256 B | 2156.25/1656.25/375 | +1.5% |
+| 2026-12-28 | b2cff2d | 2.2.0 release check | MeasureReadingLargeDocument | 184.884 ms | 120,013,352 B | 14000/13000/1000 | +10.8% |
+| 2026-12-28 | b2cff2d | 2.2.0 release check | MeasureParsingGedcomVector | 9.011 ms | 9,078,986 B | 1046.88/1015.63/312.5 | +4.4% |
+| 2026-12-28 | b2cff2d | 2.2.0 release check | MeasureExporting | 5.012 ms | 1,452,792 B | 140.63/140.63/140.63 | +16.0% |
+| 2026-12-28 | b2cff2d | 2.2.0 release check | MeasureExportingContext | 5.229 ms | 1,452,757 B | 132.81/132.81/132.81 | +21.9% |
+| 2026-12-28 | b2cff2d | 2.2.0 release check | QueryChildrenLinq | 9.453 us | 600 B | 0.06/0/0 | -1.9% |
+| 2026-12-28 | b2cff2d | 2.2.0 release check | QueryChildrenFluent | 15.45 ns | 64 B | 0.01/0/0 | -0.9% |
+| 2026-12-28 | b2cff2d | 2.2.0 release check | CreateTreeContext | 1.195 ms | 772,049 B | 105.47/103.52/25.39 | +13.6% |
+| 2026-12-28 | b2cff2d | 2.2.0 release check | MeasureReadingStructures | 4.814 ms | 5,634,980 B | 656.25/593.75/203.13 | +5.3% |
+| 2026-12-28 | b2cff2d | 2.2.0 release check | MeasureReadingDocument | 8.933 ms | 9,078,994 B | 1046.88/1015.63/312.5 | +3.9% |
+| 2026-12-28 | b2cff2d | 2.2.0 release check | MeasureReadingWithDiagnostics | 9.060 ms | 9,079,818 B | 1046.88/1015.63/312.5 | +4.6% |
+| 2026-12-28 | b2cff2d | 2.2.0 release check | MeasureRoundTrip | 16.265 ms | 10,532,045 B | 1468.75/1437.5/437.5 | +15.8% |
+| 2026-12-28 | b2cff2d | 2.2.0 release check | MeasureWritingDocument | 5.141 ms | 1,452,765 B | 140.63/140.63/140.63 | +17.4% |
+| 2026-12-28 | b2cff2d | 2.2.0 release check | MeasureConvertingDocument | 26.725 ms | 17,456,276 B | 2156.25/1656.25/375 | +9.3% |

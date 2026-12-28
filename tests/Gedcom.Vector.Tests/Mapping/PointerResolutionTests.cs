@@ -308,6 +308,24 @@ public class PointerResolutionTests
         return builder.ToString();
     }
 
+    // A code that is kept past the cap needs its path, though the bag was full when the pointer was queued.
+    [Theory]
+    [InlineData(GedcomDiagnosticCode.DanglingPointer)]
+    [InlineData(GedcomDiagnosticCode.PointerTargetMismatch)]
+    public void AnAlwaysKeptPointerDiagnosticKeepsItsPathAfterTheCap(GedcomDiagnosticCode code)
+    {
+        var context = new MapContext(GedcomSpecVersion.Gedcom70, new DiagnosticBag(1) { AlwaysKeep = [code] }, null);
+        context.Diagnostics.Add(GedcomDiagnosticCode.InvalidPayload);
+        var mapper = new GedcomModelMapper(new GedcomDocument(), context);
+        var target = code == GedcomDiagnosticCode.DanglingPointer ? "@F9@" : "@P1@";
+        var record = GedcomStructure.ParseGedcomText("0 @P1@ P\n1 LINK " + target + "\n", GedcomSpecVersion.Gedcom70);
+        context.BeginRecord(record);
+        context.MapRecord(record, new MapScope(context, 0, "record-P"), new PRecord(), RecordMap, RecordKind.Source);
+        mapper.Complete();
+
+        Assert.Equal("P.LINK", Assert.Single(context.Diagnostics.Items, d => d.Code == code).TagPath);
+    }
+
     [Fact]
     public void DiagnosticPathWorkStopsAtTheCap()
     {

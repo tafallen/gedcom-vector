@@ -167,7 +167,7 @@ Done in Plan 8: raw node recycling, as described in the first section: `MeasureR
 
 Done in Plan 6b: the writer sorts each level by `long` keys and moves each 64-byte queue item once, where each comparison used to copy two items through a delegate.
 
-Not needed (Plan 8): tag paths built per queued pointer. `MapContext` already skips the path when the diagnostic bag is full and interns each path once, so a queued pointer costs one dictionary lookup; building the path lazily from the parent chain would add per-structure work. Deferred: `MapContext.cs` line 420 checks `IsFull` rather than `IsFullFor`, so an always-kept Error raised for a queued pointer after the bag fills gets a null path.
+Not needed (Plan 8): tag paths built per queued pointer. `MapContext` already skips the path when the diagnostic bag is full and interns each path once, so a queued pointer costs one dictionary lookup; building the path lazily from the parent chain would add per-structure work. Since 2.2.0 the check asks whether the bag is full for the two pointer codes, so one that is always kept would have its path.
 
 Tried and dropped (measured, no gain): pooling every short value in the reader (raw read 13% to 24% slower); a `Dictionary` span lookup in `GedcomStringPool`; caching each map's rule candidates by tag reference (no change in CPU time, more allocation).
 

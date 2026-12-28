@@ -500,7 +500,7 @@ internal sealed class MapContext
     /// Queues the pointer payload of <paramref name="child"/>, a child of the structure on top of the tag path, to be
     /// checked once every record is read. The record kind it must name is the rule's <see cref="ChildRule.Target"/>,
     /// carried in <paramref name="scope"/>, so the two cannot drift. The diagnostic tag path is captured now from the
-    /// shared path table (no allocation when the path was seen before), unless the diagnostics are already full.
+    /// shared path table (no allocation when the path was seen before), unless the diagnostics are already full for what the check can raise.
     /// </summary>
     /// <exception cref="InvalidOperationException">The rule has no target, or the payload is not a pointer.</exception>
     public void Pointer(GedcomStructure child, MapScope scope)
@@ -516,8 +516,12 @@ internal sealed class MapContext
             throw new InvalidOperationException("Only a pointer payload can be queued; the rule for " + scope.TypeId + " got another kind.");
         }
 
-        _pointers.Add(new PendingPointer(xref, expected, child.SourceLine, DiagnosticArguments.SafeTag(child.Tag), RecordXref, Diagnostics.IsFull ? null : InternPath(child.Tag)));
+        _pointers.Add(new PendingPointer(xref, expected, child.SourceLine, DiagnosticArguments.SafeTag(child.Tag), RecordXref, SkipsPointerPaths() ? null : InternPath(child.Tag)));
     }
+
+    // Whether neither diagnostic that ResolvePointers can raise would be stored any more.
+    private bool SkipsPointerPaths() =>
+        Diagnostics.IsFull && Diagnostics.IsFullFor(GedcomDiagnosticCode.DanglingPointer) && Diagnostics.IsFullFor(GedcomDiagnosticCode.PointerTargetMismatch);
 
     /// <summary>
     /// Raises <paramref name="code"/> at <paramref name="at"/>, a child of the structure on top of the tag path: its
@@ -534,7 +538,7 @@ internal sealed class MapContext
 
     private void ReportPointer(GedcomDiagnosticCode code, in PendingPointer pointer)
     {
-        // The path was captured when the pointer was queued (null when the diagnostics were full then).
+        // The path was captured when the pointer was queued (null when the diagnostics were full for both codes then).
         Diagnostics.Add(code, pointer.Line, pointer.RecordXref, pointer.Path, pointer.Tag);
     }
 

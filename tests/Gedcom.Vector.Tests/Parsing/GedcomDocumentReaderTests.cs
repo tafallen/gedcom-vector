@@ -414,6 +414,18 @@ public class GedcomDocumentReaderTests
         Assert.Equal(80_000, whole.ExtensionRecords.Single(r => r.Structure.Tag == "SNOTE").Structure.Value?.Length);
     }
 
+    [Fact]
+    public void AnErrorAfterTheCapKeepsItsPath()
+    {
+        var text = Head("7.0") + "0 @N1@ SNOTE\n1  LANG en\n0 @I1@ INDI\n1 NOTE " + new string('x', 80_000) + "\n0 TRLR\n";
+
+        var document = Read(text, options: new GedcomReadOptions { MapModel = false, MaxLineLength = 70_000, MaxDiagnostics = 1 }).Document;
+
+        Assert.Equal([GedcomDiagnosticCode.ExtraDelimiter, GedcomDiagnosticCode.LineTooLong], document.Diagnostics.Select(d => d.Code));
+        var error = document.Diagnostics[1];
+        Assert.Equal(("@I1@", "INDI.NOTE", 8), (error.RecordXref, error.TagPath, error.Line));
+    }
+
     private sealed class NonSeekableStream(byte[] bytes) : MemoryStream(bytes)
     {
         public override bool CanSeek => false;

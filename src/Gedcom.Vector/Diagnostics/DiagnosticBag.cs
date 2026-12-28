@@ -11,6 +11,12 @@ internal sealed class DiagnosticBag
     // The most distinct (code, tag) messages kept for sharing; a message beyond it is formatted on its own.
     private const int MaxCachedMessages = 256;
 
+    /// <summary>What <see cref="Add"/> returns for a diagnostic it does not store. It is never in <see cref="Items"/>.</summary>
+    internal static readonly GedcomDiagnostic NotStored = new(
+        GedcomDiagnosticCode.DiagnosticsTruncated,
+        DiagnosticMessages.For(GedcomDiagnosticCode.DiagnosticsTruncated).Severity,
+        "The diagnostic was not stored.");
+
     private readonly int _max;
     private readonly GedcomDiagnosticCode[] _leftOut;
     private readonly List<GedcomDiagnostic> _items = [];
@@ -19,8 +25,7 @@ internal sealed class DiagnosticBag
     // Info and Warning diagnostics stored: the count the cap applies to. Those always kept and the truncation entry are not in it.
     private int _counted;
 
-    // The marker Add returns for a suppressed diagnostic, and the count the entry at the end of _items was built for (0: none there).
-    private GedcomDiagnostic? _marker;
+    // The count the entry at the end of _items was built for (0: none there).
     private int _entryCount;
 
     internal DiagnosticBag(int maxDiagnostics, params GedcomDiagnosticCode[] leftOut)
@@ -103,8 +108,8 @@ internal sealed class DiagnosticBag
         severity == GedcomDiagnosticSeverity.Error || code == GedcomDiagnosticCode.UndecodableText || Array.IndexOf(AlwaysKeep, code) >= 0;
 
     /// <summary>
-    /// Adds a diagnostic. Returns it when stored; when suppressed or left out, returns a truncation marker (the entry
-    /// that ends <see cref="Items"/> carries the final count).
+    /// Adds a diagnostic. Returns it when stored, and <see cref="NotStored"/> when suppressed or left out (the entry that
+    /// ends <see cref="Items"/> carries the count).
     /// </summary>
     internal GedcomDiagnostic Add(
         GedcomDiagnosticCode code,
@@ -115,7 +120,7 @@ internal sealed class DiagnosticBag
     {
         if (IsLeftOut(code))
         {
-            return _marker ??= Truncation(1);
+            return NotStored;
         }
 
         var (severity, template) = DiagnosticMessages.For(code);
@@ -123,7 +128,7 @@ internal sealed class DiagnosticBag
         if (!alwaysKept && _counted >= _max)
         {
             SuppressedCount++;
-            return _marker ??= Truncation(1);
+            return NotStored;
         }
 
         DropEntry();

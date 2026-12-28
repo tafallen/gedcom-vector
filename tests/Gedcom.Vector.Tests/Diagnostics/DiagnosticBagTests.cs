@@ -40,17 +40,21 @@ public class DiagnosticBagTests
         Assert.Null(bag.Items[3].Line);
     }
 
+    // The count is not known until the end, so what a suppressed Add returns gives none.
     [Fact]
-    public void AddReturnsTruncationEntryAfterCap()
+    public void AddReturnsOneMarkerWithoutACountForWhatItDoesNotStore()
     {
-        var bag = new DiagnosticBag(1);
+        var bag = new DiagnosticBag(1, GedcomDiagnosticCode.ExtraDelimiter);
         bag.Add(GedcomDiagnosticCode.MissingTag);
-        var first = bag.Add(GedcomDiagnosticCode.MissingTag);
-        var second = bag.Add(GedcomDiagnosticCode.InvalidTag, tag: "X");
+        var suppressed = bag.Add(GedcomDiagnosticCode.MissingTag);
+        var leftOut = bag.Add(GedcomDiagnosticCode.ExtraDelimiter);
 
-        Assert.Equal(GedcomDiagnosticCode.DiagnosticsTruncated, first.Code);
-        Assert.Same(first, second);
+        Assert.Same(DiagnosticBag.NotStored, suppressed);
+        Assert.Same(DiagnosticBag.NotStored, leftOut);
+        Assert.Equal(GedcomDiagnosticCode.DiagnosticsTruncated, suppressed.Code);
+        Assert.DoesNotContain(suppressed.Message, char.IsAsciiDigit);
         Assert.Equal(2, bag.Items.Count);
+        Assert.DoesNotContain(DiagnosticBag.NotStored, bag.Items);
     }
 
     [Fact]

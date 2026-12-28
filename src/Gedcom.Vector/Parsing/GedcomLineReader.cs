@@ -172,7 +172,8 @@ internal sealed class GedcomLineReader : IDisposable
                 {
                     // A cut between the two halves of a surrogate pair would leave a lone high surrogate, so the
                     // cut moves back one; the dropped half is discarded with the rest of the line.
-                    var keep = char.IsHighSurrogate(_buffer[_start + _maxLineLength - 1]) ? _maxLineLength - 1 : _maxLineLength;
+                    var cut = _start + _maxLineLength;
+                    var keep = char.IsSurrogatePair(_buffer[cut - 1], _buffer[cut]) ? _maxLineLength - 1 : _maxLineLength;
                     line = _buffer.AsSpan(_start, keep);
                     _start += keep;
                     _discarding = true;

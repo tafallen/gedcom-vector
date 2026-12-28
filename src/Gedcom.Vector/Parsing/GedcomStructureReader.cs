@@ -65,8 +65,8 @@ internal sealed class GedcomStructureReader
     private bool _versionSet;
 
     /// <summary>
-    /// Gets what <see cref="GedcomDiagnosticCode.BlankLinesIgnored"/>, raised once per read, gave: the diagnostic, or the
-    /// truncation marker when it was suppressed or left out; null when it was not raised.
+    /// Gets what <see cref="GedcomDiagnosticCode.BlankLinesIgnored"/>, raised once per read, gave: the diagnostic, or
+    /// <see cref="DiagnosticBag.NotStored"/> when it was suppressed or left out; null when it was not raised.
     /// </summary>
     internal GedcomDiagnostic? BlankLinesDiagnostic => _blankDiagnostic;
 

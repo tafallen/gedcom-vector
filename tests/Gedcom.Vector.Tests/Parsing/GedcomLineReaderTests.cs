@@ -6,6 +6,30 @@ namespace Gedcom.Vector.Tests.Parsing;
 
 public class GedcomLineReaderTests
 {
+    // ASCII with a lone high surrogate for '#'. The decoders of .NET put U+FFFD in place of one.
+    private sealed class LoneSurrogateEncoding : Encoding
+    {
+        public override int GetByteCount(char[] chars, int index, int count) => throw new NotSupportedException();
+
+        public override int GetBytes(char[] chars, int charIndex, int charCount, byte[] bytes, int byteIndex) => throw new NotSupportedException();
+
+        public override int GetCharCount(byte[] bytes, int index, int count) => count;
+
+        public override int GetChars(byte[] bytes, int byteIndex, int byteCount, char[] chars, int charIndex)
+        {
+            for (var i = 0; i < byteCount; i++)
+            {
+                chars[charIndex + i] = bytes[byteIndex + i] == (byte)'#' ? '\uD83D' : (char)bytes[byteIndex + i];
+            }
+
+            return byteCount;
+        }
+
+        public override int GetMaxByteCount(int charCount) => charCount;
+
+        public override int GetMaxCharCount(int byteCount) => byteCount;
+    }
+
     private static readonly GedcomEncodingResult Utf8 = new(new UTF8Encoding(false), false, 0);
 
     private static List<(string Line, int Number)> ReadAll(byte[] bytes, GedcomEncodingResult encoding, int? bufferSize = null)
@@ -178,6 +202,18 @@ public class GedcomLineReaderTests
         Assert.True(lines[0].Truncated);
         Assert.False(char.IsHighSurrogate(lines[0].Line[^1]));
         Assert.Equal(("next", 2, false), lines[1]);
+    }
+
+    // A high surrogate without its low one is no pair that a cut could split.
+    [Fact]
+    public void TruncationKeepsALoneHighSurrogateAtTheLimit()
+    {
+        using var stream = new MemoryStream(Encoding.ASCII.GetBytes(new string('a', 15) + "# tail\n"));
+        using var reader = new GedcomLineReader(stream, new GedcomEncodingResult(new LoneSurrogateEncoding(), false, 0), 4, 16);
+
+        Assert.True(reader.TryReadLine(out var line, out _));
+        Assert.Equal(new string('a', 15) + "\uD83D", line.ToString());
+        Assert.True(reader.LastLineTruncated);
     }
 
     [Fact]

@@ -45,6 +45,9 @@ public class GedcomImportAdapterSizeLimitTests
         var diagnostic = Assert.Single(document.Diagnostics);
         Assert.Equal(GedcomDiagnosticCode.FileTooLarge, diagnostic.Code);
         Assert.Equal(GedcomDiagnosticSeverity.Error, diagnostic.Severity);
+
+        // True as well of a file that grew past the limit while it was read.
+        Assert.Equal("The file is larger than the configured maximum file size; the document holds nothing of it.", diagnostic.Message);
         Assert.Empty(document.Individuals);
         Assert.Empty(document.Families);
         Assert.Empty(document.ExtensionRecords);
@@ -182,6 +185,19 @@ public class GedcomImportAdapterSizeLimitTests
         };
     }
 
+    // The length only sizes the buffer of the copy: a stream that reports none is still read in large pieces.
+    [Fact]
+    public async Task ParseAsyncReadsAStreamThatReportsNoLengthInLargePieces()
+    {
+        using var stream = new GrowingStream(GedcomOfLength(200_000), initialLength: 0);
+
+        var document = await CreateAdapter(new GedcomImportOptions()).ParseAsync(stream);
+
+        Assert.NotEmpty(document.Individuals);
+        Assert.Equal(200_000, stream.BytesRead);
+        Assert.InRange(stream.Reads, 1, 60);
+    }
+
     // A valid file of exactly the given length: whole INDI records, then a note that fills the rest.
     private static byte[] GedcomOfLength(int length)
     {
@@ -202,12 +218,15 @@ public class GedcomImportAdapterSizeLimitTests
     {
         public long BytesRead { get; private set; }
 
+        public int Reads { get; private set; }
+
         public override long Length => BytesRead > 0 ? base.Length : initialLength;
 
         public override int Read(byte[] buffer, int offset, int count)
         {
             var read = base.Read(buffer, offset, count);
             BytesRead += read;
+            Reads++;
             return read;
         }
     }

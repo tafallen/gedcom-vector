@@ -23,7 +23,7 @@ internal static class DiagnosticMessages
         GedcomDiagnosticCode.MissingHeader => (GedcomDiagnosticSeverity.Warning, "The document has no HEAD record."),
         GedcomDiagnosticCode.UnknownVersion => (GedcomDiagnosticSeverity.Warning, "The GEDCOM version is missing or not recognised."),
         GedcomDiagnosticCode.NonUtf8Encoding => (GedcomDiagnosticSeverity.Error, "GEDCOM 7.0 requires UTF-8 encoding. Non-UTF-8 encoding detected."),
-        GedcomDiagnosticCode.FileTooLarge => (GedcomDiagnosticSeverity.Error, "The file is larger than the configured maximum file size and was not read."),
+        GedcomDiagnosticCode.FileTooLarge => (GedcomDiagnosticSeverity.Error, "The file is larger than the configured maximum file size; the document holds nothing of it."),
         GedcomDiagnosticCode.UndecodableText => (GedcomDiagnosticSeverity.Warning, "Text that is not valid in the file's encoding was read as Windows-1252 (UTF-8 files) or replaced (other files). Places affected: " + TagPlaceholder + "."),
         GedcomDiagnosticCode.MissingTrailer => (GedcomDiagnosticSeverity.Warning, "The document has no TRLR record."),
         GedcomDiagnosticCode.RecordAfterTrailer => (GedcomDiagnosticSeverity.Warning, "A record appears after the TRLR record."),

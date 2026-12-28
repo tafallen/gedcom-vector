@@ -11,6 +11,10 @@ namespace Gedcom.Vector;
 /// <remarks>The class is sealed: to replace or wrap it, implement <see cref="IGedcomImportAdapter"/>.</remarks>
 public sealed partial class GedcomImportAdapter : IGedcomImportAdapter
 {
+    // The bounds of the buffer that ParseAsync copies with.
+    private const int MinCopyBufferSize = 4 * 1024;
+    private const int MaxCopyBufferSize = 80 * 1024;
+
     private readonly ILogger<GedcomImportAdapter> _logger;
     private readonly GedcomImportOptions _options;
     private readonly GedcomReadOptions _readOptions;
@@ -104,7 +108,9 @@ public sealed partial class GedcomImportAdapter : IGedcomImportAdapter
         {
             using var buffer = new MemoryStream((int)length);
             using var limited = new SizeLimitedStream(gedcomFile, Math.Min(maxFileSize, MaxBufferLength));
-            await limited.CopyToAsync(buffer, cancellationToken).ConfigureAwait(false);
+
+            // The size is given, as the default follows the length: a stream that reports none would be read 16 bytes at a time.
+            await limited.CopyToAsync(buffer, (int)Math.Clamp(length, MinCopyBufferSize, MaxCopyBufferSize), cancellationToken).ConfigureAwait(false);
             cancellationToken.ThrowIfCancellationRequested();
             if (!limited.LimitExceeded)
             {

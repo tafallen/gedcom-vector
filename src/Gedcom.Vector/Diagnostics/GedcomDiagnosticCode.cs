@@ -57,7 +57,7 @@ public enum GedcomDiagnosticCode
     /// <summary>A record appeared after the TRLR record (Warning).</summary>
     RecordAfterTrailer = 2005,
 
-    /// <summary>The file is larger than the configured maximum file size and was not read (Error).</summary>
+    /// <summary>The file is larger than the configured maximum file size, from the start or by growing while it was read; the document holds nothing of it (Error).</summary>
     FileTooLarge = 2006,
 
     /// <summary>

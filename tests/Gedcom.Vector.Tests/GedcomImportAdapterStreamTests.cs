@@ -96,6 +96,31 @@ public class GedcomImportAdapterStreamTests
     }
 
     [Fact]
+    public async Task ParseParallelAsyncHonoursCancellationBetweenFiles()
+    {
+        // Every first read cancels, or waits until another one has told the loop, so each worker reads one stream at most.
+        using var source = new CancellationTokenSource();
+        var cancelling = new Lock();
+        void Cancel()
+        {
+            lock (cancelling)
+            {
+                source.Cancel();
+            }
+        }
+
+        var streams = Enumerable.Range(0, Environment.ProcessorCount + 20).Select(_ => new HookedStream(AnsiFile, Cancel)).ToList();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => new GedcomImportAdapter().ParseParallelAsync(streams, source.Token));
+
+        // A read that had begun ran to its end, and the task waited for it.
+        var started = streams.Where(s => s.Position > 0).ToList();
+        Assert.InRange(started.Count, 1, Environment.ProcessorCount);
+        Assert.All(started, s => Assert.True(s.ReachedEnd));
+        Assert.All(streams, s => Assert.True(s.CanRead));
+    }
+
+    [Fact]
     public async Task ParseParallelAsyncKeepsInputOrder()
     {
         // The first files are the largest, so they tend to finish last.

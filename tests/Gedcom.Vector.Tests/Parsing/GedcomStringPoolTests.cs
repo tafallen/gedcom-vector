@@ -24,23 +24,4 @@ public class GedcomStringPoolTests
             Assert.Same(str, repeat);
         }
     }
-
-    [Fact]
-    public void ClearResetsThePool()
-    {
-        var pool = new GedcomStringPool();
-        string s1 = pool.GetOrAdd("INDI");
-        string s2 = pool.GetOrAdd("FAM");
-
-        Assert.Equal(2, pool.Count);
-        Assert.Same(s1, pool.GetOrAdd("INDI"));
-
-        // Clear pool
-        pool.Clear();
-        Assert.Equal(0, pool.Count);
-
-        string s3 = pool.GetOrAdd("INDI");
-        Assert.Equal(1, pool.Count);
-        Assert.Equal("INDI", s3);
-    }
 }

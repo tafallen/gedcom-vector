@@ -6,11 +6,14 @@ namespace Gedcom.Vector.Tests.Gedcom.Parsing;
 
 public class AnselDecoderTests
 {
+    // As the reader does: a Latin-1 decoder gives one character per byte.
+    private static string Decode(byte[] ansel) => AnselDecoder.Decode(Encoding.Latin1.GetString(ansel));
+
     [Fact]
     public void DecodePlainAsciiPassesThroughUnchanged()
     {
         var bytes = "John Doe"u8.ToArray();
-        Assert.Equal("John Doe", AnselDecoder.Decode(bytes));
+        Assert.Equal("John Doe", Decode(bytes));
     }
 
     [Fact]
@@ -26,49 +29,49 @@ public class AnselDecoderTests
     {
         // ANSEL stores the combining mark BEFORE the base character it modifies.
         var bytes = new byte[] { 0xE2, (byte)'e' };
-        Assert.Equal("é", AnselDecoder.Decode(bytes)); // e with acute (é)
+        Assert.Equal("é", Decode(bytes)); // e with acute (é)
     }
 
     [Fact]
     public void DecodeGraveAccentBeforeEProducesPrecomposedEGrave()
     {
         var bytes = new byte[] { 0xE1, (byte)'e' };
-        Assert.Equal("è", AnselDecoder.Decode(bytes)); // e with grave (è)
+        Assert.Equal("è", Decode(bytes)); // e with grave (è)
     }
 
     [Fact]
     public void DecodeTildeBeforeNProducesPrecomposedNTilde()
     {
         var bytes = new byte[] { 0xE4, (byte)'n' };
-        Assert.Equal("ñ", AnselDecoder.Decode(bytes)); // n with tilde (ñ)
+        Assert.Equal("ñ", Decode(bytes)); // n with tilde (ñ)
     }
 
     [Fact]
     public void DecodeDiaeresisBeforeUProducesPrecomposedUDiaeresis()
     {
         var bytes = new byte[] { 0xE8, (byte)'u' };
-        Assert.Equal("ü", AnselDecoder.Decode(bytes)); // u with diaeresis (ü)
+        Assert.Equal("ü", Decode(bytes)); // u with diaeresis (ü)
     }
 
     [Fact]
     public void DecodeCedillaBeforeCProducesPrecomposedCCedilla()
     {
         var bytes = new byte[] { 0xF0, (byte)'c' };
-        Assert.Equal("ç", AnselDecoder.Decode(bytes)); // c with cedilla (ç)
+        Assert.Equal("ç", Decode(bytes)); // c with cedilla (ç)
     }
 
     [Fact]
     public void DecodeCircleAboveBeforeAProducesPrecomposedARing()
     {
         var bytes = new byte[] { 0xEA, (byte)'a' };
-        Assert.Equal("å", AnselDecoder.Decode(bytes)); // a with ring above (å)
+        Assert.Equal("å", Decode(bytes)); // a with ring above (å)
     }
 
     [Fact]
     public void DecodeSpacingCharacterMapsDirectly()
     {
         var bytes = new byte[] { 0xA2 }; // uppercase O with stroke
-        Assert.Equal("Ø", AnselDecoder.Decode(bytes)); // Ø
+        Assert.Equal("Ø", Decode(bytes)); // Ø
     }
 
     // Written from GEDCOM 5.5.1 Appendix C and, for the rest of ANSI/NISO Z39.47, the Library of Congress code table.
@@ -102,7 +105,7 @@ public class AnselDecoderTests
             : Spacing.TryGetValue(value, out var character) ? character + "q"
             : "�q";
 
-        Assert.Equal(expected, AnselDecoder.Decode([(byte)value, (byte)'q']));
+        Assert.Equal(expected, Decode([(byte)value, (byte)'q']));
         Assert.Equal(expected, AnselDecoder.Decode((char)value + "q"));
     }
 
@@ -126,7 +129,7 @@ public class AnselDecoderTests
     public void DecodeUnmappedHighByteProducesReplacementCharacter()
     {
         var bytes = new byte[] { 0x81 }; // not in the ANSEL table
-        Assert.Equal("�", AnselDecoder.Decode(bytes));
+        Assert.Equal("�", Decode(bytes));
     }
 
     [Fact]
@@ -142,7 +145,7 @@ public class AnselDecoderTests
         bytes.Add((byte)'c');
         bytes.AddRange("oz"u8.ToArray());
 
-        Assert.Equal("José Muçoz", AnselDecoder.Decode(bytes.ToArray()));
+        Assert.Equal("José Muçoz", Decode(bytes.ToArray()));
     }
 
     [Fact]
@@ -151,7 +154,7 @@ public class AnselDecoderTests
         // Malformed input (a combining mark at end of string with nothing to attach to)
         // must not be silently dropped or throw.
         var bytes = new byte[] { (byte)'x', 0xE2 };
-        Assert.Equal("x́", AnselDecoder.Decode(bytes));
+        Assert.Equal("x́", Decode(bytes));
     }
 
     // Letters, marks and their order as string.Normalize gives them: the test run has culture data (the first assert),
@@ -214,7 +217,7 @@ public class AnselDecoderTests
             foreach (var second in marks)
             {
                 var expected = string.Concat(Combining[first], Combining[second]).Normalize(NormalizationForm.FormC);
-                Assert.Equal(expected, AnselDecoder.Decode([(byte)first, (byte)second]));
+                Assert.Equal(expected, Decode([(byte)first, (byte)second]));
             }
         }
 

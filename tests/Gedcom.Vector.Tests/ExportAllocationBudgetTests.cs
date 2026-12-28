@@ -43,10 +43,9 @@ public sealed class AllocationBudgetGroup
 }
 
 /// <summary>
-/// Pins the export allocation defect found on 2026-11-22: the 1.3.2 writer allocates about 3.8 times its
-/// output, mostly on the large object heap, costing one Gen2 collection per call and about 40% under
-/// background GC on .NET 10. See docs/benchmarks/2026-11-22-export-gc-investigation.md and design section 8.
-/// The Plan 5 writer (<see cref="GedcomDocumentWriter"/>) must meet both budgets below.
+/// Allocation budgets of <see cref="GedcomDocumentWriter"/>. The writer of 1.3.2 allocated about 3.8 times its output,
+/// mostly on the large object heap, which cost one Gen2 collection per call and about 40% of the time under background GC
+/// on .NET 10. See docs/benchmarks/2026-11-22-export-gc-investigation.md and design section 8.
 /// </summary>
 [Collection(AllocationBudgetGroup.Name)]
 public class ExportAllocationBudgetTests

@@ -155,8 +155,6 @@ internal static class AnselDecoder
         return builder.ToString();
     }
 
-    public static string Decode(byte[] anselBytes) => Decode(Encoding.Latin1.GetString(anselBytes));
-
     /// <summary>Returns the Unicode mark of an ANSEL byte, read as Latin-1, that <see cref="IsMark"/> accepts.</summary>
     public static char MarkOf(char latin1) => CombiningMarksArray[(byte)latin1];
 

@@ -15,12 +15,12 @@ public class GedcomBranchCoverageTests
             0xE1, 0xE2, 0xE3, 0xE4, 0xE5, (byte)'a'
         };
 
-        string decoded = AnselDecoder.Decode(anselBytes);
+        string decoded = AnselDecoder.Decode(System.Text.Encoding.Latin1.GetString(anselBytes));
         Assert.NotNull(decoded);
 
         // Test trailing combining marks without base char
         byte[] trailingMarks = new byte[] { (byte)'a', 0xE1, 0xE2 };
-        string decodedTrailing = AnselDecoder.Decode(trailingMarks);
+        string decodedTrailing = AnselDecoder.Decode(System.Text.Encoding.Latin1.GetString(trailingMarks));
         Assert.NotNull(decodedTrailing);
     }
 

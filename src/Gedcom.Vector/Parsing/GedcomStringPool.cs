@@ -3,8 +3,8 @@ using System;
 namespace Gedcom.Vector.Parsing;
 
 /// <summary>
-/// A fast span-based string pool for deduplicating repeated string instances
-/// (tags, xrefs, dates, places, surnames, given names) without allocating on pool hits.
+/// A fast span-based string pool that gives one instance for equal strings without allocating on a hit. The reader has one
+/// for tags and one for xrefs and pointers; values have a <see cref="GedcomValuePool"/>.
 /// </summary>
 internal sealed class GedcomStringPool
 {
@@ -152,24 +152,6 @@ internal sealed class GedcomStringPool
         _buckets = newBuckets;
         _entries = newEntries;
     }
-
-    /// <summary>
-    /// Resets and clears all interned strings from the pool, allowing memory recycling.
-    /// </summary>
-    public void Clear()
-    {
-        if (_count > 0)
-        {
-            Array.Fill(_buckets, -1);
-            Array.Clear(_entries, 0, _count);
-            _count = 0;
-        }
-    }
-
-    /// <summary>
-    /// Gets the current number of unique strings stored in the pool.
-    /// </summary>
-    public int Count => _count;
 
     private static int GetPrime(int min)
     {

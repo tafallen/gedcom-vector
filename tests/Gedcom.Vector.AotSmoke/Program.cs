@@ -525,11 +525,9 @@ static bool NamesANullEntry()
 static FileStream OpenInput(string path) => new(path, FileMode.Open, FileAccess.Read, FileShare.Read);
 
 // The bytes are complete before the file is opened, so only a failing disk can cut the file short, and then it is
-// deleted if this run made it. What was there before may be no file, such as /dev/full, so it is never deleted. A file
-// that cannot be opened is left as it is.
+// deleted, unless it is a device such as /dev/full. A file that cannot be opened is left as it is.
 static void WriteOutput(string path, byte[] bytes)
 {
-    var isNew = !Path.Exists(path);
     var stream = new FileStream(path, FileMode.Create, FileAccess.Write, FileShare.None);
     try
     {
@@ -540,7 +538,7 @@ static void WriteOutput(string path, byte[] bytes)
     }
     catch
     {
-        if (isNew)
+        if (!Path.GetFullPath(path).StartsWith("/dev/", StringComparison.Ordinal))
         {
             File.Delete(path);
         }

@@ -23,7 +23,7 @@ Changes since 2.1.0. Nothing was removed from the public API.
 
 ### Fixed
 
-- An error or warning that is stored after `MaxDiagnostics` is reached has its tag path again (#13).
+- `ParseAsync` reads a stream that does not report its length in larger pieces (#10).
 - A write to a stream passes a large document on in pieces of at most 1 MB (#11).
 - An xref with a space ends the line's xref only before what can be a tag, so words of a text are no longer taken for one (#14). See [Smaller changes](docs/release-notes/2.2.0.md#smaller-changes).
 - A misplaced `TYPE` beside a `MEDI` in a 7.0 file is written as `_TYPE` in a conversion to 5.5.1, where the two tags mean the same (#14).

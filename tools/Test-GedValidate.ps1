@@ -254,9 +254,14 @@ function Invoke-Validator([string]$path) {
 # an xref, which 5.5.1 counts as a letter. A run that was cut short is left alone.
 function Remove-FalseAlarms($result) {
     if ($result.Problem) { return }
+    # The date after INT is checked here, as the validator no longer does. Not whether the month has that day.
+    $gregorian = '(((0?[1-9]|[12][0-9]|3[01]) )?(JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC) )?[0-9]{1,4}(/[0-9]{2})?( B\.C\.)?'
+    $hebrew = '(((0?[1-9]|[12][0-9]|30) )?(TSH|CSH|KSL|TVT|SHV|ADR|ADS|NSN|IYR|SVN|TMZ|AAV|ELL) )?[0-9]{1,4}'
+    $french = '(((0?[1-9]|[12][0-9]|30) )?(VEND|BRUM|FRIM|NIVO|PLUV|VENT|GERM|FLOR|PRAI|MESS|THER|FRUC|COMP) )?[0-9]{1,4}'
+    $date551 = "((@#D(GREGORIAN|JULIAN)@ )?$gregorian|@#DHEBREW@ $hebrew|@#DFRENCH R@ $french)"
     $null = $result.Messages.RemoveAll([Predicate[string]] {
             param($message)
-            $message -cmatch '^"(INT .+ )?\(.*\)" is not a valid date value$' -or $message -cmatch '^"[<>] [0-9]+[ymd]( [0-9]+[md])*" is not a valid age$' -or
+            $message -cmatch "^`"(INT $date551 )?\(.*\)`" is not a valid date value$" -or $message -cmatch '^"[<>](?= [0-9])( [0-9]+y)?( [0-9]+m)?( [0-9]+d)?" is not a valid age$' -or
             $message -cmatch '^Invalid character ''_'' in Xref "@[A-Za-z0-9_]+@"$' -or $message -cmatch '^Xref "@_[A-Za-z0-9_]*@" does not start with a letter or digit$'
         })
 }
@@ -425,7 +430,7 @@ function Invoke-SelfTest {
     foreach ($case in @(
             , @('valid 5.5.1', '', 0, 0)
             , @('false alarms in 5.5.1', "0 @I1@ INDI`n1 BIRT`n2 DATE (about then)`n1 DEAT`n2 DATE INT 1 JAN 1900 (new year)`n2 AGE < 8y`n1 BURI`n2 AGE > 8y 2m`n0 @I_2@ INDI`n0 @_@ INDI`n", 6, 0)
-            , @('errors in 5.5.1', "0 @I1@ INDI`n1 BIRT`n2 DATE about then`n1 DEAT`n2 AGE < old`n", 2, 2)
+            , @('errors in 5.5.1', "0 @I1@ INDI`n1 BIRT`n2 DATE about then`n1 DEAT`n2 AGE < old`n1 BURI`n2 DATE INT 99 FOO 1900 (x)`n2 AGE > 8d 3m 2m`n1 CREM`n2 DATE INT BET 1900 AND (x)`n", 5, 5)
         )) {
         [System.IO.File]::WriteAllText($path, $head551 + $case[1] + "0 TRLR`n", $utf8)
         $result = Invoke-Validator $path
@@ -471,14 +476,16 @@ function Invoke-SelfTest {
         if ($IsWindows) {
             # Two drives that stand for folders until the cases have run.
             $free = @([char[]]('Z'..'D') | ForEach-Object { "${_}:" } | Where-Object { -not (Test-Path -LiteralPath "$_\") } | Select-Object -First 2)
-            if ($free.Count -lt 2) { throw 'The self-test needs two free drive letters.' }
-            foreach ($target in $inside, $folder) {
-                $null = Invoke-Checked 'Making a drive' 'subst' @($free[$drives.Count], $target)
-                $drives += $free[$drives.Count]
+            if ($free.Count -lt 2) { Write-Host 'skip self-test, a work folder on a drive that stands for a folder: it needs two free drive letters' }
+            else {
+                foreach ($target in $inside, $folder) {
+                    $null = Invoke-Checked 'Making a drive' 'subst' @($free[$drives.Count], $target)
+                    $drives += $free[$drives.Count]
+                }
+                $workFolders['a work folder on a drive that stands for one in the repository'] = @(($drives[0] + '\new'), $false)
+                $workFolders['a work folder on a drive that stands for one outside'] = @(($drives[1] + '\new'), $true)
+                $workFolders['a work folder that a link on such a drive leads to'] = @(($drives[1] + '\link\new'), $false)
             }
-            $workFolders['a work folder on a drive that stands for one in the repository'] = @(($drives[0] + '\new'), $false)
-            $workFolders['a work folder on a drive that stands for one outside'] = @(($drives[1] + '\new'), $true)
-            $workFolders['a work folder that a link on such a drive leads to'] = @(($drives[1] + '\link\new'), $false)
         }
         foreach ($name in $workFolders.Keys) {
             $path, $isAllowed = $workFolders[$name]
@@ -488,8 +495,8 @@ function Invoke-SelfTest {
     }
     finally {
         foreach ($drive in $drives) { $null = Invoke-Program 'subst' @($drive, '/D') }
+        foreach ($old in $second, $link) { [System.IO.Directory]::Delete($old) }
     }
-    foreach ($old in $second, $link) { [System.IO.Directory]::Delete($old) }
 
     # Outputs that are no list of errors.
     $outputs = [ordered]@{

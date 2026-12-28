@@ -455,7 +455,7 @@
     "check": "validate551",
     "message": "RESI payload must be null",
     "count": 4,
-    "reason": "The file is invalid: it has text as the value of this event or attribute, which 7.0 does not allow either. The validator shows only the first 100 errors of the input, and this is not one of them."
+    "reason": "The file has a text as the value of RESI, which 7.0 allows and 5.5.1 does not. A conversion keeps it, as programs write it in 5.5.1 too and the text would be lost."
   },
   {
     "file": "anonymised/synium-7.0-utf8.ged",
@@ -588,7 +588,7 @@
     "check": "validate551",
     "message": "RESI payload must be null",
     "count": 2,
-    "reason": "The file has Y for this event, which 7.0 allows for every event. 5.5.1 prints it only for BIRT, CHR, DEAT and MARR. Without it the line would no longer say that the event happened, so a conversion keeps it."
+    "reason": "The file has a text as the value of RESI, which 7.0 allows and 5.5.1 does not. A conversion keeps it, as programs write it in 5.5.1 too and the text would be lost."
   },
   {
     "file": "familysearch70/maximal70-tree2.ged",
@@ -672,7 +672,7 @@
     "check": "validate551",
     "message": "RESI payload must be null",
     "count": 2,
-    "reason": "The file has Y for this event, which 7.0 allows for every event. 5.5.1 prints it only for BIRT, CHR, DEAT and MARR. Without it the line would no longer say that the event happened, so a conversion keeps it."
+    "reason": "The file has a text as the value of RESI, which 7.0 allows and 5.5.1 does not. A conversion keeps it, as programs write it in 5.5.1 too and the text would be lost."
   },
   {
     "file": "familysearch70/maximal70.gdz",
@@ -763,7 +763,7 @@
     "check": "validate551",
     "message": "RESI payload must be null",
     "count": 2,
-    "reason": "The file has Y for this event, which 7.0 allows for every event. 5.5.1 prints it only for BIRT, CHR, DEAT and MARR. Without it the line would no longer say that the event happened, so a conversion keeps it."
+    "reason": "The file has a text as the value of RESI, which 7.0 allows and 5.5.1 does not. A conversion keeps it, as programs write it in 5.5.1 too and the text would be lost."
   },
   {
     "file": "familysearch70/maximal70.ged",

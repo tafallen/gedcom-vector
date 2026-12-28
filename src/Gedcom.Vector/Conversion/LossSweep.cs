@@ -64,7 +64,9 @@ internal static class LossSweep
         path.Add(node.Tag);
         try
         {
-            if (!MappingRegistry.Covers(parentTypeId, node.Tag, versions, out var rule) || StructureMap.IsWrongShape(rule.Pointer, node))
+            if (!MappingRegistry.Covers(parentTypeId, node.Tag, versions, out var rule)
+                || StructureMap.IsWrongShape(rule.Pointer, node)
+                || (versions == GedcomVersions.V551 && IsUnderPlainParent(parentTypeId, ancestors)))
             {
                 return Lose(session, node, path, recordXref);
             }
@@ -101,6 +103,27 @@ internal static class LossSweep
         {
             path.RemoveAt(path.Count - 1);
         }
+    }
+
+    // Whether 5.5.1 has nothing under the last of the ancestors at its place, though the rules, which know a structure by
+    // its type and not its place, have: the PLAC of an ordinance and of a source's events, any exact date but that of a
+    // CHAN and the header's, and the OBJE that is a link to a record.
+    private static bool IsUnderPlainParent(string parentTypeId, List<GedcomStructure> ancestors)
+    {
+        if (ancestors.Count < 2)
+        {
+            return false;
+        }
+
+        var parent = ancestors[^1];
+        var tag = ancestors[^2].Tag;
+        return parentTypeId switch
+        {
+            "PLAC" => tag is "BAPL" or "CONL" or "ENDL" or "SLGC" or "SLGS" || (tag == "EVEN" && ancestors.Count > 2 && ancestors[^3].Tag == "DATA"),
+            "DATE-exact" => tag is "STAT" or "DATA",
+            "OBJE" => parent.ValueIsPointer,
+            _ => false,
+        };
     }
 
     // The path holds a node's ancestors, so its length is the node's level. The parts of a scalar at the deepest modelled

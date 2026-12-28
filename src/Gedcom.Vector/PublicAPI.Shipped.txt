@@ -137,6 +137,8 @@ Gedcom.Vector.GedcomImportAdapter.Parse(System.IO.Stream! gedcomFile) -> Gedcom.
 Gedcom.Vector.GedcomImportAdapter.ParseAsync(System.IO.Stream! gedcomFile, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Gedcom.Vector.Model.GedcomDocument!>!
 Gedcom.Vector.GedcomImportAdapter.ParseParallelAsync(System.Collections.Generic.IEnumerable<System.IO.Stream!>! gedcomFiles, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Gedcom.Vector.Model.GedcomDocument![]!>!
 Gedcom.Vector.GedcomImportOptions
+Gedcom.Vector.GedcomImportOptions.EncodingName.get -> string?
+Gedcom.Vector.GedcomImportOptions.EncodingName.set -> void
 Gedcom.Vector.GedcomImportOptions.GedcomImportOptions() -> void
 Gedcom.Vector.GedcomImportOptions.MaxDegreeOfParallelism.get -> int
 Gedcom.Vector.GedcomImportOptions.MaxDegreeOfParallelism.set -> void
@@ -155,19 +157,33 @@ Gedcom.Vector.GedcomTreeContext.AddChild(Gedcom.Vector.Model.Family! family, Ged
 Gedcom.Vector.GedcomTreeContext.AddFamily(Gedcom.Vector.Model.Family! family) -> void
 Gedcom.Vector.GedcomTreeContext.AddIndividual(Gedcom.Vector.Model.Individual! individual) -> void
 Gedcom.Vector.GedcomTreeContext.AddMultimedia(Gedcom.Vector.Model.MultimediaRecord! multimedia) -> void
+Gedcom.Vector.GedcomTreeContext.AddRepository(Gedcom.Vector.Model.RepositoryRecord! repository) -> void
+Gedcom.Vector.GedcomTreeContext.AddSharedNote(Gedcom.Vector.Model.SharedNoteRecord! sharedNote) -> void
+Gedcom.Vector.GedcomTreeContext.AddSource(Gedcom.Vector.Model.SourceRecord! source) -> void
+Gedcom.Vector.GedcomTreeContext.AddSubmitter(Gedcom.Vector.Model.SubmitterRecord! submitter) -> void
 Gedcom.Vector.GedcomTreeContext.ChildrenOf(Gedcom.Vector.Model.Individual! individual) -> System.Collections.Generic.IReadOnlyList<Gedcom.Vector.Model.Individual!>!
+Gedcom.Vector.GedcomTreeContext.CountLinksTo(string! xref) -> int
 Gedcom.Vector.GedcomTreeContext.DeleteFamily(string! xref) -> bool
 Gedcom.Vector.GedcomTreeContext.DeleteIndividual(string! xref) -> bool
 Gedcom.Vector.GedcomTreeContext.DeleteMultimedia(string! xref) -> bool
+Gedcom.Vector.GedcomTreeContext.DeleteRepository(string! xref) -> bool
+Gedcom.Vector.GedcomTreeContext.DeleteSharedNote(string! xref) -> bool
+Gedcom.Vector.GedcomTreeContext.DeleteSource(string! xref) -> bool
+Gedcom.Vector.GedcomTreeContext.DeleteSubmitter(string! xref) -> bool
 Gedcom.Vector.GedcomTreeContext.Document.get -> Gedcom.Vector.Model.GedcomDocument!
 Gedcom.Vector.GedcomTreeContext.GedcomTreeContext(Gedcom.Vector.Model.GedcomDocument! document) -> void
 Gedcom.Vector.GedcomTreeContext.GetFamily(string! xref) -> Gedcom.Vector.Model.Family?
 Gedcom.Vector.GedcomTreeContext.GetIndividual(string! xref) -> Gedcom.Vector.Model.Individual?
 Gedcom.Vector.GedcomTreeContext.GetMultimedia(string! xref) -> Gedcom.Vector.Model.MultimediaRecord?
+Gedcom.Vector.GedcomTreeContext.GetRepository(string! xref) -> Gedcom.Vector.Model.RepositoryRecord?
+Gedcom.Vector.GedcomTreeContext.GetSharedNote(string! xref) -> Gedcom.Vector.Model.SharedNoteRecord?
+Gedcom.Vector.GedcomTreeContext.GetSource(string! xref) -> Gedcom.Vector.Model.SourceRecord?
+Gedcom.Vector.GedcomTreeContext.GetSubmitter(string! xref) -> Gedcom.Vector.Model.SubmitterRecord?
 Gedcom.Vector.GedcomTreeContext.MediaFor(string! xref) -> System.Collections.Generic.IReadOnlyList<Gedcom.Vector.Model.MultimediaRecord!>!
 Gedcom.Vector.GedcomTreeContext.NewXref<TRecord>() -> string!
 Gedcom.Vector.GedcomTreeContext.ParentsOf(Gedcom.Vector.Model.Individual! individual) -> System.Collections.Generic.IReadOnlyList<Gedcom.Vector.Model.Individual!>!
 Gedcom.Vector.GedcomTreeContext.Refresh() -> void
+Gedcom.Vector.GedcomTreeContext.RemoveChild(Gedcom.Vector.Model.Family! family, Gedcom.Vector.Model.Individual! child) -> bool
 Gedcom.Vector.GedcomTreeContext.SpousesOf(Gedcom.Vector.Model.Individual! individual) -> System.Collections.Generic.IReadOnlyList<Gedcom.Vector.Model.Individual!>!
 Gedcom.Vector.GedcomTreeContext.UpdateFamily(Gedcom.Vector.Model.Family! family) -> void
 Gedcom.Vector.GedcomTreeContext.UpdateIndividual(Gedcom.Vector.Model.Individual! individual) -> void

@@ -103,6 +103,22 @@ public class SourceExtensionConversionTests
             Lines(report).Order(StringComparer.Ordinal));
     }
 
+    // The same to 5.5.1, where the two tags name one medium. An OTHER, which 5.5.1 does not have, leaves room for the TYPE.
+    [Theory]
+    [InlineData("3 MEDI PHOTO\n3 TYPE audio\n", "3 MEDI photo\n3 _TYPE audio\n")]
+    [InlineData("3 TYPE audio\n3 MEDI PHOTO\n", "3 _TYPE audio\n3 MEDI photo\n")]
+    [InlineData("3 MEDI OTHER\n3 TYPE audio\n", "3 TYPE audio\n")]
+    public void AFormOf70ThatHasAMediumKeepsItsType(string lines, string expected)
+    {
+        var (output, report) = Convert(Head(GedcomSpecVersion.Gedcom70) + "0 @O1@ OBJE\n1 FILE a.jpg\n2 FORM image/jpeg\n" + lines + "0 TRLR\n", GedcomSpecVersion.Gedcom551);
+
+        Assert.Contains("\n2 FORM jpg\n" + expected + "0 ", output, StringComparison.Ordinal);
+        Assert.Equal(
+            expected.Contains("_TYPE", StringComparison.Ordinal) ? 1 : 0,
+            report.Entries.Count(e => e is { TagPath: "OBJE.FILE.FORM.TYPE", Code: GedcomDiagnosticCode.KeptAsExtension } && e.Message.Contains("one is allowed there", StringComparison.Ordinal)));
+        Assert.DoesNotContain(report.Diagnostics, d => d.Code == GedcomDiagnosticCode.CardinalityExceeded);
+    }
+
     [Theory]
     [InlineData("1 ASSO @I1@\n2 RELA x\n3 PHRASE own\n", "1 ASSO @I1@\n2 ROLE OTHER\n3 PHRASE own; x\n")]
     [InlineData("1 SOUR @S1@\n2 EVEN BIRT\n3 ROLE (x)\n4 PHRASE own\n", "1 SOUR @S1@\n2 EVEN BIRT\n3 ROLE OTHER\n4 PHRASE own; x\n")]

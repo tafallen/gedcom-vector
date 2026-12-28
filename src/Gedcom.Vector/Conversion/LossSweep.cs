@@ -151,6 +151,12 @@ internal static class LossSweep
             }
         }
 
+        // In 5.5.1 the TYPE of a FORM is its medium too.
+        if (versions == GedcomVersions.V551 && parentTypeId == "FORM" && known.Contains("MEDI"))
+        {
+            known.Add("TYPE");
+        }
+
         var edits = session.PendingEdits;
         foreach (var node in siblings.ToArray())
         {

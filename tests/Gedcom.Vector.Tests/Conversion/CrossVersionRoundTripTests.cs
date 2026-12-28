@@ -193,6 +193,34 @@ public class CrossVersionRoundTripTests
         Assert.Equal(["INDI @I1@ .Citations[0].Page", "INDI @I1@ .Citations[0].SourceXref"], UnexplainedDifferences(original, conversions).Order(StringComparer.Ordinal));
     }
 
+    // An entry of the way back names the record by its new xref, a difference by its old one. Only 7.0 has the NO.
+    [Fact]
+    public void AnEntryUnderTheNewXrefExplainsTheRenamedRecord()
+    {
+        var original = ConversionTestHelper.Read(Head551 + "0 @I-1@ INDI\n1 NAME A\n1 NO MARR\n0 @I-2@ INDI\n1 NAME C\n0 TRLR\n");
+        var conversions = ConvertThereAndBack(original);
+        Assert.DoesNotContain(conversions.There.Report.Entries, e => e.RecordXref == "@I-1@" && e.Code != GedcomDiagnosticCode.XrefRenamed);
+        Assert.Contains(conversions.Back.Report.Entries, e => e is { RecordXref: "@I_1@", TagPath: "INDI.NO" });
+        Assert.NotEmpty(GedcomDocumentComparer.Compare(original, conversions.Back.Document));
+        Assert.Empty(UnexplainedDifferences(original, conversions));
+
+        conversions.Back.Document.Individuals[1].Names[0].Value = "D";
+
+        Assert.Equal(["INDI @I-2@ .Names[0].Value"], UnexplainedDifferences(original, conversions));
+    }
+
+    // A diagnostic never shows an xref with a space, so the entry of the dropped record has none.
+    [Fact]
+    public void ADroppedSubmissionWithASpacedXrefIsExplained()
+    {
+        var original = ConversionTestHelper.Read("0 HEAD\n1 SUBM @U1@\n1 SUBN @N 1@\n1 GEDC\n2 VERS 5.5.1\n2 FORM LINEAGE-LINKED\n1 CHAR UTF-8\n0 @N 1@ SUBN\n1 ANCE 3\n0 @U1@ SUBM\n1 NAME N\n0 TRLR\n");
+        Assert.Equal("@N 1@", original.Submission?.Xref);
+        var conversions = ConvertThereAndBack(original);
+        Assert.Contains(conversions.There.Report.Entries, e => e is { RecordXref: null, TagPath: "SUBN", Action: ConversionAction.Dropped });
+
+        Assert.Empty(UnexplainedDifferences(original, conversions));
+    }
+
     [Fact]
     public void ARenameExplainsNothingElseOfTheRecordsItTouches()
     {
@@ -644,10 +672,23 @@ public class CrossVersionRoundTripTests
             }
         }
 
+        // An entry names a renamed record by its new xref, a difference by its old one.
+        var renamed = RenamedXrefs(original, upgrade);
+        foreach (var (oldXref, newXref) in renamed)
+        {
+            foreach (var keys in new[] { withEntries, dropped })
+            {
+                if (keys.Contains(newXref))
+                {
+                    keys.Add(oldXref);
+                }
+            }
+        }
+
         var actual = back.Document;
         var members = CreatedRecordMembers(actual, created);
         members.AddRange(inlinedMembers);
-        members.AddRange(RenamedPaths(original, actual, RenamedXrefs(original, upgrade)));
+        members.AddRange(RenamedPaths(original, actual, renamed));
         var explained = new Explanations(withEntries, created, dropped, members, schemaReported, submitterAdded);
         var unexplained = GedcomDocumentComparer.Compare(original, actual)
             .Where(difference => !IsExplained(difference, original, actual, explained))
@@ -1292,7 +1333,9 @@ public class CrossVersionRoundTripTests
 
         if (difference.StartsWith("Submission", StringComparison.Ordinal))
         {
-            return (expected.Submission?.Xref ?? actual.Submission?.Xref) is { } submission && withEntries.Contains(submission);
+            // A document has one, so an entry without an xref names it too.
+            return (expected.Submission?.Xref ?? actual.Submission?.Xref) is { } submission
+                && withEntries.Contains(DiagnosticArguments.SafeXref(submission) ?? "SUBN");
         }
 
         if (difference.StartsWith("ExtensionRecords[", StringComparison.Ordinal))

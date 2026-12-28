@@ -351,9 +351,9 @@ public sealed class GedcomStructure
         return true;
     }
 
-    // An xref with spaces reads back only on a level-0 line, before a valid tag.
+    // An xref with spaces reads back only on a level-0 line, before a word that is clearly a tag.
     private bool IsWritableSpacedXref(int level) =>
-        level == 0 && Tag.Length > 0 && GedcomLineTokenizer.IsValidTag(Tag) && GedcomValueCodec.SpacedXrefLength(Xref) == Xref!.Length;
+        level == 0 && GedcomLineTokenizer.CanFollowSpacedXref(Tag) && GedcomValueCodec.SpacedXrefLength(Xref) == Xref!.Length;
 
     private static bool HasUnsafeCharacter(string text)
     {

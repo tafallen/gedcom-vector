@@ -280,6 +280,14 @@ public class SpacedXrefTests
         Assert.Equal(["@some words@", null], result.Document.Individuals[0].Notes.Select(n => n.Text));
     }
 
+    // The writer refuses what would read back as another line.
+    [Fact]
+    public void AnXrefWithSpacesIsWrittenOnlyBeforeAWordThatIsClearlyATag()
+    {
+        Assert.Equal("0 @my note@ PLACE x\n", new GedcomStructure { Xref = "@my note@", Tag = "PLACE", Value = "x" }.ToGedcomText(GedcomSpecVersion.Gedcom551));
+        Assert.Throws<InvalidOperationException>(() => new GedcomStructure { Xref = "@my note@", Tag = "said", Value = "x" }.ToGedcomText(GedcomSpecVersion.Gedcom551));
+    }
+
     private sealed class RewindCountingStream(byte[] bytes) : MemoryStream(bytes)
     {
         public int Rewinds { get; private set; }

@@ -150,6 +150,8 @@ public class GedcomLineTokenizerTests
     [InlineData("0 @Note 1@ NOTE some text", "@Note 1@", "NOTE", "some text")]
     [InlineData("0 @a b c@  INDI", "@a b c@", "INDI", "")]
     [InlineData("0 @note of the wills, 1@ NOTE x", "@note of the wills, 1@", "NOTE", "x")]
+    [InlineData("0 @Place 1@ PLACE x", "@Place 1@", "PLACE", "x")]
+    [InlineData("0 @Place 1@ _place x", "@Place 1@", "_place", "x")]
     public void ReadsAnXrefWithSpaces(string text, string xref, string tag, string value)
     {
         var line = GedcomLineTokenizer.Tokenize(text);
@@ -178,6 +180,9 @@ public class GedcomLineTokenizerTests
     [InlineData("0 @Note 1@", "@Note", "1@", "")]
     [InlineData("0 @Note 1@ ", "@Note", "1@", "")]
     [InlineData("0 @Note 1@ B!D x", "@Note", "1@", "B!D x")]
+    [InlineData("0 @I8 Ann x@ said hello", "@I8", "Ann", "x@ said hello")]
+    [InlineData("0 @I8 Ann x@ Paris", "@I8", "Ann", "x@ Paris")]
+    [InlineData("0 @I8 Ann x@ I am", "@I8", "Ann", "x@ I am")]
     public void AnXrefWithoutItsClosingAtEndsAtTheFirstSpace(string text, string xref, string tag, string value)
     {
         var line = GedcomLineTokenizer.Tokenize(text);

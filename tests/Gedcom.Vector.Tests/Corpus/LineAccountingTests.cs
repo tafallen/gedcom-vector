@@ -426,7 +426,7 @@ public class LineAccountingTests
 
     // 5.5.1: letters, digits and any other characters but @ between the @ signs, spaces included, a letter or digit
     // first, and at most 22 characters with both signs. A valid tag follows.
-    private static readonly Regex SpacedXref = new(@"\G@(?=[^@]{1,20}@)[\p{L}\p{Nd}_](?:[^@\p{Cc}\s]| )*(?<! )@(?= +[A-Za-z0-9_]+(?: |\z))", RegexOptions.CultureInvariant);
+    private static readonly Regex SpacedXref = new(@"\G@(?=[^@]{1,20}@)[\p{L}\p{Nd}_](?:[^@\p{Cc}\s]| )*(?<! )@(?= +(?:_[A-Za-z0-9_]+|[A-Z0-9_]{3,})(?: |\z))", RegexOptions.CultureInvariant);
 
     private static readonly HashSet<string> Tags = SpecCoverageTests.Tags();
 
@@ -596,7 +596,7 @@ public class LineAccountingTests
     {
         foreach (var level in new[] { "0", "00", "1", "10" })
         {
-            foreach (var rest in new[] { "", " ", " NOTE", "  NOTE x", " x", " B!D x", " @x" })
+            foreach (var rest in new[] { "", " ", " NOTE", "  NOTE x", " x", " x y", " AB x", " ABC x", " Abc x", " _ x", " _a x", " B!D x", " @x" })
             {
                 var line = level + " " + xref + rest;
                 var split = Split(line);

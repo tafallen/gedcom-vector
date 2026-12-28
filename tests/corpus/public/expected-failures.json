@@ -302,5 +302,684 @@
     "message": "OBJE is missing a substructure of type https://gedcom.io/terms/v7/FILE",
     "count": 1,
     "reason": "The file is invalid: it has OBJE without FILE, which 5.5.1 requires too. A conversion does not invent one."
+  },
+  {
+    "file": "gedcom7code/5/date-all.ged",
+    "check": "validate551",
+    "message": "*",
+    "count": 1,
+    "reason": "The validator stops at 100 errors, in the input as in the output, so its result says nothing about the rest. The file has every form of a date, many of them with a phrase, which 5.5.1 allows and the validator does not know."
+  },
+  {
+    "file": "gedcom7code/5/tiny-1.ged",
+    "check": "validate551",
+    "message": "HEAD is missing a substructure of type https://gedcom.io/terms/v5.5.1/HEAD-SOUR",
+    "count": 1,
+    "reason": "The file is invalid: its header has nothing but a version, and 5.5.1 requires SOUR."
+  },
+  {
+    "file": "gedcom7code/5/tiny-1.ged",
+    "check": "validate551",
+    "message": "HEAD is missing a substructure of type https://gedcom.io/terms/v5.5.1/SUBM",
+    "count": 1,
+    "reason": "The file is invalid: its header has nothing but a version, and 5.5.1 requires SUBM. Without a change of version nothing is added."
+  },
+  {
+    "file": "gedcom7code/7/age-invalid.ged",
+    "check": "validate551",
+    "message": "HEAD is missing a substructure of type https://gedcom.io/terms/v5.5.1/HEAD-SOUR",
+    "count": 1,
+    "reason": "The header has no SOUR, which 7.0 allows and 5.5.1 requires. It names the program that wrote the file, which a conversion does not know."
+  },
+  {
+    "file": "gedcom7code/7/age-valid.ged",
+    "check": "validate551",
+    "message": "HEAD is missing a substructure of type https://gedcom.io/terms/v5.5.1/HEAD-SOUR",
+    "count": 1,
+    "reason": "The header has no SOUR, which 7.0 allows and 5.5.1 requires. It names the program that wrote the file, which a conversion does not know."
+  },
+  {
+    "file": "gedcom7code/7/atsign.ged",
+    "check": "validate551",
+    "message": "HEAD is missing a substructure of type https://gedcom.io/terms/v5.5.1/HEAD-SOUR",
+    "count": 1,
+    "reason": "The header has no SOUR, which 7.0 allows and 5.5.1 requires. It names the program that wrote the file, which a conversion does not know."
+  },
+  {
+    "file": "gedcom7code/7/date-all.ged",
+    "check": "validate551",
+    "message": "*",
+    "count": 1,
+    "reason": "The validator stops at 100 errors. The file has every form of a date with a phrase, and each becomes a 5.5.1 date with a phrase, which 5.5.1 allows and the validator does not know."
+  },
+  {
+    "file": "gedcom7code/7/filename-1.ged",
+    "check": "validate551",
+    "message": "HEAD is missing a substructure of type https://gedcom.io/terms/v5.5.1/HEAD-SOUR",
+    "count": 1,
+    "reason": "The header has no SOUR, which 7.0 allows and 5.5.1 requires. It names the program that wrote the file, which a conversion does not know."
+  },
+  {
+    "file": "gedcom7code/7/obje-1.ged",
+    "check": "validate551",
+    "message": "\"...\" is not a valid value for FORM",
+    "count": 2,
+    "reason": "The file has a media type for which 5.5.1 has no FORM: it lists bmp, gif, jpg, ole, pcx, tif and wav. A conversion keeps the value, as FORM is required."
+  },
+  {
+    "file": "gedcom7code/7/obje-1.ged",
+    "check": "validate551",
+    "message": "HEAD is missing a substructure of type https://gedcom.io/terms/v5.5.1/HEAD-SOUR",
+    "count": 1,
+    "reason": "The header has no SOUR, which 7.0 allows and 5.5.1 requires. It names the program that wrote the file, which a conversion does not know."
+  },
+  {
+    "file": "gedcom7code/7/obsolete-1.ged",
+    "check": "validate551",
+    "message": "HEAD is missing a substructure of type https://gedcom.io/terms/v5.5.1/HEAD-SOUR",
+    "count": 1,
+    "reason": "The header has no SOUR, which 7.0 allows and 5.5.1 requires. It names the program that wrote the file, which a conversion does not know."
+  },
+  {
+    "file": "gedcom7code/7/pedi-1.ged",
+    "check": "validate551",
+    "message": "HEAD is missing a substructure of type https://gedcom.io/terms/v5.5.1/HEAD-SOUR",
+    "count": 1,
+    "reason": "The header has no SOUR, which 7.0 allows and 5.5.1 requires. It names the program that wrote the file, which a conversion does not know."
+  },
+  {
+    "file": "gedcom7code/7/sour-1.ged",
+    "check": "validate551",
+    "message": "HEAD is missing a substructure of type https://gedcom.io/terms/v5.5.1/HEAD-SOUR",
+    "count": 1,
+    "reason": "The header has no SOUR, which 7.0 allows and 5.5.1 requires. It names the program that wrote the file, which a conversion does not know."
+  },
+  {
+    "file": "gedcom7code/7/tiny-1.ged",
+    "check": "validate551",
+    "message": "HEAD is missing a substructure of type https://gedcom.io/terms/v5.5.1/HEAD-SOUR",
+    "count": 1,
+    "reason": "The header has no SOUR, which 7.0 allows and 5.5.1 requires. It names the program that wrote the file, which a conversion does not know."
+  },
+  {
+    "file": "anonymised/ancestry-5.5.1-utf8.ged",
+    "check": "validate551",
+    "message": "*",
+    "count": 1,
+    "reason": "The validator stops at 100 errors, in the input as in the output, so its result says nothing about the rest. The file is invalid, and a conversion to its own version keeps its lines."
+  },
+  {
+    "file": "anonymised/brotherskeeper-5.5.1-w1250.ged",
+    "check": "validate551",
+    "message": "*",
+    "count": 1,
+    "reason": "The validator stops at 100 errors, in the input as in the output, so its result says nothing about the rest. The file is invalid, and a conversion to its own version keeps its lines."
+  },
+  {
+    "file": "anonymised/brotherskeeper-ansel-w1250.ged",
+    "check": "validate551",
+    "message": "*",
+    "count": 1,
+    "reason": "The validator stops at 100 errors, in the input as in the output, so its result says nothing about the rest. The file is invalid, and a conversion to its own version keeps its lines."
+  },
+  {
+    "file": "anonymised/geneanet-5.5.1-w1250.ged",
+    "check": "validate551",
+    "message": "HEAD does not permit multiple substructures of type https://gedcom.io/terms/v5.5.1/CHAR",
+    "count": 1,
+    "reason": "The file is invalid: its CHAR has substructures that no version defines. The library writes its own CHAR, which says what the output is, and keeps the old one with them as an extension."
+  },
+  {
+    "file": "anonymised/gramps-5.5.1-utf8.ged",
+    "check": "validate551",
+    "message": "*",
+    "count": 1,
+    "reason": "The validator stops at 100 errors, in the input as in the output, so its result says nothing about the rest. The file is invalid, and a conversion to its own version keeps its lines."
+  },
+  {
+    "file": "anonymised/myheritage-5.5.1-utf8.ged",
+    "check": "validate551",
+    "message": "*",
+    "count": 1,
+    "reason": "The validator stops at 100 errors, in the input as in the output, so its result says nothing about the rest. The file is invalid, and a conversion to its own version keeps its lines."
+  },
+  {
+    "file": "anonymised/synium-7.0-utf8.ged",
+    "check": "validate551",
+    "message": "NATU payload must be null",
+    "count": 1,
+    "reason": "The file is invalid: it has text as the value of this event or attribute, which 7.0 does not allow either. The validator shows only the first 100 errors of the input, and this is not one of them."
+  },
+  {
+    "file": "anonymised/synium-7.0-utf8.ged",
+    "check": "validate551",
+    "message": "RESI payload must be null",
+    "count": 4,
+    "reason": "The file is invalid: it has text as the value of this event or attribute, which 7.0 does not allow either. The validator shows only the first 100 errors of the input, and this is not one of them."
+  },
+  {
+    "file": "anonymised/synium-7.0-utf8.ged",
+    "check": "validate551",
+    "message": "MARR payload must be 'Y' or empty",
+    "count": 1,
+    "reason": "The file is invalid: it has text as the value of this event or attribute, which 7.0 does not allow either. The validator shows only the first 100 errors of the input, and this is not one of them."
+  },
+  {
+    "file": "anonymised/synium-7.0-utf8.ged",
+    "check": "validate551",
+    "message": "FONE is missing a substructure of type https://gedcom.io/terms/v5.5.1/TYPE-PHONETIC_TYPE",
+    "count": 16,
+    "reason": "The file is invalid: it has TRAN without LANG, which 7.0 requires. So nothing says of what kind the FONE is, and there is no TYPE to write, which 5.5.1 requires."
+  },
+  {
+    "file": "anonymised/synium-7.0-utf8.ged",
+    "check": "validate551",
+    "message": "FILE is missing a substructure of type https://gedcom.io/terms/v5.5.1/OBJE-FILE-FORM",
+    "count": 11,
+    "reason": "The file is invalid: it has FILE without FORM, which 7.0 requires too. A conversion does not invent one."
+  },
+  {
+    "file": "familysearch70/age.ged",
+    "check": "validate551",
+    "message": "HEAD is missing a substructure of type https://gedcom.io/terms/v5.5.1/HEAD-SOUR",
+    "count": 1,
+    "reason": "The header has no SOUR, which 7.0 allows and 5.5.1 requires. It names the program that wrote the file, which a conversion does not know."
+  },
+  {
+    "file": "familysearch70/date.ged",
+    "check": "validate551",
+    "message": "HEAD is missing a substructure of type https://gedcom.io/terms/v5.5.1/HEAD-SOUR",
+    "count": 1,
+    "reason": "The header has no SOUR, which 7.0 allows and 5.5.1 requires. It names the program that wrote the file, which a conversion does not know."
+  },
+  {
+    "file": "familysearch70/escapes.ged",
+    "check": "validate551",
+    "message": "HEAD is missing a substructure of type https://gedcom.io/terms/v5.5.1/HEAD-SOUR",
+    "count": 1,
+    "reason": "The header has no SOUR, which 7.0 allows and 5.5.1 requires. It names the program that wrote the file, which a conversion does not know."
+  },
+  {
+    "file": "familysearch70/extensions.ged",
+    "check": "validate551",
+    "message": "HEAD is missing a substructure of type https://gedcom.io/terms/v5.5.1/HEAD-SOUR",
+    "count": 1,
+    "reason": "The header has no SOUR, which 7.0 allows and 5.5.1 requires. It names the program that wrote the file, which a conversion does not know."
+  },
+  {
+    "file": "familysearch70/extensions.ged",
+    "check": "validate551",
+    "message": "SUBM points to a _USER record",
+    "count": 1,
+    "reason": "The file points from SUBM to a record with the documented extension tag _USER, which its SCHMA declares to be a submitter. 5.5.1 has no such declaration, and the record keeps its tag."
+  },
+  {
+    "file": "familysearch70/filename-1.ged",
+    "check": "validate551",
+    "message": "\"...\" is not a valid value for FORM",
+    "count": 5,
+    "reason": "The file has a media type for which 5.5.1 has no FORM: it lists bmp, gif, jpg, ole, pcx, tif and wav. A conversion keeps the value, as FORM is required."
+  },
+  {
+    "file": "familysearch70/filename-1.ged",
+    "check": "validate551",
+    "message": "HEAD is missing a substructure of type https://gedcom.io/terms/v5.5.1/HEAD-SOUR",
+    "count": 1,
+    "reason": "The header has no SOUR, which 7.0 allows and 5.5.1 requires. It names the program that wrote the file, which a conversion does not know."
+  },
+  {
+    "file": "familysearch70/lang.ged",
+    "check": "validate551",
+    "message": "SUBM has too many substructures of type https://gedcom.io/terms/v5.5.1/SUBM-LANG",
+    "count": 1,
+    "reason": "The file has more LANG under one SUBM than the three that 5.5.1 allows. All are kept."
+  },
+  {
+    "file": "familysearch70/long-url.ged",
+    "check": "validate551",
+    "message": "HEAD is missing a substructure of type https://gedcom.io/terms/v5.5.1/HEAD-SOUR",
+    "count": 1,
+    "reason": "The header has no SOUR, which 7.0 allows and 5.5.1 requires. It names the program that wrote the file, which a conversion does not know."
+  },
+  {
+    "file": "familysearch70/maximal70-lds.ged",
+    "check": "validate551",
+    "message": "HEAD is missing a substructure of type https://gedcom.io/terms/v5.5.1/HEAD-SOUR",
+    "count": 1,
+    "reason": "The header has no SOUR, which 7.0 allows and 5.5.1 requires. It names the program that wrote the file, which a conversion does not know."
+  },
+  {
+    "file": "familysearch70/maximal70-memories1.ged",
+    "check": "validate551",
+    "message": "\"...\" is not a valid value for FORM",
+    "count": 3,
+    "reason": "The file has a media type for which 5.5.1 has no FORM: it lists bmp, gif, jpg, ole, pcx, tif and wav. A conversion keeps the value, as FORM is required."
+  },
+  {
+    "file": "familysearch70/maximal70-memories1.ged",
+    "check": "validate551",
+    "message": "HEAD is missing a substructure of type https://gedcom.io/terms/v5.5.1/HEAD-SOUR",
+    "count": 1,
+    "reason": "The header has no SOUR, which 7.0 allows and 5.5.1 requires. It names the program that wrote the file, which a conversion does not know."
+  },
+  {
+    "file": "familysearch70/maximal70-memories2.ged",
+    "check": "validate551",
+    "message": "\"...\" is not a valid value for FORM",
+    "count": 3,
+    "reason": "The file has a media type for which 5.5.1 has no FORM: it lists bmp, gif, jpg, ole, pcx, tif and wav. A conversion keeps the value, as FORM is required."
+  },
+  {
+    "file": "familysearch70/maximal70-memories2.ged",
+    "check": "validate551",
+    "message": "HEAD is missing a substructure of type https://gedcom.io/terms/v5.5.1/HEAD-SOUR",
+    "count": 1,
+    "reason": "The header has no SOUR, which 7.0 allows and 5.5.1 requires. It names the program that wrote the file, which a conversion does not know."
+  },
+  {
+    "file": "familysearch70/maximal70-tree1.ged",
+    "check": "validate551",
+    "message": "HEAD is missing a substructure of type https://gedcom.io/terms/v5.5.1/HEAD-SOUR",
+    "count": 1,
+    "reason": "The header has no SOUR, which 7.0 allows and 5.5.1 requires. It names the program that wrote the file, which a conversion does not know."
+  },
+  {
+    "file": "familysearch70/maximal70-tree2.ged",
+    "check": "validate551",
+    "message": "RESI payload must be null",
+    "count": 2,
+    "reason": "The file has Y for this event, which 7.0 allows for every event. 5.5.1 prints it only for BIRT, CHR, DEAT and MARR. Without it the line would no longer say that the event happened, so a conversion keeps it."
+  },
+  {
+    "file": "familysearch70/maximal70-tree2.ged",
+    "check": "validate551",
+    "message": "ANUL payload must be null",
+    "count": 1,
+    "reason": "The file has Y for this event, which 7.0 allows for every event. 5.5.1 prints it only for BIRT, CHR, DEAT and MARR. Without it the line would no longer say that the event happened, so a conversion keeps it."
+  },
+  {
+    "file": "familysearch70/maximal70-tree2.ged",
+    "check": "validate551",
+    "message": "CENS payload must be null",
+    "count": 1,
+    "reason": "The file has Y for this event, which 7.0 allows for every event. 5.5.1 prints it only for BIRT, CHR, DEAT and MARR. Without it the line would no longer say that the event happened, so a conversion keeps it."
+  },
+  {
+    "file": "familysearch70/maximal70-tree2.ged",
+    "check": "validate551",
+    "message": "DIV payload must be null",
+    "count": 1,
+    "reason": "The file has Y for this event, which 7.0 allows for every event. 5.5.1 prints it only for BIRT, CHR, DEAT and MARR. Without it the line would no longer say that the event happened, so a conversion keeps it."
+  },
+  {
+    "file": "familysearch70/maximal70-tree2.ged",
+    "check": "validate551",
+    "message": "DIVF payload must be null",
+    "count": 1,
+    "reason": "The file has Y for this event, which 7.0 allows for every event. 5.5.1 prints it only for BIRT, CHR, DEAT and MARR. Without it the line would no longer say that the event happened, so a conversion keeps it."
+  },
+  {
+    "file": "familysearch70/maximal70-tree2.ged",
+    "check": "validate551",
+    "message": "ENGA payload must be null",
+    "count": 1,
+    "reason": "The file has Y for this event, which 7.0 allows for every event. 5.5.1 prints it only for BIRT, CHR, DEAT and MARR. Without it the line would no longer say that the event happened, so a conversion keeps it."
+  },
+  {
+    "file": "familysearch70/maximal70-tree2.ged",
+    "check": "validate551",
+    "message": "MARB payload must be null",
+    "count": 1,
+    "reason": "The file has Y for this event, which 7.0 allows for every event. 5.5.1 prints it only for BIRT, CHR, DEAT and MARR. Without it the line would no longer say that the event happened, so a conversion keeps it."
+  },
+  {
+    "file": "familysearch70/maximal70-tree2.ged",
+    "check": "validate551",
+    "message": "MARC payload must be null",
+    "count": 1,
+    "reason": "The file has Y for this event, which 7.0 allows for every event. 5.5.1 prints it only for BIRT, CHR, DEAT and MARR. Without it the line would no longer say that the event happened, so a conversion keeps it."
+  },
+  {
+    "file": "familysearch70/maximal70-tree2.ged",
+    "check": "validate551",
+    "message": "MARL payload must be null",
+    "count": 1,
+    "reason": "The file has Y for this event, which 7.0 allows for every event. 5.5.1 prints it only for BIRT, CHR, DEAT and MARR. Without it the line would no longer say that the event happened, so a conversion keeps it."
+  },
+  {
+    "file": "familysearch70/maximal70-tree2.ged",
+    "check": "validate551",
+    "message": "MARS payload must be null",
+    "count": 1,
+    "reason": "The file has Y for this event, which 7.0 allows for every event. 5.5.1 prints it only for BIRT, CHR, DEAT and MARR. Without it the line would no longer say that the event happened, so a conversion keeps it."
+  },
+  {
+    "file": "familysearch70/maximal70-tree2.ged",
+    "check": "validate551",
+    "message": "BAPM payload must be null",
+    "count": 1,
+    "reason": "The file has Y for this event, which 7.0 allows for every event. 5.5.1 prints it only for BIRT, CHR, DEAT and MARR. Without it the line would no longer say that the event happened, so a conversion keeps it."
+  },
+  {
+    "file": "familysearch70/maximal70-tree2.ged",
+    "check": "validate551",
+    "message": "HEAD is missing a substructure of type https://gedcom.io/terms/v5.5.1/HEAD-SOUR",
+    "count": 1,
+    "reason": "The header has no SOUR, which 7.0 allows and 5.5.1 requires. It names the program that wrote the file, which a conversion does not know."
+  },
+  {
+    "file": "familysearch70/maximal70.gdz",
+    "check": "validate551",
+    "message": "RESI payload must be null",
+    "count": 2,
+    "reason": "The file has Y for this event, which 7.0 allows for every event. 5.5.1 prints it only for BIRT, CHR, DEAT and MARR. Without it the line would no longer say that the event happened, so a conversion keeps it."
+  },
+  {
+    "file": "familysearch70/maximal70.gdz",
+    "check": "validate551",
+    "message": "ANUL payload must be null",
+    "count": 1,
+    "reason": "The file has Y for this event, which 7.0 allows for every event. 5.5.1 prints it only for BIRT, CHR, DEAT and MARR. Without it the line would no longer say that the event happened, so a conversion keeps it."
+  },
+  {
+    "file": "familysearch70/maximal70.gdz",
+    "check": "validate551",
+    "message": "CENS payload must be null",
+    "count": 1,
+    "reason": "The file has Y for this event, which 7.0 allows for every event. 5.5.1 prints it only for BIRT, CHR, DEAT and MARR. Without it the line would no longer say that the event happened, so a conversion keeps it."
+  },
+  {
+    "file": "familysearch70/maximal70.gdz",
+    "check": "validate551",
+    "message": "DIV payload must be null",
+    "count": 1,
+    "reason": "The file has Y for this event, which 7.0 allows for every event. 5.5.1 prints it only for BIRT, CHR, DEAT and MARR. Without it the line would no longer say that the event happened, so a conversion keeps it."
+  },
+  {
+    "file": "familysearch70/maximal70.gdz",
+    "check": "validate551",
+    "message": "DIVF payload must be null",
+    "count": 1,
+    "reason": "The file has Y for this event, which 7.0 allows for every event. 5.5.1 prints it only for BIRT, CHR, DEAT and MARR. Without it the line would no longer say that the event happened, so a conversion keeps it."
+  },
+  {
+    "file": "familysearch70/maximal70.gdz",
+    "check": "validate551",
+    "message": "ENGA payload must be null",
+    "count": 1,
+    "reason": "The file has Y for this event, which 7.0 allows for every event. 5.5.1 prints it only for BIRT, CHR, DEAT and MARR. Without it the line would no longer say that the event happened, so a conversion keeps it."
+  },
+  {
+    "file": "familysearch70/maximal70.gdz",
+    "check": "validate551",
+    "message": "MARB payload must be null",
+    "count": 1,
+    "reason": "The file has Y for this event, which 7.0 allows for every event. 5.5.1 prints it only for BIRT, CHR, DEAT and MARR. Without it the line would no longer say that the event happened, so a conversion keeps it."
+  },
+  {
+    "file": "familysearch70/maximal70.gdz",
+    "check": "validate551",
+    "message": "MARC payload must be null",
+    "count": 1,
+    "reason": "The file has Y for this event, which 7.0 allows for every event. 5.5.1 prints it only for BIRT, CHR, DEAT and MARR. Without it the line would no longer say that the event happened, so a conversion keeps it."
+  },
+  {
+    "file": "familysearch70/maximal70.gdz",
+    "check": "validate551",
+    "message": "MARL payload must be null",
+    "count": 1,
+    "reason": "The file has Y for this event, which 7.0 allows for every event. 5.5.1 prints it only for BIRT, CHR, DEAT and MARR. Without it the line would no longer say that the event happened, so a conversion keeps it."
+  },
+  {
+    "file": "familysearch70/maximal70.gdz",
+    "check": "validate551",
+    "message": "MARS payload must be null",
+    "count": 1,
+    "reason": "The file has Y for this event, which 7.0 allows for every event. 5.5.1 prints it only for BIRT, CHR, DEAT and MARR. Without it the line would no longer say that the event happened, so a conversion keeps it."
+  },
+  {
+    "file": "familysearch70/maximal70.gdz",
+    "check": "validate551",
+    "message": "BAPM payload must be null",
+    "count": 1,
+    "reason": "The file has Y for this event, which 7.0 allows for every event. 5.5.1 prints it only for BIRT, CHR, DEAT and MARR. Without it the line would no longer say that the event happened, so a conversion keeps it."
+  },
+  {
+    "file": "familysearch70/maximal70.gdz",
+    "check": "validate551",
+    "message": "\"...\" is not a valid value for FORM",
+    "count": 4,
+    "reason": "The file has a media type for which 5.5.1 has no FORM: it lists bmp, gif, jpg, ole, pcx, tif and wav. A conversion keeps the value, as FORM is required."
+  },
+  {
+    "file": "familysearch70/maximal70.gdz",
+    "check": "validate551",
+    "message": "SUBM points to a _USER record",
+    "count": 1,
+    "reason": "The file points from SUBM to a record with the documented extension tag _USER, which its SCHMA declares to be a submitter. 5.5.1 has no such declaration, and the record keeps its tag."
+  },
+  {
+    "file": "familysearch70/maximal70.ged",
+    "check": "validate551",
+    "message": "RESI payload must be null",
+    "count": 2,
+    "reason": "The file has Y for this event, which 7.0 allows for every event. 5.5.1 prints it only for BIRT, CHR, DEAT and MARR. Without it the line would no longer say that the event happened, so a conversion keeps it."
+  },
+  {
+    "file": "familysearch70/maximal70.ged",
+    "check": "validate551",
+    "message": "ANUL payload must be null",
+    "count": 1,
+    "reason": "The file has Y for this event, which 7.0 allows for every event. 5.5.1 prints it only for BIRT, CHR, DEAT and MARR. Without it the line would no longer say that the event happened, so a conversion keeps it."
+  },
+  {
+    "file": "familysearch70/maximal70.ged",
+    "check": "validate551",
+    "message": "CENS payload must be null",
+    "count": 1,
+    "reason": "The file has Y for this event, which 7.0 allows for every event. 5.5.1 prints it only for BIRT, CHR, DEAT and MARR. Without it the line would no longer say that the event happened, so a conversion keeps it."
+  },
+  {
+    "file": "familysearch70/maximal70.ged",
+    "check": "validate551",
+    "message": "DIV payload must be null",
+    "count": 1,
+    "reason": "The file has Y for this event, which 7.0 allows for every event. 5.5.1 prints it only for BIRT, CHR, DEAT and MARR. Without it the line would no longer say that the event happened, so a conversion keeps it."
+  },
+  {
+    "file": "familysearch70/maximal70.ged",
+    "check": "validate551",
+    "message": "DIVF payload must be null",
+    "count": 1,
+    "reason": "The file has Y for this event, which 7.0 allows for every event. 5.5.1 prints it only for BIRT, CHR, DEAT and MARR. Without it the line would no longer say that the event happened, so a conversion keeps it."
+  },
+  {
+    "file": "familysearch70/maximal70.ged",
+    "check": "validate551",
+    "message": "ENGA payload must be null",
+    "count": 1,
+    "reason": "The file has Y for this event, which 7.0 allows for every event. 5.5.1 prints it only for BIRT, CHR, DEAT and MARR. Without it the line would no longer say that the event happened, so a conversion keeps it."
+  },
+  {
+    "file": "familysearch70/maximal70.ged",
+    "check": "validate551",
+    "message": "MARB payload must be null",
+    "count": 1,
+    "reason": "The file has Y for this event, which 7.0 allows for every event. 5.5.1 prints it only for BIRT, CHR, DEAT and MARR. Without it the line would no longer say that the event happened, so a conversion keeps it."
+  },
+  {
+    "file": "familysearch70/maximal70.ged",
+    "check": "validate551",
+    "message": "MARC payload must be null",
+    "count": 1,
+    "reason": "The file has Y for this event, which 7.0 allows for every event. 5.5.1 prints it only for BIRT, CHR, DEAT and MARR. Without it the line would no longer say that the event happened, so a conversion keeps it."
+  },
+  {
+    "file": "familysearch70/maximal70.ged",
+    "check": "validate551",
+    "message": "MARL payload must be null",
+    "count": 1,
+    "reason": "The file has Y for this event, which 7.0 allows for every event. 5.5.1 prints it only for BIRT, CHR, DEAT and MARR. Without it the line would no longer say that the event happened, so a conversion keeps it."
+  },
+  {
+    "file": "familysearch70/maximal70.ged",
+    "check": "validate551",
+    "message": "MARS payload must be null",
+    "count": 1,
+    "reason": "The file has Y for this event, which 7.0 allows for every event. 5.5.1 prints it only for BIRT, CHR, DEAT and MARR. Without it the line would no longer say that the event happened, so a conversion keeps it."
+  },
+  {
+    "file": "familysearch70/maximal70.ged",
+    "check": "validate551",
+    "message": "BAPM payload must be null",
+    "count": 1,
+    "reason": "The file has Y for this event, which 7.0 allows for every event. 5.5.1 prints it only for BIRT, CHR, DEAT and MARR. Without it the line would no longer say that the event happened, so a conversion keeps it."
+  },
+  {
+    "file": "familysearch70/maximal70.ged",
+    "check": "validate551",
+    "message": "\"...\" is not a valid value for FORM",
+    "count": 4,
+    "reason": "The file has a media type for which 5.5.1 has no FORM: it lists bmp, gif, jpg, ole, pcx, tif and wav. A conversion keeps the value, as FORM is required."
+  },
+  {
+    "file": "familysearch70/maximal70.ged",
+    "check": "validate551",
+    "message": "SUBM points to a _USER record",
+    "count": 1,
+    "reason": "The file points from SUBM to a record with the documented extension tag _USER, which its SCHMA declares to be a submitter. 5.5.1 has no such declaration, and the record keeps its tag."
+  },
+  {
+    "file": "familysearch70/minimal70.gdz",
+    "check": "validate551",
+    "message": "HEAD is missing a substructure of type https://gedcom.io/terms/v5.5.1/HEAD-SOUR",
+    "count": 1,
+    "reason": "The header has no SOUR, which 7.0 allows and 5.5.1 requires. It names the program that wrote the file, which a conversion does not know."
+  },
+  {
+    "file": "familysearch70/minimal70.ged",
+    "check": "validate551",
+    "message": "HEAD is missing a substructure of type https://gedcom.io/terms/v5.5.1/HEAD-SOUR",
+    "count": 1,
+    "reason": "The header has no SOUR, which 7.0 allows and 5.5.1 requires. It names the program that wrote the file, which a conversion does not know."
+  },
+  {
+    "file": "familysearch70/obje-1.ged",
+    "check": "validate551",
+    "message": "\"...\" is not a valid value for FORM",
+    "count": 3,
+    "reason": "The file has a media type for which 5.5.1 has no FORM: it lists bmp, gif, jpg, ole, pcx, tif and wav. A conversion keeps the value, as FORM is required."
+  },
+  {
+    "file": "familysearch70/obje-1.ged",
+    "check": "validate551",
+    "message": "HEAD is missing a substructure of type https://gedcom.io/terms/v5.5.1/HEAD-SOUR",
+    "count": 1,
+    "reason": "The header has no SOUR, which 7.0 allows and 5.5.1 requires. It names the program that wrote the file, which a conversion does not know."
+  },
+  {
+    "file": "familysearch70/remarriage1.ged",
+    "check": "validate551",
+    "message": "HEAD is missing a substructure of type https://gedcom.io/terms/v5.5.1/HEAD-SOUR",
+    "count": 1,
+    "reason": "The header has no SOUR, which 7.0 allows and 5.5.1 requires. It names the program that wrote the file, which a conversion does not know."
+  },
+  {
+    "file": "familysearch70/remarriage2.ged",
+    "check": "validate551",
+    "message": "HEAD is missing a substructure of type https://gedcom.io/terms/v5.5.1/HEAD-SOUR",
+    "count": 1,
+    "reason": "The header has no SOUR, which 7.0 allows and 5.5.1 requires. It names the program that wrote the file, which a conversion does not know."
+  },
+  {
+    "file": "familysearch70/same-sex-marriage.ged",
+    "check": "validate551",
+    "message": "HEAD is missing a substructure of type https://gedcom.io/terms/v5.5.1/HEAD-SOUR",
+    "count": 1,
+    "reason": "The header has no SOUR, which 7.0 allows and 5.5.1 requires. It names the program that wrote the file, which a conversion does not know."
+  },
+  {
+    "file": "familysearch70/voidptr.ged",
+    "check": "validate551",
+    "message": "HEAD is missing a substructure of type https://gedcom.io/terms/v5.5.1/HEAD-SOUR",
+    "count": 1,
+    "reason": "The header has no SOUR, which 7.0 allows and 5.5.1 requires. It names the program that wrote the file, which a conversion does not know."
+  },
+  {
+    "file": "familysearch70/warnings70.ged",
+    "check": "validate551",
+    "message": "\"INFANT\" is not a valid value for STAT",
+    "count": 1,
+    "reason": "The file has the status INFANT on an ordinance that has no such status in 5.5.1, to test what a reader says about it. The value is kept."
+  },
+  {
+    "file": "familysearch70/xref.ged",
+    "check": "validate551",
+    "message": "HEAD is missing a substructure of type https://gedcom.io/terms/v5.5.1/HEAD-SOUR",
+    "count": 1,
+    "reason": "The header has no SOUR, which 7.0 allows and 5.5.1 requires. It names the program that wrote the file, which a conversion does not know."
+  },
+  {
+    "file": "gramps/exp_sample_ged.ged",
+    "check": "validate551",
+    "message": "\"...\" is not a valid value for FORM",
+    "count": 1,
+    "reason": "The file is invalid: it has this FORM, which is none of the seven that 5.5.1 lists. In the input it is at a place where the validator does not look at its value."
+  },
+  {
+    "file": "gramps/imp_MediaTest.ged",
+    "check": "validate551",
+    "message": "\"...\" is not a valid value for FORM",
+    "count": 6,
+    "reason": "The file is invalid: it has this FORM, which is none of the seven that 5.5.1 lists. In the input it is at a place where the validator does not look at its value."
+  },
+  {
+    "file": "gramps/imp_notetest_dfs.ged",
+    "check": "validate551",
+    "message": "\"...\" is not a valid value for FORM",
+    "count": 1,
+    "reason": "The file is invalid: it has this FORM, which is none of the seven that 5.5.1 lists. In the input it is at a place where the validator does not look at its value."
+  },
+  {
+    "file": "gramps/imp_sample.ged",
+    "check": "validate551",
+    "message": "CONT is not a valid substructure of TRLR",
+    "count": 2,
+    "reason": "The file is invalid on purpose: it has lines after the text of its TRLR. They are kept."
+  },
+  {
+    "file": "gramps/imp_sample.ged",
+    "check": "validate551",
+    "message": "TRLR must not contain substructures",
+    "count": 1,
+    "reason": "The file is invalid on purpose: it has lines after the text of its TRLR. They are kept."
+  },
+  {
+    "file": "torture/TGC551.ged",
+    "check": "validate551",
+    "message": "*",
+    "count": 1,
+    "reason": "The validator stops at 100 errors, in the input as in the output, so its result says nothing about the rest. The file is invalid, and a conversion to its own version keeps its lines."
+  },
+  {
+    "file": "torture/TGC551LF.ged",
+    "check": "validate551",
+    "message": "*",
+    "count": 1,
+    "reason": "The validator stops at 100 errors, in the input as in the output, so its result says nothing about the rest. The file is invalid, and a conversion to its own version keeps its lines."
+  },
+  {
+    "file": "torture/TGC55C.ged",
+    "check": "validate551",
+    "message": "*",
+    "count": 1,
+    "reason": "The validator stops at 100 errors, in the input as in the output, so its result says nothing about the rest. The file is invalid, and a conversion to its own version keeps its lines."
+  },
+  {
+    "file": "torture/TGC55CLF.ged",
+    "check": "validate551",
+    "message": "*",
+    "count": 1,
+    "reason": "The validator stops at 100 errors, in the input as in the output, so its result says nothing about the rest. The file is invalid, and a conversion to its own version keeps its lines."
   }
 ]

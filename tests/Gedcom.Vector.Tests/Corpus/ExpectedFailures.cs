@@ -5,9 +5,9 @@ namespace Gedcom.Vector.Tests.Corpus;
 
 /// <summary>One entry of <c>tests/corpus/public/expected-failures.json</c>.</summary>
 /// <param name="File">The manifest path of the public corpus file.</param>
-/// <param name="Check">The check that fails: one of <see cref="ExpectedFailures.TestChecks"/>, or <c>validate</c>.</param>
-/// <param name="Message">The validator's message, line numbers removed (<c>validate</c> only).</param>
-/// <param name="Count">How often the validator gives <paramref name="Message"/> (<c>validate</c> only).</param>
+/// <param name="Check">The check that fails: one of <see cref="ExpectedFailures.TestChecks"/>, <c>validate</c> or <c>validate551</c>.</param>
+/// <param name="Message">The validator's message, line numbers removed (<c>validate</c> and <c>validate551</c> only).</param>
+/// <param name="Count">How often the validator gives <paramref name="Message"/> (<c>validate</c> and <c>validate551</c> only).</param>
 /// <param name="Reason">What causes the failure and why it is accepted.</param>
 internal sealed record ExpectedFailure(string File, string Check, string? Message, int? Count, string Reason);
 
@@ -29,8 +29,11 @@ internal static class ExpectedFailures
     /// <summary>Convert to the other version and back, in both directions.</summary>
     internal const string CrossVersion = "crossVersion";
 
-    /// <summary>The external 7.0 validator. Its script reads these entries, no test does.</summary>
+    /// <summary>The external validator on the 7.0 output. Its script reads these entries, no test does.</summary>
     internal const string Validate = "validate";
+
+    /// <summary>The same on the 5.5.1 output.</summary>
+    internal const string Validate551 = "validate551";
 
     /// <summary>The checks that the tests run.</summary>
     internal static readonly string[] TestChecks = [Accounting, Mapping, RoundTrip, CrossVersion];
@@ -98,7 +101,7 @@ internal static class ExpectedFailures
             return "has no reason";
         }
 
-        if (entry.Check == Validate)
+        if (entry.Check is Validate or Validate551)
         {
             return string.IsNullOrWhiteSpace(entry.Message) || entry.Count is not > 0 ? "has no message or count" : null;
         }
@@ -113,7 +116,7 @@ internal static class ExpectedFailures
             return "names a check that does not run on a GEDZIP archive";
         }
 
-        return entry.Message is null && entry.Count is null ? null : "has a message or count, which only validate uses";
+        return entry.Message is null && entry.Count is null ? null : "has a message or count, which only validate and validate551 use";
     }
 
     private static List<ExpectedFailure> Load()

@@ -11,7 +11,7 @@ The committed files are also compared between the Native AOT and the JIT build, 
 
 Nothing here is ever edited. A check that fails on a file leads to a library fix or an entry in `expected-failures.json`.
 
-`pwsh tools/Test-GedValidate.ps1` converts every file here and in the smoke corpus to 7.0 and has an independent validator, GedValidate, judge the output. It needs `git` and the network, as it clones the validator and the GEDCOM registries at pinned commits outside the repository. Its entries in `expected-failures.json` have the check `validate`, one for each message, with a count. A reason that starts with `Open:` names a point of the library that the roadmap lists for a decision.
+`pwsh tools/Test-GedValidate.ps1` converts every file here and in the smoke corpus to 7.0 and to 5.5.1 and has an independent validator, GedValidate, judge the output. It needs `git` and the network, as it clones the validator and the GEDCOM registries at pinned commits outside the repository. Its entries in `expected-failures.json` have the check `validate` (7.0) or `validate551`, one for each message, with a count. What an input has too needs no entry. A reason that starts with `Open:` names a point of the library that the roadmap lists for a decision.
 
 ## Sources and verdicts
 

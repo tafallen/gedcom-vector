@@ -457,7 +457,7 @@ Set on `GedcomImportOptions`, in code or in the `GedcomImport` configuration sec
 
 ### Public corpus
 
-The reading, round-trip and conversion checks run over 136 public GEDCOM files, with files from 15 genealogy programs among them. Only the two line-accounting checks leave out the two GEDZIP archives. An independent validator, GedValidate, judges their 7.0 output. Most of it is valid. Where it is not, the fault is nearly always in the input file, and a conversion keeps it; the [release notes](docs/release-notes/2.0.0.md#corpus-and-validation-plan-7-after-preview1) give the results. `pwsh tools/Test-GedValidate.ps1` runs the validator.
+The reading, round-trip and conversion checks run over 136 public GEDCOM files, with files from 15 genealogy programs among them. Only the two line-accounting checks leave out the two GEDZIP archives. An independent validator, GedValidate, judges their 7.0 and 5.5.1 output. Most of it is valid. Where it is not, the fault is nearly always in the input file, and a conversion keeps it; the release notes give the results for [7.0](docs/release-notes/2.0.0.md#corpus-and-validation-plan-7-after-preview1) and for [5.5.1](docs/release-notes/2.2.0.md#conversion-to-551). `pwsh tools/Test-GedValidate.ps1` runs the validator.
 
 `tests/corpus/public` pins the files to upstream commits. The ones whose licence allows it are committed; the others are not, and a machine without them runs the committed files only. To fetch them into the git-ignored `tests/corpus/downloaded`, check each against its SHA-256 and enable the rest of the corpus tests:
 

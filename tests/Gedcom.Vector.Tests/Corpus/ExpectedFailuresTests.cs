@@ -76,5 +76,7 @@ public class ExpectedFailuresTests
         Assert.NotNull(ExpectedFailures.EntryProblem(Entry with { File = Archive, Check = ExpectedFailures.Accounting }));
         Assert.NotNull(ExpectedFailures.EntryProblem(validate with { Message = null }));
         Assert.NotNull(ExpectedFailures.EntryProblem(validate with { Count = 0 }));
+        Assert.Null(ExpectedFailures.EntryProblem(validate with { Check = ExpectedFailures.Validate551 }));
+        Assert.NotNull(ExpectedFailures.EntryProblem(validate with { Check = ExpectedFailures.Validate551, Message = null }));
     }
 }

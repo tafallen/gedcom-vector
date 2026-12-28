@@ -130,7 +130,7 @@ graph TD
 * **Accounting**: the reader can record where each line went (`GedcomReadOptions.RecordLineAccounting`), and the mapper what became of each raw structure. The tests use both to show that every line of a corpus file reaches a structure or a diagnostic, and every structure a model member or an extension.
 * **Round trips**: a file is written and read back in its own version, and converted to the other version and back. A test comparer finds every difference; after the conversions only those that a report entry names are allowed.
 * **Corpus**: these checks run over the smoke corpus and 136 pinned public files, the round trips over the spec fixtures too. Only the accounting leaves out the two public GEDZIP archives. `expected-failures.json` lists the accepted failures with their causes, and an entry that no longer fails makes its check fail.
-* **Validation**: `tools/Test-GedValidate.ps1` has an independent validator judge the 7.0 output of the corpus. The results are in the [release notes](release-notes/2.0.0.md#corpus-and-validation-plan-7-after-preview1).
+* **Validation**: `tools/Test-GedValidate.ps1` has an independent validator judge the 7.0 and the 5.5.1 output of the corpus. The results are in the release notes of [2.0.0](release-notes/2.0.0.md#corpus-and-validation-plan-7-after-preview1) for 7.0 and of [2.2.0](release-notes/2.2.0.md#conversion-to-551) for 5.5.1.
 * **Native AOT**: `tools/Compare-AotJit.ps1` runs a Native AOT and a JIT build of the smoke app over the smoke corpus and the committed public files, and fails on any difference in output.
 
 ---

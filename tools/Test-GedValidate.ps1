@@ -1,26 +1,31 @@
 #Requires -Version 7
 <#
 .SYNOPSIS
-Converts every smoke and public corpus file to GEDCOM 7.0 and lets an independent validator, GedValidate, judge the output.
+Converts every smoke and public corpus file to GEDCOM 7.0 and to 5.5.1 and lets an independent validator, GedValidate, judge the output.
 
 .DESCRIPTION
 Clones ArmidaleSoftware/gedcom7 and FamilySearch/GEDCOM-registries at pinned commits into the work folder, without
 submodules, checks both, builds GedValidate and the smoke app (as a JIT build), and then, for every file:
-- converts it to a 7.0 .ged file with tests/Gedcom.Vector.AotSmoke (a .gdz file too: its output is the .ged inside);
-- validates the output;
-- for a 7.0 input, validates the input as well (a .gdz file as it is).
+- converts it to a 7.0 and to a 5.5.1 .ged file with tests/Gedcom.Vector.AotSmoke (a .gdz file too: its output is the
+  .ged inside);
+- validates the outputs;
+- validates the input as well: a 7.0 one as it is, also a .gdz file, and any other, for the 5.5.1 output only, as a copy
+  in UTF-8 that says it is 5.5.1.
 
 How a validator run is judged:
 - Only its output counts. Its exit code is the number of errors, which is 0 on Linux for 256 of them.
 - "No errors found" is valid. Each line "Line <n>: <message>" is one error. Any other output is a failure as a whole:
   nothing at all, text on stderr, "An error occurred", "Stopped after 100 errors", "Missing TRLR record".
-- The validator picks its rules by the header's version, so an output that does not say 7.0 there is a failure.
+- The validator picks its rules by the header's version, so an output that does not say its version there is a
+  failure.
 
 What is accepted, with line numbers removed and messages counted:
-- for a 7.0 input, every message that the input has at least as often. Of an input with 100 or more errors the validator
+- for a 5.5.1 output, what the validator says about a date phrase, an age with a space after < or > and an underscore in
+  an xref, all of which 5.5.1 allows;
+- every message that the validated input has at least as often. Of an input with 100 or more errors the validator
   shows the first 100. Only those count, so such a file can fail by mistake but never pass by mistake;
-- the messages that tests/corpus/public/expected-failures.json lists for the file under the check "validate", exactly as
-  often as it says. An entry with the message * and the count 1 accepts an output that is a failure as a whole. An entry
+- the messages that tests/corpus/public/expected-failures.json lists for the file under the check "validate" (the 7.0
+  output) or "validate551", exactly as often as it says. An entry with the message * and the count 1 accepts an output that is a failure as a whole. An entry
   can have "..." for the value that a message starts with, so that the list need not repeat it: '"..." is not a valid
   name' counts every such message that has no entry of its own.
 An entry that is not used fails the run. One for a file that is not on disk is not looked at. A file that cannot be
@@ -35,7 +40,7 @@ corpus as git lists it, and has no parameter for another input.
 What the validator does not see: one error per line at most, nothing under a record it cannot read, and of several
 records with the same tag and no xref only the last.
 
-It prints one line per file and every message that was not expected, and exits 1 on any failure.
+It prints one line per output and every message that was not expected, and exits 1 on any failure.
 
 .PARAMETER WorkFolder
 Where to clone and build. It must be outside the repository, also when a link leads there, and new, empty or left by an
@@ -244,6 +249,18 @@ function Invoke-Validator([string]$path) {
     Read-ValidatorOutput $run.Stdout $run.Stderr
 }
 
+# Takes out the messages about 5.5.1 lines that 5.5.1 allows. The validator does not know a date phrase, alone or after
+# INT, refuses the space after the bound of an age, which 5.5.1 neither asks for nor forbids, and refuses the underscore in
+# an xref, which 5.5.1 counts as a letter. A run that was cut short is left alone.
+function Remove-FalseAlarms($result) {
+    if ($result.Problem) { return }
+    $null = $result.Messages.RemoveAll([Predicate[string]] {
+            param($message)
+            $message -cmatch '^"(INT .+ )?\(.*\)" is not a valid date value$' -or $message -cmatch '^"[<>] [0-9]+[ymd]( [0-9]+[md])*" is not a valid age$' -or
+            $message -cmatch '^Invalid character ''_'' in Xref "@[A-Za-z0-9_]+@"$' -or $message -cmatch '^Xref "@_[A-Za-z0-9_]*@" does not start with a letter or digit$'
+        })
+}
+
 function Get-Counts($messages) {
     $counts = [System.Collections.Generic.Dictionary[string, int]]::new($ordinal)
     foreach ($message in $messages) { $counts[$message] = 1 + $(if ($counts.ContainsKey($message)) { $counts[$message] } else { 0 }) }
@@ -255,7 +272,7 @@ function Hide-Value([string]$message) {
     $message -creplace '^".*"(?= is not a valid )', '"..."' -creplace '^(?!@).+(?= has no associated record$)', '"..."'
 }
 
-# Compares the result for an output with that of its 7.0 input ($null for another input) and with the entries for the
+# Compares the result for an output with that of its input ($null when that is not looked at) and with the entries for the
 # file. Returns the texts of what is wrong, none when the file passes.
 function Get-Failures($result, $inputResult, $entries) {
     $failures = [System.Collections.Generic.List[string]]::new()
@@ -294,19 +311,43 @@ function Get-Failures($result, $inputResult, $entries) {
     return , $failures
 }
 
-# Whether the validator will read this file by the 7.0 rules. It looks for the first "2 VERS" after the first "1 GEDC".
-function Test-DeclaresSeven([string]$path) {
+# Whether the validator will read this file by the rules of the target. It looks for the first "2 VERS" after the first
+# "1 GEDC".
+function Test-DeclaresTarget([string]$path, [string]$target) {
     $inFormat = $false
+    $wanted = if ($target -eq '7.0') { '^2 VERS 7\.0(\.[0-9]+)?$' } else { '^2 VERS 5\.5\.1$' }
     foreach ($line in [System.IO.File]::ReadLines($path)) {
         if (-not $inFormat) { $inFormat = $line.Contains('1 GEDC') }
-        elseif ($line.Contains('2 VERS')) { return $line -cmatch '^2 VERS 7\.0(\.[0-9]+)?$' }
+        elseif ($line.Contains('2 VERS')) { return $line -cmatch $wanted }
     }
     return $false
 }
 
-# Converts and validates one file. Returns the failures and a short text for the file's line.
-function Test-CorpusFile([string]$path, [string]$output, $entries) {
-    $run = Invoke-Program 'dotnet' @($script:smokeApp, $path, $output, '--target', '7.0')
+# Writes a copy of an input that is not 7.0 which the validator reads by the 5.5.1 rules: it reads UTF-8 only, and knows
+# neither 5.5 nor a version such as "5.5.5". Of a file in an 8-bit character set the other letters come out wrong, which
+# matters only for a message that shows one.
+function Write-551Input([string]$path, [string]$copy) {
+    $bytes = [System.IO.File]::ReadAllBytes($path)
+    $start = [System.Convert]::ToHexString($bytes, 0, [Math]::Min(4, $bytes.Length))
+    if ($start -cmatch '^(FFFE|3000)') { $text = [System.Text.Encoding]::Unicode.GetString($bytes) }
+    elseif ($start -cmatch '^(FEFF|0030)') { $text = [System.Text.Encoding]::BigEndianUnicode.GetString($bytes) }
+    else {
+        try { $text = [System.Text.UTF8Encoding]::new($false, $true).GetString($bytes) }
+        catch { $text = [System.Text.Encoding]::Latin1.GetString($bytes) }
+    }
+    $text = [regex]::new('(1 GEDC\s*[\r\n]+\s*2 VERS)[^\r\n]*').Replace($text.TrimStart([char]0xFEFF), '$1 5.5.1', 1)
+    [System.IO.File]::WriteAllText($copy, (Hide-UnknownCalendar $text), $utf8)
+}
+
+# The text with each date of an unknown calendar as a phrase. 5.5.1 allows both, but the validator fails as a whole on the
+# escape @#DUNKNOWN@.
+function Hide-UnknownCalendar([string]$text) {
+    $text -creplace '(?m)^([0-9]+ DATE )@#DUNKNOWN@ ([^\r\n]*)', '$1($2)'
+}
+
+# Converts one file to one version and validates the output. Returns the failures and a short text for the file's line.
+function Test-CorpusFile([string]$path, [string]$output, [string]$target, $entries) {
+    $run = Invoke-Program 'dotnet' @($script:smokeApp, $path, $output, '--target', $target)
     if ($run.Exit -ne 0 -or -not (Test-Path -LiteralPath $output -PathType Leaf)) {
         return [pscustomobject]@{ Summary = 'not converted'; Failures = @("the conversion failed with exit code $($run.Exit): $(($run.Stderr.Trim() -split "`r?`n")[0])") }
     }
@@ -314,12 +355,26 @@ function Test-CorpusFile([string]$path, [string]$output, $entries) {
         return [pscustomobject]@{ Summary = 'not converted'; Failures = @('the conversion printed no source version') }
     }
     $isSeven = $Matches[1] -eq '70'
-    if (-not (Test-DeclaresSeven $output)) {
-        return [pscustomobject]@{ Summary = 'not validated'; Failures = @('the output does not declare version 7.0, so the validator would use other rules') }
+    if (-not (Test-DeclaresTarget $output $target)) {
+        return [pscustomobject]@{ Summary = 'not validated'; Failures = @("the output does not declare version $target, so the validator would use other rules") }
     }
-    $result = Invoke-Validator $output
-    $inputResult = if ($isSeven) { Invoke-Validator $path } else { $null }
-    $summary = "$(if ($isSeven) { '7.0' } else { '5.5.1' }), " + $(if ($result.Problem) { 'no usable result' } else { "$($result.Messages.Count) error(s)" })
+    $judged = $output
+    if ($target -eq '5.5.1') {
+        $text = [System.IO.File]::ReadAllText($output, $utf8)
+        if (($changed = Hide-UnknownCalendar $text) -cne $text) {
+            $judged = "$output.judged.ged"
+            [System.IO.File]::WriteAllText($judged, $changed, $utf8)
+        }
+    }
+    $result = Invoke-Validator $judged
+    $inputResult = $null
+    if ($isSeven) { $inputResult = Invoke-Validator $path }
+    elseif ($target -eq '5.5.1') {
+        Write-551Input $path "$output.input.ged"
+        $inputResult = Invoke-Validator "$output.input.ged"
+    }
+    if ($target -eq '5.5.1') { Remove-FalseAlarms $result }
+    $summary = "$(if ($isSeven) { '7.0' } else { '5.5.1' }) to $target, " + $(if ($result.Problem) { 'no usable result' } else { "$($result.Messages.Count) error(s)" })
     if ($inputResult) {
         $summary += ", input $($inputResult.Messages.Count)"
         if ($inputResult.Problem) { $summary += " ($($inputResult.Problem); only the messages it shows count)" }
@@ -348,6 +403,7 @@ function Invoke-SelfTest {
     New-Item -ItemType Directory -Force -Path $folder | Out-Null
     $head = "0 HEAD`n1 GEDC`n2 VERS 7.0`n"
     $sex = "1 SEX Q`n"
+    $head551 = "0 HEAD`n1 SOUR A`n1 SUBM @U1@`n1 GEDC`n2 VERS 5.5.1`n2 FORM LINEAGE-LINKED`n1 CHAR UTF-8`n0 @U1@ SUBM`n1 NAME N`n"
     $files = [ordered]@{
         'valid'               = @("${head}0 TRLR`n", '')
         'no HEAD.GEDC'        = @("0 HEAD`n0 TRLR`n", 'HEAD is missing a substructure of type https://gedcom.io/terms/v7/GEDC')
@@ -362,6 +418,32 @@ function Invoke-SelfTest {
         $failures = Get-Failures (Invoke-Validator $path) $null @()
         $isRight = if ($wanted) { $failures.Count -gt 0 -and $failures[0].Contains($wanted) } else { $failures.Count -eq 0 }
         Assert-Case $name $isRight $failures
+    }
+
+    # What the validator says about valid 5.5.1 lines, before and after the false alarms are taken out.
+    $path = Join-Path $folder 'case-551.ged'
+    foreach ($case in @(
+            , @('valid 5.5.1', '', 0, 0)
+            , @('false alarms in 5.5.1', "0 @I1@ INDI`n1 BIRT`n2 DATE (about then)`n1 DEAT`n2 DATE INT 1 JAN 1900 (new year)`n2 AGE < 8y`n1 BURI`n2 AGE > 8y 2m`n0 @I_2@ INDI`n0 @_@ INDI`n", 6, 0)
+            , @('errors in 5.5.1', "0 @I1@ INDI`n1 BIRT`n2 DATE about then`n1 DEAT`n2 AGE < old`n", 2, 2)
+        )) {
+        [System.IO.File]::WriteAllText($path, $head551 + $case[1] + "0 TRLR`n", $utf8)
+        $result = Invoke-Validator $path
+        $before = $result.Messages.Count
+        Remove-FalseAlarms $result
+        Assert-Case $case[0] (-not $result.Problem -and $before -eq $case[2] -and $result.Messages.Count -eq $case[3]) $result.Messages
+    }
+    $old = Join-Path $folder 'case-55.ged'
+    foreach ($encoding in 'utf-8', 'utf-16', 'utf-16BE', 'latin1') {
+        foreach ($mark in $true, $false) {
+            $bytes = [System.Text.Encoding]::GetEncoding($encoding).GetBytes($head551.Replace('5.5.1', '5.5') + "0 @I1@ INDI`n1 NAME $([char]0xE9)`n1 RESI x`n1 BIRT`n2 DATE @#DUNKNOWN@ 1900`n0 TRLR`n")
+            if ($mark) { $bytes = [byte[]]([System.Text.Encoding]::GetEncoding($encoding).GetPreamble() + $bytes) }
+            [System.IO.File]::WriteAllBytes($old, $bytes)
+            Write-551Input $old $path
+            $result = Invoke-Validator $path
+            Remove-FalseAlarms $result
+            Assert-Case "a copy of a 5.5 input in $encoding$(if ($mark) { ' with its mark' })" (-not $result.Problem -and ($result.Messages -join '|') -ceq 'RESI payload must be null') $result.Messages
+        }
     }
 
     # Work folders. Nothing is created in any of them. Only Windows has the network and device forms.
@@ -463,7 +545,7 @@ function Invoke-SelfTest {
 # Returns the number of failures.
 function Invoke-CorpusTest {
     $manifest = @(Get-Content -LiteralPath (Join-Path $publicDir 'manifest.json') -Raw -Encoding utf8 | ConvertFrom-Json)
-    $entries = @(Get-Content -LiteralPath (Join-Path $publicDir 'expected-failures.json') -Raw -Encoding utf8 | ConvertFrom-Json | Where-Object { $_.check -ceq 'validate' })
+    $entries = @(Get-Content -LiteralPath (Join-Path $publicDir 'expected-failures.json') -Raw -Encoding utf8 | ConvertFrom-Json | Where-Object { $_.check -cin 'validate', 'validate551' })
     $smoke = @((Invoke-Checked 'Listing the smoke corpus' 'git' @('-C', $repoRoot, 'ls-files', 'tests/corpus/smoke/*.ged', 'tests/corpus/smoke/*.gdz')) -split "`r?`n" | Where-Object { $_ })
     if ($manifest.Count -eq 0 -or $smoke.Count -eq 0) { throw 'The manifest or the smoke corpus is empty.' }
 
@@ -491,28 +573,51 @@ function Invoke-CorpusTest {
             $failed++
         }
     }
-    foreach ($file in $files) {
-        if (-not (Test-Path -LiteralPath $file.Path -PathType Leaf)) {
-            if ($file.IsDownloaded) { $missing++ }
-            else {
-                Write-Result $file.Name 'not checked' @('the file is missing')
-                $failed++
+    $jobs = @(
+        foreach ($file in $files) {
+            if (-not (Test-Path -LiteralPath $file.Path -PathType Leaf)) {
+                if ($file.IsDownloaded) { $missing++ }
+                else {
+                    Write-Result $file.Name 'not checked' @('the file is missing')
+                    $failed++
+                }
+                continue
             }
-            continue
+            $checked++
+            if ($file.Sha256 -and (Get-FileHash -LiteralPath $file.Path -Algorithm SHA256).Hash.ToLowerInvariant() -cne $file.Sha256) {
+                Write-Result $file.Name 'not checked' @('its hash is not the one in the manifest. Run tools/Get-Corpus.ps1.')
+                $failed++
+                continue
+            }
+            foreach ($target in '7.0', '5.5.1') {
+                $check = if ($target -eq '7.0') { 'validate' } else { 'validate551' }
+                [pscustomobject]@{ Number = $checked; Name = $file.Name; Path = $file.Path; Target = $target; Entries = @($file.Entries | Where-Object { $_.check -ceq $check }) }
+            }
         }
-        $checked++
-        if ($file.Sha256 -and (Get-FileHash -LiteralPath $file.Path -Algorithm SHA256).Hash.ToLowerInvariant() -cne $file.Sha256) {
-            Write-Result $file.Name 'not checked' @('its hash is not the one in the manifest. Run tools/Get-Corpus.ps1.')
-            $failed++
-            continue
-        }
-        try { $outcome = Test-CorpusFile $file.Path (Join-Path $outputs "$checked.ged") $file.Entries }
-        catch { $outcome = [pscustomobject]@{ Summary = 'not checked'; Failures = @($_.Exception.Message) } }
-        Write-Result $file.Name $outcome.Summary $outcome.Failures
-        if (@($outcome.Failures).Count) { $failed++ }
+    )
+
+    # Nearly all of the time is that of the programs, one process for each step of a file. A runspace has none of the
+    # functions and variables here, so it is given those it needs.
+    $names = 'Invoke-Program', 'Read-ValidatorOutput', 'Invoke-Validator', 'Remove-FalseAlarms', 'Get-Counts', 'Hide-Value', 'Get-Failures', 'Test-DeclaresTarget', 'Hide-UnknownCalendar', 'Write-551Input', 'Test-CorpusFile'
+    $functions = ($names | ForEach-Object { "function $_ {`n$((Get-Command $_ -CommandType Function).Definition)`n}" }) -join "`n"
+    $values = @{ work = $script:work; validator = $script:validator; registries = $script:registries; smokeApp = $script:smokeApp; utf8 = $utf8; ordinal = $ordinal; anyOutput = $anyOutput }
+    $outcomes = @($jobs | ForEach-Object -ThrottleLimit ([Math]::Clamp([Environment]::ProcessorCount, 1, 8)) -Parallel {
+            Set-StrictMode -Version Latest
+            $ErrorActionPreference = 'Stop'
+            $job = $_
+            foreach ($value in ($using:values).GetEnumerator()) { Set-Variable -Name $value.Key -Value $value.Value -Scope Script }
+            . ([scriptblock]::Create($using:functions))
+            try { $outcome = Test-CorpusFile $job.Path (Join-Path $using:outputs "$($job.Number)-$($job.Target).ged") $job.Target $job.Entries }
+            catch { $outcome = [pscustomobject]@{ Summary = "to $($job.Target), not checked"; Failures = @($_.Exception.Message) } }
+            [pscustomobject]@{ Number = $job.Number; Name = $job.Name; Target = $job.Target; Summary = $outcome.Summary; Failures = @($outcome.Failures) }
+        })
+    if ($outcomes.Count -ne $jobs.Count) { throw "$($jobs.Count) conversion(s) were started and $($outcomes.Count) judged." }
+    foreach ($outcome in $outcomes | Sort-Object Number, @{ Expression = 'Target'; Descending = $true }) {
+        Write-Result $outcome.Name $outcome.Summary $outcome.Failures
+        if ($outcome.Failures.Count) { $failed++ }
     }
 
-    Write-Host "GedValidate: $checked file(s) checked, $failed failed, $missing downloaded file(s) missing, $($entries.Count) expected failure(s) listed."
+    Write-Host "GedValidate: $checked file(s) checked, each converted to 7.0 and to 5.5.1, $failed failure(s), $missing downloaded file(s) missing, $($entries.Count) expected failure(s) listed."
     if ($missing -and $env:GEDCOM_VECTOR_REQUIRE_CORPUS -eq '1') {
         Write-Host 'FAIL: GEDCOM_VECTOR_REQUIRE_CORPUS is 1 and files are missing. Run tools/Get-Corpus.ps1.'
         $failed++

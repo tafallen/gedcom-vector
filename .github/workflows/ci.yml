@@ -111,13 +111,13 @@ jobs:
           GEDCOM_VECTOR_REQUIRE_CORPUS: '1'
         run: dotnet test --no-build -c Release --logger trx --blame --results-directory TestResults
 
-      # An independent validator judges the 7.0 output of every corpus file. The script clones it and the GEDCOM
+      # An independent validator judges the 7.0 and the 5.5.1 output of every corpus file. The script clones it and the GEDCOM
       # registries at pinned commits; the second step uses the first one's clones and build again.
       - name: Check the validator script
         shell: pwsh
         run: ./tools/Test-GedValidate.ps1 -SelfTest -WorkFolder "${{ runner.temp }}/gedvalidate"
 
-      - name: Validate the 7.0 output
+      - name: Validate the output
         shell: pwsh
         env:
           GEDCOM_VECTOR_REQUIRE_CORPUS: '1'

@@ -9,7 +9,7 @@ This document provides a comprehensive technical audit of the `Gedcom.Vector` co
 > | ID | Status |
 > | :--- | :--- |
 > | TD-01 $O(N)$ media cleanup | Fixed: deletion unlinks media through the `_mediaByEntityId` index. |
-> | TD-02 Unbounded string pool | Fixed in practice: each parse creates its own pool, and `GedcomStringPool.Clear()` exists. The pool is internal in 2.0. |
+> | TD-02 Unbounded string pool | Fixed in practice: each parse creates its own pool, which goes with it. The pool is internal in 2.0. |
 > | TD-03 Mutable `List<T>` desync | Settled in 2.0: the model exposes `List<T>`, the `GedcomTreeContext` index is a documented snapshot, and `Refresh()` indexes the document again. |
 > | TD-04 Lost vendor tags | Partly fixed in 1.x (`UnparsedRecords` keeps unknown level-0 records); fixed fully by the 2.0 pipeline, which keeps every line, including vendor tags at any level. |
 >

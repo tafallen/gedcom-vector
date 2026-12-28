@@ -26,7 +26,7 @@ Gedcom.Vector keeps every structure of a file, maps it into a full typed model o
 | **Diagnostics** (line, record and tag path, never the value) | ❌ | Types only (38 codes) | ✅ 56 codes |
 | **Raw structures** (`GedcomStructure` with an exact text round trip) | ❌ | ✅ | ✅ |
 
-**Upgrading from 2.1.0 or 2.0.0?** Nothing was removed from the API. One thing behaves differently [since 2.1.0](docs/release-notes/2.2.0.md#moving-from-210), and four more [since 2.0.0](docs/release-notes/2.1.0.md#moving-from-200).
+**Upgrading from 2.1.0 or 2.0.0?** Nothing was removed from the API. Three things behave differently [since 2.1.0](docs/release-notes/2.2.0.md#moving-from-210), and four more [since 2.0.0](docs/release-notes/2.1.0.md#moving-from-200).
 
 **Upgrading from 1.x?** The [release notes](docs/release-notes/2.0.0.md#moving-from-1x-to-20) map the 1.x API to its 2.0 replacements, and list what was removed and what behaves differently. The [changelog](CHANGELOG.md) sums them up.
 

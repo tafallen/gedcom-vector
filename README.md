@@ -14,7 +14,7 @@ Gedcom.Vector keeps every structure of a file, maps it into a full typed model o
 
 ## 🧪 Status
 
-**2.1.0 is the current release.** Since 2.0.0 the only API is the `GedcomDocument` API; the 1.x types are gone. The last 1.x release, **`1.3.2`**, is still on NuGet for .NET 8, and so is the preview **`2.0.0-preview.1`**, which still had the 1.x reading, writing, context, builder and GEDZIP API.
+**2.2.0 is the current release.** Since 2.0.0 the only API is the `GedcomDocument` API; the 1.x types are gone. The last 1.x release, **`1.3.2`**, is still on NuGet for .NET 8, and so is the preview **`2.0.0-preview.1`**, which still had the 1.x reading, writing, context, builder and GEDZIP API.
 
 | | 1.3.2 | 2.0.0-preview.1 | 2.0.0 and later |
 | :--- | :--- | :--- | :--- |
@@ -26,7 +26,7 @@ Gedcom.Vector keeps every structure of a file, maps it into a full typed model o
 | **Diagnostics** (line, record and tag path, never the value) | ❌ | Types only (38 codes) | ✅ 56 codes |
 | **Raw structures** (`GedcomStructure` with an exact text round trip) | ❌ | ✅ | ✅ |
 
-**Upgrading from 2.0.0?** 2.1.0 removes nothing from the API. The [2.1.0 release notes](docs/release-notes/2.1.0.md#moving-from-200) name the four things that behave differently.
+**Upgrading from 2.1.0 or 2.0.0?** Nothing was removed from the API. One thing behaves differently [since 2.1.0](docs/release-notes/2.2.0.md#moving-from-210), and four more [since 2.0.0](docs/release-notes/2.1.0.md#moving-from-200).
 
 **Upgrading from 1.x?** The [release notes](docs/release-notes/2.0.0.md#moving-from-1x-to-20) map the 1.x API to its 2.0 replacements, and list what was removed and what behaves differently. The [changelog](CHANGELOG.md) sums them up.
 
@@ -40,6 +40,8 @@ Gedcom.Vector keeps every structure of a file, maps it into a full typed model o
 | **Lossless Reader**: every structure is kept, vendor (`_TAG`) and unknown ones verbatim. | **Incremental Mutability**: add, update, and delete without re-indexing the tree. | **GEDZIP (.gdz) Support**: read and write archives with their photos and documents. |
 | **Streaming 5.5.1 Writer**: about 1 KB allocated when writing the 4,000-person benchmark tree to a stream. | **Consistent Links**: adding records and editing families keep `FAMS` and `FAMC` in step. | **Encoding Auto-Detect**: UTF-8, UTF-16, ANSEL, Windows-1252, Latin-1, code page 437. |
 
+**New in 2.2:** find, add and delete sources, repositories, notes and submitters, count the links to a record before you delete it, take a child out of a family, and read a file that declares the wrong character set. See the [2.2.0 release notes](docs/release-notes/2.2.0.md).
+
 **New in 2.1:** add people and attach photos in one call each, pack those files into a GEDZIP archive and unpack them safely, hold about 6% less memory, and read large files on several threads if you choose to. See the [2.1.0 release notes](docs/release-notes/2.1.0.md).
 
 **New in 2.0:** a typed model with every GEDCOM 5.5.1 and 7.0 structure, calendar-aware dates that sort across calendars, structured diagnostics that are safe to log, and conversion between 5.5.1 and 7.0 that reports every change and loss.
@@ -51,10 +53,10 @@ Gedcom.Vector keeps every structure of a file, maps it into a full typed model o
 ### 1. Installation
 
 ```bash
-dotnet add package Gedcom.Vector --version 2.1.0
+dotnet add package Gedcom.Vector --version 2.2.0
 ```
 
-2.1.0 needs .NET 10. For .NET 8 and the 1.x API, use `1.3.2`.
+2.2.0 needs .NET 10. For .NET 8 and the 1.x API, use `1.3.2`.
 
 The package depends only on the `Microsoft.Extensions.*` abstractions (configuration, dependency injection, logging and options).
 

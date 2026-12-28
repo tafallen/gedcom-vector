@@ -39,7 +39,8 @@ It prints one line per file and every message that was not expected, and exits 1
 
 .PARAMETER WorkFolder
 Where to clone and build. It must be outside the repository, also when a link leads there, and new, empty or left by an
-earlier run, which is then used again. On Windows it needs a drive letter: \\server\share and \\?\ are refused. It is kept. Without it the script uses a new folder under the system's temporary folder and removes it.
+earlier run, which is then used again. On Windows it needs a drive letter: \\server\share, \\?\ and network
+drives are refused. It is kept. Without it the script uses a new folder under the system's temporary folder and removes it.
 
 .PARAMETER SelfTest
 Checks this script and the validator instead of the corpus: files that the script writes, one valid and three not, and
@@ -103,6 +104,20 @@ function Invoke-Checked([string]$what, [string]$file, [string[]]$arguments, [has
     $run.Stdout
 }
 
+# The folder that a drive made with subst stands for, or null for any other drive.
+function Get-SubstTarget([string]$drive) {
+    if (-not ('TestGedValidate.Dos' -as [type])) {
+        Add-Type -Namespace TestGedValidate -Name Dos -MemberDefinition '[DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)] public static extern uint QueryDosDevice(string name, [Out] char[] target, uint length);'
+    }
+    $buffer = [char[]]::new(32768)
+    if ([TestGedValidate.Dos]::QueryDosDevice($drive, $buffer, $buffer.Length) -eq 0) { return $null }
+    # The first of the strings, each ended by a null character. That of a volume is a path under \Device.
+    $target = [string]::new($buffer, 0, [Array]::IndexOf($buffer, [char]0))
+    if (-not $target.StartsWith('\??\')) { return $null }
+    $target = $target.Substring(4)
+    if ($target.StartsWith('UNC\')) { '\\' + $target.Substring(4) } else { $target }
+}
+
 # The full path of a work folder, with the junctions and symbolic links in it followed. Throws when that is in a copy of
 # this repository, or cannot be told. Creates nothing. The caller uses the returned path, which is the one checked.
 function Resolve-WorkFolder([string]$folder) {
@@ -111,6 +126,15 @@ function Resolve-WorkFolder([string]$folder) {
         if ($links -gt 40) { throw 'The work folder leads through too many links.' }
         # \\server\share and \\?\ can name any local folder.
         if ($IsWindows -and $path.StartsWith('\\')) { throw 'The work folder is a network or device path. Give one with a drive letter.' }
+        if ($IsWindows) {
+            # So can a network drive. One made with subst says which.
+            $drive = $path.Substring(0, 2)
+            if ($folderOfDrive = Get-SubstTarget $drive) {
+                $path = [System.IO.Path]::GetFullPath($folderOfDrive.TrimEnd('\') + $path.Substring(2))
+                continue
+            }
+            if ([System.IO.DriveInfo]::new($drive).DriveType -eq 'Network') { throw 'The work folder is on a network drive. Give one on a local drive.' }
+        }
         # The topmost link, so that the folder it is in has none above it.
         $link = $null
         for ($part = $path; $part; $part = [System.IO.Path]::GetDirectoryName($part)) {
@@ -344,6 +368,7 @@ function Invoke-SelfTest {
     $link = Join-Path $folder 'link'
     $second = Join-Path $folder 'second'
     $inside = Join-Path $repoRoot 'tests'
+    $drives = @()
     $linkType = if ($IsWindows) { 'Junction' } else { 'SymbolicLink' }
     foreach ($old in $second, $link) { if ([System.IO.DirectoryInfo]::new($old).LinkTarget) { [System.IO.Directory]::Delete($old) } }
     $null = New-Item -ItemType $linkType -Path $link -Target $inside
@@ -360,10 +385,27 @@ function Invoke-SelfTest {
         $workFolders['a work folder as a share, with slashes'] = @(('//localhost/' + $repoRoot.Replace(':', '$').Replace('\', '/') + '/new'), $false)
         $workFolders['a work folder as a device path'] = @("\\?\$repoRoot\new", $false)
     }
-    foreach ($name in $workFolders.Keys) {
-        $path, $isAllowed = $workFolders[$name]
-        $failures = @(try { $null = Resolve-WorkFolder $path } catch { $_.Exception.Message })
-        Assert-Case $name (($failures.Count -eq 0) -eq $isAllowed) $failures
+    try {
+        if ($IsWindows) {
+            # Two drives that stand for folders until the cases have run.
+            $free = @([char[]]('Z'..'D') | ForEach-Object { "${_}:" } | Where-Object { -not (Test-Path -LiteralPath "$_\") } | Select-Object -First 2)
+            if ($free.Count -lt 2) { throw 'The self-test needs two free drive letters.' }
+            foreach ($target in $inside, $folder) {
+                $null = Invoke-Checked 'Making a drive' 'subst' @($free[$drives.Count], $target)
+                $drives += $free[$drives.Count]
+            }
+            $workFolders['a work folder on a drive that stands for one in the repository'] = @(($drives[0] + '\new'), $false)
+            $workFolders['a work folder on a drive that stands for one outside'] = @(($drives[1] + '\new'), $true)
+            $workFolders['a work folder that a link on such a drive leads to'] = @(($drives[1] + '\link\new'), $false)
+        }
+        foreach ($name in $workFolders.Keys) {
+            $path, $isAllowed = $workFolders[$name]
+            $failures = @(try { $null = Resolve-WorkFolder $path } catch { $_.Exception.Message })
+            Assert-Case $name (($failures.Count -eq 0) -eq $isAllowed) $failures
+        }
+    }
+    finally {
+        foreach ($drive in $drives) { $null = Invoke-Program 'subst' @($drive, '/D') }
     }
     foreach ($old in $second, $link) { [System.IO.Directory]::Delete($old) }
 

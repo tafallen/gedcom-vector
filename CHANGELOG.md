@@ -2,6 +2,12 @@
 
 All notable changes to Gedcom.Vector are recorded here. The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/). The release notes of [2.2.0](docs/release-notes/2.2.0.md), [2.1.0](docs/release-notes/2.1.0.md) and [2.0.0](docs/release-notes/2.0.0.md) have the detail.
 
+## [Unreleased]
+
+### Fixed
+
+- `GedcomTreeContext` skips a null in a list of records, such as `document.Individuals.Add(null!)`. Creating the context, `Refresh`, `UpdateIndividual`, `DeleteIndividual`, `UpdateFamily` and `DeleteFamily` threw `NullReferenceException`. A save still refuses such an entry and says where it is.
+
 ## [2.2.0] - 2026-12-28
 
 Changes since 2.1.0. Nothing was removed from the public API.

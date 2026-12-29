@@ -36,7 +36,7 @@ namespace Gedcom.Vector;
 /// <para>
 /// Of several records of one type with the same xref, the first in the document's list is used, as when pointers are
 /// resolved on reading; the others are ignored. A record whose xref is empty or <c>@VOID@</c> cannot be pointed to and is
-/// ignored.
+/// ignored. So is a null in a list of records, which a save does not accept.
 /// </para>
 /// <para>
 /// A list returned by a query is never changed by a later edit through the context. Queries may run concurrently with each
@@ -95,7 +95,7 @@ public sealed class GedcomTreeContext
         _people = new Dictionary<string, PersonNode>(individuals.Count, StringComparer.Ordinal);
         foreach (var individual in individuals)
         {
-            if (IsUsable(individual.Xref))
+            if (IsUsable(individual?.Xref))
             {
                 GetOrAddPerson(individual.Xref).Record ??= individual;
             }
@@ -106,7 +106,7 @@ public sealed class GedcomTreeContext
         _nextOrder = 0;
         foreach (var family in families)
         {
-            if (IsUsable(family.Xref) && !_families.ContainsKey(family.Xref))
+            if (IsUsable(family?.Xref) && !_families.ContainsKey(family.Xref))
             {
                 IndexFamily(family, _nextOrder++);
             }
@@ -121,7 +121,7 @@ public sealed class GedcomTreeContext
         IndexOther(Document.Submission?.Xref, Document.Submission);
         foreach (var extension in Document.ExtensionRecordsOrNull ?? [])
         {
-            IndexOther(extension.Structure.Xref, extension);
+            IndexOther(extension?.Structure.Xref, extension);
         }
     }
 
@@ -457,6 +457,11 @@ public sealed class GedcomTreeContext
         // Every family in the document, not only the indexed ones, so that no reference is left behind.
         foreach (var family in Document.Families)
         {
+            if (family is null)
+            {
+                continue;
+            }
+
             if (family.Husband?.Xref == xref)
             {
                 family.Husband = null;
@@ -533,6 +538,11 @@ public sealed class GedcomTreeContext
         // and indexed again by Refresh, and a link can name a family that never named the individual.
         foreach (var individual in Document.Individuals)
         {
+            if (individual is null)
+            {
+                continue;
+            }
+
             var person = FindPerson(individual.Xref);
             var owner = ReferenceEquals(person?.Record, individual) ? person : null;
             if (person is null || !person.AsSpouse.Contains(updated))
@@ -665,7 +675,7 @@ public sealed class GedcomTreeContext
 
         _xrefNumbers.Note(xref); // as in DeleteIndividual
         var families = Document.Families;
-        var place = families.FindIndex(family => family.Xref == xref);
+        var place = families.FindIndex(family => family?.Xref == xref);
         var successor = Remove(families, xref);
         if (successor is not null)
         {
@@ -677,6 +687,11 @@ public sealed class GedcomTreeContext
         // Every individual in the document, because a link can name a family that does not name the individual.
         foreach (var individual in Document.Individuals)
         {
+            if (individual is null)
+            {
+                continue;
+            }
+
             var owner = Owner(individual);
             RemoveLinks(individual.SpouseOfFamiliesOrNull, owner?.SpouseLinks, xref);
             RemoveLinks(individual.ChildOfFamiliesOrNull, owner?.ChildLinks, xref);
@@ -1093,7 +1108,7 @@ public sealed class GedcomTreeContext
         var index = new Dictionary<string, T>(records?.Count ?? 0, StringComparer.Ordinal);
         foreach (var record in records ?? [])
         {
-            if (IsUsable(record.Xref))
+            if (IsUsable(record?.Xref))
             {
                 index.TryAdd(record.Xref, record);
             }
@@ -1291,7 +1306,7 @@ public sealed class GedcomTreeContext
     private static bool Replace<T>(List<T> records, T record)
         where T : GedcomRecord
     {
-        var index = records.FindIndex(candidate => candidate.Xref == record.Xref);
+        var index = records.FindIndex(candidate => candidate?.Xref == record.Xref);
         if (index < 0)
         {
             return false;

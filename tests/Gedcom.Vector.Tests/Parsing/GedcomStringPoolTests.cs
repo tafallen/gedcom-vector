@@ -62,8 +62,10 @@ public class GedcomStringPoolTests
     public void AFewCollisionsKeepTheCheapHash()
     {
         var pool = new GedcomStringPool();
-        var keys = CollidingKeys(6);
+        var colliding = CollidingKeys(6);
+        var keys = colliding.GetRange(0, 33);
 
+        // The last key walks the 32 before it, which is the limit.
         var given = keys.ConvertAll(key => pool.GetOrAdd(key));
 
         Assert.False(pool.UsesRandomizedHash);
@@ -72,6 +74,11 @@ public class GedcomStringPoolTests
             Assert.Equal(keys[i], given[i]);
             Assert.Same(given[i], pool.GetOrAdd(new string(keys[i].AsSpan())));
         }
+
+        Assert.False(pool.UsesRandomizedHash);
+        Assert.Equal(colliding[33], pool.GetOrAdd(colliding[33]));
+        Assert.True(pool.UsesRandomizedHash);
+        Assert.All(given, key => Assert.Same(key, pool.GetOrAdd(new string(key.AsSpan()))));
     }
 
     [Fact]

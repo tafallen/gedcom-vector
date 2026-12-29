@@ -12,7 +12,7 @@ namespace Gedcom.Vector.Parsing;
 internal sealed class GedcomStringPool
 {
     /// <summary>The most entries a lookup walks with the cheap hash.</summary>
-    internal const int MaxSteps = 100;
+    internal const int MaxSteps = 32;
 
     private struct Entry
     {

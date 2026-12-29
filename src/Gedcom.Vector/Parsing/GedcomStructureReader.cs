@@ -32,7 +32,7 @@ internal sealed class GedcomStructureReader
     // Tags have their own pool: a file has a few dozen distinct tags, so their table stays small and in cache instead
     // of sharing the xref pool, which holds one entry per record. Each tag is marked once, as it is added, with whether
     // its values are pooled, so a line's test is one flag.
-    private readonly GedcomTagPool _tags = new(IsPooledTag);
+    private readonly GedcomStringPool _tags = new(64, IsPooledTag);
     private readonly DiagnosticBag _diagnostics;
     private readonly LineAccounting? _accounting;
 
@@ -336,11 +336,13 @@ internal sealed class GedcomStructureReader
         // A pointer is an xref, so it is pooled with the record xrefs it names. Other values are copied, except those of
         // a pooled tag when the caller gave a value pool: pooling every short value made the raw read about 13% slower.
         var structure = NewStructure();
-        structure.Tag = _tags.GetOrAdd(tagSpan, out var pooledTag);
+        // Without a value pool a line does the work it did before value pooling: no mark is asked for.
+        var pooledTag = false;
+        structure.Tag = ValuePool is null ? _tags.GetOrAdd(tagSpan) : _tags.GetOrAdd(tagSpan, out pooledTag);
         structure.Xref = line.Xref.IsEmpty ? null : _pool.GetOrAdd(line.Xref);
         structure.Value = !line.HasValue ? null
             : isPointer ? _pool.GetOrAdd(line.Value)
-            : pooledTag && ValuePool is not null ? PooledValue(line.Value)
+            : pooledTag ? PooledValue(line.Value)
             : (tagless ? line.Value : GedcomValueCodec.DecodeSegment(line.Value, Version)).ToString();
         structure.ValueIsPointer = isPointer;
         structure.SourceLine = _lineNumber;

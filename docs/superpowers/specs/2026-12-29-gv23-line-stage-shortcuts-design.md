@@ -1,6 +1,6 @@
 # Shortcuts in the line stage of a read: design
 
-Date: 2026-12-29. Status: waiting for approval. Issue: [#19](https://github.com/tafallen/gedcom-vector/issues/19), which asked for byte-level UTF-8 reading. This design replaces that idea.
+Date: 2026-12-29. Status: approved 2026-12-29. Issue: [#19](https://github.com/tafallen/gedcom-vector/issues/19), which first asked for byte-level UTF-8 reading. This design replaces that idea.
 
 ## Why
 

@@ -1,4 +1,6 @@
 using System.Security.Cryptography;
+using Gedcom.Vector.Parsing;
+using Gedcom.Vector.Tests.Parsing;
 using Xunit;
 
 namespace Gedcom.Vector.Tests.Corpus;
@@ -33,6 +35,25 @@ public class PublicCorpusTests
 
         Assert.True(problems.Count == 0, problems.Count + " downloaded file(s) wrong. Run tools/Get-Corpus.ps1."
             + Environment.NewLine + string.Join(Environment.NewLine, problems));
+    }
+
+    /// <summary>The tokenizer reads every line of the corpus as its full path does.</summary>
+    [Theory]
+    [MemberData(nameof(PublicCorpus.PresentTextFiles), MemberType = typeof(PublicCorpus))]
+    public void ShortAndFullPathsAgreeOnTheCorpus(string path)
+    {
+        using var stream = new MemoryStream(PublicCorpus.ReadBytes(path), writable: false);
+        using var lines = new GedcomLineReader(stream, GedcomEncodingDetector.Detect(stream));
+        var wrong = new List<int>();
+        while (lines.TryReadLine(out var line, out var lineNumber))
+        {
+            if (!TokenizerShortPathTests.Same(GedcomLineTokenizer.Tokenize(line), GedcomLineTokenizer.TokenizeFull(line)))
+            {
+                wrong.Add(lineNumber);
+            }
+        }
+
+        Assert.True(wrong.Count == 0, "Lines read differently: " + string.Join(", ", wrong.Take(10)));
     }
 
     [Fact]

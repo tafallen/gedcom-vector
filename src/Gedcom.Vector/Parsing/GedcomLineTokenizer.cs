@@ -84,7 +84,8 @@ internal readonly ref struct GedcomLine
 /// <see cref="GedcomLine.ExtraDelimiter"/>). An xref ends at the first space. Only on a level-0 line where a tag
 /// follows it (<see cref="CanFollowSpacedXref"/>) can it be one with spaces in it (<see cref="GedcomValueCodec.SpacedXrefLength"/>): 5.5.1 allows it, and the
 /// version is not known here. The value starts after exactly one space following the tag, so its own leading spaces are
-/// kept.
+/// kept. Most lines are plain and take a short path (<see cref="TryTokenizePlain"/>), which may only take a line that
+/// <see cref="TokenizeFull"/> reads the same way.
 /// </summary>
 internal static class GedcomLineTokenizer
 {
@@ -93,7 +94,46 @@ internal static class GedcomLineTokenizer
     // The shortest tag that need not be a standard or an extension one. A shorter word, such as I, is more likely one of a text.
     private const int MinOtherTagLength = 3;
 
-    public static GedcomLine Tokenize(ReadOnlySpan<char> line)
+    public static GedcomLine Tokenize(ReadOnlySpan<char> line) =>
+        TryTokenizePlain(line, out var plain) ? plain : TokenizeFull(line);
+
+    /// <summary>
+    /// Reads a plain line: one digit, one space, a valid tag, then the end of the line or a space and the value. False,
+    /// with no result, for any other line.
+    /// </summary>
+    internal static bool TryTokenizePlain(ReadOnlySpan<char> line, out GedcomLine result)
+    {
+        result = default;
+        if (line.Length < 3 || !char.IsAsciiDigit(line[0]) || line[1] != ' ')
+        {
+            return false;
+        }
+
+        var end = 2;
+        while (end < line.Length && IsTagCharacter(line[end]))
+        {
+            end++;
+        }
+
+        if (end == 2 || (end < line.Length && line[end] != ' '))
+        {
+            return false;
+        }
+
+        var value = end < line.Length ? line[(end + 1)..] : default;
+        result = new GedcomLine(
+            GedcomLineKind.Structure,
+            line,
+            hadLeadingWhitespace: false,
+            line[0] - '0',
+            tag: line[2..end],
+            value: value,
+            hasValue: !value.IsEmpty);
+        return true;
+    }
+
+    /// <summary>Reads any line, plain or not.</summary>
+    internal static GedcomLine TokenizeFull(ReadOnlySpan<char> line)
     {
         var start = 0;
         while (start < line.Length && line[start] is ' ' or '\t')
@@ -182,7 +222,7 @@ internal static class GedcomLineTokenizer
     {
         foreach (var c in tag)
         {
-            if (!(char.IsAsciiLetterOrDigit(c) || c == '_'))
+            if (!IsTagCharacter(c))
             {
                 return false;
             }
@@ -190,6 +230,8 @@ internal static class GedcomLineTokenizer
 
         return true;
     }
+
+    private static bool IsTagCharacter(char c) => char.IsAsciiLetterOrDigit(c) || c == '_';
 
     /// <summary>
     /// True when <paramref name="tag"/>, after an xref with spaces, shows that it is one: a standard or an extension tag, or

@@ -44,13 +44,13 @@ graph TD
 
 ### Step B: Lines and Tokens
 * **`GedcomLineReader`** decodes the stream into a pooled character buffer and yields one line at a time with its line number; an over-long line is cut and flagged rather than read without limit.
-* **`GedcomLineTokenizer`** splits a line span into level, xref, tag and value without allocating, and records the lenient repairs it made (leading whitespace, extra delimiters, malformed xrefs, invalid tags). An xref ends at the first space, except one with spaces in it (5.5.1 allows them) on a record line: at most 22 characters, with a tag after it and no tag after its first space. The tag after it must be a standard or an extension tag, or have at least three characters and no lower-case letter (`CanFollowSpacedXref`); any other word is taken for one of a text.
+* **`GedcomLineTokenizer`** splits a line span into level, xref, tag and value without allocating, and records the lenient repairs it made (leading whitespace, extra delimiters, malformed xrefs, invalid tags). An xref ends at the first space, except one with spaces in it (5.5.1 allows them) on a record line: at most 22 characters, with a tag after it and no tag after its first space. The tag after it must be a standard or an extension tag, or have at least three characters and no lower-case letter (`CanFollowSpacedXref`); any other word is taken for one of a text. A plain line (one digit, a space, a valid tag, then the end or a space and the value) takes a short path, `TryTokenizePlain`; it may only take a line that `TokenizeFull` reads the same way, and tests compare the two.
 
 ### Step C: Structure Reader
 * **`GedcomStructureReader`** keeps a level stack and builds one level-0 record tree of `GedcomStructure` nodes at a time, so memory for the raw tree stays proportional to the largest record, not the file.
 * `CONC` and `CONT` lines are folded into their parent's value (`CONT` as a line break), and each physical line's `@@` escape is decoded once, by the 5.5.1 or 7.0 rule.
 * Malformed lines become diagnostics plus placeholder structures, so no line is lost; skipped levels, misplaced continuations and stray text are repaired leniently.
-* Tags are pooled in a small per-read table, and pointer values share the string instance of the record xref they name. Each parent's children are stored as one exact-size array; the public `Children` list is created only when used.
+* Tags are pooled in a small per-read pool, and pointer values share the string instance of the record xref they name. Each is a **`GedcomStringPool`**, which starts with a cheap hash that is the same in every process. A crafted file could make its keys collide, so a lookup that walks more than 100 entries changes the pool, once and for good, to the randomized `string.GetHashCode`. Each parent's children are stored as one exact-size array; the public `Children` list is created only when used.
 
 ### Step D: Document Reader
 * **`GedcomDocumentReader`** detects the version from `HEAD`, decodes ANSEL on folded values (an all-ASCII value is not copied), resolves 7.0 `SCHMA` extension URIs, and hands each record to the mapper as soon as it is read.

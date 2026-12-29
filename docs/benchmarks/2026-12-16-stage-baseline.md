@@ -199,3 +199,47 @@ Strings a read document holds: 16,008 and 742,720 B (benchmark file), against 32
 ### Record
 
 The recorded run of the gated set at commit `6c89c8f`, label "2.1 Plan 4 (read allocation)", is in [history.md](history.md). No gated row was more than 10% over its reference; `MeasureReadingDocument` was 8.436 ms and `MeasureReadingLargeDocument` 171.778 ms (2.5% under the old reference of 176.092 ms; the new reference is 166.8 ms).
+
+## 2.3 line stage shortcuts
+
+Measured on 2026-12-29 for [issue 19](https://github.com/tafallen/gedcom-vector/issues/19), after the [design](../superpowers/specs/2026-12-29-gv23-line-stage-shortcuts-design.md). Every figure is the lower of two same-session means, except where it says otherwise. Public files only. The machine was slower that day than when the gate references were taken (`main` itself read the large file 11.7% over its reference), so compare the columns, not the days.
+
+### Each step
+
+`Run-Benchmarks.ps1 -Stages -NoHistory`, in the order `main`, 1, 2, 3, twice. Each step includes the ones before it.
+
+| Row | `main` (`919d244`) | 1: short path (`b68f21f`) | 2: cheap hash (`3fa93c4`) | 3: tag table (`1686145`) |
+| :--- | ---: | ---: | ---: | ---: |
+| `ReadStageStructures` | 3.457 ms | 2.950 ms | 2.826 ms | 2.717 ms |
+| `MeasureReadingDocument` | 9.176 ms | 8.604 ms | 8.398 ms | 8.464 ms |
+| `MeasureReadingLargeDocument` (parallel) | 186.461 ms | 184.991 ms | 184.901 ms | 187.826 ms |
+
+Each step made the stage faster by more than its two rounds differ, so by that rule all three could stay. The tag table did not make a whole read faster, so the gated comparison measured the branch with and without it.
+
+### All gated rows
+
+`Run-Benchmarks.ps1 -NoHistory`, in the order `main`, with the table, without it, twice.
+
+| Row | `main` | With the tag table | Without it (kept) | Allocated, `main` | Allocated, kept |
+| :--- | ---: | ---: | ---: | ---: | ---: |
+| `MeasureReadingLargeDocument` | 185.878 ms | 186.131 ms (+0.1%) | 185.175 ms (-0.4%) | 120,018,256 B | 120,022,008 B |
+| `MeasureParsingGedcomVector` | 9.018 ms | 8.392 ms (-6.9%) | 8.327 ms (-7.7%) | 9,078,978 B | 9,078,978 B |
+| `MeasureExporting` | 5.090 ms | 5.210 ms (+2.4%) | 5.061 ms (-0.6%) | 1,452,742 B | 1,452,715 B |
+| `MeasureExportingContext` | 5.128 ms | 5.124 ms (-0.1%) | 5.115 ms (-0.3%) | 1,452,745 B | 1,452,574 B |
+| `QueryChildrenLinq` | 9.443 us | 9.452 us (+0.1%) | 9.577 us (+1.4%) | 600 B | 600 B |
+| `QueryChildrenFluent` | 15.65 ns | 15.77 ns (+0.8%) | 15.62 ns (-0.2%) | 64 B | 64 B |
+| `CreateTreeContext` | 1.146 ms | 1.142 ms (-0.3%) | 1.135 ms (-1.0%) | 772,049 B | 772,048 B |
+| `MeasureReadingStructures` | 4.922 ms | 4.079 ms (-17.1%) | 4.111 ms (-16.5%) | 5,634,972 B | 5,634,972 B |
+| `MeasureReadingDocument` | 8.996 ms | 8.433 ms (-6.3%) | 8.193 ms (-8.9%) | 9,078,986 B | 9,079,002 B |
+| `MeasureReadingWithDiagnostics` | 9.278 ms | 8.623 ms (-7.1%) | 8.448 ms (-8.9%) | 9,079,730 B | 9,079,730 B |
+| `MeasureRoundTrip` | 16.478 ms | 15.781 ms (-4.2%) | 15.709 ms (-4.7%) | 10,532,326 B | 10,532,262 B |
+| `MeasureWritingDocument` | 5.121 ms | 5.280 ms (+3.1%) | 5.224 ms (+2.0%) | 1,452,780 B | 1,452,739 B |
+| `MeasureConvertingDocument` | 27.156 ms | 26.185 ms (-3.6%) | 26.463 ms (-2.6%) | 17,456,271 B | 17,456,473 B |
+
+`MeasureWritingDocument` was 2.01% slower on the kept side and runs none of the changed code, so it was measured again on its own, three rounds a side: 5.309 ms on `main` and 5.071 ms on the kept side (-4.5%, lowest of three). The difference in the table is noise.
+
+### Result
+
+The rule asked for `MeasureReadingDocument` at least 2% faster and no gated row more than 2% slower. It is 8.9% faster, and no row is slower by more than 2% that the second measurement confirmed. Kept: the short path and the cheap hash. Taken out: the tag table, because a whole read is no faster with it. The parallel read of the large file does not change (-0.4%). Allocation does not change either; it was not a goal.
+
+The gate references of the four reading rows whose new mean is under them were lowered in `baseline.json`.

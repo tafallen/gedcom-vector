@@ -5,9 +5,15 @@ namespace Gedcom.Vector.Parsing;
 /// <summary>
 /// A fast span-based string pool that gives one instance for equal strings without allocating on a hit. The reader has one
 /// for tags and one for xrefs and pointers; values have a <see cref="GedcomValuePool"/>.
+/// The hash is a cheap one at first, which short keys favour. It is the same in every process, so a file can be made whose
+/// keys all collide: a lookup that walks more than <see cref="MaxSteps"/> entries therefore changes the pool, once and for
+/// good, to the randomized hash of <see cref="string.GetHashCode(ReadOnlySpan{char})"/>.
 /// </summary>
 internal sealed class GedcomStringPool
 {
+    /// <summary>The most entries a lookup walks with the cheap hash.</summary>
+    internal const int MaxSteps = 100;
+
     private struct Entry
     {
         public int HashCode;
@@ -50,6 +56,21 @@ internal sealed class GedcomStringPool
         _marks = new bool[_entries.Length];
     }
 
+    /// <summary>Gets a value indicating whether colliding keys have changed the pool to the randomized hash (a test counter).</summary>
+    internal bool UsesRandomizedHash { get; private set; }
+
+    /// <summary>The hash the pool starts with: FNV-1a over every character, its high bits folded into the low ones.</summary>
+    internal static int CheapHash(ReadOnlySpan<char> key)
+    {
+        var hash = 2166136261;
+        foreach (var c in key)
+        {
+            hash = (hash ^ c) * 16777619;
+        }
+
+        return (int)(hash ^ (hash >> 15));
+    }
+
     /// <summary>
     /// Gets an interned string for the provided character span.
     /// </summary>
@@ -60,19 +81,8 @@ internal sealed class GedcomStringPool
             return string.Empty;
         }
 
-        int hashCode = string.GetHashCode(span, StringComparison.Ordinal);
-        int bucket = (int)((uint)hashCode % (uint)_buckets.Length);
-
-        for (int i = _buckets[bucket]; i >= 0; i = _entries[i].Next)
-        {
-            if (_entries[i].HashCode == hashCode && span.Equals(_entries[i].Value.AsSpan(), StringComparison.Ordinal))
-            {
-                return _entries[i].Value;
-            }
-        }
-
-        // Not _entries[Add(...)]: that reads the array before Add may replace it.
-        int index = Add(span, hashCode);
+        // Not _entries[Find(...)]: that reads the array before Find may replace it.
+        int index = Find(span);
         return _entries[index].Value;
     }
 
@@ -88,21 +98,48 @@ internal sealed class GedcomStringPool
             return string.Empty;
         }
 
-        int hashCode = string.GetHashCode(span, StringComparison.Ordinal);
-        int bucket = (int)((uint)hashCode % (uint)_buckets.Length);
+        int index = Find(span);
+        marked = _marks is { } marks && marks[index];
+        return _entries[index].Value;
+    }
 
+    // Returns the entry of a string, adding it when it is not in the pool.
+    private int Find(ReadOnlySpan<char> span)
+    {
+        int hashCode = Hash(span);
+        int bucket = (int)((uint)hashCode % (uint)_buckets.Length);
+        int steps = 0;
         for (int i = _buckets[bucket]; i >= 0; i = _entries[i].Next)
         {
             if (_entries[i].HashCode == hashCode && span.Equals(_entries[i].Value.AsSpan(), StringComparison.Ordinal))
             {
-                marked = _marks is { } found && found[i];
-                return _entries[i].Value;
+                return i;
+            }
+
+            if (++steps > MaxSteps && !UsesRandomizedHash)
+            {
+                UseRandomizedHash();
+                return Find(span);
             }
         }
 
-        int index = Add(span, hashCode);
-        marked = _marks is { } marks && marks[index];
-        return _entries[index].Value;
+        return Add(span, hashCode);
+    }
+
+    private int Hash(ReadOnlySpan<char> span) =>
+        UsesRandomizedHash ? string.GetHashCode(span, StringComparison.Ordinal) : CheapHash(span);
+
+    // Entries keep their index, so the strings given out and their marks stay as they are.
+    private void UseRandomizedHash()
+    {
+        UsesRandomizedHash = true;
+        for (int i = 0; i < _count; i++)
+        {
+            _entries[i].HashCode = Hash(_entries[i].Value);
+        }
+
+        Array.Fill(_buckets, -1);
+        Link(_entries, _buckets);
     }
 
     // Adds a string not in the pool and returns its entry.
@@ -142,15 +179,20 @@ internal sealed class GedcomStringPool
             _marks = marks;
         }
 
-        for (int i = 0; i < _count; i++)
-        {
-            int bucket = (int)((uint)newEntries[i].HashCode % (uint)newSize);
-            newEntries[i].Next = newBuckets[bucket];
-            newBuckets[bucket] = i;
-        }
-
+        Link(newEntries, newBuckets);
         _buckets = newBuckets;
         _entries = newEntries;
+    }
+
+    // Puts every entry in its bucket; the buckets are empty.
+    private void Link(Entry[] entries, int[] buckets)
+    {
+        for (int i = 0; i < _count; i++)
+        {
+            int bucket = (int)((uint)entries[i].HashCode % (uint)buckets.Length);
+            entries[i].Next = buckets[bucket];
+            buckets[bucket] = i;
+        }
     }
 
     private static int GetPrime(int min)

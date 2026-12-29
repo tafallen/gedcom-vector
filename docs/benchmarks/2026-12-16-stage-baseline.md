@@ -202,7 +202,7 @@ The recorded run of the gated set at commit `6c89c8f`, label "2.1 Plan 4 (read a
 
 ## 2.3 line stage shortcuts
 
-Measured on 2026-12-29 for [issue 19](https://github.com/tafallen/gedcom-vector/issues/19), after the [design](../superpowers/specs/2026-12-29-gv23-line-stage-shortcuts-design.md). Every figure is the lower of two same-session means, except where it says otherwise. Public files only. The machine was slower that day than when the gate references were taken (`main` itself read the large file 11.7% over its reference), so compare the columns, not the days.
+Measured on 2026-12-29 for [issue 19](https://github.com/tafallen/gedcom-vector/issues/19), after the [design](../superpowers/specs/2026-12-29-gv23-line-stage-shortcuts-design.md). Every figure is the lower of two same-session means, except where it says otherwise. Public files only. The machine was slower that day than when the gate references were taken (`main` itself read the large file 11.4% over its reference in the gated comparison), so compare the columns, not the days.
 
 ### Each step
 
@@ -242,4 +242,6 @@ Each step made the stage faster by more than its two rounds differ, so by that r
 
 The rule asked for `MeasureReadingDocument` at least 2% faster and no gated row more than 2% slower. It is 8.9% faster, and no row is slower by more than 2% that the second measurement confirmed. Kept: the short path and the cheap hash. Taken out: the tag table, because a whole read is no faster with it. The parallel read of the large file does not change (-0.4%). Allocation does not change either; it was not a goal.
 
-The gate references of the four reading rows whose new mean is under them were lowered in `baseline.json`.
+The gate references of the four reading rows whose new mean is under them were lowered in `baseline.json`. `QueryChildrenLinq` was also 0.6% under its reference, but it runs none of the changed code, so its reference stays.
+
+After these measurements the limit at which the string pool changes its hash was lowered from 100 entries to 32, so that a crafted file which stays just under it costs less. Ordinary xrefs never walked more than 9, so the figures above still hold; they were not measured again.

@@ -19,6 +19,7 @@ This document outlines the completed performance optimizations, the measured ben
 9. **Release gate**: `benchmarks/baseline.json` holds the 2.0.0 figures, and `Run-Benchmarks.ps1` exits with code 3 when a gated row is more than 10% above them. `[COMPLETED, Plan 8]`
 10. **Parallel reading**: opt-in with `MaxDegreeOfParallelism = 0` (the default is 1): a file of at least 3,000,000 bytes is read on all cores, 10.8% faster on a 7.4 MB file at the cost of 27% more allocation and a 77% larger peak heap. It stays opt-in by maintainer decision because garbage collection limits the gain. `[COMPLETED, 2.1 Plan 3]`
 11. **Read allocation**: a typed read shares repeated values (not dates), so a read holds 6.4% less memory (8.50 to 7.96 MB) and allocates 5.3% less on the benchmark file, and the large read is 4.1% faster. The small typed read is 2.6% slower (8.269 to 8.482 ms), over the 2% keep rule; the maintainer kept it by decision. Packed queues for pending pointers and value checks were dropped: 1.4% slower on the benchmark file, 0.6% slower on the large file, 0.6% less memory held, and under 1 MB saved per read where the design estimated 3 MB. `[COMPLETED, 2.1 Plan 4]`
+12. **Line stage shortcuts**: a short path for plain lines and a cheap hash for tags and xrefs make a typed read 8.9% faster (9.00 to 8.19 ms) and a raw read 16.5% faster; the parallel read of the large file and the allocation do not change. `[COMPLETED, 2.3]`
 
 The 1.x pipeline (`GedcomParseResult`, `StreamingGedcomParser`, the direct UTF-8 writer) was removed in Plan 6.
 
@@ -156,6 +157,10 @@ The first figures are in [`docs/benchmarks/2026-12-16-stage-baseline.md`](benchm
 
 2.1 Plan 4 cut what a typed read allocates and holds. Sharing repeated values within one read (`PAGE`, `PLAC`, `SEX`, `GIVN`, `SURN`, `TYPE`, extension tags; up to 256 characters; 4096 slots per read, per part of a parallel read). Its same-session A/B (two runs each side, lower means) did not meet the keep rule on time, and the maintainer kept it by decision: `MeasureReadingDocument` was 2.6% slower (8.269 to 8.482 ms), over the 2% limit; it met the memory condition (7.96 MB held against 8.50, 6.4% less; 83.0 MB against 88.4 on the large file, 6.1% less) and `MeasureReadingLargeDocument` was 4.1% faster (174.0 to 166.8 ms, allocation 117.61 to 114.46 MB). Dates are not shared, since sharing them cost about 4.5% on the typed read. Packed queues (`d8e9247`) were dropped and reverted at `6c89c8f`: it was 1.4% slower on the benchmark file and 0.6% slower on the large file with 0.9% less allocation and 0.6% less memory held, and saved under 1 MB per read, not the 3 MB estimated. The figures are in the [stage baseline](benchmarks/2026-12-16-stage-baseline.md#after-plan-4-commit-6c89c8f).
 
+### Line stage shortcuts (2.3)
+
+Issue [#19](https://github.com/tafallen/gedcom-vector/issues/19) proposed to read lines as UTF-8 bytes. A test showed that nearly all of its gain comes from two shortcuts that work as well on characters, so those were built instead: `GedcomLineTokenizer` reads a plain line with a short path, and `GedcomStringPool` starts with a cheap hash and changes to the randomized one when keys collide. In a same-session A/B (two runs each side, lower means) `MeasureReadingDocument` went from 8.996 to 8.193 ms, `MeasureReadingStructures` from 4.922 to 4.111 ms and `MeasureRoundTrip` from 16.478 to 15.709 ms. The figures are in [the stage baseline notes](benchmarks/2026-12-16-stage-baseline.md#23-line-stage-shortcuts).
+
 ## Remaining Opportunities
 
 | Opportunity | Expected effect | Risk |
@@ -170,6 +175,8 @@ Done in Plan 6b: the writer sorts each level by `long` keys and moves each 64-by
 Not needed (Plan 8): tag paths built per queued pointer. `MapContext` already skips the path when the diagnostic bag is full and interns each path once, so a queued pointer costs one dictionary lookup; building the path lazily from the parent chain would add per-structure work. Since 2.2.0 the check asks whether the bag is full for the two pointer codes, so one that is always kept would have its path.
 
 Tried and dropped (measured, no gain): pooling every short value in the reader (raw read 13% to 24% slower); a `Dictionary` span lookup in `GedcomStringPool`; caching each map's rule candidates by tag reference (no change in CPU time, more allocation).
+
+Tried and dropped in 2.3 (2026-12-29): a table of 128 slots in front of the tag pool. `ReadStageStructures` went from 2.826 to 2.717 ms, but a whole read was no faster: `MeasureReadingDocument` was 8.433 ms with the table and 8.193 ms without it ([figures](benchmarks/2026-12-16-stage-baseline.md#23-line-stage-shortcuts)).
 
 Tried and dropped in Plan 8 (2026-12-16, two interleaved runs each side, lower means):
 

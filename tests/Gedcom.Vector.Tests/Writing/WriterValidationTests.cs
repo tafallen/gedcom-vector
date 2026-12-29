@@ -81,6 +81,28 @@ public class WriterValidationTests
 
     [Theory]
     [MemberData(nameof(Versions))]
+    public void StatusExtensionsAreWrittenUnderTheStatus(GedcomSpecVersion version)
+    {
+        var document = Read(Head(version) + "0 @I1@ INDI\n1 BAPL\n2 STAT BIC\n3 DATE 2 JAN 1990\n2 NOTE n\n0 TRLR\n");
+        var ordinance = document.Individuals[0].LdsOrdinances[0];
+        ordinance.StatusExtensions.Add(new GedcomExtension { Structure = new GedcomStructure { Tag = "_LAST" } });
+        ordinance.StatusExtensions.Add(new GedcomExtension { Structure = new GedcomStructure { Tag = "_B" }, SourceOrder = 2 });
+        ordinance.StatusExtensions.Add(new GedcomExtension { Structure = new GedcomStructure { Tag = "_A" }, SourceOrder = 1 });
+
+        var text = GedcomDocumentWriter.WriteToString(document, Lf, out _);
+
+        Assert.Contains("1 BAPL\n2 STAT BIC\n3 DATE 2 JAN 1990\n3 _A\n3 _B\n3 _LAST\n2 NOTE n\n", text, StringComparison.Ordinal);
+
+        ordinance.Status = null;
+        ordinance.StatusDate = null;
+        text = GedcomDocumentWriter.WriteToString(document, Lf, out var result);
+
+        Assert.Contains("1 BAPL\n2 NOTE n\n", text, StringComparison.Ordinal);
+        Assert.Equal([NotWritable("INDI.BAPL", "LdsOrdinance.StatusExtensions")], Raised(result.Diagnostics, GedcomDiagnosticCode.ContentNotWritable));
+    }
+
+    [Theory]
+    [MemberData(nameof(Versions))]
     public void MediumWithoutFormatIsReported(GedcomSpecVersion version)
     {
         var document = Read(Head(version) + "0 @M1@ OBJE\n1 FILE a.jpg\n0 TRLR\n");

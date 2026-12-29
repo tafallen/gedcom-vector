@@ -65,14 +65,17 @@ public class XrefNumbersTests
             if (typeof(GedcomElement).IsAssignableFrom(type))
             {
                 elements++;
-                Check(path, "Extensions", owner =>
-                    ((GedcomElement)owner).Extensions.Add(new GedcomExtension { Structure = new GedcomStructure { Tag = "_X", Xref = Pointer } }));
             }
 
             foreach (var property in type.GetProperties(BindingFlags.Public | BindingFlags.Instance))
             {
                 var element = ElementType(property);
-                if (element == typeof(string) && property.Name.EndsWith("Xref", StringComparison.Ordinal))
+                if (property.PropertyType == typeof(List<GedcomExtension>))
+                {
+                    Check(path, property.Name, owner => ((List<GedcomExtension>)property.GetValue(owner)!).Add(
+                        new GedcomExtension { Structure = new GedcomStructure { Tag = "_X", Xref = Pointer } }));
+                }
+                else if (element == typeof(string) && property.Name.EndsWith("Xref", StringComparison.Ordinal))
                 {
                     pointers++;
                     Check(path, property.Name, owner => property.SetValue(owner, Pointer));

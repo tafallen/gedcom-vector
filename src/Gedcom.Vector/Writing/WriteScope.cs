@@ -270,6 +270,20 @@ internal readonly struct WriteScope
         _context.ReportNotWritable(member);
     }
 
+    /// <summary>
+    /// Returns whether <paramref name="extensions"/>, the property <paramref name="member"/> of <paramref name="owner"/>,
+    /// has any entry. A null entry throws, as it does in a list that is written.
+    /// </summary>
+    public bool HasEntries(List<GedcomExtension>? extensions, GedcomElement owner, string member)
+    {
+        for (var i = 0; i < (extensions?.Count ?? 0); i++)
+        {
+            _context.Entry(extensions!, i, owner, member);
+        }
+
+        return extensions is { Count: > 0 };
+    }
+
     private static string? XrefOf(GedcomRecord? record) => string.IsNullOrEmpty(record?.Xref) ? null : record.Xref;
 
     // Most lists have one element, so they are let through without a call.
@@ -372,6 +386,25 @@ internal readonly struct LineScope
         }
 
         return new LineScope(_context, _level + 1, tag, _tag, outerPath);
+    }
+
+    /// <summary>
+    /// Writes <paramref name="extensions"/>, the property <paramref name="member"/> of <paramref name="owner"/>, under this
+    /// line when it was written, by their <see cref="GedcomExtension.SourceOrder"/>. Call it after the leaves. A null entry throws.
+    /// </summary>
+    public void Extensions(List<GedcomExtension>? extensions, GedcomElement owner, string member)
+    {
+        if (_context is null || extensions is not { Count: > 0 })
+        {
+            return;
+        }
+
+        // The queue of the level below is free: the elements that use it are written after the rules have run.
+        _context.OpenQueue(_level + 1);
+        _context.EnqueueExtensions(extensions, owner, member, _level + 1);
+        var pushed = PushLinePath(_context);
+        _context.FlushQueue(_level + 1);
+        PopLinePath(_context, pushed);
     }
 
     // Puts the tags of the lines above a leaf of this line on the context's tag path: the outer path, the outer tag and

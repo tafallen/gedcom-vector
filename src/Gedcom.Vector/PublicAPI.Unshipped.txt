@@ -1,1 +1,2 @@
 #nullable enable
+Gedcom.Vector.Model.LdsOrdinance.StatusExtensions.get -> System.Collections.Generic.List<Gedcom.Vector.Model.GedcomExtension!>!

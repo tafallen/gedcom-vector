@@ -219,14 +219,21 @@ internal sealed class WriteContext : ILineWriterObserver, IDisposable
     /// <summary>Queues the extensions of <paramref name="element"/> among its children at <paramref name="level"/>.</summary>
     internal void EnqueueExtensions(GedcomElement element, int level)
     {
-        if (element.ExtensionsOrNull is not { } extensions)
+        if (element.ExtensionsOrNull is { } extensions)
         {
-            return;
+            EnqueueExtensions(extensions, element, nameof(element.Extensions), level);
         }
+    }
 
+    /// <summary>
+    /// Queues <paramref name="extensions"/>, the property <paramref name="member"/> of <paramref name="owner"/>, among the
+    /// children at <paramref name="level"/>.
+    /// </summary>
+    internal void EnqueueExtensions(List<GedcomExtension> extensions, GedcomElement owner, string member, int level)
+    {
         for (var i = 0; i < extensions.Count; i++)
         {
-            var extension = Entry(extensions, i, element, nameof(element.Extensions));
+            var extension = Entry(extensions, i, owner, member);
             Enqueue(level, WriteItem.ForExtension(extension.Structure, extension.SourceOrder));
         }
     }

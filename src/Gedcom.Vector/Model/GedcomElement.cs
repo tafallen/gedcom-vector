@@ -29,9 +29,10 @@ public abstract class GedcomElement
     /// parent can stand between the two.
     /// </para>
     /// <para>
-    /// <see cref="Extensions"/> and <see cref="GedcomDocument.ExtensionRecords"/> are the exception: they are written by
-    /// their numbers, not in list order. Text values and lists of strings have no number and are written before the other
-    /// children, the strings in list order.
+    /// <see cref="Extensions"/>, <see cref="LdsOrdinance.StatusExtensions"/> and
+    /// <see cref="GedcomDocument.ExtensionRecords"/> are the exception: they are written by their numbers,
+    /// not in list order. Text values and lists of strings have no number and are written before the other children, the
+    /// strings in list order.
     /// </para>
     /// </remarks>
     public int? SourceOrder { get; set; }

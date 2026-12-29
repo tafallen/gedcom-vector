@@ -9,6 +9,7 @@ public sealed class LdsOrdinance : GedcomElement, INoteOwner, ICitationOwner
 {
     private List<NoteStructure>? _notes;
     private List<SourceCitation>? _citations;
+    private List<GedcomExtension>? _statusExtensions;
 
     /// <summary>Gets or sets which ordinance it is, from the tag.</summary>
     public LdsOrdinanceKind Kind { get; set; }
@@ -30,6 +31,17 @@ public sealed class LdsOrdinance : GedcomElement, INoteOwner, ICitationOwner
 
     /// <summary>Gets or sets the date the status was set (<c>DATE</c> under <c>STAT</c>, 7.0 <c>DATE-exact</c>).</summary>
     public GedcomDate? StatusDate { get; set; }
+
+    /// <summary>
+    /// Gets the unmodelled substructures of the status (under <c>STAT</c>), verbatim: extension tags, and a <c>DATE</c> that
+    /// <see cref="StatusDate"/> cannot hold, such as the <c>_DATE</c> a conversion makes of a date the target version does
+    /// not allow. They are written after the status date, by their <see cref="GedcomExtension.SourceOrder"/>, and only
+    /// with a <see cref="Status"/>. The list is created on first access.
+    /// </summary>
+    public List<GedcomExtension> StatusExtensions => _statusExtensions ??= [];
+
+    /// <summary>Gets the list, or null when it has not been created.</summary>
+    internal List<GedcomExtension>? StatusExtensionsOrNull => _statusExtensions;
 
     /// <summary>
     /// Gets or sets the family a child was sealed to (<c>FAMC</c> under <c>SLGC</c>), verbatim including the <c>@</c>

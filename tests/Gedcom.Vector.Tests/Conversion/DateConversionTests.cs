@@ -1,5 +1,6 @@
 using Gedcom.Vector.Conversion;
 using Gedcom.Vector.Diagnostics;
+using Gedcom.Vector.Model;
 using Gedcom.Vector.Parsing.Mapping;
 using Xunit;
 using static Gedcom.Vector.Tests.Conversion.ConversionTestHelper;
@@ -293,8 +294,11 @@ public class DateConversionTests
         Assert.All(result.Report.Entries, e => Assert.Equal(GedcomDiagnosticCode.KeptAsExtension, e.Code));
         Assert.All(result.Report.Entries, e => Assert.Equal(ConversionAction.KeptAsExtension, e.Action));
 
-        // The model has no place for an extension under the STAT of an ordinance, so it keeps that STAT as written.
-        Assert.Equal(GedcomDiagnosticCode.UnexpectedSubstructure, Assert.Single(result.Report.Diagnostics).Code);
+        Assert.Empty(result.Report.Diagnostics);
+        var ordinance = Assert.Single(Assert.Single(result.Document.Individuals).LdsOrdinances);
+        Assert.Equal(OrdinanceStatus.Completed, ordinance.Status?.Known);
+        Assert.Null(ordinance.StatusDate);
+        Assert.Equal("_DATE", Assert.Single(ordinance.StatusExtensions).Structure.Tag);
 
         var (back, backReport) = Convert(output, GedcomSpecVersion.Gedcom70);
         Assert.Contains("\n1 CHAN\n2 _DATE ", back, StringComparison.Ordinal);

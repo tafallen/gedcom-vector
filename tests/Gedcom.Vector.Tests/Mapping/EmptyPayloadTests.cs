@@ -167,17 +167,16 @@ public class EmptyPayloadTests
     [Theory]
     [InlineData(GedcomSpecVersion.Gedcom70)]
     [InlineData(GedcomSpecVersion.Gedcom551)]
-    public void XrefOnAnOrdinanceStatusDateKeepsTheWholeStatus(GedcomSpecVersion version)
+    public void XrefOnAnOrdinanceStatusDateKeepsTheDateUnderTheStatus(GedcomSpecVersion version)
     {
         var document = Read("0 @I1@ INDI\n1 BAPL\n2 STAT COMPLETED\n3 @X1@ DATE 1 JAN 2000\n", version);
 
         var ordinance = Assert.Single(Assert.Single(document.Individuals).LdsOrdinances);
-        Assert.Null(ordinance.Status);
+        Assert.Equal("COMPLETED", ordinance.Status?.Raw);
         Assert.Null(ordinance.StatusDate);
-        Assert.Equal("STAT", Assert.Single(ordinance.Extensions).Structure.Tag);
-        Assert.Equal(
-            [GedcomDiagnosticCode.XrefOnSubstructure, GedcomDiagnosticCode.UnexpectedSubstructure],
-            document.Diagnostics.Select(d => d.Code));
+        Assert.Empty(ordinance.Extensions);
+        Assert.Equal("DATE", Assert.Single(ordinance.StatusExtensions).Structure.Tag);
+        Assert.Equal(GedcomDiagnosticCode.XrefOnSubstructure, Assert.Single(document.Diagnostics).Code);
     }
 
     [Fact]

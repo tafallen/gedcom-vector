@@ -1,5 +1,6 @@
 using Gedcom.Vector.Diagnostics;
 using Gedcom.Vector.Model;
+using Gedcom.Vector.Writing;
 using Xunit;
 
 namespace Gedcom.Vector.Tests.Mapping;
@@ -730,33 +731,48 @@ public class FamilyLdsTests
     [Theory]
     [InlineData(GedcomSpecVersion.Gedcom70)]
     [InlineData(GedcomSpecVersion.Gedcom551)]
-    public void StatusWithAnythingButADateIsKeptWhole(GedcomSpecVersion version)
+    public void StatusKeepsWhatIsUnderItAsStatusExtensions(GedcomSpecVersion version)
     {
-        // Ruling 3: the ordinance holds the status and its date, nothing else, so a STAT with more is kept whole.
         const string body =
             "0 @I1@ INDI\n"
             + "1 BAPL\n"
             + "2 STAT COMPLETED\n"
+            + "3 DATE 2 JAN 1900\n"
             + "3 _X y\n"
+            + "4 _Z w\n"
             + "1 CONL\n"
             + "2 STAT COMPLETED\n"
-            + "3 DATE 1900\n"
-            + "3 DATE 1901\n"
+            + "3 DATE 3 JAN 1900\n"
+            + "3 DATE 4 JAN 1900\n"
             + "1 ENDL\n"
             + "2 STAT COMPLETED\n"
-            + "3 DATE 1900\n"
-            + "4 _Y z\n";
+            + "3 DATE 3 JAN 1900\n"
+            + "4 _Y z\n"
+            + "1 SLGC\n"
+            + "2 STAT COMPLETED\n"
+            + "3 TEMP LOGAN\n";
         var individual = ReadIndividual(body, version, out var document);
 
-        Assert.All(individual.LdsOrdinances, o => Assert.Null(o.Status));
-        Assert.All(individual.LdsOrdinances, o => Assert.Null(o.StatusDate));
-        Assert.All(individual.LdsOrdinances, o => Assert.Equal("STAT", Assert.Single(o.Extensions).Structure.Tag));
-        Assert.Equal(3, document.Diagnostics.Count(d => d.Code == GedcomDiagnosticCode.UnexpectedSubstructure));
-        Assert.Equal(3, document.Diagnostics.Count);
+        var ordinances = individual.LdsOrdinances;
+        Assert.All(ordinances, o => Assert.Equal(OrdinanceStatus.Completed, o.Status?.Known));
+        Assert.All(ordinances, o => Assert.Empty(o.Extensions));
+        Assert.Equal(["2 JAN 1900", "3 JAN 1900", null, null], ordinances.Select(o => o.StatusDate?.Raw));
+        Assert.Equal(["_X", "DATE", "DATE", "TEMP"], ordinances.Select(o => Assert.Single(o.StatusExtensions).Structure.Tag));
+        Assert.Equal([1, 1, 0, 0], ordinances.Select(o => o.StatusExtensions[0].SourceOrder));
+        Assert.Equal(
+            [
+                (GedcomDiagnosticCode.CardinalityExceeded, "INDI.CONL.STAT.DATE"),
+                (GedcomDiagnosticCode.UnexpectedSubstructure, "INDI.ENDL.STAT.DATE"),
+                (GedcomDiagnosticCode.UnmodelledStandardTag, "INDI.SLGC.STAT.TEMP"),
+            ],
+            document.Diagnostics.Select(d => (d.Code, d.TagPath)));
+
+        var text = GedcomDocumentWriter.WriteToString(document, new GedcomWriteOptions { TargetVersion = version }, out _);
+        Assert.Contains(body, text.ReplaceLineEndings("\n"), StringComparison.Ordinal);
     }
 
     [Fact]
-    public void StatusDateWithAPhraseIsKeptWhole()
+    public void StatusDateWithAPhraseIsAStatusExtension()
     {
         // The status date is DATE-exact: it has TIME but no PHRASE.
         var individual = ReadIndividual(
@@ -765,8 +781,10 @@ public class FamilyLdsTests
             out var document);
 
         var baptism = Assert.Single(individual.LdsOrdinances);
-        Assert.Null(baptism.Status);
-        Assert.Equal("STAT", Assert.Single(baptism.Extensions).Structure.Tag);
+        Assert.Equal(OrdinanceStatus.Completed, baptism.Status?.Known);
+        Assert.Null(baptism.StatusDate);
+        Assert.Empty(baptism.Extensions);
+        Assert.Equal("DATE", Assert.Single(baptism.StatusExtensions).Structure.Tag);
         Single(document, GedcomDiagnosticCode.UnexpectedSubstructure);
     }
 

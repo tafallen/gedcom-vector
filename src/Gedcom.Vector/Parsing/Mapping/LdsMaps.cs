@@ -16,11 +16,10 @@ internal static class LdsMaps
     /// <summary>
     /// The children of an ordinance's <c>STAT</c> (7.0 <c>ord-STAT</c>): the date the status was set (<c>DATE</c>, 7.0
     /// <c>DATE-exact</c>), mapped into <see cref="LdsOrdinance.StatusDate"/>. Reached only through <see cref="MapStatus"/>,
-    /// which checks the status has no other child.
+    /// which puts every other child in <see cref="LdsOrdinance.StatusExtensions"/>.
     /// </summary>
     internal static readonly StructureMap<LdsOrdinance> OrdinanceStatusMap = new StructureMap<LdsOrdinance>("ord-STAT")
-        .Add("DATE", "DATE-exact", GedcomVersions.Both, static (ordinance, child, scope) =>
-            ordinance.StatusDate = CommonMaps.MapDate(child, ordinance, scope), single: true,
+        .Add("DATE", "DATE-exact", GedcomVersions.Both, MapStatusDate, single: true,
             write: static (ordinance, scope) => CommonMaps.WriteDate(scope, ordinance.StatusDate, GedcomVersions.Both, 0));
 
     /// <summary>
@@ -130,10 +129,10 @@ internal static class LdsMaps
         }
     }
 
-    // STAT is the status value with the date it was set under it (DATE-exact: a TIME, never a PHRASE). The ordinance is
-    // one element for the status and the date, so this writes both; the rule of OrdinanceStatusMap names the same date
+    // STAT is the status value with the date it was set under it (DATE-exact: a TIME, never a PHRASE), then its extensions.
+    // The ordinance is one element for all of them, so this writes them; the rule of OrdinanceStatusMap names the same date
     // for the map's completeness. A bare STAT is valid in neither version (7.0 ord-STAT takes an Enum payload, 5.5.1 an
-    // LDS date status word), so a status date without a status has no form: reported, not written.
+    // LDS date status word), so a status date or an extension without a status has no form: reported, not written.
     private static void WriteStatus(LdsOrdinance ordinance, WriteScope scope)
     {
         if (ordinance.Status is not { } status)
@@ -143,16 +142,21 @@ internal static class LdsMaps
                 scope.NotWritable("LdsOrdinance.StatusDate");
             }
 
+            if (scope.HasEntries(ordinance.StatusExtensionsOrNull, ordinance, nameof(ordinance.StatusExtensions)))
+            {
+                scope.NotWritable("LdsOrdinance.StatusExtensions");
+            }
+
             return;
         }
 
         var line = scope.Line(status.Raw);
-        if (!line.IsWritten || ordinance.StatusDate is not { } date)
+        if (line.IsWritten && ordinance.StatusDate is { } date)
         {
-            return;
+            CommonMaps.WriteDateLeaves(scope, line.Leaf("DATE", date.Raw), date, GedcomVersions.Both, 0);
         }
 
-        CommonMaps.WriteDateLeaves(scope, line.Leaf("DATE", date.Raw), date, GedcomVersions.Both, 0);
+        line.Extensions(ordinance.StatusExtensionsOrNull, ordinance, nameof(ordinance.StatusExtensions));
     }
 
     // The family a child was sealed to: a pointer with no standard substructures, so one with any is kept whole.
@@ -165,31 +169,30 @@ internal static class LdsMaps
         }
     }
 
-    // STAT is the status value, with at most one DATE (and its TIME) under it. The model holds the status and the date on
-    // the ordinance, so a STAT with anything else, or a DATE the date reader would reject, is kept whole.
+    // STAT is the status value, with its date and any extensions under it. The model holds all of them on the ordinance.
     private static void MapStatus(LdsOrdinance ordinance, GedcomStructure child, MapScope scope)
     {
         var context = scope.Context;
-        var subs = child.ChildSpan;
-        if (subs.Length > 1
-            || (subs.Length == 1
-                && (!string.Equals(subs[0].Tag, "DATE", StringComparison.Ordinal)
-                    || subs[0].ValueIsPointer
-                    || subs[0].Xref is not null
-                    || !CommonMaps.DatePartsMap.AcceptsAsLeaves(subs[0], "DATE-exact", context.Versions))))
+        context.Accounting?.Record(child, MappingDisposition.Modelled);
+        ordinance.Status = context.Enum<OrdinanceStatus>(child);
+        if (child.ChildCount > 0)
         {
-            context.KeepExtension(child, ordinance, scope.Index);
-            context.Report(GedcomDiagnosticCode.UnexpectedSubstructure, child);
+            context.PushPath(child.Tag);
+            OrdinanceStatusMap.MapChildren(ordinance, child, scope.TypeId, context, static (target, extension) => target.StatusExtensions.Add(extension));
+            context.PopPath();
+        }
+    }
+
+    // A DATE that MapDate would keep whole goes under the status, not under the ordinance, where another DATE belongs.
+    private static void MapStatusDate(LdsOrdinance ordinance, GedcomStructure child, MapScope scope)
+    {
+        if (!CommonMaps.DatePartsMap.AcceptsAsLeaves(child, scope.TypeId, scope.Context.Versions))
+        {
+            scope.Context.KeepExtension(child, ordinance.StatusExtensions, scope.Index);
+            scope.Context.Report(GedcomDiagnosticCode.UnexpectedSubstructure, child);
             return;
         }
 
-        context.Accounting?.Record(child, MappingDisposition.Modelled);
-        ordinance.Status = context.Enum<OrdinanceStatus>(child);
-        if (subs.Length == 1)
-        {
-            context.PushPath(child.Tag);
-            OrdinanceStatusMap.MapChildren(ordinance, child, scope.TypeId, context, static (target, extension) => target.Extensions.Add(extension));
-            context.PopPath();
-        }
+        ordinance.StatusDate = CommonMaps.MapDate(child, ordinance, scope);
     }
 }

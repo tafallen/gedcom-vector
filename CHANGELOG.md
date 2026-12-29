@@ -4,6 +4,14 @@ All notable changes to Gedcom.Vector are recorded here. The format is based on [
 
 ## [Unreleased]
 
+### Added
+
+- `LdsOrdinance.StatusExtensions`: what stands under an ordinance's `STAT` besides its date, such as an extension tag (#2).
+
+### Changed
+
+- An ordinance's `STAT` with an extension under it, or with a date that `StatusDate` cannot hold, has its typed `Status`, and a valid date its `StatusDate` (#2). The whole `STAT` was in `Extensions` before, and `Status` was null, also after a conversion that made its date `_DATE`. Code that looked for such a `STAT` in `Extensions` finds what is under it in `StatusExtensions`. The diagnostics now name the structure under the `STAT`, and an extension tag there raises none.
+
 ### Fixed
 
 - `GedcomTreeContext` skips a null in a list of records, such as `document.Individuals.Add(null!)`. Creating the context, `Refresh`, `UpdateIndividual`, `DeleteIndividual`, `UpdateFamily` and `DeleteFamily` threw `NullReferenceException`. A save still refuses such an entry and says where it is.

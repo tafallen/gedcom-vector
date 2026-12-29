@@ -301,6 +301,7 @@ internal abstract class ModelWalker
         foreach (var ordinance in Items(ordinances))
         {
             WalkElement(ordinance);
+            WalkExtensions(ordinance?.StatusExtensionsOrNull);
             VisitPointer(ordinance?.FamilyXref);
             WalkPlace(ordinance?.Place);
             WalkNotes(ordinance);
@@ -438,9 +439,11 @@ internal abstract class ModelWalker
         }
     }
 
-    private void WalkElement(GedcomElement? element)
+    private void WalkElement(GedcomElement? element) => WalkExtensions(element?.ExtensionsOrNull);
+
+    private void WalkExtensions(List<GedcomExtension>? extensions)
     {
-        foreach (var extension in Items(element?.ExtensionsOrNull))
+        foreach (var extension in Items(extensions))
         {
             WalkStructure(extension?.Structure);
         }

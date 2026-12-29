@@ -435,11 +435,14 @@ internal sealed class MapContext
     /// Keeps <paramref name="child"/> verbatim as an extension of <paramref name="parent"/> at <paramref name="index"/>,
     /// for a delegate that rejects a child its rule matched (raise the diagnostic with <see cref="Report"/>).
     /// </summary>
-    public void KeepExtension(GedcomStructure child, GedcomElement parent, int index)
+    public void KeepExtension(GedcomStructure child, GedcomElement parent, int index) => KeepExtension(child, parent.Extensions, index);
+
+    /// <summary>Keeps <paramref name="child"/> verbatim in <paramref name="extensions"/>, the list of the structure it is under.</summary>
+    public void KeepExtension(GedcomStructure child, List<GedcomExtension> extensions, int index)
     {
         Accounting?.Record(child, MappingDisposition.Extension);
         Keep(child);
-        parent.Extensions.Add(new GedcomExtension { Structure = child, SourceOrder = index });
+        extensions.Add(new GedcomExtension { Structure = child, SourceOrder = index });
     }
 
     /// <summary>

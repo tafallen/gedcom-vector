@@ -390,3 +390,16 @@ One row per benchmark per checkpoint, appended by `tools/Run-Benchmarks.ps1`. Th
 | 2026-12-28 | b2cff2d | 2.2.0 release check | MeasureRoundTrip | 16.265 ms | 10,532,045 B | 1468.75/1437.5/437.5 | +15.8% |
 | 2026-12-28 | b2cff2d | 2.2.0 release check | MeasureWritingDocument | 5.141 ms | 1,452,765 B | 140.63/140.63/140.63 | +17.4% |
 | 2026-12-28 | b2cff2d | 2.2.0 release check | MeasureConvertingDocument | 26.725 ms | 17,456,276 B | 2156.25/1656.25/375 | +9.3% |
+| 2026-12-30 | 4090393 | 2.3.0 release check | MeasureReadingLargeDocument | 188.846 ms | 120,024,389 B | 14000/13000/1000 | +13.2% |
+| 2026-12-30 | 4090393 | 2.3.0 release check | MeasureParsingGedcomVector | 8.534 ms | 9,078,978 B | 1046.88/1015.63/312.5 | +2.5% |
+| 2026-12-30 | 4090393 | 2.3.0 release check | MeasureExporting | 5.605 ms | 1,452,741 B | 140.63/140.63/140.63 | +29.8% |
+| 2026-12-30 | 4090393 | 2.3.0 release check | MeasureExportingContext | 5.277 ms | 1,452,528 B | 117.19/117.19/117.19 | +23.0% |
+| 2026-12-30 | 4090393 | 2.3.0 release check | QueryChildrenLinq | 9.392 us | 600 B | 0.06/0/0 | -2.5% |
+| 2026-12-30 | 4090393 | 2.3.0 release check | QueryChildrenFluent | 16.57 ns | 64 B | 0.01/0/0 | +6.2% |
+| 2026-12-30 | 4090393 | 2.3.0 release check | CreateTreeContext | 1.251 ms | 772,048 B | 105.47/103.52/25.39 | +19.0% |
+| 2026-12-30 | 4090393 | 2.3.0 release check | MeasureReadingStructures | 4.154 ms | 5,634,972 B | 656.25/593.75/203.13 | +1.0% |
+| 2026-12-30 | 4090393 | 2.3.0 release check | MeasureReadingDocument | 8.636 ms | 9,078,986 B | 1046.88/1015.63/312.5 | +5.4% |
+| 2026-12-30 | 4090393 | 2.3.0 release check | MeasureReadingWithDiagnostics | 8.734 ms | 9,079,730 B | 1046.88/1015.63/312.5 | +3.4% |
+| 2026-12-30 | 4090393 | 2.3.0 release check | MeasureRoundTrip | 16.412 ms | 10,532,510 B | 1515.63/1468.75/468.75 | +16.8% |
+| 2026-12-30 | 4090393 | 2.3.0 release check | MeasureWritingDocument | 5.463 ms | 1,452,719 B | 140.63/140.63/140.63 | +24.7% |
+| 2026-12-30 | 4090393 | 2.3.0 release check | MeasureConvertingDocument | 26.459 ms | 17,456,472 B | 2156.25/1656.25/375 | +8.2% |

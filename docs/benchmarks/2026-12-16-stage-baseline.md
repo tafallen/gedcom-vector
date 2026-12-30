@@ -245,3 +245,18 @@ The rule asked for `MeasureReadingDocument` at least 2% faster and no gated row 
 The gate references of the four reading rows whose new mean is under them were lowered in `baseline.json`. `QueryChildrenLinq` was also 0.6% under its reference, but it runs none of the changed code, so its reference stays.
 
 After these measurements the limit at which the string pool changes its hash was lowered from 100 entries to 32, so that a crafted file which stays just under it costs less. Ordinary xrefs never walked more than 9, so the figures above still hold; they were not measured again.
+
+### Release check
+
+The recorded run at `4090393`, label "2.3.0 release check", is in [history.md](history.md). Six rows were more than 10% over their references, so they were measured against 2.2.0 (`a097b48`) in one session on 2026-12-30, three alternating rounds a side. Each figure is the mean of the three rounds.
+
+| Row | 2.2.0 | 2.3.0 | Change |
+| :--- | ---: | ---: | ---: |
+| `MeasureExporting` | 5.399 ms | 5.370 ms | -0.5% |
+| `MeasureExportingContext` | 5.443 ms | 5.206 ms | -4.4% |
+| `MeasureWritingDocument` | 5.359 ms | 5.360 ms | 0.0% |
+| `CreateTreeContext` | 1.196 ms | 1.198 ms | +0.2% |
+| `MeasureRoundTrip` | 16.908 ms | 16.373 ms | -3.2% |
+| `MeasureReadingLargeDocument` | 189.2 ms | 191.0 ms | +1.0% |
+
+2.2.0 is as far over the references, so the cause is the machine, not the code. The references stay.

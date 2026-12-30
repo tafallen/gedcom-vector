@@ -1,20 +1,23 @@
 # Changelog
 
-All notable changes to Gedcom.Vector are recorded here. The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/). The release notes of [2.2.0](docs/release-notes/2.2.0.md), [2.1.0](docs/release-notes/2.1.0.md) and [2.0.0](docs/release-notes/2.0.0.md) have the detail.
+All notable changes to Gedcom.Vector are recorded here. The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/). The release notes of [2.3.0](docs/release-notes/2.3.0.md), [2.2.0](docs/release-notes/2.2.0.md), [2.1.0](docs/release-notes/2.1.0.md) and [2.0.0](docs/release-notes/2.0.0.md) have the detail.
 
-## [Unreleased]
+## [2.3.0] - 2026-12-30
+
+Changes since 2.2.0. Nothing was removed from the public API.
 
 ### Added
 
-- `LdsOrdinance.StatusExtensions`: what stands under an ordinance's `STAT` besides its date, such as an extension tag (#2).
+- `LdsOrdinance.StatusExtensions`: what stands under an ordinance's `STAT` besides its date, such as an extension tag (#2). See [The status of an ordinance](docs/release-notes/2.3.0.md#the-status-of-an-ordinance).
 
 ### Changed
 
-- An ordinance's `STAT` with an extension under it, or with a date that `StatusDate` cannot hold, has its typed `Status`, and a valid date its `StatusDate` (#2). The whole `STAT` was in `Extensions` before, and `Status` was null, also after a conversion that made its date `_DATE`. Code that looked for such a `STAT` in `Extensions` finds what is under it in `StatusExtensions`. The diagnostics now name the structure under the `STAT`, and an extension tag there raises none.
+- Reading a typical file is about 9% faster: a short path for plain lines, and a cheaper hash for tags and xrefs (#19). See [Faster reading](docs/release-notes/2.3.0.md#faster-reading).
+- An ordinance's `STAT` with an extension under it, or with a date that `StatusDate` cannot hold, has its typed `Status`, and a valid date its `StatusDate` (#2). The whole `STAT` was in `Extensions` before, and `Status` was null, also after a conversion that made its date `_DATE`. Code that looked for such a `STAT` in `Extensions` finds what is under it in `StatusExtensions`. The diagnostics now name the structure under the `STAT`, and an extension tag there raises none. See [The status of an ordinance](docs/release-notes/2.3.0.md#the-status-of-an-ordinance).
 
 ### Fixed
 
-- `GedcomTreeContext` skips a null in a list of records, such as `document.Individuals.Add(null!)`. Creating the context, `Refresh`, `UpdateIndividual`, `DeleteIndividual`, `UpdateFamily` and `DeleteFamily` threw `NullReferenceException`. A save still refuses such an entry and says where it is.
+- `GedcomTreeContext` skips a null in a list of records, such as `document.Individuals.Add(null!)`. Creating the context, `Refresh`, `UpdateIndividual`, `DeleteIndividual`, `UpdateFamily` and `DeleteFamily` threw `NullReferenceException`. A save still refuses such an entry and says where it is. See [Null records in the tree context](docs/release-notes/2.3.0.md#null-records-in-the-tree-context).
 
 ## [2.2.0] - 2026-12-28
 
@@ -109,6 +112,7 @@ The first preview: the typed model, dates, diagnostics and `GedcomStructure` bes
 
 The 1.x releases (1.0.0 to 1.3.2) have no entries here; see the git tags `v1.0.0` to `v1.3.2` on [GitHub](https://github.com/tafallen/gedcom-vector/tags).
 
+[2.3.0]: https://github.com/tafallen/gedcom-vector/compare/v2.2.0...v2.3.0
 [2.2.0]: https://github.com/tafallen/gedcom-vector/compare/v2.1.0...v2.2.0
 [2.1.0]: https://github.com/tafallen/gedcom-vector/compare/v2.0.0...v2.1.0
 [2.0.0]: https://github.com/tafallen/gedcom-vector/compare/v2.0.0-preview.1...v2.0.0

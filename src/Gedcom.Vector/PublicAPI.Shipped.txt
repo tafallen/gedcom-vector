@@ -856,6 +856,7 @@ Gedcom.Vector.Model.LdsOrdinance.Status.get -> Gedcom.Vector.Model.GedcomEnumVal
 Gedcom.Vector.Model.LdsOrdinance.Status.set -> void
 Gedcom.Vector.Model.LdsOrdinance.StatusDate.get -> Gedcom.Vector.Model.GedcomDate?
 Gedcom.Vector.Model.LdsOrdinance.StatusDate.set -> void
+Gedcom.Vector.Model.LdsOrdinance.StatusExtensions.get -> System.Collections.Generic.List<Gedcom.Vector.Model.GedcomExtension!>!
 Gedcom.Vector.Model.LdsOrdinance.Temple.get -> string?
 Gedcom.Vector.Model.LdsOrdinance.Temple.set -> void
 Gedcom.Vector.Model.LdsOrdinanceKind
